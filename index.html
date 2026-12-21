@@ -191,6 +191,24 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 .vt button{display:grid;place-items:center;width:44px;height:var(--ctl-sm);min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--ink)}
 .vt button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 
+/* Diary navigation */
+#diary-range,.diary-pages{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#diary-range{justify-content:space-between;margin:14px 0 4px;color:var(--mute);font-size:14px;scroll-margin-top:14px}
+#diary-range select,.diary-pages select{min-height:var(--ctl-sm);padding-block:6px;font-size:14px}
+.diary-pages{justify-content:center;margin:26px 0 12px}
+.diary-pages button{min-width:var(--ctl-sm);padding-inline:10px}
+.diary-pages select,.diary-pages .short{display:none}
+@media(max-width:640px){
+  #diary .filters>div.frow:nth-of-type(2){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .diary-pages .wide{display:none}
+  .diary-pages select,.diary-pages .short{display:block}
+  .diary-pages .short{font-size:22px}
+  #diary-range{font-size:13px}
+}
+@media(max-width:365px){
+  #diary-range{gap:4px;font-size:12px}
+  #diary-range select{font-size:12px;padding-inline:7px 26px;background-position:right 7px center}
+}
 /* grid and list */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .grid .month,.grid .empty{grid-column:1/-1}
@@ -573,11 +591,13 @@ button.res:disabled{cursor:default}
         <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="q" placeholder="Search titles, genres or reviews" aria-label="Search"></label>
         <div class="frow"><button class="chip" data-kind="all" aria-pressed="true">All</button><button class="chip" data-kind="film" aria-pressed="false">Films</button><button class="chip" data-kind="tv" aria-pressed="false">TV</button><button class="chip" data-watching="1" aria-pressed="false">Watching</button><button class="chip" data-liked="1" aria-pressed="false">♥ Liked</button><button class="chip" data-favf="1" aria-pressed="false"><svg class="i fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M5 18L3.5 8l5 4L12 5l3.5 7 5-4L19 18"/></svg>Favourites</button></div>
         <span class="vsep"></span>
-        <div class="frow"><select id="fy" aria-label="Year watched"></select><select id="fr" aria-label="Rating"><option value="any">Any rating</option><option value="4">4★ and up</option><option value="3">3★ and up</option><option value="un">Unrated</option></select><select id="sort" aria-label="Sort"><option value="date">Newest</option><option value="old">Oldest</option><option value="rating">Highest rated</option><option value="title">Title A–Z</option></select></div>
+        <div class="frow"><select id="fy" aria-label="Year watched"></select><select id="fm" aria-label="Month watched"><option value="all">All months</option></select><select id="fr" aria-label="Rating"><option value="any">Any rating</option><option value="4">4★ and up</option><option value="3">3★ and up</option><option value="un">Unrated</option></select><select id="sort" aria-label="Sort"><option value="date">Newest</option><option value="old">Oldest</option><option value="rating">Highest rated</option><option value="title">Title A–Z</option></select></div>
         <div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" data-layout="poster" aria-pressed="false" aria-label="Poster view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/></svg></button><button type="button" data-layout="calendar" aria-pressed="false" aria-label="Calendar view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button></div>
       </div>
       <div id="facetbar"></div>
+      <div id="diary-range" hidden><span id="diary-count" role="status" tabindex="-1"></span><select id="diary-size" aria-label="Entries per page"></select></div>
       <div id="list" class="grid"></div><div id="cal" hidden></div>
+      <nav id="diary-pages" class="diary-pages" aria-label="Diary pages" hidden></nav>
     </section>
     <section id="watch" hidden><div class="filters"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="wq" placeholder="Search your watchlist" aria-label="Search watchlist"></label><div class="frow"><button class="chip" data-wkind="all" aria-pressed="true">All</button><button class="chip" data-wkind="film" aria-pressed="false">Films</button><button class="chip" data-wkind="tv" aria-pressed="false">TV</button><button type="button" class="chip" data-act="sug-jump">Suggestions</button></div><div class="frow"><select id="wsort" aria-label="Sort watchlist"><option value="added">Recently added</option><option value="title">Title A–Z</option><option value="year">Release year</option></select><button type="button" class="btn" data-act="wl-random">Pick for me</button></div><div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" data-layout="poster" aria-pressed="false" aria-label="Poster view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/></svg></button></div></div><div id="wlist" class="grid"></div><div id="wsug"></div></section>
     <section id="stats" hidden></section>
@@ -610,7 +630,7 @@ const BLANKCFG={token:"",repo:"",path:"diary.json",tmdb:"",omdb:"",region:"GB",h
 const GMAP={"Science Fiction":["Sci-Fi"],"Action & Adventure":["Action","Adventure"],"Sci-Fi & Fantasy":["Sci-Fi","Fantasy"],"War & Politics":["War"],"Kids":["Family"],"TV Movie":[]};
 
 /* ---------- state ---------- */
-const ui={view:"diary",facet:null,fav:false,lq:"",lsort:"recent",cm:"",cd:"",watching:false,wq:"",wkind:"all",wsort:"added",q:"",kind:"all",liked:false,fy:"all",fr:"any",sort:"date",year:"all",skind:"all",layout:(()=>{try{const v=localStorage.getItem("stubs:layout");return v==="list"||v==="poster"||v==="calendar"?v:"grid"}catch(e){return"grid"}})()};
+const ui={view:"diary",facet:null,fav:false,lq:"",lsort:"recent",cm:"",cd:"",watching:false,wq:"",wkind:"all",wsort:"added",q:"",kind:"all",liked:false,fy:"all",fm:"all",fr:"any",sort:"date",year:"all",skind:"all",layout:(()=>{try{const v=localStorage.getItem("stubs:layout");return v==="list"||v==="poster"||v==="calendar"?v:"grid"}catch(e){return"grid"}})()};
 let store=loadStore(),cfg=loadCfg(),loaded=true;
 if(cfg.home)ui.view="home";
 let draft=null,sheetKind=null,delArmed=false,lastFocus=null,rateDrag=false;
@@ -642,7 +662,8 @@ const titleKey=e=>e.kind+"|"+e.title.trim().toLowerCase()+"|"+(e.year||0);
 /* Same title = same TMDB id when known; entries without one fall back to title+year and join a TMDB group if that title matches. */
 function keyer(list){const m=new Map();for(const e of list)if(e.tmdb)m.set(titleKey(e),e.tmdb);return e=>e.tmdb?e.kind+"|#"+e.tmdb:(m.has(titleKey(e))?e.kind+"|#"+m.get(titleKey(e)):titleKey(e))}
 const imgOf=e=>{const p=e.bd||e.po;return p?IMG+(e.bd?"w780":"w500")+p:""};
-const cardAttr=e=>{let u=imgOf(e);if(ui.layout==="poster"&&e.po)u=IMG+"w342"+e.po;return u?' style="--img:url(\''+u+'\')"':""};
+const cardImage=e=>ui.layout==="poster"&&e.po?IMG+"w342"+e.po:imgOf(e);
+const cardAttr=e=>{const u=cardImage(e);return u?' style="--img:url(\''+u+'\')"':""};
 const yearOf=r=>+String(r.release_date||r.first_air_date||"").slice(0,4)||0;
 
 function saveEntry(e,defer){
@@ -1235,6 +1256,7 @@ function settingsHtml(){
    +'<div class="savebar"><p class="note" id="cfg-note" role="status" aria-live="polite">'+esc(syncOn()?footText():"Saved on this device only.")+'</p><button class="btn pri" data-act="save-cfg" type="button">Save and sync</button></div></div>';
 }
 function openSettings(){
+  if(ui.view==="diary")diaryNav.scroll=window.scrollY;
   ui.view="settings";window.scrollTo(0,0);render();
   const h=$("#ptitle");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}
 }
@@ -1293,11 +1315,59 @@ function fmtSeasons(set){
 }
 
 /* ---------- diary ---------- */
+const diarySizes=[12,20,24,48,96],pageSizes={grid:24,list:20,poster:48};
+for(const layout of Object.keys(pageSizes)){
+  try{
+    const size=Number(localStorage.getItem("stubs:pageSize:"+layout));
+    if(diarySizes.includes(size))pageSizes[layout]=size;
+  }catch{}
+}
+const diaryNav={page:1,key:"",scroll:0};
+$("#diary-size").innerHTML=diarySizes.map(n=>'<option value="'+n+'">'+n+' per page</option>').join("");
+$("#fm").innerHTML+=MONTHS.map((m,i)=>'<option value="'+String(i+1).padStart(2,"0")+'">'+m+'</option>').join("");
+const diaryArt=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver((entries,observer)=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    const node=entry.target;
+    observer.unobserve(node);
+    if(node.isConnected)node.style.setProperty("--img",'url("'+node.dataset.art+'")');
+  }
+},{rootMargin:"400px 0px"});
+function diaryPage(items){
+  const size=pageSizes[ui.layout],total=items.length,pages=Math.ceil(total/size);
+  const key=JSON.stringify([ui.q,ui.kind,ui.liked,ui.fav,ui.watching,ui.fy,ui.fm,ui.fr,ui.sort,ui.facet,ui.layout,size]);
+  if(key!==diaryNav.key){diaryNav.page=1;diaryNav.key=key;diaryNav.scroll=0}
+  const page=diaryNav.page=Math.max(1,Math.min(diaryNav.page,pages)),start=(page-1)*size;
+  $("#diary-range").hidden=!total;
+  $("#diary-count").textContent=total?"Showing "+(start+1)+"–"+Math.min(start+size,total)+" of "+total+(total===1?" entry":" entries"):"";
+  $("#diary-size").value=size;
+  const nav=$("#diary-pages");
+  nav.hidden=pages<2;
+  nav.replaceChildren();
+  if(pages>1){
+    const step=(n,label,icon)=>'<button type="button" class="btn sm" data-page="'+n+'" aria-label="'+label+' page"'+(n<1||n>pages?' disabled':'')+'><span class="short">'+icon+'</span><span class="wide">'+label+'</span></button>';
+    let numbers="",options="";
+    for(let i=1;i<=pages;i++){
+      options+='<option value="'+i+'"'+(i===page?' selected':'')+'>Page '+i+' of '+pages+'</option>';
+      if(pages<=7||i===1||i===pages||Math.abs(i-page)<=1||(page<=4&&i<=5)||(page>=pages-3&&i>=pages-4)){
+        numbers+='<button type="button" class="wide btn sm'+(i===page?' pri" aria-current="page"':'"')+' data-page="'+i+'" aria-label="Page '+i+'">'+i+'</button>';
+      }else if(i===2||i===pages-1)numbers+='<span class="wide">…</span>';
+    }
+    nav.innerHTML=step(page-1,"Previous","‹")+numbers+'<select aria-label="Go to page">'+options+'</select>'+step(page+1,"Next","›");
+  }
+  return items.slice(start,start+size);
+}
+function goDiaryPage(n){
+  diaryNav.page=n;
+  renderDiary();
+  $("#diary-count").focus({preventScroll:true});
+  $("#diary-range").scrollIntoView({block:"start"});
+}
 function renderFilters(){
   const years=[...new Set(all().map(e=>e.watched.slice(0,4)).filter(Boolean))].sort().reverse();
   if(ui.fy!=="all"&&!years.includes(ui.fy))ui.fy="all";
   $("#fy").innerHTML='<option value="all">All years</option>'+years.map(y=>'<option value="'+y+'">'+y+"</option>").join("");
-  $("#fy").value=ui.fy;$("#fr").value=ui.fr;$("#sort").value=ui.sort;
+  $("#fm").value=ui.fm;$("#fy").value=ui.fy;$("#fr").value=ui.fr;$("#sort").value=ui.sort;
   document.querySelectorAll(".filters [data-kind]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.kind===ui.kind)));
   $('.filters [data-liked]').setAttribute("aria-pressed",String(ui.liked));
   $('.filters [data-favf]').setAttribute("aria-pressed",String(ui.fav));
@@ -1316,13 +1386,14 @@ function facetText(f){return f.f==="decade"?f.v+"s":f.f==="rating"?stars(+f.v)+"
 function gotoFacet(f,v,fromStats){
   if(!FACETS[f])return;
   ui.facet={f:f,v:String(v)};ui.q="";$("#q").value="";ui.liked=false;ui.fav=false;ui.watching=false;ui.fr="any";
-  ui.fy=fromStats?ui.year:"all";ui.kind=fromStats?ui.skind:"all";ui.view="diary";
+  ui.fm="all";ui.cm=ui.cd="";diaryNav.page=1;ui.fy=fromStats?ui.year:"all";ui.kind=fromStats?ui.skind:"all";ui.view="diary";
   window.scrollTo(0,0);render();
 }
 function diaryItems(){
   const lt=ui.watching?latestTvIds():null,fi=ui.fav?favInfo():null;
   let items=all().filter(e=>(ui.kind==="all"||e.kind===ui.kind)&&(!ui.liked||e.liked)&&(!fi||fi.set.has(fi.kf(e)))&&(!ui.watching||(e.status==="watching"&&lt.has(e.id)))&&(ui.fy==="all"||e.watched.startsWith(ui.fy)));
   if(ui.fr==="4")items=items.filter(e=>e.rating>=4);else if(ui.fr==="3")items=items.filter(e=>e.rating>=3);else if(ui.fr==="un")items=items.filter(e=>!e.rating);
+  if(ui.fm!=="all")items=items.filter(e=>e.watched.slice(5,7)===ui.fm);
   const q=ui.q.trim().toLowerCase();
   if(q)items=items.filter(e=>[e.title,e.review,e.genres.join(" "),e.cast.join(" "),e.directors.join(" ")].join(" ").toLowerCase().includes(q));
   if(ui.facet&&ui.facet.f==="month")items=items.filter(e=>facetMatch(e,ui.facet));
@@ -1336,24 +1407,32 @@ function renderDiary(){
   if(ui.facet&&!byView)items=uniq(items).map(e=>Object.assign(e,{watched:e.last}));
   $("#facetbar").innerHTML=ui.facet?'<div class="fbar"><span>'+FACETS[ui.facet.f]+": <b>"+esc(facetText(ui.facet))+"</b> · "+(byView?items.length+(items.length===1?" viewing":" viewings"):items.length+(items.length===1?" title":" titles"))+'</span><button class="btn sm" data-act="facet-clear" type="button">Clear</button></div>':"";
   $("#list").hidden=cal;$("#cal").hidden=!cal;
-  if(cal){renderCal(items);return}
+  if(diaryArt)diaryArt.disconnect();
+  if(cal){
+    $("#diary-range").hidden=$("#diary-pages").hidden=true;
+    $("#list").replaceChildren();
+    renderCal(items);return;
+  }
   const s=ui.sort;
   items.sort((a,b)=>s==="title"?a.title.localeCompare(b.title):s==="rating"?(b.rating-a.rating)||b.watched.localeCompare(a.watched):s==="old"?a.watched.localeCompare(b.watched):b.watched.localeCompare(a.watched));
+  const visible=diaryPage(items);
   const el=$("#list"),latestTv=latestTvIds(),fvi=favInfo();
   if(!list.length){
     el.innerHTML='<div class="empty"><h2>Your diary is empty</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';return;
   }
   if(!items.length){el.innerHTML=ui.fav&&!favInfo().set.size?'<div class="empty"><h2>No favourites yet</h2><p>Open the ⋯ menu on any diary card and choose Add to favourites.</p></div>':'<div class="empty"><h2>No matches</h2><p>Try a different search or filter.</p></div>';return}
   const mk=e=>{const d=parseDate(e.watched);return d?MONTHS[d.getMonth()]+" "+d.getFullYear():"Undated"},mcount={};items.forEach(e=>{const k=mk(e);mcount[k]=(mcount[k]||0)+1});
+  const monthShown={};
+  for(const e of visible){const k=mk(e);monthShown[k]=(monthShown[k]||0)+1}
   let html="",last="";
-  for(const e of items){
+  for(const e of visible){
     const d=parseDate(e.watched);
     if(s==="date"||s==="old"){
       const key=d?MONTHS[d.getMonth()]+" "+d.getFullYear():"Undated";
-      if(key!==last){html+='<div class="month">'+esc(key)+" <small>"+mcount[key]+(mcount[key]===1?" title":" titles")+"</small></div>";last=key}
+      if(key!==last){html+='<div class="month">'+esc(key)+" <small>"+(monthShown[key]<mcount[key]?monthShown[key]+" of ":"")+mcount[key]+(mcount[key]===1?" title":" titles")+"</small></div>";last=key}
     }
     const day=d?d.getDate():"–",mon=d?MONTHS[d.getMonth()].slice(0,3):"";
-    html+='<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+cardAttr(e)+'><span class="cdate"><b>'+day+"</b> "+mon+'</span></div><div class="cbody">'
+    html+='<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(diaryArt?' data-art="'+esc(cardImage(e))+'"':cardAttr(e))+'><span class="cdate"><b>'+day+"</b> "+mon+'</span></div><div class="cbody">'
       +'<div class="t"><span class="title">'+esc(e.title)+"</span>"+(e.year?'<span class="yr">'+e.year+"</span>":"")+"</div>"
       +'<div class="meta"><span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV"+(e.seasons?" · "+esc(e.seasons):""):"Film")+"</span>"
       +(e.kind==="tv"&&e.status&&e.status!=="completed"&&latestTv.has(e.id)?'<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+"</span>":"")
@@ -1366,6 +1445,7 @@ function renderDiary(){
       +"</div></button>"+qaBtn(e)+"</div>";
   }
   el.innerHTML=html;
+  if(diaryArt)el.querySelectorAll(".cimg[data-art]").forEach(node=>{if(node.dataset.art)diaryArt.observe(node)});
 }
 
 /* ---------- home + recommendations ---------- */
@@ -1437,10 +1517,16 @@ async function loadRecs(){
 
 /* ---------- calendar ---------- */
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function syncCalendarDate(){
+  if(ui.facet?.f==="month")ui.facet=null;
+  if(ui.fm!=="all")ui.fm=ui.cm.slice(5);
+  if(ui.fy!=="all")ui.fy=ui.cm.slice(0,4);
+  renderFilters();renderDiary();
+}
 function renderCal(items){
   const el=$("#cal"),by={};
   items.forEach(e=>{if(e.watched)(by[e.watched]=by[e.watched]||[]).push(e)});
-  if(!/^\d{4}-\d{2}$/.test(ui.cm)){const dates=Object.keys(by).sort();ui.cm=(dates.length?dates[dates.length-1]:today()).slice(0,7)}
+  if(!/^\d{4}-\d{2}$/.test(ui.cm)){const dates=Object.keys(by).sort();const last=dates.length?dates[dates.length-1]:today();ui.cm=(ui.fy==="all"?last.slice(0,4):ui.fy)+"-"+(ui.fm==="all"?last.slice(5,7):ui.fm)}
   const Y=+ui.cm.slice(0,4),M=+ui.cm.slice(5,7),off=(new Date(Y,M-1,1).getDay()+6)%7,dim=new Date(Y,M,0).getDate(),td=today();
   let n=0;for(let d=1;d<=dim;d++)n+=(by[ui.cm+"-"+String(d).padStart(2,"0")]||[]).length;
   let h='<div class="calhead"><button type="button" class="btn sm" data-act="cal-prev" aria-label="Previous month">‹</button><h2>'+MONTHS[M-1]+" "+Y+'</h2><div class="eprow" style="margin:0"><button type="button" class="btn sm" data-act="cal-today">Today</button><button type="button" class="btn sm" data-act="cal-next" aria-label="Next month">›</button></div></div>';
@@ -2328,7 +2414,8 @@ document.addEventListener("click",ev=>{
   if(a==="sug-no"){const c=sug.items[+t.dataset.i];if(!c)return;nopeAdd(c.kind+c.id);sug.items.splice(+t.dataset.i,1);return drawSug()}
   if(a==="l-quick")return quickList(t.dataset.k);
   if(t.id==="fab"){if(ui.view==="lists")return newList();return ui.view==="watch"?openSheet(null,{wl:true}):openSheet()}
-  if(t.dataset.layout){ui.layout=t.dataset.layout;try{localStorage.setItem("stubs:layout",ui.layout)}catch(e){}return render()}
+  if(t.dataset.page)return goDiaryPage(+t.dataset.page);
+  if(t.dataset.layout){if(t.dataset.layout!==ui.layout){diaryNav.scroll=0;ui.cm=ui.cd=""}ui.layout=t.dataset.layout;try{localStorage.setItem("stubs:layout",ui.layout)}catch(e){}return render()}
   if(t.dataset.lid)return openList(t.dataset.lid);
   if(a==="new-list")return newList();
   if(a==="recs-load")return loadRecs();
@@ -2382,8 +2469,8 @@ document.addEventListener("click",ev=>{
   if(t.dataset.detail)return openDetail(t.dataset.detail);
   if(t.dataset.fx){const f=t.dataset.fx,v=t.dataset.fv;if(f.slice(0,2)==="p:")return openPerson(v,f.slice(2));const fromStats=ui.view==="stats"&&!sheetKind;if(sheetKind){lastFocus=null;closeSheet()}return gotoFacet(f,v,fromStats)}
   if(a==="facet-clear"){ui.facet=null;return render()}
-  if(a==="cal-prev"||a==="cal-next"){const Y=+ui.cm.slice(0,4),M=+ui.cm.slice(5,7)-1+(a==="cal-next"?1:-1);ui.cm=ymd(new Date(Y,M,1)).slice(0,7);ui.cd="";return renderDiary()}
-  if(a==="cal-today"){ui.cm=today().slice(0,7);ui.cd=today();return renderDiary()}
+  if(a==="cal-prev"||a==="cal-next"){const Y=+ui.cm.slice(0,4),M=+ui.cm.slice(5,7)-1+(a==="cal-next"?1:-1);ui.cm=ymd(new Date(Y,M,1)).slice(0,7);ui.cd="";return syncCalendarDate()}
+  if(a==="cal-today"){ui.cm=today().slice(0,7);ui.cd=today();return syncCalendarDate()}
   if(a==="cal-log")return openSheet(null,{date:ui.cd});
   if(a==="year-review")return openYearReview(ui.year);
   if(a==="p-load")return loadCredits();
@@ -2395,7 +2482,11 @@ document.addEventListener("click",ev=>{
     t.disabled=true;t.textContent="Added";render();return toast("Added to your watchlist.");
   }
   if(t.id==="menu"||t.id==="menu2")return openSettings();
-  {const NAV={"v-home":"home","v-diary":"diary","v-watch":"watch","v-lists":"lists","v-stats":"stats"};if(NAV[t.id]){ui.view=NAV[t.id];window.scrollTo(0,0);return render()}}
+  {const NAV={"v-home":"home","v-diary":"diary","v-watch":"watch","v-lists":"lists","v-stats":"stats"};if(NAV[t.id]){
+    if(ui.view==="diary")diaryNav.scroll=window.scrollY;
+    ui.view=NAV[t.id];render();
+    window.scrollTo(0,ui.view==="diary"?diaryNav.scroll:0);return;
+  }}
   if(t.dataset.kind!==undefined&&t.closest(".filters")){ui.kind=t.dataset.kind;renderFilters();return renderDiary()}
   if(t.dataset.watching!==undefined){ui.watching=!ui.watching;renderFilters();return renderDiary()}
   if(t.dataset.liked!==undefined){ui.liked=!ui.liked;renderFilters();return renderDiary()}
@@ -2549,7 +2640,17 @@ document.addEventListener("pointerdown",ev=>{
 document.addEventListener("pointermove",ev=>{if(rateDrag&&draft)setRate(rateFromX(ev.clientX))});
 ["pointerup","pointercancel"].forEach(n=>document.addEventListener(n,()=>{rateDrag=false}));
 $("#q").addEventListener("input",ev=>{ui.q=ev.target.value;renderDiary()});
-$("#fy").addEventListener("change",ev=>{ui.fy=ev.target.value;renderDiary()});
+for(const id of ["fy","fm"])$("#"+id).addEventListener("change",ev=>{
+  if(ui.facet?.f==="month")ui.facet=null;
+  ui[id]=ev.target.value;ui.cm=ui.cd="";renderDiary();
+});
+$("#diary-pages").addEventListener("change",ev=>goDiaryPage(+ev.target.value));
+$("#diary-size").addEventListener("change",ev=>{
+  const size=+ev.target.value;
+  pageSizes[ui.layout]=size;
+  try{localStorage.setItem("stubs:pageSize:"+ui.layout,String(size))}catch{}
+  renderDiary();
+});
 $("#fr").addEventListener("change",ev=>{ui.fr=ev.target.value;renderDiary()});
 $("#sort").addEventListener("change",ev=>{ui.sort=ev.target.value;renderDiary()});
 $("#wq").addEventListener("input",ev=>{ui.wq=ev.target.value;renderWatch()});
