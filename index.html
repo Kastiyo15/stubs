@@ -392,7 +392,7 @@ function okDate(v){v=String(v||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";co
 const STATUS={watching:"Watching",completed:"Completed",hold:"On hold",dropped:"Dropped"};
 function okEps(o){const out={};if(o&&typeof o==="object")for(const k of Object.keys(o)){if(!/^\d{1,2}$/.test(k)||+k<1||+k>60||!Array.isArray(o[k]))continue;const a=[...new Set(o[k].map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=500))].sort((x,y)=>x-y);if(a.length)out[k]=a}return out}
 function okMap(o,re,f){const out={};if(o&&typeof o==="object")for(const k of Object.keys(o)){if(!re.test(k))continue;const v=f(o[k]);if(v)out[k]=v}return out}
-function norm(e){const tv=e.kind==="tv",st=tv&&!e.wl?(STATUS[e.status]?e.status:(e.ongoing?"watching":"completed")):"";const wl=!!e.wl,rv=String(e.review||""),nt=String(e.note||"")||(wl?rv:"");return{id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:okYear(e.year),watched:okDate(e.watched),rating:okRating(e.rating),review:wl?"":rv,note:nt,genres:strs(e.genres),cast:strs(e.cast),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,rewatch:!!e.rewatch,seasons:String(e.seasons||""),status:st,ongoing:st==="watching",eps:tv?okEps(e.eps):{},epr:tv?okMap(e.epr,/^\d{1,2}\.\d{1,3}$/,okRating):{},sr:tv?okMap(e.sr,/^\d{1,2}$/,okRating):{},gp:wl?{}:okMap(e.gp,/^(theme|character|ending|feel|scene|again)$/,v=>String(v||"").trim().slice(0,1000)),srev:tv?okMap(e.srev,/^\d{1,2}$/,v=>String(v||"").trim().slice(0,2000)):{},runtime:Math.max(0,Math.min(1000,Number(e.runtime)||0)),wl:wl,added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",ns:Math.max(0,Math.min(60,Math.floor(Number(e.ns))||0)),u:Number(e.u)||0}}
+function norm(e){const tv=e.kind==="tv",st=tv&&!e.wl?(STATUS[e.status]?e.status:(e.ongoing?"watching":"completed")):"";const wl=!!e.wl,rv=String(e.review||""),nt=String(e.note||"")||(wl?rv:"");return{id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:okYear(e.year),watched:okDate(e.watched),rating:okRating(e.rating),review:wl?"":rv,note:nt,genres:strs(e.genres),cast:strs(e.cast),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,rewatch:!!e.rewatch,seasons:String(e.seasons||""),status:st,ongoing:st==="watching",eps:tv?okEps(e.eps):{},sn:tv?okMap(e.sn,/^\d{1,2}$/,v=>{v=Math.floor(Number(v));return v>=1&&v<=500?v:0}):{},epr:tv?okMap(e.epr,/^\d{1,2}\.\d{1,3}$/,okRating):{},sr:tv?okMap(e.sr,/^\d{1,2}$/,okRating):{},gp:wl?{}:okMap(e.gp,/^(theme|character|ending|feel|scene|again)$/,v=>String(v||"").trim().slice(0,1000)),srev:tv?okMap(e.srev,/^\d{1,2}$/,v=>String(v||"").trim().slice(0,2000)):{},runtime:Math.max(0,Math.min(1000,Number(e.runtime)||0)),wl:wl,added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",ns:Math.max(0,Math.min(60,Math.floor(Number(e.ns))||0)),u:Number(e.u)||0}}
 function raw(){return store.entries.map(norm)}
 function all(){return raw().filter(e=>!e.wl)}
 function wlAll(){return raw().filter(e=>e.wl)}
@@ -406,17 +406,23 @@ const imgOf=e=>{const p=e.bd||e.po;return p?IMG+(e.bd?"w780":"w500")+p:""};
 const cardAttr=e=>{let u=imgOf(e);if(ui.layout==="poster"&&e.po)u=IMG+"w342"+e.po;return u?' style="--img:url(\''+u+'\')"':""};
 const yearOf=r=>+String(r.release_date||r.first_air_date||"").slice(0,4)||0;
 
-async function saveEntry(e,defer){
+function saveEntry(e,defer){
   e=Object.assign({},e,{u:Date.now()});
-  const i=store.entries.findIndex(x=>x.id===e.id);
+  const i=store.entries.findIndex(x=>x.id===e.id),prev=i>=0?store.entries[i]:null,pt=store.tomb[e.id];
   if(i>=0)store.entries[i]=e;else store.entries.push(e);
   delete store.tomb[e.id];
   if(defer)return true;
-  const ok=persist();markDirty();schedule();return ok;
+  if(persist()){markDirty();schedule();return true}
+  if(prev)store.entries[i]=prev;else store.entries=store.entries.filter(x=>x.id!==e.id);
+  if(pt!==undefined)store.tomb[e.id]=pt;
+  return false;
 }
-async function removeEntry(id){
-  store.entries=store.entries.filter(x=>x.id!==id);
-  store.tomb[id]=Date.now();const ok=persist();markDirty();schedule();return ok;
+function removeEntry(id){
+  const prev=store.entries.slice(),pt=store.tomb[id];
+  store.entries=store.entries.filter(x=>x.id!==id);store.tomb[id]=Date.now();
+  if(persist()){markDirty();schedule();return true}
+  store.entries=prev;if(pt!==undefined)store.tomb[id]=pt;else delete store.tomb[id];
+  return false;
 }
 
 /* ---------- GitHub sync ---------- */
@@ -524,27 +530,30 @@ async function doSearch(){
   }catch(e){if(draft===d0&&my===searchSeq)note.textContent=e&&e.message||"Search failed."}
   if(draft===d0&&my===searchSeq)btn.disabled=false;
 }
+function detailsFrom(d,tv){
+  const o={kind:tv?"tv":"film",tmdb:d.id,title:cleanName(tv?d.name:d.title),year:yearOf(d),runtime:!tv&&d.runtime?d.runtime:0,ns:tv?(d.number_of_seasons||0):0,genres:[],cast:[],directors:[],countries:[],languages:[]};
+  const im=(d.external_ids&&d.external_ids.imdb_id)||d.imdb_id||"";o.imdb=/^tt\d+$/.test(im)?im:"";
+  o.bd=safeImg(d.backdrop_path);o.po=safeImg(d.poster_path);
+  for(const g of d.genres||[])for(const n of(GMAP[g.name]||[g.name]))addUnique(o.genres,canonGenre(n));
+  ((d.credits&&d.credits.cast)||[]).slice(0,8).forEach(c=>addUnique(o.cast,c.name));
+  if(tv)(d.created_by||[]).slice(0,3).forEach(c=>addUnique(o.directors,c.name));
+  else((d.credits&&d.credits.crew)||[]).filter(c=>c.job==="Director").slice(0,3).forEach(c=>addUnique(o.directors,c.name));
+  (d.production_countries||[]).slice(0,2).forEach(c=>addUnique(o.countries,c.name));
+  if(!o.countries.length)(d.origin_country||[]).slice(0,2).forEach(c=>addUnique(o.countries,c));
+  const sl=(d.spoken_languages||[]).find(l=>l.iso_639_1===d.original_language);
+  addUnique(o.languages,sl?(sl.english_name||sl.name):(d.original_language||""));
+  return o;
+}
 async function pickResult(i){
   const r=results[i];if(!r||!draft)return;const d0=draft;
   const note=$("#fill-note");note.textContent="Loading details…";
   try{
     const tv=r.media_type==="tv",d=await tmdb("/"+(tv?"tv":"movie")+"/"+r.id,{append_to_response:"credits,external_ids"});
     if(draft!==d0)return;
-    draft.kind=tv?"tv":"film";draft.tmdb=d.id;
-    const im=(d.external_ids&&d.external_ids.imdb_id)||d.imdb_id||"";draft.imdb=/^tt\d+$/.test(im)?im:"";
-    draft.bd=safeImg(d.backdrop_path);draft.po=safeImg(d.poster_path);draft.ns=tv?(d.number_of_seasons||0):0;
-    $("#f-title").value=cleanName(tv?d.name:d.title);
-    const y=yearOf(d);if(y)$("#f-year").value=y;
-    if(!tv&&d.runtime)$("#f-run").value=d.runtime;
-    draft.genres=[];for(const g of d.genres||[])for(const n of(GMAP[g.name]||[g.name]))addUnique(draft.genres,canonGenre(n));
-    draft.cast=[];((d.credits&&d.credits.cast)||[]).slice(0,8).forEach(c=>addUnique(draft.cast,c.name));
-    draft.directors=[];
-    if(tv)(d.created_by||[]).slice(0,3).forEach(c=>addUnique(draft.directors,c.name));
-    else((d.credits&&d.credits.crew)||[]).filter(c=>c.job==="Director").slice(0,3).forEach(c=>addUnique(draft.directors,c.name));
-    draft.countries=[];(d.production_countries||[]).slice(0,2).forEach(c=>addUnique(draft.countries,c.name));
-    if(!draft.countries.length)(d.origin_country||[]).slice(0,2).forEach(c=>addUnique(draft.countries,c));
-    draft.languages=[];const sl=(d.spoken_languages||[]).find(l=>l.iso_639_1===d.original_language);
-    addUnique(draft.languages,sl?(sl.english_name||sl.name):(d.original_language||""));
+    const o=detailsFrom(d,tv);
+    draft.kind=o.kind;draft.tmdb=o.tmdb;draft.imdb=o.imdb;draft.bd=o.bd;draft.po=o.po;draft.ns=o.ns;
+    $("#f-title").value=o.title;if(o.year)$("#f-year").value=o.year;if(o.runtime)$("#f-run").value=o.runtime;
+    draft.genres=o.genres;draft.cast=o.cast;draft.directors=o.directors;draft.countries=o.countries;draft.languages=o.languages;
     $("#results").innerHTML="";results=[];
     draft.smax=Math.max(draft.smax,draft.ns,...draft.sel);
     paintKind();paintGenres();for(const k in TAGS)paintTags(k);paintSeasons();
@@ -552,6 +561,54 @@ async function pickResult(i){
     note.textContent="Filled in from TMDB. Check the details before saving.";
   }catch(e){if(draft===d0)note.textContent=e&&e.message||"Couldn’t load that title."}
 }
+const enriching=new Set();
+async function enrichEntry(id,quiet){
+  if(!cfg.tmdb.trim()||enriching.has(id))return false;
+  const e0=raw().find(x=>x.id===id);if(!e0||!e0.tmdb)return false;
+  enriching.add(id);
+  try{
+    const tv=e0.kind==="tv",d=await tmdb("/"+(tv?"tv":"movie")+"/"+e0.tmdb,{append_to_response:"credits,external_ids"});
+    const cur=raw().find(x=>x.id===id);if(!cur)return false;
+    const o=detailsFrom(d,tv),m=Object.assign({},cur);let ch=false;
+    for(const k of["genres","cast","directors","countries","languages"])if(!cur[k].length&&o[k].length){m[k]=o[k];ch=true}
+    for(const k of["imdb","bd","po"])if(!cur[k]&&o[k]){m[k]=o[k];ch=true}
+    for(const k of["ns","runtime","year"])if(!cur[k]&&o[k]){m[k]=o[k];ch=true}
+    if(!ch||!saveEntry(m))return false;
+    if(!quiet){render();if(sheetKind==="detail"&&dsrc&&dsrc.id===id)openDetail(id)}
+    return true;
+  }catch(err){return false}finally{enriching.delete(id)}
+}
+function addWl(c){
+  const e={id:uid(),title:c.title,kind:c.kind,year:c.year,wl:true,added:Date.now(),tmdb:c.id,po:c.po};
+  if(!saveEntry(e))return false;
+  enrichEntry(e.id);return true;
+}
+async function autoFill(){
+  const d0=draft;if(!d0||!d0.tmdb||!cfg.tmdb.trim())return;
+  if(d0.genres.length||d0.cast.length||d0.directors.length)return;
+  try{
+    const tv=d0.kind==="tv",d=await tmdb("/"+(tv?"tv":"movie")+"/"+d0.tmdb,{append_to_response:"credits,external_ids"});
+    if(draft!==d0)return;
+    const o=detailsFrom(d,tv),clean=JSON.stringify(readForm())===d0._snap;
+    for(const k of["genres","cast","directors","countries","languages"])if(!d0[k].length)d0[k]=o[k];
+    for(const k of["imdb","bd","po","ns"])if(!d0[k]&&o[k])d0[k]=o[k];
+    const fy=$("#f-year"),fr=$("#f-run");if(fy&&!fy.value&&o.year)fy.value=o.year;if(fr&&!fr.value&&o.runtime)fr.value=o.runtime;
+    d0.smax=Math.max(d0.smax,d0.ns,...d0.sel);
+    paintKind();paintGenres();for(const k in TAGS)paintTags(k);paintSeasons();
+    if(clean)d0._snap=JSON.stringify(readForm());
+  }catch(e){}
+}
+let enrichBusy=false;
+async function enrichAll(){
+  const n=$("#enrich-note");if(enrichBusy||!n)return;
+  if(!cfg.tmdb.trim()){n.textContent="Add a TMDB API key first.";return}
+  const todo=raw().filter(e=>e.tmdb&&(!(e.genres.length||e.cast.length||e.directors.length)||(e.kind==="tv"&&!e.imdb))).slice(0,200);
+  if(!todo.length){n.textContent="Nothing to fill in.";return}
+  enrichBusy=true;let done=0,i=0;
+  for(const e of todo){i++;const x=$("#enrich-note");if(x)x.textContent="Filling in "+i+" of "+todo.length+"…";if(await enrichEntry(e.id,true))done++;await new Promise(r=>setTimeout(r,200))}
+  enrichBusy=false;render();const x=$("#enrich-note");if(x)x.textContent="Updated "+done+" of "+todo.length+" titles.";
+}
+
 function paintHero(){
   const el=$("#hero");if(!el||!draft)return;
   const p=draft.bd||draft.po;
@@ -591,36 +648,53 @@ function epsCached(imdb){if(!epsMemo.has(imdb))epsMemo.set(imdb,epsCache(imdb));
 const epCol=r=>"hsl("+Math.round(Math.max(0,Math.min(1,(r-5.5)/4))*125)+" 70% 68%)";
 const myCol=r=>"hsl("+Math.round(Math.max(0,Math.min(1,(r-1)/4))*125)+" 70% 68%)";
 const airedEp=x=>{const d=Date.parse(x.d);return isNaN(d)||d<=Date.now()};
-let epsMode="imdb",epsSel=null,epsT=null,dwork=null,spoil=(()=>{try{return localStorage.getItem("stubs:spoil")==="1"}catch(e){return false}})();
+let epsSeq=0,epsMode="imdb",epsSel=null,epsT=null,dwork=null,spoil=(()=>{try{return localStorage.getItem("stubs:spoil")==="1"}catch(e){return false}})();
+function epDone(t,set,s,n){const lim=t.sn&&t.sn[s];return(set.has(s)&&(!lim||n<=lim))||(t.eps[s]||[]).includes(n)}
 function epProgress(t,data){
   const set=t.sel instanceof Set?t.sel:parseSeasons(t.seasons),per={};let w=0,tot=0,next=null;
   for(const S of data.seasons){
     const ps={w:0,t:0};
     for(const x of S.eps){
       if(!airedEp(x))continue;ps.t++;
-      if(set.has(S.n)||(t.eps[S.n]||[]).includes(x.e))ps.w++;else if(!next)next={s:S.n,e:x.e,t:x.t};
+      if(epDone(t,set,S.n,x.e))ps.w++;else if(!next)next={s:S.n,e:x.e,t:x.t};
     }
     per[S.n]=ps;w+=ps.w;tot+=ps.t;
   }
   return{w:w,t:tot,next:next,per:per};
 }
 function epToggle(t,S,n){
-  const set=t.sel,key=String(S.n),cur=new Set(t.eps[key]||[]);
-  if(set.has(S.n)||cur.has(n)){
-    if(set.has(S.n)){set.delete(S.n);cur.clear();S.eps.forEach(x=>{if(x.e!==n)cur.add(x.e)})}else cur.delete(n);
+  const set=t.sel,s=S.n,key=String(s),lim=(t.sn&&t.sn[s])||0,cur=new Set(t.eps[key]||[]);
+  if(epDone(t,set,s,n)){
+    if(set.has(s)){set.delete(s);delete t.sn[key];S.eps.forEach(x=>{if((!lim||x.e<=lim)&&x.e!==n)cur.add(x.e)})}
+    cur.delete(n);
   }else cur.add(n);
-  if(S.eps.length&&S.eps.every(x=>cur.has(x.e))){set.add(S.n);cur.clear()}
+  const covered=x=>cur.has(x.e)||(set.has(s)&&(!lim||x.e<=lim));
+  if(S.eps.length&&S.eps.every(x=>airedEp(x)&&covered(x))){set.add(s);t.sn[key]=Math.max(...S.eps.map(x=>x.e));cur.clear()}
   if(cur.size)t.eps[key]=[...cur].sort((a,b)=>a-b);else delete t.eps[key];
 }
 function seasonToggle(t,S){
-  delete t.eps[String(S.n)];
-  if(t.sel.has(S.n))t.sel.delete(S.n);else t.sel.add(S.n);
+  const s=S.n,key=String(s),aired=S.eps.filter(airedEp);
+  const done=aired.length?aired.every(x=>epDone(t,t.sel,s,x.e)):t.sel.has(s);
+  delete t.eps[key];
+  if(done){t.sel.delete(s);delete t.sn[key];return}
+  if(S.eps.length&&aired.length===S.eps.length){t.sel.add(s);t.sn[key]=Math.max(...S.eps.map(x=>x.e))}
+  else{t.sel.delete(s);delete t.sn[key];if(aired.length)t.eps[key]=aired.map(x=>x.e).sort((a,b)=>a-b)}
 }
+function freezeSn(t,data){
+  let ch=false;
+  for(const S of data.seasons){
+    if(!t.sel.has(S.n)||(t.sn&&t.sn[S.n]))continue;
+    const aired=S.eps.filter(airedEp);
+    if(aired.length){t.sn[String(S.n)]=Math.max(...aired.map(x=>x.e));ch=true}
+  }
+  return ch;
+}
+function seasonHead(s,pr){const q=pr.per[s.n]||{w:0,t:0},dn=q.t>0&&q.w===q.t;return'<button type="button" class="eh'+(dn?" wd":"")+'" data-act="ep-season" data-sn="'+s.n+'" aria-label="Mark season '+s.n+(dn?" unwatched":" watched")+'">S'+s.n+"</button>"}
 function ratingOpts(v){let h='<option value="0">Not rated</option>';for(let i=1;i<=10;i++)h+='<option value="'+i/2+'"'+(v===i/2?" selected":"")+">"+i/2+" ★</option>";return h}
 function epsPanel(data,t){
   if(!epsSel)return'<span class="hint">Tap an episode to see its details, mark it watched or rate it.</span>';
   const S=data.seasons.find(x=>x.n===epsSel.s),x=S&&S.eps.find(y=>y.e===epsSel.e);if(!x)return"";
-  const wd=t.sel.has(epsSel.s)||(t.eps[epsSel.s]||[]).includes(epsSel.e),hide=spoil&&!wd,key=epsSel.s+"."+epsSel.e;
+  const wd=epDone(t,t.sel,epsSel.s,epsSel.e),hide=spoil&&!wd,key=epsSel.s+"."+epsSel.e;
   return"<b>S"+epsSel.s+" E"+epsSel.e+(hide?" · title hidden until watched":(x.t?" · "+esc(x.t):""))+"</b>"
     +(hide?"":"<br>"+(x.r?x.r.toFixed(1)+" on IMDb":"Not rated on IMDb yet")+(x.d&&x.d!=="N/A"?" · aired "+esc(x.d):""))
     +'<div class="eprow"><button type="button" class="btn sm'+(wd?"":" pri")+'" data-act="ep-toggle">'+(wd?"Mark unwatched":"Mark watched")+'</button><label>My rating <select data-eprate="'+key+'">'+ratingOpts(t.epr[key]||0)+"</select></label></div>";
@@ -628,11 +702,11 @@ function epsPanel(data,t){
 function epsHtml(data,t,open){
   const S=data.seasons.filter(s=>s.eps.length);
   if(!S.length)return'<p class="hint">OMDb has no episodes listed for this show yet.</p>';
-  const pr=epProgress(t,data),wch=(s,n)=>t.sel.has(s)||(t.eps[s]||[]).includes(n);
+  const pr=epProgress(t,data),wch=(s,n)=>epDone(t,t.sel,s,n);
   const max=Math.max(...S.map(s=>Math.max(...s.eps.map(x=>x.e))));
   let h='<div class="eprow" style="margin:0 0 10px">'+[["imdb","IMDb"],["mine","Mine"],["prog","Progress"]].map(m=>'<button type="button" class="chip" data-act="ep-mode" data-m="'+m[0]+'" aria-pressed="'+(epsMode===m[0])+'">'+m[1]+"</button>").join("")+'<button type="button" class="chip" data-act="ep-spoil" aria-pressed="'+spoil+'">Spoiler-free</button></div>';
   h+='<p class="hint" style="margin:0 0 8px">'+pr.w+" of "+pr.t+" aired episodes watched"+(pr.next?" · Next: S"+pr.next.s+" E"+pr.next.e+(spoil||!pr.next.t?"":" “"+esc(pr.next.t)+"”"):(pr.t?" · Caught up":""))+"</p>";
-  h+='<div class="escroll"><div class="egrid" style="grid-template-columns:34px repeat('+S.length+',44px)"><span></span>'+S.map(s=>'<button type="button" class="eh'+(t.sel.has(s.n)?" wd":"")+'" data-act="ep-season" data-sn="'+s.n+'" aria-label="Mark season '+s.n+(t.sel.has(s.n)?" unwatched":" watched")+'">S'+s.n+"</button>").join("");
+  h+='<div class="escroll"><div class="egrid" style="grid-template-columns:34px repeat('+S.length+',44px)"><span></span>'+S.map(s=>seasonHead(s,pr)).join("");
   for(let e=1;e<=max;e++){
     h+='<b class="eh">'+e+"</b>";
     for(const s of S){
@@ -683,15 +757,19 @@ async function openEps(force){
   if(!draft)dwork=JSON.parse(JSON.stringify(dsrc)),dwork.sel=parseSeasons(dwork.seasons);
   epsT=draft||dwork;if(force!==true)epsSel=null;
   const el=$("#eps"),imdb=src.imdb,ns=src.ns,name=(draft&&$("#f-title")?cleanName($("#f-title").value):src.title)||"Episode ratings";
-  epsOpen=true;
+  epsOpen=true;const my=++epsSeq;
   el.innerHTML='<h2><span>'+esc(name)+'</span><button class="x" data-act="eps-close" aria-label="Close episodes">×</button></h2><p class="hint" id="eps-note">Loading…</p><div id="eps-body"></div>';
   el.classList.add("on");$("#sheet").inert=true;el.scrollTop=0;el.focus();
   try{
-    const data=await loadEps(imdb,ns,force===true,m=>{const n=$("#eps-note");if(epsOpen&&n)n.textContent=m});
-    if(!epsOpen)return;
-    epsData=data;paintEps();
+    const data=await loadEps(imdb,ns,force===true,m=>{const n=$("#eps-note");if(epsOpen&&my===epsSeq&&n)n.textContent=m});
+    if(!epsOpen||my!==epsSeq)return;
+    if(!epsOpen||my!==epsSeq)return;
+    epsData=data;
+    {const viaDraft=draft&&epsT===draft,clean=viaDraft&&JSON.stringify(readForm())===draft._snap;
+     if(freezeSn(epsT,data)){if(viaDraft){if(clean)draft._snap=JSON.stringify(readForm())}else epsCommit()}}
+    paintEps();
     $("#eps-note").innerHTML='IMDb ratings via OMDb, saved on this device. <button type="button" class="btn sm" data-act="eps-refresh">Refresh</button>';
-  }catch(e){if(epsOpen)$("#eps-note").textContent=e&&e.message||"Couldn’t load episodes."}
+  }catch(e){if(epsOpen&&my===epsSeq)$("#eps-note").textContent=e&&e.message||"Couldn’t load episodes."}
 }
 function closeEps(){
   epsOpen=false;$("#eps").classList.remove("on");$("#sheet").inert=false;
@@ -815,7 +893,7 @@ function tvBlock(e){
   const id2=esc(e.id);
   let h='<div class="f"><span class="lab">Status</span><div class="toggles">'+Object.keys(STATUS).map(k=>'<button type="button" class="tg" data-act="d-status" data-v="'+k+'" data-id="'+id2+'" aria-pressed="'+(e.status===k)+'">'+STATUS[k]+"</button>").join("")+"</div></div>";
   const data=e.imdb?epsCached(e.imdb):null;
-  if(data){const pr=epProgress(e,data);if(pr.t)h+='<div class="f"><div class="bar" role="img" aria-label="'+pr.w+" of "+pr.t+' episodes watched"><i style="width:'+Math.round(pr.w/pr.t*100)+'%"></i></div><p class="dmeta" style="margin-top:6px">'+pr.w+" of "+pr.t+" episodes"+(pr.next?" · Next: S"+pr.next.s+" E"+pr.next.e+(pr.next.t?" “"+esc(pr.next.t)+"”":""):" · Caught up")+"</p></div>"}
+  if(data){const pr=epProgress(e,data);if(pr.t)h+='<div class="f"><div class="bar" role="img" aria-label="'+pr.w+" of "+pr.t+' episodes watched"><i style="width:'+Math.round(pr.w/pr.t*100)+'%"></i></div><p class="dmeta" style="margin-top:6px">'+pr.w+" of "+pr.t+" episodes"+(pr.next?" · Next: S"+pr.next.s+" E"+pr.next.e+(pr.next.t&&!spoil?" “"+esc(pr.next.t)+"”":""):" · Caught up")+"</p></div>"}
   else if(e.imdb)h+='<p class="dmeta">Open Episodes to load the episode list and track progress.</p>';
   const ks=[...new Set(Object.keys(e.sr).concat(Object.keys(e.srev)))].sort((a,b)=>a-b);
   if(ks.length)h+='<div style="margin:8px 0">'+ks.map(k=>'<div class="dr"><span>Season '+k+"</span><p>"+(e.sr[k]?'<span class="stars">'+stars(e.sr[k])+"</span> ":"")+esc(e.srev[k]||"")+"</p></div>").join("")+"</div>";
@@ -872,7 +950,8 @@ function openSettings(){
    +'<div class="actions"><span></span><div class="grp"><button class="btn pri" data-act="save-cfg" type="button">Save and sync</button></div></div>'
    +'<p class="note" id="cfg-note">'+esc(footText())+"</p><hr class=\"sep\">"
    +'<div class="f"><button class="btn" data-act="export" type="button">Export diary (JSON)</button></div>'
-   +'<div class="f"><button class="btn" data-act="pick" type="button">Import from file</button><input type="file" id="imp" accept=".json,.csv,application/json,text/csv" hidden><p class="note">Accepts a Stubs backup (.json) or a Letterboxd diary.csv. Titles already in your diary are skipped.</p></div>';
+   +'<div class="f"><button class="btn" data-act="pick" type="button">Import from file</button><input type="file" id="imp" accept=".json,.csv,application/json,text/csv" hidden><p class="note">Accepts a Stubs backup (.json) or a Letterboxd diary.csv. Titles already in your diary are skipped.</p></div>'
+   +'<div class="f"><button class="btn" data-act="enrich-all" type="button">Fill in missing details</button><p class="note" id="enrich-note">Looks up genres, cast, IMDb links and artwork for titles that have a TMDB link but are missing them.</p></div>';
   showSheet();
 }
 function saveSettings(){
@@ -936,6 +1015,7 @@ function renderFilters(){
   $('.filters [data-liked]').setAttribute("aria-pressed",String(ui.liked));
   $('.filters [data-watching]').setAttribute("aria-pressed",String(ui.watching));
 }
+function latestTvIds(){const list=all().filter(e=>e.kind==="tv"),kf=keyer(list),m=new Map();list.sort((a,b)=>b.watched.localeCompare(a.watched)).forEach(e=>{const k=kf(e);if(!m.has(k))m.set(k,e.id)});return new Set(m.values())}
 function cardProg(e){const d=e.imdb?epsCached(e.imdb):null;if(!d)return"";const pr=epProgress(e,d);return pr.t?" · "+pr.w+"/"+pr.t:""}
 const FACETS={genres:"Genre",cast:"Actor",directors:"Director",countries:"Country",languages:"Language",decade:"Decade",rating:"Rated",month:"Month"};
 function facetMatch(e,f){
@@ -952,22 +1032,26 @@ function gotoFacet(f,v,fromStats){
   window.scrollTo(0,0);render();
 }
 function diaryItems(){
-  let items=all().filter(e=>(ui.kind==="all"||e.kind===ui.kind)&&(!ui.liked||e.liked)&&(!ui.watching||e.status==="watching")&&(ui.fy==="all"||e.watched.startsWith(ui.fy))&&(!ui.facet||facetMatch(e,ui.facet)));
+  const lt=ui.watching?latestTvIds():null;
+  let items=all().filter(e=>(ui.kind==="all"||e.kind===ui.kind)&&(!ui.liked||e.liked)&&(!ui.watching||(e.status==="watching"&&lt.has(e.id)))&&(ui.fy==="all"||e.watched.startsWith(ui.fy)));
   if(ui.fr==="4")items=items.filter(e=>e.rating>=4);else if(ui.fr==="3")items=items.filter(e=>e.rating>=3);else if(ui.fr==="un")items=items.filter(e=>!e.rating);
   const q=ui.q.trim().toLowerCase();
   if(q)items=items.filter(e=>[e.title,e.review,e.genres.join(" "),e.cast.join(" "),e.directors.join(" ")].join(" ").toLowerCase().includes(q));
+  if(ui.facet&&ui.facet.f==="month")items=items.filter(e=>facetMatch(e,ui.facet));
+  else if(ui.facet){const kf=keyer(items),ok=new Set(uniq(items).filter(r=>facetMatch(r,ui.facet)).map(kf));items=items.filter(e=>ok.has(kf(e)))}
   return items;
 }
 function renderDiary(){
   const list=all(),cal=ui.layout==="calendar";
   let items=diaryItems();
-  if(ui.facet&&!cal)items=uniq(items).map(e=>Object.assign(e,{watched:e.last}));
-  $("#facetbar").innerHTML=ui.facet?'<div class="fbar"><span>'+FACETS[ui.facet.f]+": <b>"+esc(facetText(ui.facet))+"</b> · "+(cal?items.length+(items.length===1?" viewing":" viewings"):items.length+(items.length===1?" title":" titles"))+'</span><button class="btn sm" data-act="facet-clear" type="button">Clear</button></div>':"";
+  const byView=cal||(ui.facet&&ui.facet.f==="month");
+  if(ui.facet&&!byView)items=uniq(items).map(e=>Object.assign(e,{watched:e.last}));
+  $("#facetbar").innerHTML=ui.facet?'<div class="fbar"><span>'+FACETS[ui.facet.f]+": <b>"+esc(facetText(ui.facet))+"</b> · "+(byView?items.length+(items.length===1?" viewing":" viewings"):items.length+(items.length===1?" title":" titles"))+'</span><button class="btn sm" data-act="facet-clear" type="button">Clear</button></div>':"";
   $("#list").hidden=cal;$("#cal").hidden=!cal;
   if(cal){renderCal(items);return}
   const s=ui.sort;
   items.sort((a,b)=>s==="title"?a.title.localeCompare(b.title):s==="rating"?(b.rating-a.rating)||b.watched.localeCompare(a.watched):s==="old"?a.watched.localeCompare(b.watched):b.watched.localeCompare(a.watched));
-  const el=$("#list");
+  const el=$("#list"),latestTv=latestTvIds();
   if(!list.length){
     el.innerHTML='<div class="empty"><h2>Your diary is empty</h2><p>Log the last film or show you watched, or restore a backup from the ⋯ menu.</p><button class="btn pri" data-act="new">Log something</button></div>';return;
   }
@@ -984,7 +1068,7 @@ function renderDiary(){
     html+='<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+cardAttr(e)+'><span class="cdate"><b>'+day+"</b> "+mon+'</span></div><div class="cbody">'
       +'<div class="t"><span class="title">'+esc(e.title)+"</span>"+(e.year?'<span class="yr">'+e.year+"</span>":"")+"</div>"
       +'<div class="meta"><span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV"+(e.seasons?" · "+esc(e.seasons):""):"Film")+"</span>"
-      +(e.kind==="tv"&&e.status&&e.status!=="completed"?'<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+"</span>":"")
+      +(e.kind==="tv"&&e.status&&e.status!=="completed"&&latestTv.has(e.id)?'<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+"</span>":"")
       +(e.rating?'<span class="stars" aria-label="'+e.rating+' out of 5">'+stars(e.rating)+"</span>":"")
       +(e.liked?'<span class="heart" aria-label="Liked">♥</span>':"")
       +(e.rewatch?'<span aria-label="Rewatch" title="Rewatch">↻</span>':"")+"</div>"
@@ -1007,8 +1091,8 @@ function renderHome(){
   const u=uniq(list),ym=today().slice(0,7),rated=u.filter(e=>e.rating>0),avg=rated.length?(rated.reduce((a,e)=>a+e.rating,0)/rated.length).toFixed(2).replace(/0$/,""):"–";
   let h='<div class="nums"><div><b>'+u.length+"</b><span>Watched</span></div><div><b>"+list.filter(e=>e.watched.startsWith(ym)).length+"</b><span>This month</span></div><div><b>"+avg+"</b><span>Avg ★</span></div></div>";
   const kf=keyer(list),seen=new Map();
-  list.filter(e=>e.kind==="tv"&&e.status==="watching").sort((a,b)=>b.watched.localeCompare(a.watched)).forEach(e=>{const k=kf(e);if(!seen.has(k))seen.set(k,e)});
-  const cont=[...seen.values()].slice(0,6);
+  list.filter(e=>e.kind==="tv").sort((a,b)=>b.watched.localeCompare(a.watched)).forEach(e=>{const k=kf(e);if(!seen.has(k))seen.set(k,e)});
+  const cont=[...seen.values()].filter(e=>e.status==="watching").slice(0,6);
   if(cont.length)h+='<div class="panel"><h2>Continue watching</h2>'+cont.map(e=>{
     const d=e.imdb?epsCached(e.imdb):null,pr=d?epProgress(e,d):null;
     const line=pr&&pr.t?(pr.next?"Next: S"+pr.next.s+" E"+pr.next.e:"Caught up")+" · "+pr.w+"/"+pr.t:(e.seasons||"Open to track progress");
@@ -1092,12 +1176,22 @@ function normList(l){return{id:String(l.id),name:cleanName(l.name).slice(0,80)||
 function rawLists(){return store.lists.map(normList)}
 function saveList(l,defer){
   l=Object.assign({},l,{u:Date.now()});
-  const i=store.lists.findIndex(x=>x.id===l.id);if(i>=0)store.lists[i]=l;else store.lists.push(l);
+  const i=store.lists.findIndex(x=>x.id===l.id),prev=i>=0?store.lists[i]:null,pt=store.tomb[l.id];
+  if(i>=0)store.lists[i]=l;else store.lists.push(l);
   delete store.tomb[l.id];
   if(defer)return true;
-  const ok=persist();markDirty();schedule();return ok;
+  if(persist()){markDirty();schedule();return true}
+  if(prev)store.lists[i]=prev;else store.lists=store.lists.filter(x=>x.id!==l.id);
+  if(pt!==undefined)store.tomb[l.id]=pt;
+  return false;
 }
-function removeList(id){store.lists=store.lists.filter(x=>x.id!==id);store.tomb[id]=Date.now();const ok=persist();markDirty();schedule();return ok}
+function removeList(id){
+  const prev=store.lists.slice(),pt=store.tomb[id];
+  store.lists=store.lists.filter(x=>x.id!==id);store.tomb[id]=Date.now();
+  if(persist()){markDirty();schedule();return true}
+  store.lists=prev;if(pt!==undefined)store.tomb[id]=pt;else delete store.tomb[id];
+  return false;
+}
 function listStats(l){
   const diary=all(),kf=keyer(diary.concat(l.items)),reps=new Map(uniq(diary).map(r=>[kf(r),r]));
   return{kf:kf,reps:reps,watched:l.items.filter(i=>reps.has(kf(i))).length};
@@ -1107,11 +1201,11 @@ function addToList(id,item){
   const kf=keyer(raw().concat(l.items,[item]));
   if(l.items.some(x=>kf(x)===kf(item)))return"dup";
   if(l.items.length>=500)return"full";
-  l.items.push(normItem(item));saveList(l);return"added";
+  l.items.push(normItem(item));return saveList(l)?"added":"failed";
 }
 function newList(item){
   const l={id:"l"+uid().slice(1),name:"New list",desc:"",ranked:false,items:item?[normItem(item)]:[]};
-  saveList(l);render();openList(l.id,{focusName:true});
+  if(!saveList(l))return;render();openList(l.id,{focusName:true});
 }
 function renderLists(){
   const el=$("#llist"),ls=rawLists();
@@ -1296,10 +1390,10 @@ function openSheet(id,opts){
   const wl=!!opts.wl||!!(found&&found.wl);
   const blank={id:uid(),title:"",kind:"film",year:0,watched:okDate(opts.date)||today(),rating:0,review:"",genres:[],cast:[],directors:[],countries:[],languages:[],liked:false,rewatch:false,seasons:"",ongoing:false,runtime:0,wl:wl,added:Date.now()};
   if(found)draft=JSON.parse(JSON.stringify(found));
-  else if(opts.again){draft=JSON.parse(JSON.stringify(opts.again));draft.id=uid();draft.watched=today();draft.rating=0;draft.review="";draft.note="";draft.liked=false;draft.rewatch=true;draft.ongoing=false;draft.status="completed";draft.eps={};draft.epr={};draft.sr={};draft.srev={};draft.gp={}}
+  else if(opts.again){draft=JSON.parse(JSON.stringify(opts.again));draft.id=uid();draft.watched=today();draft.rating=0;draft.review="";draft.note="";draft.liked=false;draft.rewatch=true;draft.ongoing=false;draft.status="completed";draft.eps={};draft.epr={};draft.sr={};draft.srev={};draft.gp={};draft.sn={}}
   else if(opts.fromWl){draft=JSON.parse(JSON.stringify(opts.fromWl));draft.wl=false;draft.watched=today();draft.rating=0}
   else draft=blank;
-  draft._new=!found;draft.sel=parseSeasons(draft.seasons);draft.gp=draft.gp||{};draft.status=draft.status||"completed";draft.eps=draft.eps||{};draft.epr=draft.epr||{};draft.sr=draft.sr||{};draft.srev=draft.srev||{};draft.smax=Math.max(8,...draft.sel);
+  draft._new=!found;draft.sel=parseSeasons(draft.seasons);draft.gp=draft.gp||{};draft.sn=draft.sn||{};draft.status=draft.status||"completed";draft.eps=draft.eps||{};draft.epr=draft.epr||{};draft.sr=draft.sr||{};draft.srev=draft.srev||{};draft.smax=Math.max(8,...draft.sel);
   delArmed=false;sheetKind="entry";lastFocus=document.activeElement;
   const known={genres:new Set(),cast:new Set(),directors:new Set(),countries:new Set(),languages:new Set()};
   raw().forEach(x=>{for(const k in known)x[k].forEach(v=>known[k].add(v))});
@@ -1332,6 +1426,7 @@ function openSheet(id,opts){
   paintKind();paintRate();paintGenres();for(const k in TAGS)paintTags(k);paintFlags();paintSeasons();
   draft._snap=JSON.stringify(readForm());
   showSheet(opts.again||found?null:"#f-title");
+  autoFill();
 }
 function showSheet(focusSel){
   $("#scrim").classList.add("on");$("#sheet").classList.add("on");$("#sheet").scrollTop=0;
@@ -1362,7 +1457,7 @@ function requestClose(){
 }
 function readForm(){
   const v=id=>{const e=$(id);return e?e.value.trim():""};
-  return{title:cleanName(v("#f-title")),year:v("#f-year"),watched:v("#f-date"),runtime:v("#f-run"),review:v("#f-rev"),gp:PROMPTS.reduce((o,q)=>{const x=$("#gp-"+q[0]);if(x&&x.value.trim())o[q[0]]=x.value.trim();return o},{}),kind:draft.kind,tmdb:draft.tmdb||0,rating:draft.rating,liked:draft.liked,rewatch:draft.rewatch,ongoing:draft.ongoing,status:draft.status||"",prog:JSON.stringify([draft.eps,draft.epr,draft.sr,draft.srev]),sel:[...draft.sel].sort((a,b)=>a-b),genres:draft.genres,cast:draft.cast,directors:draft.directors,countries:draft.countries,languages:draft.languages,pend:[...document.querySelectorAll("[data-tin]")].map(i=>i.value.trim()).join("|")};
+  return{title:cleanName(v("#f-title")),year:v("#f-year"),watched:v("#f-date"),runtime:v("#f-run"),review:v("#f-rev"),gp:PROMPTS.reduce((o,q)=>{const x=$("#gp-"+q[0]);if(x&&x.value.trim())o[q[0]]=x.value.trim();return o},{}),kind:draft.kind,tmdb:draft.tmdb||0,rating:draft.rating,liked:draft.liked,rewatch:draft.rewatch,ongoing:draft.ongoing,status:draft.status||"",prog:JSON.stringify([draft.eps,draft.epr,draft.sr,draft.srev,draft.sn]),sel:[...draft.sel].sort((a,b)=>a-b),genres:draft.genres,cast:draft.cast,directors:draft.directors,countries:draft.countries,languages:draft.languages,pend:[...document.querySelectorAll("[data-tin]")].map(i=>i.value.trim()).join("|")};
 }
 function paintKind(){paintHero();
   document.querySelectorAll("[data-kind-set]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.kindSet===draft.kind)));
@@ -1402,7 +1497,7 @@ function commitAll(){document.querySelectorAll("[data-tin]").forEach(commitInput
 function buildOut(forceWl){
   commitAll();const f=readForm(),wl=!!(forceWl||draft.wl),y=parseInt(f.year,10),rt=parseInt(f.runtime,10);
   const tvp=!wl&&f.kind==="tv",tvst=tvp?(draft.status||"completed"):"";
-  return{id:draft.id,title:f.title,kind:f.kind,year:y>=1888&&y<=2100?y:0,watched:wl?"":(f.watched||today()),rating:wl?0:f.rating,review:wl?"":f.review,gp:wl?{}:f.gp,note:wl?f.review:(draft.note||""),genres:draft.genres,cast:draft.cast,directors:draft.directors,countries:draft.countries,languages:draft.languages,liked:wl?false:f.liked,rewatch:wl?false:f.rewatch,seasons:f.kind==="tv"?fmtSeasons(draft.sel):"",status:tvst,ongoing:tvst==="watching",eps:tvp?draft.eps:{},epr:tvp?draft.epr:{},sr:tvp?draft.sr:{},srev:tvp?draft.srev:{},runtime:f.kind==="film"&&rt>0?rt:0,wl:wl,added:draft.added||Date.now(),bd:draft.bd||"",po:draft.po||"",tmdb:draft.tmdb||0,imdb:draft.imdb||"",ns:draft.ns||0};
+  return{id:draft.id,title:f.title,kind:f.kind,year:y>=1888&&y<=2100?y:0,watched:wl?"":(f.watched||today()),rating:wl?0:f.rating,review:wl?"":f.review,gp:wl?{}:f.gp,note:wl?f.review:(draft.note||""),genres:draft.genres,cast:draft.cast,directors:draft.directors,countries:draft.countries,languages:draft.languages,liked:wl?false:f.liked,rewatch:wl?false:f.rewatch,seasons:f.kind==="tv"?fmtSeasons(draft.sel):"",status:tvst,ongoing:tvst==="watching",eps:tvp?draft.eps:{},sn:tvp?draft.sn:{},epr:tvp?draft.epr:{},sr:tvp?draft.sr:{},srev:tvp?draft.srev:{},runtime:f.kind==="film"&&rt>0?rt:0,wl:wl,added:draft.added||Date.now(),bd:draft.bd||"",po:draft.po||"",tmdb:draft.tmdb||0,imdb:draft.imdb||"",ns:draft.ns||0};
 }
 async function doSave(asWl){
   const out=buildOut(asWl===true);
@@ -1473,12 +1568,12 @@ async function doImport(file){
   }
   if(add.length>3000)return note("That file has more than 3,000 new entries. Split it and import in parts.");
   note("Importing "+add.length+" entries…");
-  let done=0;
-  for(const e of add){await saveEntry(e,true);done++}let lc=0;const have=new Set(store.lists.map(l=>l.id));
+  let done=0;const snap={e:store.entries.slice(),l:store.lists.slice(),t:Object.assign({},store.tomb)};
+  for(const e of add){saveEntry(e,true);done++}let lc=0;const have=new Set(store.lists.map(l=>l.id));
   for(const l of incLists.slice(0,100)){if(!l||!l.id||have.has(String(l.id)))continue;const n=normList(l);if(!n.items.length&&n.name==="Untitled list")continue;saveList(n,true);have.add(n.id);lc++}
-  const saved=persist();markDirty();schedule();if(lc)toast("Also imported "+lc+(lc===1?" list.":" lists."));
+  const saved=persist();if(saved){markDirty();schedule()}else{store.entries=snap.e;store.lists=snap.l;store.tomb=snap.t}if(lc&&saved)toast("Also imported "+lc+(lc===1?" list.":" lists."));
   render();
-  if(!saved)return note("Couldn’t save the import to this browser’s storage. Export a backup and free some space.");
+  if(!saved)return note("Couldn’t save the import to this browser’s storage, so nothing was imported. Export a backup and free some space.");
   note(done===add.length?"Imported "+done+(done===1?" entry":" entries")+(incoming.length-add.length?", skipped "+(incoming.length-add.length)+" already in your diary.":"."):"Imported "+done+" of "+add.length+" before an error. Run the import again to add the rest.");
 }
 
@@ -1491,28 +1586,29 @@ document.addEventListener("click",ev=>{
   if(t.dataset.lid)return openList(t.dataset.lid);
   if(a==="new-list")return newList();
   if(a==="recs-load")return loadRecs();
-  if(a==="rec-wl"){const c=recsItems[+t.dataset.i];if(!c)return;saveEntry({id:uid(),title:c.title,kind:c.kind,year:c.year,wl:true,added:Date.now(),tmdb:c.id,po:c.po});t.disabled=true;t.textContent="Added";render();return toast("Added to your watchlist.")}
+  if(a==="enrich-all")return enrichAll();
+  if(a==="rec-wl"){const c=recsItems[+t.dataset.i];if(!c)return;if(!addWl(c))return;t.disabled=true;t.textContent="Added";render();return toast("Added to your watchlist.")}
   if(a==="d-prov"&&dsrc&&dsrc.tmdb)return showProviders(dsrc);
   if(a==="d-list"&&dsrc){
     const ls=rawLists();
     return showNotice("<p>Add <b>"+esc(dsrc.title)+"</b> to a list:</p><div class=\"nbtns\">"+ls.map(l=>'<button type="button" class="btn sm" data-act="d-list-add" data-l="'+esc(l.id)+'">'+esc(l.name)+"</button>").join("")+'<button type="button" class="btn sm pri" data-act="d-list-new">New list…</button><button type="button" class="btn sm" data-act="keep">Cancel</button></div>');
   }
-  if(a==="d-list-add"&&dsrc){const r=addToList(t.dataset.l,{title:dsrc.title,kind:dsrc.kind,year:dsrc.year,tmdb:dsrc.tmdb,po:dsrc.po}),nm=(rawLists().find(x=>x.id===t.dataset.l)||{}).name||"list";clearNotice();return toast(r==="added"?"Added to “"+nm+"”.":r==="dup"?"Already in “"+nm+"”.":"Couldn’t add to that list.")}
+  if(a==="d-list-add"&&dsrc){const r=addToList(t.dataset.l,{title:dsrc.title,kind:dsrc.kind,year:dsrc.year,tmdb:dsrc.tmdb,po:dsrc.po}),nm=(rawLists().find(x=>x.id===t.dataset.l)||{}).name||"list";clearNotice();if(r==="failed")return;return toast(r==="added"?"Added to “"+nm+"”.":r==="dup"?"Already in “"+nm+"”.":"Couldn’t add to that list.")}
   if(a==="d-list-new"&&dsrc){const it={title:dsrc.title,kind:dsrc.kind,year:dsrc.year,tmdb:dsrc.tmdb,po:dsrc.po};lastFocus=null;closeSheet();return newList(it)}
   if(lctx){
     const l=rawLists().find(x=>x.id===lctx.id);
     if(l){
       const i=+t.dataset.i;
       if(a==="l-adding")return openList(l.id,{adding:true});
-      if(a==="l-rank"){l.ranked=!l.ranked;saveList(l);return openList(l.id)}
-      if(a==="l-up"&&i>0){const x=l.items.splice(i,1)[0];l.items.splice(i-1,0,x);saveList(l);return openList(l.id)}
-      if(a==="l-down"&&i<l.items.length-1){const x=l.items.splice(i,1)[0];l.items.splice(i+1,0,x);saveList(l);return openList(l.id)}
-      if(a==="l-rm"){l.items.splice(i,1);saveList(l);return openList(l.id)}
-      if(a==="l-pick"){const c=lres[i];if(!c)return;addToList(l.id,c);return openList(l.id,{adding:true})}
+      if(a==="l-rank"){l.ranked=!l.ranked;if(!saveList(l))return;return openList(l.id)}
+      if(a==="l-up"&&i>0){const x=l.items.splice(i,1)[0];l.items.splice(i-1,0,x);if(!saveList(l))return;return openList(l.id)}
+      if(a==="l-down"&&i<l.items.length-1){const x=l.items.splice(i,1)[0];l.items.splice(i+1,0,x);if(!saveList(l))return;return openList(l.id)}
+      if(a==="l-rm"){l.items.splice(i,1);if(!saveList(l))return;return openList(l.id)}
+      if(a==="l-pick"){const c=lres[i];if(!c)return;if(addToList(l.id,c)==="failed")return;return openList(l.id,{adding:true})}
       if(a==="l-log"){const it=l.items[i];if(!it)return;const obj=norm({id:uid(),title:it.title,kind:it.kind,year:it.year,tmdb:it.tmdb,po:it.po,wl:true});lastFocus=null;closeSheet();return openSheet(null,{fromWl:obj})}
       if(a==="l-del"){
         if(!lctx.del){lctx.del=true;t.textContent="Tap again to delete";setTimeout(()=>{if(lctx)lctx.del=false;const x=$("#l-del");if(x)x.textContent="Delete list"},3000);return}
-        removeList(l.id);closeSheet();return toast("List deleted.");
+        if(!removeList(l.id))return;closeSheet();return toast("List deleted.");
       }
     }
   }
@@ -1529,7 +1625,7 @@ document.addEventListener("click",ev=>{
   if(a==="p-diary"&&pctx){const f=pctx.field,n=pctx.name;lastFocus=null;closeSheet();return gotoFacet(f,n,false)}
   if(a==="p-wl"&&pctx){
     const c=pctx.cred[+t.dataset.i];if(!c)return;
-    saveEntry({id:uid(),title:c.title,kind:c.kind,year:c.year,wl:true,added:Date.now(),tmdb:c.id,po:c.po});
+    if(!addWl(c))return;
     t.disabled=true;t.textContent="Added";render();return toast("Added to your watchlist.");
   }
   if(t.id==="menu")return openSettings();
@@ -1558,7 +1654,7 @@ document.addEventListener("click",ev=>{
   if(a==="ep-spoil"){spoil=!spoil;try{localStorage.setItem("stubs:spoil",spoil?"1":"0")}catch(e){}return paintEps()}
   if(a==="ep-toggle"&&epsT&&epsData&&epsSel){const S=epsData.seasons.find(x=>x.n===epsSel.s);if(S){epToggle(epsT,S,epsSel.e);epsCommit();paintEps()}return}
   if(a==="ep-season"&&epsT&&epsData){const S=epsData.seasons.find(x=>x.n===+t.dataset.sn);if(S){seasonToggle(epsT,S);epsCommit();paintEps()}return}
-  if(a==="d-status"){const e=raw().find(x=>x.id===t.dataset.id);if(!e||!STATUS[t.dataset.v])return;saveEntry(Object.assign({},e,{status:t.dataset.v,ongoing:t.dataset.v==="watching"}));render();return openDetail(e.id)}
+  if(a==="d-status"){const e=raw().find(x=>x.id===t.dataset.id);if(!e||!STATUS[t.dataset.v])return;if(!saveEntry(Object.assign({},e,{status:t.dataset.v,ongoing:t.dataset.v==="watching"})))return;render();return openDetail(e.id)}
   if(a==="d-hist")return openDetail(t.dataset.id);
   if(a==="d-edit"){lastFocus=null;closeSheet();return openSheet(t.dataset.id)}
   if(a==="d-again"){const src=all().find(x=>x.id===t.dataset.id);if(!src)return;lastFocus=null;closeSheet();return openSheet(null,{again:src})}
@@ -1590,7 +1686,7 @@ document.addEventListener("click",ev=>{
   }
   if(t.dataset.kindSet){draft.kind=t.dataset.kindSet;return paintKind()}
   if(t.dataset.flag){draft[t.dataset.flag]=!draft[t.dataset.flag];return paintFlags()}
-  if(t.dataset.s){const n=+t.dataset.s;if(draft.sel.has(n))draft.sel.delete(n);else{draft.sel.add(n);delete draft.eps[String(n)]}return paintSeasons()}
+  if(t.dataset.s){const n=+t.dataset.s;if(draft.sel.has(n)){draft.sel.delete(n);delete draft.sn[String(n)]}else{draft.sel.add(n);delete draft.eps[String(n)];delete draft.sn[String(n)]}return paintSeasons()}
   if(t.dataset.sMore){draft.smax=Math.max(draft.smax,...draft.sel)+1;return paintSeasons()}
   if(t.dataset.g!==undefined){const g=t.dataset.g,i=draft.genres.indexOf(g);if(i>=0)draft.genres.splice(i,1);else draft.genres.push(g);return paintGenres()}
   if(t.dataset.t){const k=t.dataset.t;draft[k]=draft[k].filter(c=>c!==t.dataset.v);return paintTags(k)}
