@@ -199,7 +199,6 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 .diary-pages button{min-width:var(--ctl-sm);padding-inline:10px}
 .diary-pages select,.diary-pages .short{display:none}
 @media(max-width:640px){
-  #diary .filters>div.frow:nth-of-type(2){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
   .diary-pages .wide{display:none}
   .diary-pages select,.diary-pages .short{display:block}
   .diary-pages .short{font-size:22px}
@@ -569,6 +568,85 @@ button.res:disabled{cursor:default}
 .sugp .res .btn{flex:0 0 auto}
 @media (max-width:640px){.sugp .res{flex-wrap:wrap}.sugp .res>.sinfo{flex:1 1 calc(100% - 52px)}.sugp .res>[data-act="sug-add"]{margin-left:50px}}
 .sov{margin:4px 0 0;color:var(--mute);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Diary toolbar and card density depend on the space left after navigation. */
+#diary{container:diary / inline-size}
+#diary .filters{gap:10px}
+#df-toggle{height:46px;background:rgba(255,255,255,.05);border-color:var(--line-hi)}
+#df-toggle .i{width:18px}
+#df-toggle[aria-expanded=true]{border-color:var(--accent)}
+#df-num{border-radius:20px;min-width:21px;padding:2px 5px;font-size:12px;background:var(--accent);color:var(--accent-ink)}
+#df-panel{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;flex:1 0 100%;order:5;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px}
+.df-chips,.df-selects{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#df-panel select{height:var(--ctl)}
+#df-clear{margin-left:auto}
+@container diary (min-width:516px) and (max-width:1100px){
+  #df-panel{display:grid;grid-template-columns:auto 1fr;gap:10px 14px}
+  #df-panel .df-selects{grid-column:1/3;grid-row:2;padding-right:114px}
+  #df-clear{grid-column:2;grid-row:2;font-size:13px;padding-inline:10px}
+}
+#diary-count{margin-right:auto}
+#list:not(.poster,.list){gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--diary-width,232px)),1fr))}
+#list:not(.poster,.list) .cbody{padding:12px 14px 14px}
+#list .cbody{min-width:0;max-width:100%}
+#list .rating-group{display:inline-flex;gap:7px;align-items:center}
+#list .row-date{display:none}
+#list.list{gap:7px}
+#list.list .card{border-radius:11px}
+#list.list .cmain{align-items:center;padding:7px 52px 7px 8px;gap:14px}
+#list.list .cimg{flex:0 0 96px;min-height:0;height:54px;border-radius:7px;overflow:hidden}
+#list.list .cdate,#list.list .rev{display:none}
+#list.list .cbody{padding:0;display:grid;align-items:center;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 165px 100px;gap:3px 14px}
+#list.list .t{grid-area:1/1;gap:6px}
+#list.list .title{font-size:16px}
+#list.list .yr{font-size:13px;color:var(--mute)}
+#list.list .meta{display:contents}
+#list.list .row-kind{grid-area:2/1;display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+#list.list .tags{grid-area:1/2/3/3;margin:0;gap:5px}
+#list.list .rating-group{grid-area:1/3/3/4;justify-self:end}
+#list.list .row-date{display:block;grid-area:1/4/3/5;text-align:right;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#list.list .qa{top:calc(50% - 18px)}
+#list:not(.list) .row-kind{display:contents}
+@container diary (max-width:920px){
+  #list.list .tags{display:none}
+  #list.list .cbody{grid-template-columns:minmax(0,1fr) 0 155px 90px}
+}
+@container diary (max-width:779px){
+  #diary-cols{display:none}
+  #diary .filters{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+  #diary .filters .search{grid-column:1/-1;order:0}
+  #df-panel{grid-column:1/-1}
+  #diary .vt{order:0}
+  #sort{width:100%;min-width:0}
+}
+@container diary (max-width:630px){
+  #list.list .cmain{gap:10px;padding-right:45px}
+  #list.list .cimg{flex-basis:72px;height:58px}
+  #list.list .cbody{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px}
+  #list.list .t{grid-column:1/-1}
+  #list.list .rating-group{grid-area:3/1/4/3;justify-self:start}
+  #list.list .rating-group:empty{display:none}
+  #list.list .row-date{grid-area:2/2;font-size:12px}
+  #list.list .qa{right:5px}
+  #list.list .row-kind{gap:4px}
+  #list.list .yr{display:none}
+}
+@container diary (max-width:515px){
+  #diary .filters{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  #diary .vt{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr)}
+  #diary .vt button{width:100%}
+  #df-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
+  .df-chips{grid-column:1/-1}
+  #df-panel .df-chips:nth-child(2) .chip{font-size:12px;padding-inline:6px}
+  #df-panel .df-selects{display:contents}
+  #df-panel #df-clear{height:46px;font-size:13px;padding:0 4px}
+  #df-panel select{width:100%;min-width:0;padding-inline:8px 24px;font-size:14px;background-position:right 7px center}
+  #df-panel .chip{padding-inline:9px;font-size:13px}
+  #df-clear{margin:0}
+  #list.list .row-date{display:none}
+  #list.list .cdate{display:block;inset:auto auto 3px 3px;padding:3px 6px;font-size:11px}
+  #list.list .rating-group{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -589,13 +667,17 @@ button.res:disabled{cursor:default}
     <section id="diary">
       <div class="filters">
         <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="q" placeholder="Search titles, genres or reviews" aria-label="Search"></label>
-        <div class="frow"><button class="chip" data-kind="all" aria-pressed="true">All</button><button class="chip" data-kind="film" aria-pressed="false">Films</button><button class="chip" data-kind="tv" aria-pressed="false">TV</button><button class="chip" data-watching="1" aria-pressed="false">Watching</button><button class="chip" data-liked="1" aria-pressed="false">♥ Liked</button><button class="chip" data-favf="1" aria-pressed="false"><svg class="i fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M5 18L3.5 8l5 4L12 5l3.5 7 5-4L19 18"/></svg>Favourites</button></div>
-        <span class="vsep"></span>
-        <div class="frow"><select id="fy" aria-label="Year watched"></select><select id="fm" aria-label="Month watched"><option value="all">All months</option></select><select id="fr" aria-label="Rating"><option value="any">Any rating</option><option value="4">4★ and up</option><option value="3">3★ and up</option><option value="un">Unrated</option></select><select id="sort" aria-label="Sort"><option value="date">Newest</option><option value="old">Oldest</option><option value="rating">Highest rated</option><option value="title">Title A–Z</option></select></div>
+        <button type="button" id="df-toggle" class="btn" aria-expanded="false" aria-controls="df-panel"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>Filters<span id="df-num" hidden></span></button>
+        <select id="sort" aria-label="Sort"><option value="date">Newest</option><option value="old">Oldest</option><option value="rating">Highest rated</option><option value="title">Title A–Z</option></select>
         <div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" data-layout="poster" aria-pressed="false" aria-label="Poster view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/></svg></button><button type="button" data-layout="calendar" aria-pressed="false" aria-label="Calendar view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button></div>
+        <div id="df-panel" hidden>
+          <div class="df-chips"><button class="chip" data-kind="all" aria-pressed="true">All</button><button class="chip" data-kind="film" aria-pressed="false">Films</button><button class="chip" data-kind="tv" aria-pressed="false">TV</button></div><div class="df-chips"><button class="chip" data-watching="1" aria-pressed="false">Watching</button><button class="chip" data-liked="1" aria-pressed="false">♥ Liked</button><button class="chip" data-favf="1" aria-pressed="false"><svg class="i fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M5 18L3.5 8l5 4L12 5l3.5 7 5-4L19 18"/></svg>Favourites</button></div>
+          <div class="df-selects"><select id="fy" aria-label="Year watched"></select><select id="fm" aria-label="Month watched"><option value="all">All months</option></select><select id="fr" aria-label="Rating"><option value="any">Any rating</option><option value="4">4★ and up</option><option value="3">3★ and up</option><option value="un">Unrated</option></select></div>
+          <button type="button" id="df-clear" class="btn sm">Reset filters</button>
+        </div>
       </div>
       <div id="facetbar"></div>
-      <div id="diary-range" hidden><span id="diary-count" role="status" tabindex="-1"></span><select id="diary-size" aria-label="Entries per page"></select></div>
+      <div id="diary-range" hidden><span id="diary-count" role="status" tabindex="-1"></span><select id="diary-cols" aria-label="Maximum grid columns"><option value="auto">Auto columns</option><option value="3">Up to 3 columns</option><option value="4">Up to 4 columns</option><option value="5">Up to 5 columns</option><option value="6">Up to 6 columns</option></select><select id="diary-size" aria-label="Entries per page"></select></div>
       <div id="list" class="grid"></div><div id="cal" hidden></div>
       <nav id="diary-pages" class="diary-pages" aria-label="Diary pages" hidden></nav>
     </section>
@@ -1363,6 +1445,33 @@ function goDiaryPage(n){
   $("#diary-count").focus({preventScroll:true});
   $("#diary-range").scrollIntoView({block:"start"});
 }
+const dfPanel=$("#df-panel"),dfToggle=$("#df-toggle"),columns=$("#diary-cols");
+function expandFilters(open){
+  dfPanel.hidden=!open;
+  dfToggle.setAttribute("aria-expanded",String(open));
+}
+dfToggle.onclick=()=>expandFilters(dfPanel.hidden);
+dfPanel.addEventListener("keydown",ev=>{
+  if(ev.key==="Escape"){expandFilters(false);dfToggle.focus()}
+});
+$("#df-clear").onclick=()=>{
+  Object.assign(ui,{kind:"all",liked:false,watching:false,fav:false,fy:"all",fm:"all",fr:"any",cm:"",cd:""});
+  renderFilters();renderDiary();
+};
+function setColumns(){
+  const n=Number(columns.value);
+  // A 14px gap between cards, with a safe minimum on narrower screens.
+  $("#list").style.setProperty("--diary-width",n?"max(228px, calc((100% + 14px) / "+n+" - 14px))":"232px");
+}
+try{
+  const saved=localStorage.getItem("stubs:gridColumns");
+  if(["3","4","5","6"].includes(saved))columns.value=saved;
+}catch{}
+setColumns();
+columns.onchange=()=>{
+  setColumns();
+  try{localStorage.setItem("stubs:gridColumns",columns.value)}catch{}
+};
 function renderFilters(){
   const years=[...new Set(all().map(e=>e.watched.slice(0,4)).filter(Boolean))].sort().reverse();
   if(ui.fy!=="all"&&!years.includes(ui.fy))ui.fy="all";
@@ -1402,6 +1511,10 @@ function diaryItems(){
 }
 function renderDiary(){
   const list=all(),cal=ui.layout==="calendar";
+  columns.hidden=ui.layout!=="grid";
+  const count=[ui.kind!=="all",ui.watching,ui.liked,ui.fav,ui.fy!=="all",ui.fm!=="all",ui.fr!=="any"].filter(Boolean).length;
+  $("#df-num").hidden=!count;$("#df-num").textContent=count;
+  $("#sort").disabled=cal;
   let items=diaryItems();
   const byView=cal||(ui.facet&&ui.facet.f==="month");
   if(ui.facet&&!byView)items=uniq(items).map(e=>Object.assign(e,{watched:e.last}));
@@ -1434,12 +1547,13 @@ function renderDiary(){
     const day=d?d.getDate():"–",mon=d?MONTHS[d.getMonth()].slice(0,3):"";
     html+='<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(diaryArt?' data-art="'+esc(cardImage(e))+'"':cardAttr(e))+'><span class="cdate"><b>'+day+"</b> "+mon+'</span></div><div class="cbody">'
       +'<div class="t"><span class="title">'+esc(e.title)+"</span>"+(e.year?'<span class="yr">'+e.year+"</span>":"")+"</div>"
-      +'<div class="meta"><span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV"+(e.seasons?" · "+esc(e.seasons):""):"Film")+"</span>"
+      +'<div class="meta"><span class="row-kind"><span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV"+(e.seasons?" · "+esc(e.seasons):""):"Film")+"</span>"
       +(e.kind==="tv"&&e.status&&e.status!=="completed"&&latestTv.has(e.id)?'<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+"</span>":"")
+      +'</span><span class="rating-group">'
       +(e.rating?'<span class="stars" aria-label="'+e.rating+' out of 5">'+stars(e.rating)+"</span>":"")
       +(e.liked?'<span class="heart" aria-label="Liked">♥</span>':"")
       +(fvi.set.has(fvi.kf(e))?'<span class="favi" aria-label="Favourite" title="Favourite">'+FAVI+"</span>":"")
-      +(e.rewatch?'<span aria-label="Rewatch" title="Rewatch">↻</span>':"")+"</div>"
+      +(e.rewatch?'<span aria-label="Rewatch" title="Rewatch">↻</span>':"")+'</span></div><span class="row-date">'+esc(fmtDate(e.watched)||"Undated")+'</span>' 
       +(e.review?'<p class="rev">'+esc(e.review)+"</p>":"")
       +(e.genres.length?'<div class="tags">'+e.genres.slice(0,4).map(g=>'<span class="tag">'+esc(g)+"</span>").join("")+"</div>":"")
       +"</div></button>"+qaBtn(e)+"</div>";
