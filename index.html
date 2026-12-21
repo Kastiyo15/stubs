@@ -89,6 +89,8 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);backgrou
 .hl span{color:var(--mute)}
 .hl b{text-align:right;font-weight:600}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin-top:18px}
+.syncbadge{display:inline-block;margin:6px 0 0;padding:4px 10px;border-radius:8px;font-size:13px;background:rgba(127,127,127,.18);color:var(--ink)}
+.syncbadge.err{background:#7a1f2b;color:#fff}
 
 .scrim{position:fixed;inset:0;background:rgba(15,8,35,.55);z-index:40;display:none}
 .scrim.on{display:block}
@@ -275,7 +277,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
     </nav>
   </aside>
   <main class="main">
-    <header class="pagehead"><div><h1 id="ptitle">Your diary</h1><p class="count" id="count"></p></div><button class="logbtn" id="fab">+ Log a title</button></header>
+    <header class="pagehead"><div><h1 id="ptitle">Your diary</h1><p class="count" id="count"></p><p class="syncbadge" id="syncbadge" role="status" hidden></p></div><button class="logbtn" id="fab">+ Log a title</button></header>
     <section id="diary">
       <div class="filters">
         <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="q" placeholder="Search titles, genres or reviews" aria-label="Search"></label>
@@ -314,22 +316,29 @@ const ui={view:"diary",q:"",kind:"all",liked:false,fy:"all",fr:"any",sort:"date"
 let store=loadStore(),cfg=loadCfg(),loaded=true;
 let draft=null,sheetKind=null,delArmed=false,lastFocus=null,rateDrag=false;
 let epsOpen=false,epsData=null,results=[];
-let syncMsg="",syncing=false,again=false,syncTimer=0;
+let syncMsg="",syncing=false,again=false,syncTimer=0,syncErr=false,dirty=false;
+function syncOn(){return!!(cfg.token.trim()&&cfg.repo.trim())}
+function markDirty(){if(syncOn()){dirty=true;paintFoot()}}
 
 function loadStore(){try{const s=JSON.parse(localStorage.getItem(LS)||"{}");return{entries:Array.isArray(s.entries)?s.entries:[],tomb:s.tomb&&typeof s.tomb==="object"?s.tomb:{}}}catch(e){return{entries:[],tomb:{}}}}
-function persist(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){toast("This browser couldn’t store your diary. Export a backup.")}}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(store));return true}catch(e){toast("Couldn’t save to this browser’s storage. Export a backup now.");return false}}
 function loadCfg(){try{return Object.assign({},BLANKCFG,JSON.parse(localStorage.getItem(CFG)||"{}"))}catch(e){return Object.assign({},BLANKCFG)}}
 function saveCfg(){try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}}
 function strs(a){return Array.isArray(a)?a.map(x=>String(x)).filter(Boolean):[]}
 function safeImg(p){return/^\/[A-Za-z0-9_.-]+\.(jpg|jpeg|png|webp)$/i.test(p||"")?p:""}
-function norm(e){return{id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:Number(e.year)||0,watched:String(e.watched||""),rating:Number(e.rating)||0,review:String(e.review||""),genres:strs(e.genres),cast:strs(e.cast),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,rewatch:!!e.rewatch,seasons:String(e.seasons||""),ongoing:!!e.ongoing,runtime:Number(e.runtime)||0,wl:!!e.wl,added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",ns:Math.min(60,Number(e.ns)||0),u:Number(e.u)||0}}
+function okRating(v){v=Number(v);return isFinite(v)&&v>0?Math.min(5,Math.round(v*2)/2):0}
+function okYear(v){v=Math.floor(Number(v));return v>=1888&&v<=2100?v:0}
+function okDate(v){v=String(v||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const d=new Date(v+"T00:00:00Z");return!isNaN(d)&&d.toISOString().slice(0,10)===v?v:""}
+function norm(e){return{id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:okYear(e.year),watched:okDate(e.watched),rating:okRating(e.rating),review:String(e.review||""),genres:strs(e.genres),cast:strs(e.cast),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,rewatch:!!e.rewatch,seasons:String(e.seasons||""),ongoing:!!e.ongoing,runtime:Math.max(0,Math.min(1000,Number(e.runtime)||0)),wl:!!e.wl,added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",ns:Math.max(0,Math.min(60,Math.floor(Number(e.ns))||0)),u:Number(e.u)||0}}
 function raw(){return store.entries.map(norm)}
 function all(){return raw().filter(e=>!e.wl)}
 function wlAll(){return raw().filter(e=>e.wl)}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function uid(){return"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),3600)}
-const keyOf=e=>e.kind+"|"+e.title.trim().toLowerCase()+"|"+(e.year||0);
+const titleKey=e=>e.kind+"|"+e.title.trim().toLowerCase()+"|"+(e.year||0);
+/* Same title = same TMDB id when known; entries without one fall back to title+year and join a TMDB group if that title matches. */
+function keyer(list){const m=new Map();for(const e of list)if(e.tmdb)m.set(titleKey(e),e.tmdb);return e=>e.tmdb?e.kind+"|#"+e.tmdb:(m.has(titleKey(e))?e.kind+"|#"+m.get(titleKey(e)):titleKey(e))}
 const imgOf=e=>{const p=e.bd||e.po;return p?IMG+(e.bd?"w780":"w500")+p:""};
 const cardAttr=e=>{const u=imgOf(e);return u?' style="--img:url(\''+u+'\')"':""};
 const yearOf=r=>+String(r.release_date||r.first_air_date||"").slice(0,4)||0;
@@ -339,12 +348,12 @@ async function saveEntry(e,defer){
   const i=store.entries.findIndex(x=>x.id===e.id);
   if(i>=0)store.entries[i]=e;else store.entries.push(e);
   delete store.tomb[e.id];
-  if(!defer){persist();schedule()}
-  return true;
+  if(defer)return true;
+  const ok=persist();markDirty();schedule();return ok;
 }
 async function removeEntry(id){
   store.entries=store.entries.filter(x=>x.id!==id);
-  store.tomb[id]=Date.now();persist();schedule();return true;
+  store.tomb[id]=Date.now();const ok=persist();markDirty();schedule();return ok;
 }
 
 /* ---------- GitHub sync ---------- */
@@ -400,9 +409,10 @@ async function sync(manual){
       if(await ghPush(merged,pulled.sha)==="ok")break;
       if(n===2)throw new Error("Sync kept clashing with another device. Try again in a moment.");
     }
-    syncMsg="Synced at "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";
+    syncMsg="Synced at "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";syncErr=false;dirty=false;
   }catch(e){
-    syncMsg="⚠ "+(e&&e.message||"Sync failed.")+" Your changes are saved on this device.";
+    syncMsg="⚠ "+(e&&e.message||"Sync failed.")+" Your changes are saved on this device.";syncErr=true;
+    toast("Sync failed. Your changes are saved on this device.");
   }
   syncing=false;paintFoot();
   if(again){again=false;sync()}
@@ -414,7 +424,12 @@ function applyLayout(){
   ["#list","#wlist"].forEach(q=>{const el=$(q);if(el)el.className=c});
   document.querySelectorAll("[data-layout]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.layout===ui.layout)));
 }
-function paintFoot(){const f=$("#foot");if(f)f.textContent=footText()}
+function paintFoot(){
+  const f=$("#foot");if(f)f.textContent=footText();
+  const b=$("#syncbadge");if(!b)return;
+  const msg=!syncOn()||syncing?"":syncErr?syncMsg:dirty?"Changes not synced yet.":"";
+  b.textContent=msg;b.hidden=!msg;b.classList.toggle("err",syncErr);
+}
 function initSync(){
   sync();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
@@ -581,7 +596,7 @@ function saveSettings(){
 function stars(r){if(!r)return"";const f=Math.floor(r);return"★".repeat(f)+(r%1?"½":"")}
 function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3]):null}
 function fmtDate(s){const d=parseDate(s);return d?d.getDate()+" "+MONTHS[d.getMonth()].slice(0,3)+" "+d.getFullYear():"an unknown date"}
-function cleanName(s){return String(s||"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,60)}
+function cleanName(s){return String(s||"").replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,200)}
 function canonGenre(g){const x=cleanName(g);return GENRES.find(y=>y.toLowerCase()===x.toLowerCase())||x}
 function addUnique(arr,v){v=cleanName(v);if(v&&!arr.some(x=>x.toLowerCase()===v.toLowerCase()))arr.push(v)}
 function union(a,b){const o=a.slice();b.forEach(v=>addUnique(o,v));return o}
@@ -596,12 +611,13 @@ function tally(list,field){
 const avgOf=o=>o.r?(o.sum/o.r).toFixed(1):"";
 function uniq(list){
   const g=new Map();
-  for(const e of list){const k=keyOf(e);if(!g.has(k))g.set(k,[]);g.get(k).push(e)}
+  const kf=keyer(list);
+  for(const e of list){const k=kf(e);if(!g.has(k))g.set(k,[]);g.get(k).push(e)}
   return[...g.values()].map(grp=>{
     grp.sort((a,b)=>b.watched.localeCompare(a.watched));
     const rep=Object.assign({},grp.find(x=>x.rating>0)||grp[0]);
     for(const f of["genres","cast","directors","countries","languages"])rep[f]=grp.reduce((a,x)=>union(a,x[f]),[]);
-    rep.views=grp.length;rep.last=grp[0].watched;return rep;
+    rep.liked=grp.some(x=>x.liked);rep.views=grp.length;rep.last=grp[0].watched;return rep;
   });
 }
 function parseSeasons(s){
@@ -843,14 +859,14 @@ async function doSave(){
   const out=buildOut();
   if(!out.title){toast("Add a title first.");$("#f-title").focus();return}
   if(!out.wl&&draft._new&&!out.rewatch&&!draft.dupOk){
-    const ex=all().filter(x=>x.id!==out.id&&keyOf(x)===keyOf(out)).sort((a,b)=>b.watched.localeCompare(a.watched));
+    const pool=all(),kf=keyer(pool.concat([out])),ex=pool.filter(x=>x.id!==out.id&&kf(x)===kf(out)).sort((a,b)=>b.watched.localeCompare(a.watched));
     if(ex.length){
       showNotice("<p>You’ve already logged <b>"+esc(out.title)+"</b> (last on "+fmtDate(ex[0].watched)+"). Is this a rewatch?</p><div class=\"nbtns\"><button class=\"btn sm pri\" data-act=\"dup-rewatch\">Save as rewatch</button><button class=\"btn sm\" data-act=\"dup-anyway\">Save as new</button><button class=\"btn sm\" data-act=\"keep\">Cancel</button></div>");return;
     }
   }
   const btn=document.querySelector('[data-act="save"]');if(btn)btn.disabled=true;
   if(await saveEntry(out)){closeSheet();render();toast(out.wl?"Added to your watchlist.":"Saved.")}
-  else if(btn)btn.disabled=false;
+  else{render();if(btn)btn.disabled=false}
 }
 async function doDelete(){
   const b=$("#del");
@@ -895,21 +911,22 @@ async function doImport(file){
   try{
     const text=await file.text();
     if(/\.csv$/i.test(file.name)||(file.type||"").includes("csv"))incoming=fromLetterboxd(parseCSV(text));
-    else{const j=JSON.parse(text),arr=Array.isArray(j)?j:j&&Array.isArray(j.entries)?j.entries:null;if(arr)incoming=arr.filter(x=>x&&typeof x==="object"&&x.title).map(x=>norm(Object.assign({},x,{id:x.id||uid(),title:cleanName(x.title)})))}
+    else{const j=JSON.parse(text),arr=Array.isArray(j)?j:j&&Array.isArray(j.entries)?j.entries:null;if(arr)incoming=arr.filter(x=>x&&typeof x==="object"&&x.title).map(x=>{const n=norm(Object.assign({},x,{id:x.id||uid(),title:cleanName(x.title)}));if(!n.wl&&!n.watched)n.watched=today();return n})}
   }catch(e){incoming=null}
   if(!incoming)return note("Couldn’t read that file. Use a Stubs JSON backup or a Letterboxd diary.csv.");
-  const cur=raw(),ids=new Set(cur.map(x=>x.id)),seen=new Set(cur.map(x=>keyOf(x)+"|"+x.watched+"|"+x.wl));
+  const cur=raw(),kf=keyer(cur.concat(incoming)),ids=new Set(cur.map(x=>x.id)),seen=new Set(cur.map(x=>kf(x)+"|"+x.watched+"|"+x.wl));
   const add=[];
   for(const e of incoming){
     if(!e.title||ids.has(e.id))continue;
-    const k=keyOf(e)+"|"+e.watched+"|"+e.wl;if(seen.has(k))continue;
+    const k=kf(e)+"|"+e.watched+"|"+e.wl;if(seen.has(k))continue;
     seen.add(k);ids.add(e.id);add.push(e);
   }
   if(add.length>3000)return note("That file has more than 3,000 new entries. Split it and import in parts.");
   note("Importing "+add.length+" entries…");
   let done=0;
-  for(const e of add){await saveEntry(e,true);done++}persist();schedule();
+  for(const e of add){await saveEntry(e,true);done++}const saved=persist();markDirty();schedule();
   render();
+  if(!saved)return note("Couldn’t save the import to this browser’s storage. Export a backup and free some space.");
   note(done===add.length?"Imported "+done+(done===1?" entry":" entries")+(incoming.length-add.length?", skipped "+(incoming.length-add.length)+" already in your diary.":"."):"Imported "+done+" of "+add.length+" before an error. Run the import again to add the rest.");
 }
 
