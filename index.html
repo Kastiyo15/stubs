@@ -192,9 +192,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 .vt button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 
 /* Diary navigation */
-#diary-range,.diary-pages{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#diary-range{justify-content:space-between;margin:14px 0 4px;color:var(--mute);font-size:14px;scroll-margin-top:14px}
-#diary-range select,.diary-pages select{min-height:var(--ctl-sm);padding-block:6px;font-size:14px}
+:is(#diary-range,#watch-range),.diary-pages{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:is(#diary-range,#watch-range){justify-content:space-between;margin:14px 0 4px;color:var(--mute);font-size:14px;scroll-margin-top:14px}
+:is(#diary-range,#watch-range) select,.diary-pages select{min-height:var(--ctl-sm);padding-block:6px;font-size:14px}
 .diary-pages{justify-content:center;margin:26px 0 12px}
 .diary-pages button{min-width:var(--ctl-sm);padding-inline:10px}
 .diary-pages select,.diary-pages .short{display:none}
@@ -202,11 +202,11 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
   .diary-pages .wide{display:none}
   .diary-pages select,.diary-pages .short{display:block}
   .diary-pages .short{font-size:22px}
-  #diary-range{font-size:13px}
+  :is(#diary-range,#watch-range){font-size:13px}
 }
 @media(max-width:365px){
-  #diary-range{gap:4px;font-size:12px}
-  #diary-range select{font-size:12px;padding-inline:7px 26px;background-position:right 7px center}
+  :is(#diary-range,#watch-range){gap:4px;font-size:12px}
+  :is(#diary-range,#watch-range) select{font-size:12px;padding-inline:7px 26px;background-position:right 7px center}
 }
 /* grid and list */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
@@ -508,13 +508,6 @@ h1[tabindex="-1"]:focus{outline:none}
 .card:hover .qa,.card:focus-within .qa,.qa[aria-expanded="true"],.qa:focus-visible{opacity:1;transform:none}
 .qa:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (hover:none){.qa{opacity:1;transform:none}}
-.card.wl .wl-act{position:absolute;top:10px;right:54px;z-index:2;white-space:nowrap}
-.grid.list .wl .wl-act{top:auto;bottom:8px;left:10px;right:auto}
-.grid.list .wl .cdate{top:8px;left:8px;padding:5px 7px;font-size:12px}
-.grid.list .wl .cbody{padding-right:52px}
-.grid.poster .card.wl{flex-direction:column}
-.grid.poster .wl .cmain{flex:1 0 auto}
-.grid.poster .card.wl .wl-act{position:relative;inset:auto;margin:0 9px 10px}
 .grid.poster .qa{top:6px;right:6px}
 .qmenu{position:fixed;z-index:60;width:min(250px,calc(100vw - 16px));max-height:min(70vh,440px);overflow-y:auto;padding:6px;background:var(--surf-2);border:1px solid var(--line-hi);border-radius:var(--r-lg);box-shadow:0 16px 44px rgba(0,0,0,.55);color:var(--ink)}
 .qi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-sm);background:transparent;color:inherit;text-align:left;font:600 15px/1.1 var(--body)}
@@ -647,6 +640,83 @@ button.res:disabled{cursor:default}
   #list.list .cdate{display:block;inset:auto auto 3px 3px;padding:3px 6px;font-size:11px}
   #list.list .rating-group{flex-wrap:wrap}
 }
+
+/* Public ratings and date overlays */
+.tile-score{display:inline-flex;align-items:center;gap:5px;font:700 12px/1.3 var(--body);font-variant-numeric:tabular-nums;color:#66efda;white-space:nowrap}
+.tile-score::before{content:"TMDB";font-size:10px;letter-spacing:.03em;color:#eeeaf9}
+.cimg>.tile-score{position:absolute;z-index:1;left:9px;bottom:8px;padding:4px 7px;border-radius:7px;background:rgba(11,6,28,.91)}
+#list .cdate,#wlist .cdate{opacity:0}
+:is(#list,#wlist) .card:is(:hover,:focus-within) .cdate{opacity:1}
+#list.list .cdate{top:3px;bottom:auto}
+.grid.list .cimg>.tile-score{left:3px;bottom:3px;padding:2px 4px;font-size:11px;gap:3px}
+.grid.list .cimg>.tile-score::before{font-size:9px}
+#watch,#lists{container-type:inline-size}
+#watch .filters{gap:10px}
+#watch .filters>.btn{height:46px}
+#watch .filters>.search{order:0}
+#watch .filters>.vt{order:0}
+#watch-range .plink{font-size:14px}
+#watch-count{margin-right:auto}
+#llist,#wlist:not(.list,.poster){gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--diary-width,232px)),1fr))}
+#llist .cbody,#wlist .cbody{padding:12px 14px;min-width:0;width:100%}
+#llist .cimg{display:flex;gap:2px;overflow:hidden}
+#llist .cimg img{object-fit:cover;object-position:center 30%;position:absolute;inset:0;width:100%;height:100%}
+#llist .cover{position:relative;flex:1}
+#llist .bar{height:6px}
+#wlist .card{flex-direction:column}
+#wlist .cmain{flex:1 0 auto}
+#wlist .wl-act{margin:0 12px 12px;white-space:nowrap;background:rgba(170,154,255,.15);color:#dcd5ff;border-color:rgba(170,154,255,.28)}
+#wlist .wl-act:is(:hover,:focus-visible){background:var(--accent);color:var(--accent-ink)}
+#wlist .wl-meta{color:#d8d0ec;font-size:13px;margin-top:4px}
+#wlist.poster .cbody{padding:9px}
+#wlist.poster .wl-act{margin:0 8px 8px}
+#wlist.list{gap:7px}
+#wlist.list .card{flex-direction:row;align-items:center;border-radius:11px}
+#wlist.list .cmain{flex:1 1 0;align-items:center;padding:7px 10px 7px 8px;gap:14px}
+#wlist.list .cbody{padding:0;display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:3px 14px}
+#wlist.list .wl-meta{grid-column:1;margin:0}
+#wlist.list .tags{grid-area:1/2/3/3;margin:0}
+#wlist.list .rev{display:none}
+#wlist.list .cimg{flex:0 0 96px;height:54px;min-height:0;border-radius:7px}
+#wlist.list .cdate{top:3px;left:3px;padding:3px 5px;font-size:11px}
+#wlist.list .wl-act{margin:0 8px 0 0}
+#wlist.list .qa{position:relative;inset:auto;flex:none;opacity:1;transform:none;margin-right:9px}
+@container (max-width:950px){
+  #watch .filters>.search{flex-basis:100%}
+  #watch .filters>.vt{margin-left:auto}
+}
+@container (max-width:779px){
+  #watch-cols,#lists-cols,#wlist.list .tags{display:none}
+  #wlist.list .cbody{grid-template-columns:1fr}
+}
+@container (max-width:640px){
+  #watch .filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  #watch .filters>.search{grid-column:1/-1}
+  #watch .filters select{min-width:0;width:100%;padding-inline:9px 25px;background-position:right 7px center;font-size:14px}
+  #watch .filters>.vt{display:grid;grid-template-columns:repeat(3,1fr);margin:0}
+  #watch .vt button{width:100%;min-width:0}
+  #watch-range .plink{order:3}
+  #wlist.list .cmain{gap:8px;padding-right:6px}
+  #wlist.list .cimg{flex-basis:70px}
+  #wlist.list .title{font-size:14px}
+  #wlist.list .wl-act{padding-inline:9px;margin-right:4px}
+  #wlist.list .qa{margin-right:5px}
+}
+@container (max-width:370px){
+  #watch .filters>.btn{padding-inline:6px;font-size:14px}
+  #wlist.list .cimg{flex-basis:62px}
+  #wlist.list .wl-act{padding-inline:7px;font-size:13px}
+  #wlist.list .cmain{gap:6px;padding-inline:5px}
+  #wlist.list .wl-meta{font-size:12px}
+}
+#wlist.poster .cdate{padding:4px 6px}
+#watch-range{margin-bottom:12px}
+#watch .filters>*{min-width:0}
+#watch .filters>.search{min-width:0}
+#llist .cimg{isolation:isolate}
+#llist .cimg::after{pointer-events:none}
+#l-items .tile-score{display:flex;margin-top:3px}
+@media(max-width:380px){.pagehead{gap:8px;flex-wrap:wrap}.pagehead h1{font-size:24px}.headact{gap:5px;margin-left:auto}.pagehead .logbtn{padding-inline:9px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -681,10 +751,10 @@ button.res:disabled{cursor:default}
       <div id="list" class="grid"></div><div id="cal" hidden></div>
       <nav id="diary-pages" class="diary-pages" aria-label="Diary pages" hidden></nav>
     </section>
-    <section id="watch" hidden><div class="filters"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="wq" placeholder="Search your watchlist" aria-label="Search watchlist"></label><div class="frow"><button class="chip" data-wkind="all" aria-pressed="true">All</button><button class="chip" data-wkind="film" aria-pressed="false">Films</button><button class="chip" data-wkind="tv" aria-pressed="false">TV</button><button type="button" class="chip" data-act="sug-jump">Suggestions</button></div><div class="frow"><select id="wsort" aria-label="Sort watchlist"><option value="added">Recently added</option><option value="title">Title A–Z</option><option value="year">Release year</option></select><button type="button" class="btn" data-act="wl-random">Pick for me</button></div><div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" data-layout="poster" aria-pressed="false" aria-label="Poster view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/></svg></button></div></div><div id="wlist" class="grid"></div><div id="wsug"></div></section>
+    <section id="watch" hidden><div class="filters"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="wq" placeholder="Search your watchlist" aria-label="Search watchlist"></label><select id="wkind" aria-label="Watchlist type"><option value="all">All types</option><option value="film">Films</option><option value="tv">TV</option></select><select id="wsort" aria-label="Sort watchlist"><option value="added">Recently added</option><option value="title">Title A–Z</option><option value="year">Release year</option></select><button type="button" class="btn" data-act="wl-random">Pick for me</button><div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" data-layout="poster" aria-pressed="false" aria-label="Poster view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/></svg></button></div></div><div id="watch-range"><span id="watch-count" role="status" tabindex="-1"></span><button type="button" class="plink" data-act="sug-jump">Suggestions ↓</button><select id="watch-cols" aria-label="Maximum grid columns"><option value="auto">Auto columns</option><option value="3">Up to 3 columns</option><option value="4">Up to 4 columns</option><option value="5">Up to 5 columns</option><option value="6">Up to 6 columns</option></select><select id="watch-size" aria-label="Watchlist entries per page"></select></div><div id="wlist" class="grid"></div><nav id="watch-pages" class="diary-pages" aria-label="Watchlist pages" hidden></nav><div id="wsug"></div></section>
     <section id="stats" hidden></section>
     <section id="home" hidden></section>
-    <section id="lists" hidden><div class="ltools" id="ltools"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="lsq" placeholder="Search lists or the titles in them" aria-label="Search lists"></label><select id="lsort" aria-label="Sort lists"><option value="recent">Recently edited</option><option value="name">Name A–Z</option><option value="size">Most titles</option><option value="progress">Most watched</option></select></div><div class="lquick" id="lquick" hidden></div><div id="llist" class="grid"></div></section>
+    <section id="lists" hidden><div class="ltools" id="ltools"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="lsq" placeholder="Search lists or the titles in them" aria-label="Search lists"></label><select id="lsort" aria-label="Sort lists"><option value="recent">Recently edited</option><option value="name">Name A–Z</option><option value="size">Most titles</option><option value="progress">Most watched</option></select><select id="lists-cols" aria-label="Maximum grid columns"><option value="auto">Auto columns</option><option value="3">Up to 3 columns</option><option value="4">Up to 4 columns</option><option value="5">Up to 5 columns</option><option value="6">Up to 6 columns</option></select></div><div class="lquick" id="lquick" hidden></div><div id="llist" class="grid"></div></section>
     <section id="settings" hidden></section>
     <p class="foot" id="foot"></p>
   </main>
@@ -1251,10 +1321,76 @@ function tvBlock(e){
 let dsrc=null;
 function prow(label,vals,field){return vals&&vals.length?'<div class="dr"><span>'+label+'</span><p class="plinks">'+vals.map(v=>'<button type="button" class="plink" data-fx="p:'+field+'" data-fv="'+esc(v)+'">'+esc(v)+"</button>").join("")+"</p></div>":""}
 function drow(label,vals){return vals&&vals.length?'<div class="dr"><span>'+label+"</span><p>"+esc(vals.join(", "))+"</p></div>":""}
+// Fetch only nearby titles. Share pending requests across duplicate cards and detail sheets.
+const scoreJobs=new Map(),scoreQueue=[],scoreTTL=86400000;
+let scoreBusy=0;
+function scorePath(e){return (e.kind==="tv"?"/tv/":"/movie/")+e.tmdb}
+function cachedScore(path){
+  try{
+    const v=JSON.parse(localStorage.getItem("stubs:vote:"+path));
+    if(v&&Date.now()-v.time<scoreTTL&&Number.isFinite(v.vote_average))return v;
+  }catch{}
+}
+function runScores(){
+  while(scoreBusy<3&&scoreQueue.length){
+    const job=scoreQueue.shift();
+    if(!job.detail&&!job.nodes.some(n=>n.isConnected&&n.getClientRects().length)){
+      scoreJobs.delete(job.path);job.resolve(null);continue;
+    }
+    scoreBusy++;
+    tmdb(job.path,{}).then(d=>{
+      const v={time:Date.now(),vote_average:d.vote_average,vote_count:d.vote_count};
+      try{localStorage.setItem("stubs:vote:"+job.path,JSON.stringify(v))}catch{}
+      job.resolve(v);
+    }).catch(()=>job.resolve(null)).finally(()=>{scoreJobs.delete(job.path);scoreBusy--;runScores()});
+  }
+}
+function requestScore(path,node){
+  const cached=node&&cachedScore(path);
+  if(cached)return Promise.resolve(cached);
+  let job=scoreJobs.get(path);
+  if(!job){
+    job={path,nodes:[]};
+    job.promise=new Promise(resolve=>job.resolve=resolve);
+    scoreJobs.set(path,job);scoreQueue.push(job);
+  }
+  if(node)job.nodes.push(node);
+  else{
+    job.detail=true;
+    const i=scoreQueue.indexOf(job);
+    if(i>0)scoreQueue.unshift(scoreQueue.splice(i,1)[0]);
+  }
+  runScores();return job.promise;
+}
+function tileScore(e){
+  if(!cfg.tmdb.trim()||!Number.isSafeInteger(e.tmdb)||e.tmdb<=0)return "";
+  return '<span class="tile-score" data-score="'+scorePath(e)+'" aria-label="Loading TMDB rating">…</span>';
+}
+async function fillScore(node){
+  const v=await requestScore(node.dataset.score,node);
+  if(!node.isConnected)return;
+  const score=v&&v.vote_count!==0&&v.vote_average>0&&v.vote_average<=10?v.vote_average.toFixed(1):"";
+  node.textContent=score||"–";
+  node.title=score?"TMDB "+score+"/10":v?"Not yet rated on TMDB":"TMDB unavailable";
+  node.setAttribute("aria-label",node.title);
+}
+const scoreObserver=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+    scoreObserver.unobserve(entry.target);fillScore(entry.target);
+  }
+},{rootMargin:"180px"});
+function observeScores(){
+  scoreObserver?.disconnect();
+  document.querySelectorAll("#"+ui.view+" [data-score],#sheet.on [data-score]").forEach(n=>{
+    if(n.textContent!=="…")return;
+    if(scoreObserver)scoreObserver.observe(n);else fillScore(n);
+  });
+}
 async function showPublicScore(e,box){
   if(!e.tmdb||!cfg.tmdb.trim())return;
   try{
-    const d=await tmdb((e.kind==="tv"?"/tv/":"/movie/")+e.tmdb,{});
+    const d=await requestScore(scorePath(e));
+    if(!d){box.textContent="TMDB · Unavailable";return}
     const score=d.vote_average;
     if(!Number.isFinite(score)||score<=0||score>10||d.vote_count===0){
       box.textContent="TMDB · Not yet rated";return;
@@ -1338,7 +1474,7 @@ function settingsHtml(){
    +'<div class="savebar"><p class="note" id="cfg-note" role="status" aria-live="polite">'+esc(syncOn()?footText():"Saved on this device only.")+'</p><button class="btn pri" data-act="save-cfg" type="button">Save and sync</button></div></div>';
 }
 function openSettings(){
-  if(ui.view==="diary")diaryNav.scroll=window.scrollY;
+  if(ui.view==="diary")diaryNav.scroll=window.scrollY;else if(ui.view==="watch")watchNav.scroll=window.scrollY;
   ui.view="settings";window.scrollTo(0,0);render();
   const h=$("#ptitle");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}
 }
@@ -1404,8 +1540,10 @@ for(const layout of Object.keys(pageSizes)){
     if(diarySizes.includes(size))pageSizes[layout]=size;
   }catch{}
 }
-const diaryNav={page:1,key:"",scroll:0};
+const diaryNav={page:1,key:"",scroll:0},watchNav={page:1,key:"",scroll:0};
+const watchLayout=()=>ui.layout==="calendar"?"grid":ui.layout;
 $("#diary-size").innerHTML=diarySizes.map(n=>'<option value="'+n+'">'+n+' per page</option>').join("");
+$("#watch-size").innerHTML=$("#diary-size").innerHTML;
 $("#fm").innerHTML+=MONTHS.map((m,i)=>'<option value="'+String(i+1).padStart(2,"0")+'">'+m+'</option>').join("");
 const diaryArt=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver((entries,observer)=>{
   for(const entry of entries){
@@ -1415,15 +1553,17 @@ const diaryArt=typeof IntersectionObserver==="undefined"?null:new IntersectionOb
     if(node.isConnected)node.style.setProperty("--img",'url("'+node.dataset.art+'")');
   }
 },{rootMargin:"400px 0px"});
-function diaryPage(items){
-  const size=pageSizes[ui.layout],total=items.length,pages=Math.ceil(total/size);
-  const key=JSON.stringify([ui.q,ui.kind,ui.liked,ui.fav,ui.watching,ui.fy,ui.fm,ui.fr,ui.sort,ui.facet,ui.layout,size]);
-  if(key!==diaryNav.key){diaryNav.page=1;diaryNav.key=key;diaryNav.scroll=0}
-  const page=diaryNav.page=Math.max(1,Math.min(diaryNav.page,pages)),start=(page-1)*size;
-  $("#diary-range").hidden=!total;
-  $("#diary-count").textContent=total?"Showing "+(start+1)+"–"+Math.min(start+size,total)+" of "+total+(total===1?" entry":" entries"):"";
-  $("#diary-size").value=size;
-  const nav=$("#diary-pages");
+function cardPage(items,watch=false){
+  const state=watch?watchNav:diaryNav,layout=watch?watchLayout():ui.layout;
+  const control=id=>$("#"+(watch?"watch":"diary")+"-"+id);
+  const size=pageSizes[layout],total=items.length,pages=Math.ceil(total/size);
+  const key=JSON.stringify(watch?[ui.wq,ui.wsort,ui.wkind,layout,size]:[ui.q,ui.kind,ui.liked,ui.fav,ui.watching,ui.fy,ui.fm,ui.fr,ui.sort,ui.facet,ui.layout,size]);
+  if(key!==state.key){state.page=1;state.key=key;state.scroll=0}
+  const page=state.page=Math.max(1,Math.min(state.page,pages)),start=(page-1)*size;
+  control("range").hidden=!total;
+  control("count").textContent=total?"Showing "+(start+1)+"–"+Math.min(start+size,total)+" of "+total+(total===1?" entry":" entries"):"";
+  control("size").value=size;
+  const nav=control("pages");
   nav.hidden=pages<2;
   nav.replaceChildren();
   if(pages>1){
@@ -1440,10 +1580,11 @@ function diaryPage(items){
   return items.slice(start,start+size);
 }
 function goDiaryPage(n){
-  diaryNav.page=n;
-  renderDiary();
-  $("#diary-count").focus({preventScroll:true});
-  $("#diary-range").scrollIntoView({block:"start"});
+  const watch=ui.view==="watch",prefix=watch?"#watch-":"#diary-";
+  (watch?watchNav:diaryNav).page=n;
+  if(watch)renderWatchList();else renderDiary();
+  $(prefix+"count").focus({preventScroll:true});
+  $(prefix+"range").scrollIntoView({block:"start"});
 }
 const dfPanel=$("#df-panel"),dfToggle=$("#df-toggle"),columns=$("#diary-cols");
 function expandFilters(open){
@@ -1461,14 +1602,17 @@ $("#df-clear").onclick=()=>{
 function setColumns(){
   const n=Number(columns.value);
   // A 14px gap between cards, with a safe minimum on narrower screens.
-  $("#list").style.setProperty("--diary-width",n?"max(228px, calc((100% + 14px) / "+n+" - 14px))":"232px");
+  for(const el of [$("#list"),$("#wlist"),$("#llist")])el.style.setProperty("--diary-width",n?"max(228px, calc((100% + 14px) / "+n+" - 14px))":"232px");
 }
 try{
   const saved=localStorage.getItem("stubs:gridColumns");
   if(["3","4","5","6"].includes(saved))columns.value=saved;
 }catch{}
+const columnMenus=[columns,$("#watch-cols"),$("#lists-cols")];
+for(const menu of columnMenus)menu.value=columns.value;
 setColumns();
-columns.onchange=()=>{
+for(const menu of columnMenus)menu.onchange=()=>{
+  for(const other of columnMenus)other.value=menu.value;
   setColumns();
   try{localStorage.setItem("stubs:gridColumns",columns.value)}catch{}
 };
@@ -1524,11 +1668,11 @@ function renderDiary(){
   if(cal){
     $("#diary-range").hidden=$("#diary-pages").hidden=true;
     $("#list").replaceChildren();
-    renderCal(items);return;
+    renderCal(items);observeScores();return;
   }
   const s=ui.sort;
   items.sort((a,b)=>s==="title"?a.title.localeCompare(b.title):s==="rating"?(b.rating-a.rating)||b.watched.localeCompare(a.watched):s==="old"?a.watched.localeCompare(b.watched):b.watched.localeCompare(a.watched));
-  const visible=diaryPage(items);
+  const visible=cardPage(items);
   const el=$("#list"),latestTv=latestTvIds(),fvi=favInfo();
   if(!list.length){
     el.innerHTML='<div class="empty"><h2>Your diary is empty</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';return;
@@ -1545,7 +1689,7 @@ function renderDiary(){
       if(key!==last){html+='<div class="month">'+esc(key)+" <small>"+(monthShown[key]<mcount[key]?monthShown[key]+" of ":"")+mcount[key]+(mcount[key]===1?" title":" titles")+"</small></div>";last=key}
     }
     const day=d?d.getDate():"–",mon=d?MONTHS[d.getMonth()].slice(0,3):"";
-    html+='<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(diaryArt?' data-art="'+esc(cardImage(e))+'"':cardAttr(e))+'><span class="cdate"><b>'+day+"</b> "+mon+'</span></div><div class="cbody">'
+    html+='<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(diaryArt?' data-art="'+esc(cardImage(e))+'"':cardAttr(e))+'><span class="cdate"><b>'+day+"</b> " +mon+'</span>'+tileScore(e)+'</div><div class="cbody">' 
       +'<div class="t"><span class="title">'+esc(e.title)+"</span>"+(e.year?'<span class="yr">'+e.year+"</span>":"")+"</div>"
       +'<div class="meta"><span class="row-kind"><span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV"+(e.seasons?" · "+esc(e.seasons):""):"Film")+"</span>"
       +(e.kind==="tv"&&e.status&&e.status!=="completed"&&latestTv.has(e.id)?'<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+"</span>":"")
@@ -1559,14 +1703,15 @@ function renderDiary(){
       +"</div></button>"+qaBtn(e)+"</div>";
   }
   el.innerHTML=html;
+  observeScores();
   if(diaryArt)el.querySelectorAll(".cimg[data-art]").forEach(node=>{if(node.dataset.art)diaryArt.observe(node)});
 }
 
 /* ---------- home + recommendations ---------- */
 const RECS="stubs:recs";let recsItems=[],recSeq=0;
-function miniCard(e){
+function miniCard(e,showDate=true){
   const d=parseDate(e.last||e.watched),u=e.po?IMG+"w342"+e.po:imgOf(e);
-  return'<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(u?' style="--img:url(\''+u+'\')"':"")+">"+(d?'<span class="cdate"><b>'+d.getDate()+"</b> "+MONTHS[d.getMonth()].slice(0,3)+"</span>":"")+'</div><div class="cbody"><div class="t"><span class="title">'+esc(e.title)+"</span></div>"+(e.rating?'<div class="meta"><span class="stars">'+stars(e.rating)+"</span></div>":"")+"</div></button></div>";
+  return'<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(u?' style="--img:url(\''+u+'\')"':"")+">"+tileScore(e)+(showDate&&d?'<span class="cdate"><b>'+d.getDate()+"</b> "+MONTHS[d.getMonth()].slice(0,3)+"</span>":"")+'</div><div class="cbody"><div class="t"><span class="title">'+esc(e.title)+"</span></div>"+(e.rating?'<div class="meta"><span class="stars">'+stars(e.rating)+"</span></div>":"")+"</div></button></div>";
 }
 function renderHome(){
   const el=$("#home"),list=all();
@@ -1579,15 +1724,15 @@ function renderHome(){
   if(cont.length)h+='<div class="panel"><h2>Continue watching</h2>'+cont.map(e=>{
     const d=e.imdb?epsCached(e.imdb):null,pr=d?epProgress(e,d):null;
     const line=pr&&pr.t?(pr.next?"Next: S"+pr.next.s+" E"+pr.next.e:"Caught up")+" · "+pr.w+"/"+pr.t:(e.seasons||"Open to track progress");
-    return'<button type="button" class="res" data-detail="'+esc(e.id)+'">'+(e.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+e.po+'">':'<span class="nopost"></span>')+"<span><b>"+esc(e.title)+"</b><small>"+esc(line)+"</small>"+(pr&&pr.t?'<span class="bar mini"><i style="width:'+Math.round(pr.w/pr.t*100)+'%"></i></span>':"")+"</span></button>";
+    return'<button type="button" class="res" data-detail="'+esc(e.id)+'">'+(e.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+e.po+'">':'<span class="nopost"></span>')+"<span><b>"+esc(e.title)+"</b><small>"+esc(line)+"</small>"+tileScore(e)+(pr&&pr.t?'<span class="bar mini"><i style="width:'+Math.round(pr.w/pr.t*100)+'%"></i></span>':"")+"</span></button>";
   }).join("")+"</div>";
   const recent=u.sort((a,b)=>b.last.localeCompare(a.last)).slice(0,6);
-  h+='<div class="panel"><h2>Recently watched</h2><div class="hscroll">'+recent.map(miniCard).join("")+"</div></div>";
+  h+='<div class="panel"><h2>Recently watched</h2><div class="hscroll">'+recent.map(e=>miniCard(e)).join("")+"</div></div>";
   const favs=u.filter(e=>e.fav).sort((a,b)=>b.rating-a.rating||b.last.localeCompare(a.last)).slice(0,12);
-  if(favs.length)h+='<div class="panel"><h2>Favourites</h2><div class="hscroll">'+favs.map(miniCard).join("")+"</div></div>";
+  if(favs.length)h+='<div class="panel"><h2>Favourites</h2><div class="hscroll">'+favs.map(e=>miniCard(e,false)).join("")+"</div></div>";
   h+='<div class="panel"><h2>Recommended for you</h2><div id="recs"></div></div>';
   el.innerHTML=h;
-  paintRecsCached();
+  paintRecsCached();observeScores();
 }
 function recSeeds(){return uniq(all()).filter(e=>e.tmdb&&e.rating>=4).sort((a,b)=>b.rating-a.rating||b.last.localeCompare(a.last)).slice(0,6)}
 function recCache(){try{return JSON.parse(localStorage.getItem(RECS)||"null")}catch(e){return null}}
@@ -1604,7 +1749,7 @@ function paintRecs(items){
   const box=$("#recs");if(!box)return;
   const mine=new Set(raw().filter(e=>e.tmdb).map(e=>e.kind+e.tmdb));
   recsItems=items.filter(c=>!mine.has(c.kind+c.id));
-  box.innerHTML=(recsItems.length?'<div class="rows">'+recsItems.map((c,i)=>'<div class="res">'+(c.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+c.po+'">':'<span class="nopost"></span>')+"<span><b>"+esc(c.title)+"</b><small>"+(c.year||"Year unknown")+" · "+(c.kind==="tv"?"TV":"Film")+" · because you liked "+esc(c.why.slice(0,2).join(" and "))+'</small></span><button type="button" class="btn sm" style="margin-left:auto" data-act="rec-wl" data-i="'+i+'">+ Watchlist</button></div>').join("")+"</div>":'<p class="hint">No new suggestions right now.</p>')
+  box.innerHTML=(recsItems.length?'<div class="rows">'+recsItems.map((c,i)=>'<div class="res">'+(c.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+c.po+'">':'<span class="nopost"></span>')+"<span><b>"+esc(c.title)+"</b><small>"+(c.year||"Year unknown")+" · "+(c.kind==="tv"?"TV":"Film")+(c.va?" · TMDB "+c.va.toFixed(1):"")+" · because you liked "+esc(c.why.slice(0,2).join(" and "))+'</small></span><button type="button" class="btn sm" style="margin-left:auto" data-act="rec-wl" data-i="'+i+'">+ Watchlist</button></div>').join("")+"</div>":'<p class="hint">No new suggestions right now.</p>')
     +'<div class="eprow"><button type="button" class="btn sm" data-act="recs-load">Refresh</button></div>';
 }
 async function loadRecs(){
@@ -1655,7 +1800,7 @@ function renderCal(items){
   if(ui.cd&&okDate(ui.cd)){
     const l=by[ui.cd]||[];
     h+='<div class="f" style="margin-top:16px"><span class="lab">'+esc(fmtDate(ui.cd))+"</span>"
-      +(l.length?l.map(e=>'<button type="button" class="hrow" data-detail="'+esc(e.id)+'"><b>'+esc(e.title)+"</b>"+(e.year?"<span>"+e.year+"</span>":"")+(e.rating?'<span class="stars">'+stars(e.rating)+"</span>":"")+'<span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV":"Film")+"</span>"+(e.rewatch?"<span>↻</span>":"")+"</button>").join(""):'<p class="hint">Nothing logged this day.</p>')
+      +(l.length?l.map(e=>'<button type="button" class="hrow" data-detail="'+esc(e.id)+'"><b>'+esc(e.title)+"</b>"+(e.year?"<span>"+e.year+"</span>":"")+(e.rating?'<span class="stars">'+stars(e.rating)+"</span>":"")+'<span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV":"Film")+"</span>"+(e.rewatch?"<span>↻</span>":"")+tileScore(e)+"</button>").join(""):'<p class="hint">Nothing logged this day.</p>')
       +'<div class="eprow"><button type="button" class="btn sm pri" data-act="cal-log">+ Log on this day</button></div></div>';
   }else h+='<p class="hint" style="margin-top:14px">Tap a day to see what you watched or log something.</p>';
   el.innerHTML=h;
@@ -1731,14 +1876,14 @@ function renderLists(){
   rows.sort(so==="name"?(a,b)=>a.l.name.localeCompare(b.l.name):so==="size"?(a,b)=>b.l.items.length-a.l.items.length||b.l.u-a.l.u:so==="progress"?(a,b)=>listPct(b.l,b.S)-listPct(a.l,a.S)||b.l.u-a.l.u:(a,b)=>b.l.u-a.l.u);
   if(!rows.length){el.innerHTML='<div class="empty"><h2>No matches</h2><p>No list or title matches that search.</p></div>';return}
   el.innerHTML=rows.map(r=>{
-    const l=r.l,S=r.S,pct=listPct(l,S),po=(l.items.find(x=>x.po)||{}).po;
-    return'<div class="card"><button class="cmain" data-lid="'+esc(l.id)+'"><div class="cimg"'+(po?' style="--img:url(\''+IMG+"w342"+po+'\')"':"")+'><span class="cdate"><b>'+l.items.length+"</b> "+(l.items.length===1?"title":"titles")+'</span></div><div class="cbody"><div class="t"><span class="title">'+esc(l.name)+"</span></div>"+(l.desc?'<p class="rev">'+esc(l.desc)+"</p>":"")+'<div class="bar" style="margin-top:10px"><i style="width:'+pct+'%"></i></div><p class="hint" style="margin:6px 0 0">'+S.watched+" of "+l.items.length+" watched · "+pct+"%</p></div></button></div>";
+    const l=r.l,S=r.S,pct=listPct(l,S),covers=l.items.filter(x=>x.po).slice(0,3);
+    return'<div class="card"><button class="cmain" data-lid="'+esc(l.id)+'"><div class="cimg">'+covers.map(x=>'<span class="cover"><img alt="" loading="lazy" src="'+IMG+'w342'+x.po+'"></span>').join("")+'<span class="cdate"><b>'+l.items.length+"</b> "+(l.items.length===1?"title":"titles")+'</span></div><div class="cbody"><div class="t"><span class="title">'+esc(l.name)+"</span></div>"+(l.desc?'<p class="rev">'+esc(l.desc)+"</p>":"")+'<div class="bar" style="margin-top:10px"><i style="width:'+pct+'%"></i></div><p class="hint" style="margin:6px 0 0">'+S.watched+" of "+l.items.length+" watched · "+pct+"%</p></div></button></div>";
   }).join("");
 }
 function listRow(l,i,S,mv){
   const it=l.items[i],rep=S.reps.get(S.kf(it)),n=l.items.length;
   return'<div class="li" data-k="'+esc(it.kind+"|"+it.title+"|"+it.year)+'">'+(l.ranked?'<span class="rk">'+(i+1)+"</span>":"")+(it.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+it.po+'">':'<span class="nopost"></span>')
-    +'<div class="lt"><b>'+esc(it.title)+"</b><small>"+(it.year?it.year+" · ":"")+(it.kind==="tv"?"TV":"Film")+(rep?" · ✓ "+(rep.rating?stars(rep.rating):"watched"):"")+"</small></div>"
+    +'<div class="lt"><b>'+esc(it.title)+"</b><small>"+(it.year?it.year+" · ":"")+(it.kind==="tv"?"TV":"Film")+(rep?" · ✓ "+(rep.rating?stars(rep.rating):"watched"):"")+"</small>"+tileScore(it.tmdb?it:rep||it)+"</div>"
     +'<div class="lb">'+(rep?'<button type="button" class="btn sm" data-detail="'+esc(rep.id)+'">View</button>':'<button type="button" class="btn sm" data-act="l-log" data-i="'+i+'">Log it</button>')
     +(mv?'<button type="button" class="btn sm" data-act="l-up" data-i="'+i+'" aria-label="Move up"'+(i?"":" disabled")+'>↑</button><button type="button" class="btn sm" data-act="l-down" data-i="'+i+'" aria-label="Move down"'+(i<n-1?"":" disabled")+'>↓</button>':"")
     +'<button type="button" class="btn sm dng" data-act="l-rm" data-i="'+i+'" aria-label="Remove from list">✕</button></div></div>';
@@ -1770,7 +1915,7 @@ function paintListBody(){
     const rows=lfilterItems(l,S),mv=lctx.filt==="all"&&lctx.sort==="manual";
     box.innerHTML=!n?'<p class="hint">No titles yet. Search above, or add from your watchlist or diary.</p>':!rows.length?'<p class="hint">Nothing matches this filter.</p>':rows.map(r=>listRow(l,r.i,S,mv)).join("")+(rows.length<n?'<p class="hint">Showing '+rows.length+" of "+n+".</p>":"");
   }
-  drawAddResults("");
+  drawAddResults("");observeScores();
 }
 function paintAddArea(msg){
   if(!lctx)return;
@@ -1934,14 +2079,26 @@ function wlView(){
 function renderWatch(){renderWatchList();paintSug()}
 function renderWatchList(){
   const el=$("#wlist"),total=wlAll().length,w=wlView();
-  document.querySelectorAll("[data-wkind]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wkind===ui.wkind)));
+  $("#wkind").value=ui.wkind;
+  $("#watch-cols").hidden=watchLayout()!=="grid"||!w.length;
+  $("#watch-size").hidden=!w.length;
+  const visible=cardPage(w,true);
+  $("#watch-range").hidden=false;
+  if(diaryArt)diaryArt.disconnect();
   $("#wsort").value=ui.wsort;
   if(!total){el.innerHTML='<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log it” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';return}
   if(!w.length){el.innerHTML='<div class="empty"><h2>No matches</h2><p>Try a different search or filter.</p></div>';return}
-  el.innerHTML=w.map(e=>'<div class="card wl"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+cardAttr(e)+'><span class="cdate"><b>'+(e.kind==="tv"?"TV":"Film")+"</b>"+(e.year?" "+e.year:"")+'</span></div><div class="cbody"><div class="t"><span class="title">'+esc(e.title)+"</span></div>"
+  el.innerHTML=visible.map(e=>{
+    const date=new Date(e.added);
+    const added=e.added&&Number.isFinite(date.getTime())?'<span class="cdate" title="Date added"><span class="sr">Added </span>'+esc(date.toLocaleDateString("en-GB",{day:"numeric",month:"short"}))+'</span>':"";
+    return '<div class="card wl"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(diaryArt?' data-art="'+esc(cardImage(e))+'"':cardAttr(e))+'>'+added+tileScore(e)+'</div><div class="cbody"><div class="t"><span class="title">'+esc(e.title)+'</span></div>'
+    +'<div class="wl-meta"><span class="kind '+e.kind+'">'+(e.kind==="tv"?"TV":"Film")+'</span>'+(e.year?" · "+e.year:"")+'</div>'
     +(e.note?'<p class="rev">'+esc(e.note)+"</p>":"")
     +(e.genres.length?'<div class="tags">'+e.genres.slice(0,3).map(g=>'<span class="tag">'+esc(g)+"</span>").join("")+"</div>":"")
-    +'</div></button><button class="btn pri sm wl-act" data-act="login" data-id="'+esc(e.id)+'">Log it</button>'+qaBtn(e)+'</div>').join("");
+    +'</div></button><button type="button" class="btn pri sm wl-act" data-act="login" data-id="'+esc(e.id)+'" aria-label="Log it · '+esc(e.title)+'">Log it</button>'+qaBtn(e)+'</div>';
+  }).join("");
+  observeScores();
+  if(diaryArt)el.querySelectorAll(".cimg[data-art]").forEach(node=>{if(node.dataset.art)diaryArt.observe(node)});
 }
 
 /* ---------- stats ---------- */
@@ -2107,6 +2264,7 @@ function structureSheet(el){
 }
 function lockScroll(on){document.documentElement.classList.toggle("sheet-open",!!on)}
 function showSheet(focusSel,keepScroll){
+  if(sheetKind==="list")queueMicrotask(observeScores);
   const sh=$("#sheet");structureSheet(sh);
   if(!keepScroll)sBody().scrollTop=0;
   lockScroll(true);
@@ -2368,7 +2526,7 @@ function drawSug(){
   if(sug.busy&&!sug.items.length){box.innerHTML='<p class="hint loading">Finding suggestions…</p><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div>';return}
   let h=sug.msg?'<p class="hint'+(sug.err?" err":"")+'">'+esc(sug.msg)+"</p>":"";
   if(sug.items.length)h+='<div class="rows" style="margin-top:12px">'+sug.items.map((c,i)=>'<div class="res">'+(c.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+c.po+'">':'<span class="nopost"></span>')
-    +'<span class="sinfo"><b>'+esc(c.title)+"</b><small>"+(c.year||"Year unknown")+" · "+(c.kind==="tv"?"TV":"Film")+(c.va?" · ★ "+c.va.toFixed(1):"")+(c.genres.length?" · "+esc(c.genres.slice(0,2).join(", ")):"")+(c.why&&c.why.length?" · because you liked "+esc(c.why.slice(0,2).join(" and ")):"")+"</small>"+(c.ov?'<p class="sov">'+esc(c.ov)+"</p>":"")+"</span>"
+    +'<span class="sinfo"><b>'+esc(c.title)+"</b><small>"+(c.year||"Year unknown")+" · "+(c.kind==="tv"?"TV":"Film")+(c.va?" · TMDB "+c.va.toFixed(1):"")+(c.genres.length?" · "+esc(c.genres.slice(0,2).join(", ")):"")+(c.why&&c.why.length?" · because you liked "+esc(c.why.slice(0,2).join(" and ")):"")+"</small>"+(c.ov?'<p class="sov">'+esc(c.ov)+"</p>":"")+"</span>"
     +(c.added?'<button type="button" class="btn sm" disabled>Added</button>':'<button type="button" class="btn sm" data-act="sug-add" data-i="'+i+'">+ Watchlist</button>')
     +'<button type="button" class="btn sm" data-act="sug-no" data-i="'+i+'" aria-label="Not interested in '+esc(c.title)+'" title="Not interested">'+XSVG+"</button></div>").join("")+"</div>";
   if(sug.more&&sug.items.length)h+='<div class="eprow"><button type="button" class="btn sm" data-act="sug-more"'+(sug.busy?" disabled":"")+">"+(sug.busy?"Loading…":"Show more")+"</button></div>";
@@ -2529,7 +2687,7 @@ document.addEventListener("click",ev=>{
   if(a==="l-quick")return quickList(t.dataset.k);
   if(t.id==="fab"){if(ui.view==="lists")return newList();return ui.view==="watch"?openSheet(null,{wl:true}):openSheet()}
   if(t.dataset.page)return goDiaryPage(+t.dataset.page);
-  if(t.dataset.layout){if(t.dataset.layout!==ui.layout){diaryNav.scroll=0;ui.cm=ui.cd=""}ui.layout=t.dataset.layout;try{localStorage.setItem("stubs:layout",ui.layout)}catch(e){}return render()}
+  if(t.dataset.layout){if(t.dataset.layout!==ui.layout){diaryNav.scroll=watchNav.scroll=0;ui.cm=ui.cd=""}ui.layout=t.dataset.layout;try{localStorage.setItem("stubs:layout",ui.layout)}catch(e){}return render()}
   if(t.dataset.lid)return openList(t.dataset.lid);
   if(a==="new-list")return newList();
   if(a==="recs-load")return loadRecs();
@@ -2597,9 +2755,9 @@ document.addEventListener("click",ev=>{
   }
   if(t.id==="menu"||t.id==="menu2")return openSettings();
   {const NAV={"v-home":"home","v-diary":"diary","v-watch":"watch","v-lists":"lists","v-stats":"stats"};if(NAV[t.id]){
-    if(ui.view==="diary")diaryNav.scroll=window.scrollY;
+    if(ui.view==="diary")diaryNav.scroll=window.scrollY;else if(ui.view==="watch")watchNav.scroll=window.scrollY;
     ui.view=NAV[t.id];render();
-    window.scrollTo(0,ui.view==="diary"?diaryNav.scroll:0);return;
+    window.scrollTo(0,ui.view==="diary"?diaryNav.scroll:ui.view==="watch"?watchNav.scroll:0);return;
   }}
   if(t.dataset.kind!==undefined&&t.closest(".filters")){ui.kind=t.dataset.kind;renderFilters();return renderDiary()}
   if(t.dataset.watching!==undefined){ui.watching=!ui.watching;renderFilters();return renderDiary()}
@@ -2622,7 +2780,7 @@ document.addEventListener("click",ev=>{
   if(a==="discard")return closeSheet();
   if(a==="export")return doExport();
   if(a==="pick"){const i=$("#imp");return i&&i.click()}
-  if(t.dataset.wkind){ui.wkind=t.dataset.wkind;return renderWatch()}
+
   if(a==="wl-random"){const w=wlView();if(!w.length)return toast("Nothing to pick from.");return openDetail(w[Math.floor(Math.random()*w.length)].id)}
   if(a==="eps")return openEps();
   if(a==="ep-mode"){epsMode=t.dataset.m;return paintEps()}
@@ -2758,12 +2916,14 @@ for(const id of ["fy","fm"])$("#"+id).addEventListener("change",ev=>{
   if(ui.facet?.f==="month")ui.facet=null;
   ui[id]=ev.target.value;ui.cm=ui.cd="";renderDiary();
 });
+$("#wkind").onchange=ev=>{ui.wkind=ev.target.value;renderWatchList()};
+$("#watch-pages").onchange=ev=>goDiaryPage(+ev.target.value);
 $("#diary-pages").addEventListener("change",ev=>goDiaryPage(+ev.target.value));
-$("#diary-size").addEventListener("change",ev=>{
-  const size=+ev.target.value;
-  pageSizes[ui.layout]=size;
-  try{localStorage.setItem("stubs:pageSize:"+ui.layout,String(size))}catch{}
-  renderDiary();
+for(const id of ["watch-size","diary-size"])$("#"+id).addEventListener("change",ev=>{
+  const size=+ev.target.value,layout=id==="watch-size"?watchLayout():ui.layout;
+  pageSizes[layout]=size;
+  try{localStorage.setItem("stubs:pageSize:"+layout,String(size))}catch{}
+  if(id==="watch-size")renderWatchList();else renderDiary();
 });
 $("#fr").addEventListener("change",ev=>{ui.fr=ev.target.value;renderDiary()});
 $("#sort").addEventListener("change",ev=>{ui.sort=ev.target.value;renderDiary()});
