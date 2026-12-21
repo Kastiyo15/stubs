@@ -263,6 +263,22 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
   .filters>div.frow:nth-of-type(2){order:4;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .filters>div.frow:nth-of-type(2) select{width:100%;min-width:0;height:42px;padding:6px 8px;font-size:14px}
 }
+.sheet .actions{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));z-index:3;margin:6px -16px calc(-24px - env(safe-area-inset-bottom,0px));padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surf);border-top:1px solid var(--line)}
+.dmeta{color:var(--mute);margin:0 0 8px;font-size:14px}
+.drate{margin:0 0 8px;font-size:18px}
+.drev{white-space:pre-wrap;margin:6px 0 0}
+.dr{display:flex;gap:12px;padding:8px 0;border-top:1px dashed var(--line);font-size:14px}
+.dr span{flex:0 0 96px;color:var(--mute)}.dr p{margin:0}
+.hrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;margin-top:8px}
+.hrow small{flex:1 1 100%;color:var(--mute)}
+.grid.poster{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
+.grid.poster .card .cimg{aspect-ratio:2/3;background-position:center}
+.grid.poster .cbody{padding:8px 10px 10px}
+.grid.poster .card .title{font-size:15px}
+.grid.poster .card .yr{font-size:13px}
+.grid.poster .rev,.grid.poster .tags{display:none}
+.grid.poster .cdate{top:8px;left:8px;padding:4px 7px;font-size:11px}
+.grid.poster .wl-act{top:8px;right:8px}
 </style>
 </head>
 <body>
@@ -284,11 +300,11 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
         <div class="frow"><button class="chip" data-kind="all" aria-pressed="true">All</button><button class="chip" data-kind="film" aria-pressed="false">Films</button><button class="chip" data-kind="tv" aria-pressed="false">TV</button><button class="chip" data-liked="1" aria-pressed="false">♥ Liked</button></div>
         <span class="vsep"></span>
         <div class="frow"><select id="fy" aria-label="Year watched"></select><select id="fr" aria-label="Rating"><option value="any">Any rating</option><option value="4">4★ and up</option><option value="3">3★ and up</option><option value="un">Unrated</option></select><select id="sort" aria-label="Sort"><option value="date">Newest</option><option value="old">Oldest</option><option value="rating">Highest rated</option><option value="title">Title A–Z</option></select></div>
-        <div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+        <div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" data-layout="poster" aria-pressed="false" aria-label="Poster view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/></svg></button></div>
       </div>
       <div id="list" class="grid"></div>
     </section>
-    <section id="watch" hidden><div id="wlist" class="grid"></div></section>
+    <section id="watch" hidden><div class="filters"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="wq" placeholder="Search your watchlist" aria-label="Search watchlist"></label><div class="frow"><button class="chip" data-wkind="all" aria-pressed="true">All</button><button class="chip" data-wkind="film" aria-pressed="false">Films</button><button class="chip" data-wkind="tv" aria-pressed="false">TV</button></div><div class="frow"><select id="wsort" aria-label="Sort watchlist"><option value="added">Recently added</option><option value="title">Title A–Z</option><option value="year">Release year</option></select><button type="button" class="btn" data-act="wl-random">Pick for me</button></div><div class="vt" role="group" aria-label="Layout"><button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg></button><button type="button" data-layout="list" aria-pressed="false" aria-label="List view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button type="button" data-layout="poster" aria-pressed="false" aria-label="Poster view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/></svg></button></div></div><div id="wlist" class="grid"></div></section>
     <section id="stats" hidden></section>
     <p class="foot" id="foot"></p>
   </main>
@@ -312,7 +328,7 @@ const BLANKCFG={token:"",repo:"",path:"diary.json",tmdb:"",omdb:""};
 const GMAP={"Science Fiction":["Sci-Fi"],"Action & Adventure":["Action","Adventure"],"Sci-Fi & Fantasy":["Sci-Fi","Fantasy"],"War & Politics":["War"],"Kids":["Family"],"TV Movie":[]};
 
 /* ---------- state ---------- */
-const ui={view:"diary",q:"",kind:"all",liked:false,fy:"all",fr:"any",sort:"date",year:"all",skind:"all",layout:(()=>{try{return localStorage.getItem("stubs:layout")==="list"?"list":"grid"}catch(e){return"grid"}})()};
+const ui={view:"diary",wq:"",wkind:"all",wsort:"added",q:"",kind:"all",liked:false,fy:"all",fr:"any",sort:"date",year:"all",skind:"all",layout:(()=>{try{const v=localStorage.getItem("stubs:layout");return v==="list"||v==="poster"?v:"grid"}catch(e){return"grid"}})()};
 let store=loadStore(),cfg=loadCfg(),loaded=true;
 let draft=null,sheetKind=null,delArmed=false,lastFocus=null,rateDrag=false;
 let epsOpen=false,epsData=null,results=[];
@@ -329,7 +345,7 @@ function safeImg(p){return/^\/[A-Za-z0-9_.-]+\.(jpg|jpeg|png|webp)$/i.test(p||""
 function okRating(v){v=Number(v);return isFinite(v)&&v>0?Math.min(5,Math.round(v*2)/2):0}
 function okYear(v){v=Math.floor(Number(v));return v>=1888&&v<=2100?v:0}
 function okDate(v){v=String(v||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";const d=new Date(v+"T00:00:00Z");return!isNaN(d)&&d.toISOString().slice(0,10)===v?v:""}
-function norm(e){return{id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:okYear(e.year),watched:okDate(e.watched),rating:okRating(e.rating),review:String(e.review||""),genres:strs(e.genres),cast:strs(e.cast),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,rewatch:!!e.rewatch,seasons:String(e.seasons||""),ongoing:!!e.ongoing,runtime:Math.max(0,Math.min(1000,Number(e.runtime)||0)),wl:!!e.wl,added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",ns:Math.max(0,Math.min(60,Math.floor(Number(e.ns))||0)),u:Number(e.u)||0}}
+function norm(e){const wl=!!e.wl,rv=String(e.review||""),nt=String(e.note||"")||(wl?rv:"");return{id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:okYear(e.year),watched:okDate(e.watched),rating:okRating(e.rating),review:wl?"":rv,note:nt,genres:strs(e.genres),cast:strs(e.cast),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,rewatch:!!e.rewatch,seasons:String(e.seasons||""),ongoing:!!e.ongoing,runtime:Math.max(0,Math.min(1000,Number(e.runtime)||0)),wl:wl,added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",ns:Math.max(0,Math.min(60,Math.floor(Number(e.ns))||0)),u:Number(e.u)||0}}
 function raw(){return store.entries.map(norm)}
 function all(){return raw().filter(e=>!e.wl)}
 function wlAll(){return raw().filter(e=>e.wl)}
@@ -340,7 +356,7 @@ const titleKey=e=>e.kind+"|"+e.title.trim().toLowerCase()+"|"+(e.year||0);
 /* Same title = same TMDB id when known; entries without one fall back to title+year and join a TMDB group if that title matches. */
 function keyer(list){const m=new Map();for(const e of list)if(e.tmdb)m.set(titleKey(e),e.tmdb);return e=>e.tmdb?e.kind+"|#"+e.tmdb:(m.has(titleKey(e))?e.kind+"|#"+m.get(titleKey(e)):titleKey(e))}
 const imgOf=e=>{const p=e.bd||e.po;return p?IMG+(e.bd?"w780":"w500")+p:""};
-const cardAttr=e=>{const u=imgOf(e);return u?' style="--img:url(\''+u+'\')"':""};
+const cardAttr=e=>{let u=imgOf(e);if(ui.layout==="poster"&&e.po)u=IMG+"w342"+e.po;return u?' style="--img:url(\''+u+'\')"':""};
 const yearOf=r=>+String(r.release_date||r.first_air_date||"").slice(0,4)||0;
 
 async function saveEntry(e,defer){
@@ -420,7 +436,7 @@ async function sync(manual){
 function schedule(){clearTimeout(syncTimer);if(cfg.token.trim()&&cfg.repo.trim())syncTimer=setTimeout(()=>sync(),1800)}
 function footText(){return cfg.token.trim()&&cfg.repo.trim()?(syncMsg||"Sync is on."):"Saved on this device only. Add a GitHub token in Settings (⋯) to sync."}
 function applyLayout(){
-  const c="grid"+(ui.layout==="list"?" list":"");
+  const c="grid"+(ui.layout==="list"?" list":ui.layout==="poster"?" poster":"");
   ["#list","#wlist"].forEach(q=>{const el=$(q);if(el)el.className=c});
   document.querySelectorAll("[data-layout]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.layout===ui.layout)));
 }
@@ -445,27 +461,32 @@ async function tmdb(path,params){
   if(!r.ok)throw new Error("TMDB error "+r.status+".");
   return r.json();
 }
+let searchSeq=0,searchT=0;
 async function doSearch(){
+  if(!draft)return;
+  clearTimeout(searchT);
   const note=$("#fill-note"),box=$("#results"),title=cleanName($("#f-title").value);
   if(!title){note.textContent="Enter a title first.";return}
   if(!cfg.tmdb.trim()){note.textContent="Add a TMDB API key in Settings (⋯) to look titles up.";return}
-  const btn=document.querySelector('[data-act="search"]');btn.disabled=true;note.textContent="Searching…";box.innerHTML="";
+  const d0=draft,my=++searchSeq,btn=document.querySelector('[data-act="search"]');
+  btn.disabled=true;note.textContent="Searching…";box.innerHTML="";
   try{
     const yr=parseInt($("#f-year").value,10),j=await tmdb("/search/multi",{query:title,include_adult:"false"});
+    if(draft!==d0||my!==searchSeq)return;
     results=(j.results||[]).filter(r=>r.media_type==="movie"||r.media_type==="tv").slice(0,12);
     if(yr)results.sort((a,b)=>(yearOf(b)===yr)-(yearOf(a)===yr));
     results=results.slice(0,8);
     note.textContent=results.length?"Tap the right one.":"No matches. Add the details by hand.";
     box.innerHTML=results.map((r,i)=>'<button type="button" class="res" data-act="pick-res" data-i="'+i+'">'+(safeImg(r.poster_path)?'<img alt="" loading="lazy" src="'+IMG+"w92"+r.poster_path+'">':'<span class="nopost"></span>')+"<span><b>"+esc(r.title||r.name)+"</b><small>"+(yearOf(r)||"Year unknown")+" · "+(r.media_type==="tv"?"TV":"Film")+"</small></span></button>").join("");
-  }catch(e){note.textContent=e&&e.message||"Search failed."}
-  btn.disabled=false;
+  }catch(e){if(draft===d0&&my===searchSeq)note.textContent=e&&e.message||"Search failed."}
+  if(draft===d0&&my===searchSeq)btn.disabled=false;
 }
 async function pickResult(i){
-  const r=results[i];if(!r||!draft)return;
+  const r=results[i];if(!r||!draft)return;const d0=draft;
   const note=$("#fill-note");note.textContent="Loading details…";
   try{
     const tv=r.media_type==="tv",d=await tmdb("/"+(tv?"tv":"movie")+"/"+r.id,{append_to_response:"credits,external_ids"});
-    if(!draft)return;
+    if(draft!==d0)return;
     draft.kind=tv?"tv":"film";draft.tmdb=d.id;
     const im=(d.external_ids&&d.external_ids.imdb_id)||d.imdb_id||"";draft.imdb=/^tt\d+$/.test(im)?im:"";
     draft.bd=safeImg(d.backdrop_path);draft.po=safeImg(d.poster_path);draft.ns=tv?(d.number_of_seasons||0):0;
@@ -486,7 +507,7 @@ async function pickResult(i){
     paintKind();paintGenres();for(const k in TAGS)paintTags(k);paintSeasons();
     $("#more").open=true;
     note.textContent="Filled in from TMDB. Check the details before saving.";
-  }catch(e){note.textContent=e&&e.message||"Couldn’t load that title."}
+  }catch(e){if(draft===d0)note.textContent=e&&e.message||"Couldn’t load that title."}
 }
 function paintHero(){
   const el=$("#hero");if(!el||!draft)return;
@@ -550,9 +571,9 @@ function showEp(s,e){
   d.textContent="S"+s+" E"+e+" · "+x.t+" · "+(x.r?x.r.toFixed(1)+" on IMDb":"not rated yet")+(x.d&&x.d!=="N/A"?" · aired "+x.d:"");
 }
 async function openEps(force){
-  if(!draft||!draft.imdb)return;
+  const src=draft||dsrc;if(!src||!src.imdb)return;
   if(!cfg.omdb.trim()){showNotice("<p>Add your OMDb API key first. Close this, then open Settings from the ⋯ menu.</p>");return}
-  const el=$("#eps"),imdb=draft.imdb,ns=draft.ns,name=cleanName($("#f-title").value)||"Episode ratings";
+  const el=$("#eps"),imdb=src.imdb,ns=src.ns,name=(draft&&$("#f-title")?cleanName($("#f-title").value):src.title)||"Episode ratings";
   epsOpen=true;
   el.innerHTML='<h2><span>'+esc(name)+'</span><button class="x" data-act="eps-close" aria-label="Close episode ratings">×</button></h2><p class="hint" id="eps-note">Loading…</p><div id="eps-body"></div>';
   el.classList.add("on");$("#sheet").inert=true;el.scrollTop=0;el.focus();
@@ -564,6 +585,37 @@ async function openEps(force){
   }catch(e){if(epsOpen)$("#eps-note").textContent=e&&e.message||"Couldn’t load episodes."}
 }
 function closeEps(){epsOpen=false;$("#eps").classList.remove("on");$("#sheet").inert=false;$("#sheet").focus()}
+
+/* ---------- detail view ---------- */
+let dsrc=null;
+function drow(label,vals){return vals&&vals.length?'<div class="dr"><span>'+label+"</span><p>"+esc(vals.join(", "))+"</p></div>":""}
+function openDetail(id){
+  const e=raw().find(x=>x.id===id);if(!e)return;
+  if(sheetKind!=="detail")lastFocus=document.activeElement;
+  dsrc=e;delArmed=false;sheetKind="detail";
+  const p=e.bd||e.po,img=p?' style="--img:url(\''+IMG+(e.bd?"w780":"w500")+p+'\')"':"";
+  const kf=keyer(raw()),hist=e.wl?[]:all().filter(x=>kf(x)===kf(e)).sort((a,b)=>b.watched.localeCompare(a.watched));
+  const meta=[e.kind==="tv"?"TV"+(e.seasons?" · "+e.seasons:""):"Film",e.year||"",e.runtime?e.runtime+" min":""].filter(Boolean);
+  const flags=[e.wl?"On your watchlist":"",e.ongoing?"Still watching":"",e.liked?"♥ Liked":"",e.rewatch?"↻ Rewatch":""].filter(Boolean);
+  const text=e.wl?e.note:e.review,id2=esc(e.id);
+  let h='<h2><span id="sh-title">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>'
+    +'<div class="hero'+(p?"":" noimg")+'"'+img+'><div class="hero-t"><b>'+esc(e.title)+"</b></div></div>"
+    +'<p class="dmeta">'+esc(meta.join(" · "))+"</p>"
+    +(e.wl?"":'<p class="drate">'+(e.rating?'<span class="stars" aria-label="'+e.rating+' out of 5">'+stars(e.rating)+"</span>":'<span class="dmeta">Not rated</span>')+(e.watched?' <span class="dmeta">· '+esc(fmtDate(e.watched))+"</span>":"")+"</p>")
+    +(flags.length?'<p class="dmeta">'+esc(flags.join(" · "))+"</p>":"")
+    +(text?'<div class="f"><span class="lab">'+(e.wl?"Your note":"Your review")+'</span><p class="drev">'+esc(text)+"</p></div>":"")
+    +(!e.wl&&e.note?'<div class="f"><span class="lab">Watchlist note</span><p class="drev">'+esc(e.note)+"</p></div>":"")
+    +(e.genres.length?'<div class="tags">'+e.genres.map(g=>'<span class="tag">'+esc(g)+"</span>").join("")+"</div>":"")
+    +'<div style="margin-top:12px">'+drow(e.kind==="tv"?"Created by":"Directed by",e.directors)+drow("Cast",e.cast)+drow("Countries",e.countries)+drow("Languages",e.languages)+"</div>";
+  if(hist.length>1){
+    h+='<div class="f" style="margin-top:14px"><span class="lab">Viewing history ('+hist.length+")</span>"+hist.map(x=>'<button type="button" class="hrow" data-act="d-hist" data-id="'+esc(x.id)+'"><b>'+esc(fmtDate(x.watched)||"Undated")+"</b>"+(x.rating?'<span class="stars">'+stars(x.rating)+"</span>":"")+(x.rewatch?"<span>↻</span>":"")+(x.id===e.id?"<small>shown above</small>":"")+(x.review?"<small>"+esc(x.review.slice(0,90))+(x.review.length>90?"…":"")+"</small>":"")+"</button>").join("")+"</div>";
+  }
+  h+='<div class="actions"><span></span><div class="grp">'
+    +(e.wl?'<button class="btn" data-act="d-edit" data-id="'+id2+'" type="button">Edit</button><button class="btn pri" data-act="d-log" data-id="'+id2+'" type="button">Log it</button>'
+      :(e.kind==="tv"&&e.imdb?'<button class="btn" data-act="eps" type="button">Episode ratings</button>':"")+'<button class="btn" data-act="d-again" data-id="'+id2+'" type="button">Watched again</button><button class="btn pri" data-act="d-edit" data-id="'+id2+'" type="button">Edit</button>')
+    +"</div></div>";
+  $("#sheet").innerHTML=h;showSheet(null);
+}
 
 /* ---------- settings ---------- */
 function openSettings(){
@@ -679,11 +731,21 @@ function renderDiary(){
 }
 
 /* ---------- watchlist ---------- */
+function wlView(){
+  let w=wlAll();const q=ui.wq.trim().toLowerCase();
+  if(ui.wkind!=="all")w=w.filter(e=>e.kind===ui.wkind);
+  if(q)w=w.filter(e=>[e.title,e.note,e.genres.join(" "),e.cast.join(" "),e.directors.join(" ")].join(" ").toLowerCase().includes(q));
+  w.sort(ui.wsort==="title"?(a,b)=>a.title.localeCompare(b.title):ui.wsort==="year"?(a,b)=>(b.year-a.year)||a.title.localeCompare(b.title):(a,b)=>b.added-a.added);
+  return w;
+}
 function renderWatch(){
-  const w=wlAll().sort((a,b)=>b.added-a.added),el=$("#wlist");
-  if(!w.length){el.innerHTML='<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log it” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';return}
+  const el=$("#wlist"),total=wlAll().length,w=wlView();
+  document.querySelectorAll("[data-wkind]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wkind===ui.wkind)));
+  $("#wsort").value=ui.wsort;
+  if(!total){el.innerHTML='<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log it” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';return}
+  if(!w.length){el.innerHTML='<div class="empty"><h2>No matches</h2><p>Try a different search or filter.</p></div>';return}
   el.innerHTML=w.map(e=>'<div class="card wl"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+cardAttr(e)+'><span class="cdate"><b>'+(e.kind==="tv"?"TV":"Film")+"</b>"+(e.year?" "+e.year:"")+'</span></div><div class="cbody"><div class="t"><span class="title">'+esc(e.title)+"</span></div>"
-    +(e.review?'<p class="rev">'+esc(e.review)+"</p>":"")
+    +(e.note?'<p class="rev">'+esc(e.note)+"</p>":"")
     +(e.genres.length?'<div class="tags">'+e.genres.slice(0,3).map(g=>'<span class="tag">'+esc(g)+"</span>").join("")+"</div>":"")
     +'</div></button><button class="btn pri sm wl-act" data-act="login" data-id="'+esc(e.id)+'">Log it</button></div>').join("");
 }
@@ -763,7 +825,7 @@ function openSheet(id,opts){
   const wl=!!opts.wl||!!(found&&found.wl);
   const blank={id:uid(),title:"",kind:"film",year:0,watched:today(),rating:0,review:"",genres:[],cast:[],directors:[],countries:[],languages:[],liked:false,rewatch:false,seasons:"",ongoing:false,runtime:0,wl:wl,added:Date.now()};
   if(found)draft=JSON.parse(JSON.stringify(found));
-  else if(opts.again){draft=JSON.parse(JSON.stringify(opts.again));draft.id=uid();draft.watched=today();draft.rating=0;draft.review="";draft.liked=false;draft.rewatch=true;draft.ongoing=false}
+  else if(opts.again){draft=JSON.parse(JSON.stringify(opts.again));draft.id=uid();draft.watched=today();draft.rating=0;draft.review="";draft.note="";draft.liked=false;draft.rewatch=true;draft.ongoing=false}
   else if(opts.fromWl){draft=JSON.parse(JSON.stringify(opts.fromWl));draft.wl=false;draft.watched=today();draft.rating=0}
   else draft=blank;
   draft._new=!found;draft.sel=parseSeasons(draft.seasons);draft.smax=Math.max(8,...draft.sel);
@@ -771,24 +833,27 @@ function openSheet(id,opts){
   const known={genres:new Set(),cast:new Set(),directors:new Set(),countries:new Set(),languages:new Set()};
   raw().forEach(x=>{for(const k in known)x[k].forEach(v=>known[k].add(v))});
   for(const k in known)$("#dl-"+k).innerHTML=[...known[k]].sort().map(v=>'<option value="'+esc(v)+'">').join("");
-  const hasMore=!!(found||opts.fromWl)&&!!(draft.review||draft.genres.length||draft.cast.length||draft.directors.length||draft.countries.length||draft.languages.length||draft.runtime||draft.seasons);
+  const hasMore=!!(found||opts.fromWl)&&!!(draft.genres.length||draft.cast.length||draft.directors.length||draft.countries.length||draft.languages.length||draft.runtime||draft.seasons);
   const heading=wl?(found?"Edit watchlist item":"Add to watchlist"):found?"Edit entry":opts.again?"Watched again":"Log a title";
+  const recent=(!found&&!wl&&!opts.again&&!opts.fromWl)?uniq(all()).sort((a,b)=>b.last.localeCompare(a.last)).slice(0,5):[];
+  const recentHtml=recent.length?'<div class="f"><span class="lab">Watch again</span><div class="chips">'+recent.map(x=>'<button type="button" class="c" data-act="recent" data-id="'+esc(x.id)+'">'+esc(x.title)+"</button>").join("")+"</div></div>":"";
   let h='<h2><span id="sh-title">'+heading+'</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>'
    +'<div class="hero" id="hero" hidden></div><div class="f"><label for="f-title">Title</label><div class="titlerow"><input type="text" id="f-title" autocomplete="off" value="'+esc(draft.title)+'"><button class="btn" data-act="search" type="button">Find</button></div><p class="note" id="fill-note">Find a title to fill in the details and artwork. Adding the year first helps.</p><div id="results"></div></div>'
+   +recentHtml
    +'<div class="f"><span class="lab">Type</span><div class="toggles"><button class="tg" data-kind-set="film" type="button">Film</button><button class="tg" data-kind-set="tv" type="button">TV show</button></div></div>'
    +(wl?'<div class="f"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="'+(draft.year||"")+'"></div>'
         :'<div class="two f"><div><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="'+(draft.year||"")+'"></div><div><label for="f-date">Date watched</label><input type="date" id="f-date" value="'+esc(draft.watched)+'"></div></div>'
         +'<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5"><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span></div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>'
         +'<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false">♥ Liked</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="ongoing" id="tg-ongoing" type="button" aria-pressed="false">Still watching</button></div></div>')
+   +'<div class="f"><label for="f-rev">'+(wl?"Note":"Review")+'</label><textarea id="f-rev" rows="3" placeholder="'+(wl?"Why you want to watch it…":"Add a review…")+'">'+esc(wl?draft.note:draft.review)+"</textarea></div>"
    +'<details class="more" id="more"'+(hasMore?" open":"")+'><summary>More details</summary>'
    +'<div class="f" id="f-seasons-w"><span class="lab">Seasons watched</span><div class="chips" id="s-chips"></div></div>'
    +'<div class="f" id="f-run-w"><label for="f-run">Runtime (minutes)</label><input type="number" id="f-run" inputmode="numeric" min="1" max="1000" value="'+(draft.runtime||"")+'"></div>'
-   +'<div class="f"><label for="f-rev">'+(wl?"Note":"Review")+'</label><textarea id="f-rev" placeholder="'+(wl?"Why you want to watch it…":"Add a review…")+'">'+esc(draft.review)+"</textarea></div>"
    +'<div class="f"><span class="lab">Genres</span><div class="chips" id="g-chips"></div><input type="text" data-tin="genres" list="dl-genres" placeholder="Add another genre" autocomplete="off" aria-label="Add another genre"></div>'
    +tagField("cast")+tagField("directors")+tagField("countries")+tagField("languages")
    +"</details>"
    +'<div class="actions">'+(found?'<button class="btn dng" data-act="delete" id="del" type="button">Delete</button>':"<span></span>")
-   +'<div class="grp">'+(found&&!wl?'<button class="btn" data-act="again" type="button">Watched again</button>':"")+(found&&wl?'<button class="btn" data-act="login-sheet" type="button">Log it</button>':"")+'<button class="btn pri" data-act="save" type="button">Save</button></div></div>';
+   +'<div class="grp">'+(found&&!wl?'<button class="btn" data-act="again" type="button">Watched again</button>':"")+(found&&wl?'<button class="btn" data-act="login-sheet" type="button">Log it</button>':"")+(!found&&!wl?'<button class="btn" data-act="save-wl" type="button">Save to watchlist</button>':"")+'<button class="btn pri" data-act="save" type="button">Save</button></div></div>';
   $("#sheet").innerHTML=h;
   paintKind();paintRate();paintGenres();for(const k in TAGS)paintTags(k);paintFlags();paintSeasons();
   draft._snap=JSON.stringify(readForm());
@@ -802,7 +867,7 @@ function showSheet(focusSel){
 function closeSheet(){
   $("#scrim").classList.remove("on");$("#sheet").classList.remove("on");
   $("#app").inert=false;$("#fab").inert=false;
-  draft=null;sheetKind=null;
+  draft=null;dsrc=null;sheetKind=null;
   if(lastFocus&&lastFocus.focus&&document.contains(lastFocus))lastFocus.focus();
 }
 function showNotice(html){$("#notice").innerHTML='<div class="notice" role="alert">'+html+"</div>";$("#sheet").scrollTop=0}
@@ -851,12 +916,12 @@ function commitInput(inp){
 }
 function commitAll(){document.querySelectorAll("[data-tin]").forEach(commitInput)}
 
-function buildOut(){
-  commitAll();const f=readForm(),wl=!!draft.wl,y=parseInt(f.year,10),rt=parseInt(f.runtime,10);
-  return{id:draft.id,title:f.title,kind:f.kind,year:y>=1888&&y<=2100?y:0,watched:wl?"":(f.watched||today()),rating:wl?0:f.rating,review:f.review,genres:draft.genres,cast:draft.cast,directors:draft.directors,countries:draft.countries,languages:draft.languages,liked:wl?false:f.liked,rewatch:wl?false:f.rewatch,seasons:f.kind==="tv"?fmtSeasons(draft.sel):"",ongoing:!wl&&f.kind==="tv"&&f.ongoing,runtime:f.kind==="film"&&rt>0?rt:0,wl:wl,added:draft.added||Date.now(),bd:draft.bd||"",po:draft.po||"",tmdb:draft.tmdb||0,imdb:draft.imdb||"",ns:draft.ns||0};
+function buildOut(forceWl){
+  commitAll();const f=readForm(),wl=!!(forceWl||draft.wl),y=parseInt(f.year,10),rt=parseInt(f.runtime,10);
+  return{id:draft.id,title:f.title,kind:f.kind,year:y>=1888&&y<=2100?y:0,watched:wl?"":(f.watched||today()),rating:wl?0:f.rating,review:wl?"":f.review,note:wl?f.review:(draft.note||""),genres:draft.genres,cast:draft.cast,directors:draft.directors,countries:draft.countries,languages:draft.languages,liked:wl?false:f.liked,rewatch:wl?false:f.rewatch,seasons:f.kind==="tv"?fmtSeasons(draft.sel):"",ongoing:!wl&&f.kind==="tv"&&f.ongoing,runtime:f.kind==="film"&&rt>0?rt:0,wl:wl,added:draft.added||Date.now(),bd:draft.bd||"",po:draft.po||"",tmdb:draft.tmdb||0,imdb:draft.imdb||"",ns:draft.ns||0};
 }
-async function doSave(){
-  const out=buildOut();
+async function doSave(asWl){
+  const out=buildOut(asWl===true);
   if(!out.title){toast("Add a title first.");$("#f-title").focus();return}
   if(!out.wl&&draft._new&&!out.rewatch&&!draft.dupOk){
     const pool=all(),kf=keyer(pool.concat([out])),ex=pool.filter(x=>x.id!==out.id&&kf(x)===kf(out)).sort((a,b)=>b.watched.localeCompare(a.watched));
@@ -864,6 +929,7 @@ async function doSave(){
       showNotice("<p>You’ve already logged <b>"+esc(out.title)+"</b> (last on "+fmtDate(ex[0].watched)+"). Is this a rewatch?</p><div class=\"nbtns\"><button class=\"btn sm pri\" data-act=\"dup-rewatch\">Save as rewatch</button><button class=\"btn sm\" data-act=\"dup-anyway\">Save as new</button><button class=\"btn sm\" data-act=\"keep\">Cancel</button></div>");return;
     }
   }
+  if(out.wl&&draft._new){const pool=wlAll(),kw=keyer(pool.concat([out]));if(pool.some(x=>x.id!==out.id&&kw(x)===kw(out))){showNotice("<p><b>"+esc(out.title)+"</b> is already on your watchlist.</p>");return}}
   const btn=document.querySelector('[data-act="save"]');if(btn)btn.disabled=true;
   if(await saveEntry(out)){closeSheet();render();toast(out.wl?"Added to your watchlist.":"Saved.")}
   else{render();if(btn)btn.disabled=false}
@@ -944,7 +1010,7 @@ document.addEventListener("click",ev=>{
   if(t.dataset.skind){ui.skind=t.dataset.skind;return renderStats()}
   if(a==="new")return ui.view==="watch"?openSheet(null,{wl:true}):openSheet();
   if(a==="login"){const it=wlAll().find(x=>x.id===t.dataset.id);return it&&openSheet(null,{fromWl:it})}
-  if(t.classList.contains("cmain"))return openSheet(t.dataset.id);
+  if(t.classList.contains("cmain"))return openDetail(t.dataset.id);
   if(a==="save-cfg")return saveSettings();
   if(a==="eps-close")return closeEps();
   if(a==="eps-refresh")return openEps(true);
@@ -954,12 +1020,24 @@ document.addEventListener("click",ev=>{
   if(a==="discard")return closeSheet();
   if(a==="export")return doExport();
   if(a==="pick"){const i=$("#imp");return i&&i.click()}
+  if(t.dataset.wkind){ui.wkind=t.dataset.wkind;return renderWatch()}
+  if(a==="wl-random"){const w=wlView();if(!w.length)return toast("Nothing to pick from.");return openDetail(w[Math.floor(Math.random()*w.length)].id)}
+  if(a==="eps")return openEps();
+  if(a==="d-hist")return openDetail(t.dataset.id);
+  if(a==="d-edit"){lastFocus=null;closeSheet();return openSheet(t.dataset.id)}
+  if(a==="d-again"){const src=all().find(x=>x.id===t.dataset.id);if(!src)return;lastFocus=null;closeSheet();return openSheet(null,{again:src})}
+  if(a==="d-log"){const src=wlAll().find(x=>x.id===t.dataset.id);if(!src)return;lastFocus=null;closeSheet();return openSheet(null,{fromWl:src})}
   if(!draft)return;
+  if(a==="save-wl")return doSave(true);
+  if(a==="recent"){
+    if(JSON.stringify(readForm())!==draft._snap)return showNotice("<p>Save or discard your changes first, then pick a recent title.</p>");
+    const src=all().find(x=>x.id===t.dataset.id);if(!src)return;
+    lastFocus=null;closeSheet();return openSheet(null,{again:src});
+  }
   if(a==="save")return doSave();
   if(a==="delete")return doDelete();
   if(a==="search")return doSearch();
   if(a==="pick-res")return pickResult(+t.dataset.i);
-  if(a==="eps")return openEps();
   if(a==="dup-rewatch"){draft.rewatch=true;return doSave()}
   if(a==="dup-anyway"){draft.dupOk=true;return doSave()}
   if(a==="clear-rate")return setRate(0);
@@ -983,7 +1061,7 @@ document.addEventListener("click",ev=>{
 $("#scrim").addEventListener("click",requestClose);
 document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){if(epsOpen)return closeEps();if(sheetKind)return requestClose()}
-  if(sheetKind==="entry"&&!epsOpen&&ev.key==="Tab"){
+  if(sheetKind&&!epsOpen&&ev.key==="Tab"){
     const f=[...$("#sheet").querySelectorAll("button,input,textarea,select,summary,[tabindex='0']")].filter(x=>!x.disabled&&x.offsetParent!==null);
     if(f.length){const first=f[0],last=f[f.length-1];
       if(ev.shiftKey&&(document.activeElement===first||document.activeElement===$("#sheet"))){ev.preventDefault();last.focus()}
@@ -1013,6 +1091,14 @@ $("#q").addEventListener("input",ev=>{ui.q=ev.target.value;renderDiary()});
 $("#fy").addEventListener("change",ev=>{ui.fy=ev.target.value;renderDiary()});
 $("#fr").addEventListener("change",ev=>{ui.fr=ev.target.value;renderDiary()});
 $("#sort").addEventListener("change",ev=>{ui.sort=ev.target.value;renderDiary()});
+$("#wq").addEventListener("input",ev=>{ui.wq=ev.target.value;renderWatch()});
+$("#wsort").addEventListener("change",ev=>{ui.wsort=ev.target.value;renderWatch()});
+document.addEventListener("input",ev=>{
+  if(ev.target.id!=="f-title"||!draft||sheetKind!=="entry")return;
+  clearTimeout(searchT);
+  if(cleanName(ev.target.value).length<2||!cfg.tmdb.trim())return;
+  searchT=setTimeout(doSearch,500);
+});
 
 /* ---------- render ---------- */
 function render(){
