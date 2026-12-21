@@ -216,7 +216,6 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 .card .heart{color:#FF8FB1}
 .card .rev{color:#E6E0F3}
 .card .tag{background:rgba(255,255,255,.1);color:#EEE9F8}
-.wl-act{position:absolute;top:10px;right:10px;z-index:2}
 .grid.list .cmain{flex-direction:row}
 .grid.list .cimg{flex:0 0 clamp(96px,24%,220px);aspect-ratio:auto;min-height:92px}
 .grid.list .cbody{flex:1;min-width:0;padding:10px 14px}
@@ -299,7 +298,6 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 .grid.poster .card .yr{font-size:13px}
 .grid.poster .rev,.grid.poster .tags{display:none}
 .grid.poster .cdate{top:8px;left:8px;padding:4px 7px;font-size:11px}
-.grid.poster .wl-act{top:8px;right:8px}
 .ec{position:relative}
 .ec.w::after{content:"✓";position:absolute;top:2px;right:3px;font-size:9px;font-weight:800}
 .ec.sel{outline:2px solid #fff;outline-offset:1px}
@@ -342,6 +340,10 @@ button.eh.wd{color:var(--accent)}
 .hero.tall.noimg{min-height:108px}
 .hero.tall.noimg .hero-t{padding-top:58px}
 .hero-t b{font:800 26px/1.1 var(--body);letter-spacing:-.01em;display:block}
+.hero-info{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;margin-top:6px}
+.hero-info .hero-m{margin:0}
+.public-score{font:600 13px/1.4 var(--body);color:#e6e0f3;font-variant-numeric:tabular-nums}
+.public-score strong{color:#5fe3cf}
 .hero-m{display:block;font:500 14px/1.3 var(--body);opacity:.85;margin-top:5px}
 .stars.big{font-size:24px;letter-spacing:1px}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}
@@ -489,9 +491,14 @@ h1[tabindex="-1"]:focus{outline:none}
 .card:hover .qa,.card:focus-within .qa,.qa[aria-expanded="true"],.qa:focus-visible{opacity:1;transform:none}
 .qa:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (hover:none){.qa{opacity:1;transform:none}}
-.card.wl .wl-act{right:54px}
+.card.wl .wl-act{position:absolute;top:10px;right:54px;z-index:2;white-space:nowrap}
+.grid.list .wl .wl-act{top:auto;bottom:8px;left:10px;right:auto}
+.grid.list .wl .cdate{top:8px;left:8px;padding:5px 7px;font-size:12px}
+.grid.list .wl .cbody{padding-right:52px}
+.grid.poster .card.wl{flex-direction:column}
+.grid.poster .wl .cmain{flex:1 0 auto}
+.grid.poster .card.wl .wl-act{position:relative;inset:auto;margin:0 9px 10px}
 .grid.poster .qa{top:6px;right:6px}
-.grid.poster .card.wl .wl-act{top:42px;left:8px;right:auto}
 .qmenu{position:fixed;z-index:60;width:min(250px,calc(100vw - 16px));max-height:min(70vh,440px);overflow-y:auto;padding:6px;background:var(--surf-2);border:1px solid var(--line-hi);border-radius:var(--r-lg);box-shadow:0 16px 44px rgba(0,0,0,.55);color:var(--ink)}
 .qi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-sm);background:transparent;color:inherit;text-align:left;font:600 15px/1.1 var(--body)}
 .qi span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -530,8 +537,13 @@ h1[tabindex="-1"]:focus{outline:none}
 button.res{width:100%;color:var(--ink);cursor:pointer}
 button.res:disabled{cursor:default}
 /* watchlist suggestions */
-#wsug{margin-top:22px}
-.sugp>summary{cursor:pointer;font:700 17px/1.2 var(--body);padding:2px 0 12px}
+#wsug{margin-top:14px}
+.panel.sugp{padding:0 16px;scroll-margin-top:12px}
+.sugp[open]{padding-bottom:16px}
+.sugp>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font:600 15px/1.3 var(--body);padding:14px 16px;margin:0 -16px;list-style:none}
+.sugp>summary::-webkit-details-marker{display:none}
+.sugp>summary::after{content:"";width:8px;height:8px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.sugp[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 14px}
 .sgrid label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .sgrid select{width:100%}
@@ -1136,6 +1148,20 @@ function tvBlock(e){
 let dsrc=null;
 function prow(label,vals,field){return vals&&vals.length?'<div class="dr"><span>'+label+'</span><p class="plinks">'+vals.map(v=>'<button type="button" class="plink" data-fx="p:'+field+'" data-fv="'+esc(v)+'">'+esc(v)+"</button>").join("")+"</p></div>":""}
 function drow(label,vals){return vals&&vals.length?'<div class="dr"><span>'+label+"</span><p>"+esc(vals.join(", "))+"</p></div>":""}
+async function showPublicScore(e,box){
+  if(!e.tmdb||!cfg.tmdb.trim())return;
+  try{
+    const d=await tmdb((e.kind==="tv"?"/tv/":"/movie/")+e.tmdb,{});
+    const score=d.vote_average;
+    if(!Number.isFinite(score)||score<=0||score>10||d.vote_count===0){
+      box.textContent="TMDB · Not yet rated";return;
+    }
+    const value=document.createElement("strong");
+    value.textContent=score.toFixed(1)+"/10";
+    box.replaceChildren("TMDB ",value);
+    if(d.vote_count)box.title=Number(d.vote_count).toLocaleString("en-GB")+" votes";
+  }catch{box.textContent="TMDB · Unavailable"}
+}
 function openDetail(id,opts){
   opts=opts||{};
   const e=raw().find(x=>x.id===id);if(!e)return;
@@ -1153,7 +1179,7 @@ function openDetail(id,opts){
     +prow(e.kind==="tv"?"Created by":"Directed by",e.directors,"directors")+prow("Cast",e.cast,"cast")
     +(loc.length?'<p class="dmeta" style="margin:8px 0 0">'+esc(loc.join(" · "))+"</p>":"");
   let h='<h2 class="dh"><span id="sh-title" class="sr">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>'
-    +'<div class="hero tall'+(p?"":" noimg")+'"'+img+'><div class="hero-t"><div><b>'+esc(e.title)+'</b><small class="hero-m">'+esc(meta.join(" · "))+"</small></div></div></div>"
+    +'<div class="hero tall'+(p?"":" noimg")+'"'+img+'><div class="hero-t"><div><b>'+esc(e.title)+'</b><div class="hero-info"><small class="hero-m">'+esc(meta.join(" · "))+'</small><span class="public-score" role="status">'+(e.tmdb&&cfg.tmdb.trim()?"TMDB …":"TMDB · Unavailable")+"</span></div></div></div></div>"
     +(e.wl?"":'<div class="drate">'+(e.rating?'<span class="stars big" aria-label="'+e.rating+' out of 5">'+stars(e.rating)+"</span>":'<span class="dmeta">Not rated</span>')+(e.watched?'<span class="dmeta">'+esc(fmtDate(e.watched))+"</span>":"")+"</div>")
     +(pills.length?'<div class="pills">'+pills.map(x=>"<span>"+esc(x)+"</span>").join("")+"</div>":"")
     +sec("",tvBlock(e))
@@ -1172,6 +1198,7 @@ function openDetail(id,opts){
   $("#sheet").innerHTML=h;showSheet(opts.refocus||null,re);
   if(re)sBody().scrollTop=keep;
   if(opts.refocus)bump($(opts.refocus));
+  showPublicScore(e,$("#sheet .public-score"));
   if(e.wl&&e.tmdb&&cfg.tmdb.trim())showProviders(e);
 }
 
@@ -2103,7 +2130,7 @@ function nopeSet(){try{return new Set(JSON.parse(localStorage.getItem(NOPE)||"[]
 function nopeAdd(k){try{const a=[...nopeSet()];a.push(k);localStorage.setItem(NOPE,JSON.stringify(a.slice(-600)))}catch(e){}}
 function sugHtml(){
   const tg=(attr,val,label)=>'<button type="button" class="tg" data-'+attr+'="'+val+'" aria-pressed="false">'+label+"</button>";
-  return'<details class="panel sugp" id="sug-d" open><summary>Find something to watch</summary>'
+  return'<details class="panel sugp" id="sug-d"><summary>Find something to watch</summary>'
     +'<p class="hint" style="margin:0 0 14px">Pick some filters and get suggestions from TMDB. Anything you’ve logged or saved is left out.</p>'
     +'<div class="f"><span class="lab">Based on</span><div class="toggles">'+tg("sm","disc","Filters only")+tg("sm","rec","Titles I rated highly")+"</div></div>"
     +'<div class="f"><span class="lab">Type</span><div class="toggles">'+tg("sk","all","Film or TV")+tg("sk","film","Films")+tg("sk","tv","TV")+"</div></div>"
@@ -2290,7 +2317,7 @@ document.addEventListener("click",ev=>{
   if(t.dataset.qa!==undefined)return openQM(t);
   if(t.dataset.qact!==undefined)return qAction(t.dataset.qact,t);
   if(t.dataset.favf!==undefined){ui.fav=!ui.fav;renderFilters();return renderDiary()}
-  if(a==="sug-jump"){const d=$("#sug-d");if(d){d.open=true;d.scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"start"})}return}
+  if(a==="sug-jump"){const d=$("#sug-d");if(d){d.open=true;d.querySelector("summary").focus({preventScroll:true});d.scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"start"})}return}
   if(t.dataset.sm){sug.mode=t.dataset.sm;saveSug();return paintSug()}
   if(t.dataset.sk){sug.kind=t.dataset.sk;saveSug();return paintSug()}
   if(t.dataset.sg){const g=t.dataset.sg,i=sug.genres.indexOf(g);if(i>=0)sug.genres.splice(i,1);else sug.genres.push(g);saveSug();return paintSug()}
