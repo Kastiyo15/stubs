@@ -62,8 +62,8 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);backgrou
 .fab{position:fixed;right:max(16px,calc((100vw - 640px)/2 + 16px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:25;border:0;border-radius:99px;background:var(--accent);color:var(--accent-ink);padding:15px 24px;font:800 16px/1 var(--display);box-shadow:0 6px 20px rgba(20,10,50,.35)}
 
 .panel{background:var(--surf);border-radius:14px;padding:16px;margin-bottom:12px}
-.panel h2{font:800 16px/1.2 var(--display);margin:0 0 12px}
-.nums{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surf);border-radius:14px;margin-bottom:12px}
+.panel h2{font:700 15px/1.2 var(--body);margin:0 0 12px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));background:var(--surf);border-radius:14px;margin-bottom:12px}
 .nums div{padding:14px 4px;text-align:center}
 .nums div+div{border-left:2px dashed var(--line)}
 .nums b{display:block;font:800 24px/1 var(--display)}
@@ -75,7 +75,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);backgrou
 .col small{font-size:10px;color:var(--mute);margin-top:4px;white-space:nowrap}
 .col em{font-style:normal;font-size:11px;color:var(--mute);margin-bottom:2px}
 .rows{display:grid;gap:9px}
-.row{display:grid;grid-template-columns:minmax(80px,32%) 1fr auto;gap:10px;align-items:center;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(110px,46%) minmax(36px,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
@@ -174,7 +174,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 /* grid and list */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .grid .month,.grid .empty{grid-column:1/-1}
-.month{display:flex;align-items:baseline;gap:12px;margin:14px 2px 0;font:800 26px/1.1 var(--display);color:var(--ink)}
+.month{display:flex;align-items:baseline;gap:12px;margin:14px 2px 0;font:700 22px/1.1 var(--display);color:var(--ink)}
 .month small{font:500 15px/1 var(--body);color:#B7A9FF}
 .grid.list{grid-template-columns:minmax(0,1fr);gap:12px}
 
@@ -188,7 +188,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 .cdate b{font-weight:800}
 .cbody{padding:14px 16px 16px}
 .card .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.card .title{font:800 20px/1.2 var(--display);color:#fff}
+.card .title{font:700 17px/1.25 var(--body);color:#fff}
 .card .yr{color:#D8D0EC;font-size:15px}
 .card .kind.film{color:#C9BFFF}
 .card .kind.tv{color:#5FE3CF}
@@ -198,11 +198,11 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 .card .tag{background:rgba(255,255,255,.1);color:#EEE9F8}
 .wl-act{position:absolute;top:10px;right:10px;z-index:2}
 .grid.list .cmain{flex-direction:row}
-.grid.list .cimg{flex:0 0 clamp(120px,28%,260px);aspect-ratio:auto;min-height:112px}
-.grid.list .cbody{flex:1;min-width:0}
+.grid.list .cimg{flex:0 0 clamp(96px,24%,220px);aspect-ratio:auto;min-height:92px}
+.grid.list .cbody{flex:1;min-width:0;padding:10px 14px}
 
 /* stats */
-#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+#stats{display:block}
 #stats>.frow,#stats>.nums,#stats>.empty{grid-column:1/-1}
 #stats .panel,#stats .nums{margin:0}
 .panel,.nums{border:1px solid var(--line)}
@@ -268,10 +268,10 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/b
 }
 .sheet .actions{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));z-index:3;margin:6px -16px calc(-24px - env(safe-area-inset-bottom,0px));padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surf);border-top:1px solid var(--line)}
 .dmeta{color:var(--mute);margin:0 0 8px;font-size:14px}
-.drate{margin:0 0 8px;font-size:18px}
+.drate{display:flex;align-items:baseline;gap:12px;margin:14px 0 6px;flex-wrap:wrap}
 .drev{white-space:pre-wrap;margin:6px 0 0}
-.dr{display:flex;gap:12px;padding:8px 0;border-top:1px dashed var(--line);font-size:14px}
-.dr>span{flex:0 0 96px;color:var(--mute)}.dr p{margin:0}
+.dr{display:flex;gap:12px;padding:5px 0;font-size:14px}
+.dr>span{flex:0 0 92px;color:var(--mute)}.dr p{margin:0}
 .hrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;margin-top:8px}
 .hrow small{flex:1 1 100%;color:var(--mute)}
 .grid.poster{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
@@ -296,7 +296,7 @@ button.eh.wd{color:var(--accent)}
 .plink{border:0;background:none;color:var(--accent);padding:0 8px 0 0;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
 .plinks{display:flex;flex-wrap:wrap;gap:2px 0}
 .calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px}
-.calhead h2{margin:0;font:800 22px/1 var(--display)}
+.calhead h2{margin:0;font:700 20px/1 var(--body)}
 .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cdw{text-align:center;color:var(--mute);font-size:12px;font-weight:600}
 .cd{position:relative;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surf) var(--img,none) center/cover;color:var(--ink);padding:4px;text-align:left;font-weight:700;overflow:hidden}
@@ -315,7 +315,44 @@ button.eh.wd{color:var(--accent)}
 .card .hint{color:#D8D0EC}
 .panel .res{width:100%;margin-top:8px;color:var(--ink)}
 .panel .res+.res{margin-top:8px}
-@media (max-width:640px){.nav button{font-size:11px;padding:8px 0}}
+.sheet .actions{gap:8px}
+.sheet .actions .grp{gap:8px}
+.sheet .actions .btn{padding:10px 11px;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.sheet h2.dh{margin:0;height:0;overflow:visible;position:relative;z-index:3;justify-content:flex-end}
+.dh .x{background:rgba(15,8,35,.72);color:#fff;margin:2px}
+.hero.tall{min-height:150px}
+.hero.tall .hero-t{padding:96px 16px 14px;align-items:flex-end}
+.hero.tall.noimg{min-height:108px}
+.hero.tall.noimg .hero-t{padding-top:58px}
+.hero-t b{font:800 26px/1.1 var(--display);display:block}
+.hero-m{display:block;font:500 14px/1.3 var(--body);opacity:.85;margin-top:5px}
+.stars.big{font-size:24px;letter-spacing:1px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}
+.pills span{padding:3px 11px;border-radius:99px;background:var(--bg);font-size:13px;color:var(--ink)}
+.dsec{margin:20px 0 0}
+.dsec .lab{display:block;font:700 13px/1.2 var(--body);color:var(--mute);margin:0 0 8px}
+.dsec .f{margin:0}
+.dsec>.f+.f,.dsec>.f+p{margin-top:12px}
+.sgroup{margin:0 0 6px}
+.sech{font:700 13px/1 var(--body);letter-spacing:.04em;color:var(--mute);margin:26px 2px 10px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.sgrid .panel{margin:0}
+#stats .nums{margin:8px 0 4px}
+#stats .nums b{font-size:30px}
+.headact{display:flex;gap:10px;align-items:center}
+.iconbtn{display:none;width:46px;height:46px;border-radius:12px;border:0;background:rgba(15,8,35,.72);color:#fff;place-items:center}
+.iconbtn:focus-visible{outline-color:#fff}
+@media (max-width:899px){.iconbtn{display:grid}.nav #menu{display:none}}
+.hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -4px;padding:2px 4px 8px;-webkit-overflow-scrolling:touch}
+.hscroll .card{flex:0 0 132px;scroll-snap-align:start}
+.hscroll .cimg{aspect-ratio:2/3;background-position:center}
+.hscroll .cbody{padding:8px 10px 10px}
+.hscroll .card .title{font-size:14px}
+.hscroll .cdate{top:8px;left:8px;padding:4px 7px;font-size:11px}
+.bar.mini{display:block;height:6px;margin-top:8px}
+.res>span:last-child{flex:1;min-width:0}
+img.broken{visibility:hidden}
 </style>
 </head>
 <body>
@@ -332,7 +369,7 @@ button.eh.wd{color:var(--accent)}
     </nav>
   </aside>
   <main class="main">
-    <header class="pagehead"><div><h1 id="ptitle">Your diary</h1><p class="count" id="count"></p><p class="syncbadge" id="syncbadge" role="status" hidden></p></div><button class="logbtn" id="fab">+ Log a title</button></header>
+    <header class="pagehead"><div><h1 id="ptitle">Your diary</h1><p class="count" id="count"></p><p class="syncbadge" id="syncbadge" role="status" hidden></p></div><div class="headact"><button class="iconbtn" id="menu2" aria-label="Settings and sync"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M4.2 7.4l2.2 1.3M17.6 15.3l2.2 1.3M4.2 16.6l2.2-1.3M17.6 8.7l2.2-1.3"/></svg></button><button class="logbtn" id="fab">+ Log a title</button></div></header>
     <section id="diary">
       <div class="filters">
         <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="q" placeholder="Search titles, genres or reviews" aria-label="Search"></label>
@@ -438,7 +475,7 @@ const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")
 const ghUrl=()=>"https://api.github.com/repos/"+cfg.repo.trim()+"/contents/"+cfg.path.trim().split("/").map(encodeURIComponent).join("/");
 const ghHead=()=>({Authorization:"Bearer "+cfg.token.trim(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
 async function ghPull(){
-  const r=await fetch(ghUrl()+"?t="+Date.now(),{headers:ghHead(),cache:"no-store"});
+  const r=await net(ghUrl()+"?t="+Date.now(),{headers:ghHead(),cache:"no-store"},"GitHub");
   if(r.status===404)return{sha:null,data:{entries:[],lists:[],tomb:{}}};
   if(r.status===401||r.status===403)throw new Error("GitHub refused the token. It needs Contents read and write access to the data repo.");
   if(!r.ok)throw new Error("GitHub error "+r.status+".");
@@ -454,7 +491,7 @@ async function ghPull(){
 async function ghPush(data,sha){
   const body={message:"Stubs sync "+new Date().toISOString().slice(0,16).replace("T"," "),content:b64(JSON.stringify({app:"stubs",version:3,updated:new Date().toISOString(),entries:data.entries,lists:data.lists||[],tomb:data.tomb},null,1))};
   if(sha)body.sha=sha;
-  const r=await fetch(ghUrl(),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},ghHead()),body:JSON.stringify(body)});
+  const r=await net(ghUrl(),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},ghHead()),body:JSON.stringify(body)},"GitHub");
   if(r.status===409||r.status===422)return"conflict";
   if(r.status===401||r.status===403)throw new Error("GitHub refused the token. It needs Contents read and write access to the data repo.");
   if(r.status===404)throw new Error("GitHub can’t find that repo. Check the name and that the token covers it.");
@@ -495,17 +532,24 @@ function paintFoot(){
   const msg=!syncOn()||syncing?"":syncErr?syncMsg:dirty?"Changes not synced yet.":"";
   b.textContent=msg;b.hidden=!msg;b.classList.toggle("err",syncErr);
 }
+document.addEventListener("error",ev=>{const t=ev.target;if(t&&t.tagName==="IMG")t.classList.add("broken")},true);
+window.addEventListener("offline",()=>toast("You’re offline. Changes are saved on this device."));
+window.addEventListener("online",()=>{if(syncOn())sync()});
 function initSync(){
   sync();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 }
 
 /* ---------- TMDB search ---------- */
+async function net(url,opt,name){
+  try{return await fetch(url,opt)}
+  catch(e){throw new Error(navigator.onLine===false?"You’re offline.":"Couldn’t reach "+name+". Check your connection.")}
+}
 async function tmdb(path,params){
   const k=cfg.tmdb.trim(),u=new URL(TM+path),opt={};
   if(k.length>40)opt.headers={Authorization:"Bearer "+k};else u.searchParams.set("api_key",k);
   for(const p in params)u.searchParams.set(p,params[p]);
-  const r=await fetch(u,opt);
+  const r=await net(u,opt,"TMDB");
   if(r.status===401)throw new Error("TMDB rejected the API key.");
   if(!r.ok)throw new Error("TMDB error "+r.status+".");
   return r.json();
@@ -622,7 +666,7 @@ function paintHero(){
 async function omdb(params){
   const u=new URL("https://www.omdbapi.com/");u.searchParams.set("apikey",cfg.omdb.trim());
   for(const p in params)u.searchParams.set(p,params[p]);
-  const r=await fetch(u);if(!r.ok)throw new Error("OMDb error "+r.status+".");
+  const r=await net(u,undefined,"OMDb");if(!r.ok)throw new Error("OMDb error "+r.status+".");
   const j=await r.json();if(j.Response==="False")throw new Error(j.Error||"OMDb had no answer.");
   return j;
 }
@@ -909,26 +953,29 @@ function openDetail(id){
   const p=e.bd||e.po,img=p?' style="--img:url(\''+IMG+(e.bd?"w780":"w500")+p+'\')"':"";
   const kf=keyer(raw()),hist=e.wl?[]:all().filter(x=>kf(x)===kf(e)).sort((a,b)=>b.watched.localeCompare(a.watched));
   const meta=[e.kind==="tv"?"TV"+(e.seasons?" · "+e.seasons:""):"Film",e.year||"",e.runtime?e.runtime+" min":""].filter(Boolean);
-  const flags=[e.wl?"On your watchlist":"",e.liked?"♥ Liked":"",e.rewatch?"↻ Rewatch":""].filter(Boolean);
-  const text=e.wl?e.note:e.review,id2=esc(e.id);
-  let h='<h2><span id="sh-title">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>'
-    +'<div class="hero'+(p?"":" noimg")+'"'+img+'><div class="hero-t"><b>'+esc(e.title)+"</b></div></div>"
-    +'<p class="dmeta">'+esc(meta.join(" · "))+"</p>"
-    +(e.wl?"":'<p class="drate">'+(e.rating?'<span class="stars" aria-label="'+e.rating+' out of 5">'+stars(e.rating)+"</span>":'<span class="dmeta">Not rated</span>')+(e.watched?' <span class="dmeta">· '+esc(fmtDate(e.watched))+"</span>":"")+"</p>")
-    +(flags.length?'<p class="dmeta">'+esc(flags.join(" · "))+"</p>":"")
-    +tvBlock(e)
-    +(text?'<div class="f"><span class="lab">'+(e.wl?"Your note":"Your review")+'</span><p class="drev">'+esc(text)+"</p></div>":"")
-    +(!e.wl&&e.note?'<div class="f"><span class="lab">Watchlist note</span><p class="drev">'+esc(e.note)+"</p></div>":"")
-    +(e.genres.length?'<div class="tags">'+e.genres.map(g=>'<span class="tag">'+esc(g)+"</span>").join("")+"</div>":"")
-    +(!e.wl&&Object.keys(e.gp).length?'<div class="f"><span class="lab">Reflections</span>'+PROMPTS.filter(q=>e.gp[q[0]]).map(q=>'<p class="dmeta" style="margin:8px 0 0">'+q[1]+'</p><p class="drev" style="margin-top:2px">'+esc(e.gp[q[0]])+"</p>").join("")+"</div>":"")
-    +'<div style="margin-top:12px">'+prow(e.kind==="tv"?"Created by":"Directed by",e.directors,"directors")+prow("Cast",e.cast,"cast")+drow("Countries",e.countries)+drow("Languages",e.languages)+"</div>"
-    +(e.tmdb&&cfg.tmdb.trim()?'<div class="f" id="d-prov" style="margin-top:12px">'+(e.wl?"":'<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>')+"</div>":"");
+  const pills=[e.wl?"On your watchlist":"",e.liked?"♥ Liked":"",e.rewatch?"↻ Rewatch":""].filter(Boolean);
+  const text=e.wl?e.note:e.review,id2=esc(e.id),loc=[e.countries.join(", "),e.languages.join(", ")].filter(Boolean);
+  const sec=(label,body)=>body?'<section class="dsec">'+(label?'<span class="lab">'+label+"</span>":"")+body+"</section>":"";
+  const refl=!e.wl&&Object.keys(e.gp).length?PROMPTS.filter(q=>e.gp[q[0]]).map(q=>'<p class="dmeta" style="margin:10px 0 0">'+q[1]+'</p><p class="drev" style="margin-top:2px">'+esc(e.gp[q[0]])+"</p>").join(""):"";
+  const about=(e.genres.length?'<div class="tags" style="margin:0 0 6px">'+e.genres.map(g=>'<span class="tag">'+esc(g)+"</span>").join("")+"</div>":"")
+    +prow(e.kind==="tv"?"Created by":"Directed by",e.directors,"directors")+prow("Cast",e.cast,"cast")
+    +(loc.length?'<p class="dmeta" style="margin:8px 0 0">'+esc(loc.join(" · "))+"</p>":"");
+  let h='<h2 class="dh"><span id="sh-title" class="sr">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>'
+    +'<div class="hero tall'+(p?"":" noimg")+'"'+img+'><div class="hero-t"><div><b>'+esc(e.title)+'</b><small class="hero-m">'+esc(meta.join(" · "))+"</small></div></div></div>"
+    +(e.wl?"":'<div class="drate">'+(e.rating?'<span class="stars big" aria-label="'+e.rating+' out of 5">'+stars(e.rating)+"</span>":'<span class="dmeta">Not rated</span>')+(e.watched?'<span class="dmeta">'+esc(fmtDate(e.watched))+"</span>":"")+"</div>")
+    +(pills.length?'<div class="pills">'+pills.map(x=>"<span>"+esc(x)+"</span>").join("")+"</div>":"")
+    +sec("",tvBlock(e))
+    +sec(e.wl?"Your note":"Your review",text?'<p class="drev">'+esc(text)+"</p>":"")
+    +sec("Watchlist note",!e.wl&&e.note?'<p class="drev">'+esc(e.note)+"</p>":"")
+    +sec("Reflections",refl)
+    +sec("About",about)
+    +(e.tmdb&&cfg.tmdb.trim()?'<section class="dsec" id="d-prov">'+(e.wl?"":'<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>')+"</section>":"");
   if(hist.length>1){
-    h+='<div class="f" style="margin-top:14px"><span class="lab">Viewing history ('+hist.length+")</span>"+hist.map(x=>'<button type="button" class="hrow" data-act="d-hist" data-id="'+esc(x.id)+'"><b>'+esc(fmtDate(x.watched)||"Undated")+"</b>"+(x.rating?'<span class="stars">'+stars(x.rating)+"</span>":"")+(x.rewatch?"<span>↻</span>":"")+(x.id===e.id?"<small>shown above</small>":"")+(x.review?"<small>"+esc(x.review.slice(0,90))+(x.review.length>90?"…":"")+"</small>":"")+"</button>").join("")+"</div>";
+    h+=sec("Viewing history ("+hist.length+")",hist.map(x=>'<button type="button" class="hrow" data-act="d-hist" data-id="'+esc(x.id)+'"><b>'+esc(fmtDate(x.watched)||"Undated")+"</b>"+(x.rating?'<span class="stars">'+stars(x.rating)+"</span>":"")+(x.rewatch?"<span>↻</span>":"")+(x.id===e.id?"<small>shown above</small>":"")+(x.review?"<small>"+esc(x.review.slice(0,90))+(x.review.length>90?"…":"")+"</small>":"")+"</button>").join(""));
   }
-  h+='<div class="actions"><button class="btn" data-act="d-list" data-id="'+id2+'" type="button">Add to list</button><div class="grp">'
+  h+='<div class="actions"><button class="btn" data-act="d-list" data-id="'+id2+'" type="button" aria-label="Add to list" title="Add to list">+ List</button><div class="grp">'
     +(e.wl?'<button class="btn" data-act="d-edit" data-id="'+id2+'" type="button">Edit</button><button class="btn pri" data-act="d-log" data-id="'+id2+'" type="button">Log it</button>'
-      :(e.kind==="tv"&&e.imdb?'<button class="btn" data-act="eps" type="button">Episodes</button>':"")+'<button class="btn" data-act="d-again" data-id="'+id2+'" type="button">Watched again</button><button class="btn pri" data-act="d-edit" data-id="'+id2+'" type="button">Edit</button>')
+      :(e.kind==="tv"&&e.imdb?'<button class="btn" data-act="eps" type="button">Episodes</button>':"")+'<button class="btn" data-act="d-again" data-id="'+id2+'" type="button" title="Log another viewing">Rewatch</button><button class="btn pri" data-act="d-edit" data-id="'+id2+'" type="button">Edit</button>')
     +"</div></div>";
   $("#sheet").innerHTML=h;showSheet(null);
   if(e.wl&&e.tmdb&&cfg.tmdb.trim())showProviders(e);
@@ -1096,10 +1143,10 @@ function renderHome(){
   if(cont.length)h+='<div class="panel"><h2>Continue watching</h2>'+cont.map(e=>{
     const d=e.imdb?epsCached(e.imdb):null,pr=d?epProgress(e,d):null;
     const line=pr&&pr.t?(pr.next?"Next: S"+pr.next.s+" E"+pr.next.e:"Caught up")+" · "+pr.w+"/"+pr.t:(e.seasons||"Open to track progress");
-    return'<button type="button" class="res" data-detail="'+esc(e.id)+'">'+(e.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+e.po+'">':'<span class="nopost"></span>')+"<span><b>"+esc(e.title)+"</b><small>"+esc(line)+"</small></span></button>";
+    return'<button type="button" class="res" data-detail="'+esc(e.id)+'">'+(e.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+e.po+'">':'<span class="nopost"></span>')+"<span><b>"+esc(e.title)+"</b><small>"+esc(line)+"</small>"+(pr&&pr.t?'<span class="bar mini"><i style="width:'+Math.round(pr.w/pr.t*100)+'%"></i></span>':"")+"</span></button>";
   }).join("")+"</div>";
   const recent=u.sort((a,b)=>b.last.localeCompare(a.last)).slice(0,6);
-  h+='<div class="panel"><h2>Recently watched</h2><div class="grid poster">'+recent.map(miniCard).join("")+"</div></div>";
+  h+='<div class="panel"><h2>Recently watched</h2><div class="hscroll">'+recent.map(miniCard).join("")+"</div></div>";
   h+='<div class="panel"><h2>Recommended for you</h2><div id="recs"></div></div>';
   el.innerHTML=h;
   paintRecsCached();
@@ -1318,6 +1365,11 @@ function longestStreak(dates){
   return best;
 }
 const tl=e=>'<button type="button" class="plink" data-detail="'+esc(e.id)+'">'+esc(e.title)+"</button>";
+function groupStats(h){
+  const parts=h.split(/<!--g:([^>]+)-->/);let out=parts[0];
+  for(let i=1;i<parts.length;i+=2){const body=parts[i+1];if(!body.trim())continue;out+='<section class="sgroup"><h3 class="sech">'+parts[i]+'</h3><div class="sgrid">'+body+"</div></section>"}
+  return out;
+}
 function renderStats(){
   const el=$("#stats"),base=all();
   if(!base.length){el.innerHTML='<div class="empty"><h2>No stats yet</h2><p>Log a few titles and your genres, actors and ratings show up here.</p></div>';return}
@@ -1333,6 +1385,7 @@ function renderStats(){
   h+='<div class="nums"><div><b>'+u.length+"</b><span>Titles</span></div><div><b>"+films+"</b><span>Films</span></div><div><b>"+tv+"</b><span>TV</span></div><div><b>"+avg+"</b><span>Avg ★</span></div></div>";
   if(!list.length){el.innerHTML=h+'<div class="empty"><p>Nothing logged for this selection.</p></div>';return}
   const mins=list.reduce((s,e)=>s+(e.kind==="film"?e.runtime:0),0),re=list.filter(e=>e.rewatch).length;
+  h+='<!--g:Overview-->';
   h+='<div class="panel"><h2>Films and TV</h2><div class="split"><i style="width:'+films/u.length*100+'%;background:var(--film)"></i><i style="width:'+tv/u.length*100+'%;background:var(--tv)"></i></div><div class="legend"><span class="kind film">Films '+films+'</span><span class="kind tv">TV '+tv+"</span><span>♥ "+u.filter(e=>e.liked).length+"</span></div>"
     +'<p class="hint">'+list.length+(list.length===1?" viewing":" viewings")+(re?", including "+re+(re===1?" rewatch":" rewatches"):"")+". Each title counts once in the figures below."+(mins?" Film time: "+Math.round(mins/60)+" hours, from films with a runtime.":"")+"</p></div>";
   // highlights
@@ -1354,6 +1407,7 @@ function renderStats(){
   if(mr)rc+='<div class="hl"><span>Most rewatched</span><b>'+tl(mr)+" · "+mr.views+" viewings</b></div>";
   if(stk>1)rc+='<div class="hl"><span>Longest streak</span><b>'+stk+" days in a row</b></div>";
   if(rc)h+='<div class="panel"><h2>Records</h2>'+rc+"</div>";
+  h+='<!--g:Ratings and time-->';
   const bins=Array(10).fill(0);rated.forEach(e=>bins[Math.round(e.rating*2)-1]++);
   h+='<div class="panel"><h2>Ratings</h2>'+(rated.length?cols(bins,["½","1","1½","2","2½","3","3½","4","4½","5"],i=>'data-fx="rating" data-fv="'+(i+1)/2+'"'):'<p class="hint">No rated titles yet.</p>')+"</div>";
   if(ui.year==="all"){
@@ -1365,18 +1419,20 @@ function renderStats(){
     const m=Array(12).fill(0);list.forEach(e=>{const d=parseDate(e.watched);if(d)m[d.getMonth()]++});
     h+='<div class="panel"><h2>Viewings per month</h2>'+cols(m,"JFMAMJJASOND".split(""),i=>'data-fx="month" data-fv="'+ui.year+"-"+String(i+1).padStart(2,"0")+'"')+"</div>";
   }
+  h+='<!--g:Taste and people-->';
   h+=tallyPanel("Top genres",tally(u,"genres"),"Add genres when you log to see this.","genres");
   const a=tally(u,"cast");
   h+=tallyPanel("Most watched actors",a,"Add cast when you log to see this.","cast");
   const best=a.filter(x=>x.r>=2).sort((x,y)=>y.sum/y.r-x.sum/x.r||y.n-x.n).slice(0,5);
   if(best.length)h+='<div class="panel"><h2>Highest rated actors</h2>'+bars(best.map(x=>({name:x.name,n:x.sum/x.r,r:x.r})),5,r=>r.n.toFixed(1)+"★ · "+r.r+" rated",fxPerson("cast"))+'<p class="hint">Actors with at least two rated titles.</p></div>';
   h+=tallyPanel("Top directors and creators",tally(u,"directors"),"","directors");
+  h+='<!--g:Places and eras-->';
   h+=tallyPanel("Countries",tally(u,"countries"),"","countries");
   h+=tallyPanel("Languages",tally(u,"languages"),"","languages");
   const dm=new Map();u.forEach(e=>{if(e.year){const d=Math.floor(e.year/10)*10;dm.set(d,(dm.get(d)||0)+1)}});
   const dec=[...dm.entries()].sort((x,y)=>y[0]-x[0]).map(([d,n])=>({name:d+"s",n,v:d}));
   if(dec.length)h+='<div class="panel"><h2>By decade</h2>'+bars(dec,Math.max(...dec.map(d=>d.n)),r=>r.n,r=>'data-fx="decade" data-fv="'+r.v+'"')+"</div>";
-  el.innerHTML=h;
+  el.innerHTML=groupStats(h);
 }
 
 /* ---------- sheet ---------- */
@@ -1628,7 +1684,7 @@ document.addEventListener("click",ev=>{
     if(!addWl(c))return;
     t.disabled=true;t.textContent="Added";render();return toast("Added to your watchlist.");
   }
-  if(t.id==="menu")return openSettings();
+  if(t.id==="menu"||t.id==="menu2")return openSettings();
   {const NAV={"v-home":"home","v-diary":"diary","v-watch":"watch","v-lists":"lists","v-stats":"stats"};if(NAV[t.id]){ui.view=NAV[t.id];window.scrollTo(0,0);return render()}}
   if(t.dataset.kind!==undefined&&t.closest(".filters")){ui.kind=t.dataset.kind;renderFilters();return renderDiary()}
   if(t.dataset.watching!==undefined){ui.watching=!ui.watching;renderFilters();return renderDiary()}
