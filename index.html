@@ -717,6 +717,105 @@ button.res:disabled{cursor:default}
 #llist .cimg::after{pointer-events:none}
 #l-items .tile-score{display:flex;margin-top:3px}
 @media(max-width:380px){.pagehead{gap:8px;flex-wrap:wrap}.pagehead h1{font-size:24px}.headact{gap:5px;margin-left:auto}.pagehead .logbtn{padding-inline:9px;font-size:14px}}
+
+/* Home */
+#home{container:home / inline-size}
+.home-top{display:grid;gap:18px;align-items:end;grid-template-columns:minmax(0,2fr) minmax(310px,1fr)}
+.home-top.solo{grid-template-columns:minmax(0,1fr) minmax(310px,1.25fr)}
+.home-top.stats-only{display:block}
+.home-section{min-width:0}
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;margin-bottom:4px}
+.home-head h2,#home .panel>h2{font:800 21px/1.2 var(--display);letter-spacing:-.025em;margin:0}
+#home>.home-section,#home>.panel{margin-top:18px}
+#home .panel>h2{margin-bottom:14px}
+.home-head .fi{color:var(--star);width:20px;height:20px;vertical-align:-2px;margin-right:8px}
+.home-actions{display:flex;gap:6px}
+.home-actions button{width:36px;height:36px;display:grid;place-items:center;color:var(--ink);border-radius:50%;background:var(--surf);border:1px solid var(--line-hi);padding:0}
+.home-actions button:disabled{opacity:.34;cursor:default}
+.home-actions button:enabled:hover{background:var(--surf-2);border-color:var(--accent)}
+.home-actions .i{width:17px;height:17px}
+#home .nums{height:104px;margin:0 0 4px;align-items:center;background:linear-gradient(115deg,rgba(53,37,88,.9),rgba(28,19,49,.94))}
+#home .nums div{padding:4px}
+#home .nums div+div{border-left:1px solid var(--line-hi)}
+#home .nums b{font:800 27px/1.2 var(--display);margin-bottom:3px}
+#home .nums span{font-size:13px;color:#d5cde6}
+#home .stats-only .nums{height:74px}
+#home .hscroll{--gap:14px;--cols:6;gap:var(--gap);margin:0;padding:5px 0 4px;scroll-snap-type:x mandatory;scrollbar-width:none}
+#home .hscroll::-webkit-scrollbar{display:none}
+#home .hscroll .card{flex:0 0 calc((100% + var(--gap))/var(--cols) - var(--gap));min-width:0;scroll-snap-align:start}
+#home .resume{--cols:2}
+#home .solo .resume{--cols:1}
+#home .resume .cmain{flex-direction:row;align-items:center;gap:13px;padding:9px 14px 9px 9px;min-height:102px}
+.resume img,.resume .blank-cover{flex:none;width:56px;height:82px;object-fit:cover;border-radius:8px;background:linear-gradient(135deg,#6141ad,#281750)}
+.resume-copy{flex:1;min-width:0}
+.resume-title{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.resume-title b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resume-copy small{display:flex;justify-content:space-between;gap:6px;margin-top:7px;color:#d6cee9;font-size:13px;overflow-wrap:anywhere}
+.resume-copy small b{font-weight:600;color:#c4b9ff;white-space:nowrap}
+.resume-copy .bar{margin-top:10px;height:5px}
+.resume-copy .bar i{background:linear-gradient(90deg,#9381fa,#c6baff)}
+#home .recent .cmain{position:relative;min-height:clamp(162px,11.8cqi,240px);justify-content:flex-end}
+#home .recent .cimg{position:absolute;inset:0;aspect-ratio:auto;background-position:center 28%}
+.recent .cimg::after{background:linear-gradient(180deg,rgba(10,6,20,.14),transparent 27%,rgba(10,6,20,.5) 53%,rgba(10,6,20,.98) 100%)}
+.recent .cimg .tile-score{inset:9px 9px auto auto}
+#home .recent .cdate{top:9px;left:9px;padding:5px 8px}
+#home .recent .cbody{z-index:1;padding:55px 13px 12px;text-shadow:0 1px 5px #080513;width:100%}
+#home .recent .title{font-size:16px}
+#home .favourites{--cols:9}
+#home .favourites .card{border:0;background:none;border-radius:0}
+#home .favourites .card::after{display:none}
+#home .favourites .cimg{width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+#home .favourites .cbody{padding:9px 2px 0;width:100%}
+#home .favourites .title{font-size:15px}
+#home .favourites .cbody{display:flex;flex:1;flex-direction:column}
+#home .favourites .t{flex:1}
+#home .favourites .cmain:focus-visible{outline-offset:-2px;border-radius:12px}
+#home .hscroll .title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#home .hscroll .stars{font-size:14px;letter-spacing:1px}
+#home .hscroll .meta{margin-top:4px}
+@container home (max-width:1430px){
+  #home .favourites{--cols:8}
+  #home .recent{--cols:5}
+}
+@container home (max-width:1210px){
+  #home .favourites{--cols:7}
+  #home .recent{--cols:4}
+}
+@container home (max-width:1050px){
+  .home-top:not(.solo){display:flex;flex-direction:column-reverse;align-items:stretch;gap:10px}
+  #home .nums{height:72px}
+  #home .solo .nums{height:104px}
+  #home .favourites{--cols:6}
+}
+@container home (max-width:860px){
+  #home .recent{--cols:3}
+  #home .favourites{--cols:5}
+  .home-top.solo{display:flex;flex-direction:column-reverse;align-items:stretch;gap:10px}
+  #home .solo .nums{height:72px}
+}
+@container home (max-width:675px){
+  #home .resume{--cols:1}
+  #home .recent{--cols:2}
+  #home .favourites{--cols:4}
+  #home .hscroll{--gap:10px}
+  #home .nums b{font-size:22px}
+  #home .nums span{font-size:12px}
+  .home-head h2,#home .panel>h2{font-size:18px}
+  .home-actions button{width:38px;height:38px}
+}
+@container home (max-width:525px){
+  #home .recent{--cols:1.25}
+  #home .favourites{--cols:2.45}
+  #home .resume .cmain{gap:9px;padding:8px;min-height:94px}
+  .resume img,.resume .blank-cover{width:50px;height:76px}
+  .resume-title b{font-size:15px}
+  .resume-copy small{font-size:12px}
+}
+@container home (max-width:345px){
+  #home .recent{--cols:1.1}
+  #home .favourites{--cols:2}
+  .home-head h2{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -1709,9 +1808,38 @@ function renderDiary(){
 
 /* ---------- home + recommendations ---------- */
 const RECS="stubs:recs";let recsItems=[],recSeq=0;
+function homeShelf(id,label,cards){
+  const arrow=(dir,name,path)=>'<button type="button" data-step="'+dir+'" aria-controls="shelf-'+id+'" aria-label="'+name+' · '+label+'"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg></button>';
+  return '<section class="home-section"><div class="home-head"><h2>'+(id==="favourites"?FAVI:"")+label+'</h2><div class="home-actions" hidden>'+arrow(-1,"Previous","M15 5l-7 7 7 7")+arrow(1,"Next","M9 5l7 7-7 7")+'</div></div><div class="hscroll '+id+'" id="shelf-'+id+'">'+cards.join("")+'</div></section>';
+}
+let homeResize;
+function bindShelves(el){
+  homeResize?.disconnect();
+  const shelves=[...el.querySelectorAll(".hscroll")];
+  function sync(row){
+    const controls=row.previousElementSibling.lastElementChild,max=row.scrollWidth-row.clientWidth;
+    controls.hidden=max<2;
+    controls.firstElementChild.disabled=row.scrollLeft<2;
+    controls.lastElementChild.disabled=row.scrollLeft>=max-2;
+  }
+  for(const row of shelves){
+    row.onscroll=()=>sync(row);
+    row.previousElementSibling.lastElementChild.onclick=ev=>{
+      const btn=ev.target.closest("[data-step]");if(!btn)return;
+      const gap=parseFloat(getComputedStyle(row).columnGap),stride=row.firstElementChild.getBoundingClientRect().width+gap;
+      const step=Math.max(1,Math.floor((row.clientWidth+gap+1)/stride));
+      row.scrollBy({left:stride*step*Number(btn.dataset.step),behavior:RM.matches?"instant":"smooth"});
+    };
+    sync(row);
+  }
+  if(typeof ResizeObserver!=="undefined"){
+    homeResize=new ResizeObserver(()=>shelves.forEach(sync));
+    homeResize.observe(el);
+  }
+}
 function miniCard(e,showDate=true){
-  const d=parseDate(e.last||e.watched),u=e.po?IMG+"w342"+e.po:imgOf(e);
-  return'<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"'+(u?' style="--img:url(\''+u+'\')"':"")+">"+tileScore(e)+(showDate&&d?'<span class="cdate"><b>'+d.getDate()+"</b> "+MONTHS[d.getMonth()].slice(0,3)+"</span>":"")+'</div><div class="cbody"><div class="t"><span class="title">'+esc(e.title)+"</span></div>"+(e.rating?'<div class="meta"><span class="stars">'+stars(e.rating)+"</span></div>":"")+"</div></button></div>";
+  const d=parseDate(e.last||e.watched),u=showDate&&e.bd?imgOf(e):e.po?IMG+"w342"+e.po:imgOf(e);
+  return'<div class="card"><button class="cmain" data-id="'+esc(e.id)+'"><div class="cimg"' +(diaryArt&&u?' data-art="'+esc(u)+'"':u?' style="--img:url(\''+u+'\')"':"")+">"+tileScore(e)+(showDate&&d?'<span class="cdate"><b>'+d.getDate()+"</b> "+MONTHS[d.getMonth()].slice(0,3)+"</span>":"")+'</div><div class="cbody"><div class="t"><span class="title">'+esc(e.title)+"</span></div>"+(e.rating?'<div class="meta"><span class="stars">'+stars(e.rating)+"</span></div>":"")+"</div></button></div>";
 }
 function renderHome(){
   const el=$("#home"),list=all();
@@ -1720,19 +1848,25 @@ function renderHome(){
   let h='<div class="nums"><div><b>'+u.length+"</b><span>Watched</span></div><div><b>"+list.filter(e=>e.watched.startsWith(ym)).length+"</b><span>This month</span></div><div><b>"+avg+"</b><span>Avg ★</span></div></div>";
   const kf=keyer(list),seen=new Map();
   list.filter(e=>e.kind==="tv").sort((a,b)=>b.watched.localeCompare(a.watched)).forEach(e=>{const k=kf(e);if(!seen.has(k))seen.set(k,e)});
-  const cont=[...seen.values()].filter(e=>e.status==="watching").slice(0,6);
-  if(cont.length)h+='<div class="panel"><h2>Continue watching</h2>'+cont.map(e=>{
+  const cont=[...seen.values()].filter(e=>e.status==="watching");
+  const resume=cont.map(e=>{
     const d=e.imdb?epsCached(e.imdb):null,pr=d?epProgress(e,d):null;
-    const line=pr&&pr.t?(pr.next?"Next: S"+pr.next.s+" E"+pr.next.e:"Caught up")+" · "+pr.w+"/"+pr.t:(e.seasons||"Open to track progress");
-    return'<button type="button" class="res" data-detail="'+esc(e.id)+'">'+(e.po?'<img alt="" loading="lazy" src="'+IMG+"w92"+e.po+'">':'<span class="nopost"></span>')+"<span><b>"+esc(e.title)+"</b><small>"+esc(line)+"</small>"+tileScore(e)+(pr&&pr.t?'<span class="bar mini"><i style="width:'+Math.round(pr.w/pr.t*100)+'%"></i></span>':"")+"</span></button>";
-  }).join("")+"</div>";
+    const line=pr&&pr.t?(pr.next?"Next · S"+pr.next.s+" E"+pr.next.e:"Caught up"):(e.seasons||"Track episodes");
+    const cover=e.po?IMG+"w185"+e.po:imgOf(e);
+    return '<div class="card"><button type="button" class="cmain" data-detail="'+esc(e.id)+'">'+(cover?'<img alt="" loading="lazy" src="'+cover+'">':'<span class="blank-cover"></span>')+'<span class="resume-copy"><span class="resume-title"><b title="'+esc(e.title)+'">'+esc(e.title)+'</b>'+tileScore(e)+'</span><small>'+esc(line)+(pr&&pr.t?'<b>'+pr.w+' / '+pr.t+'</b>':'')+'</small>'+(pr&&pr.t?'<span class="bar mini"><i style="width:'+Math.round(pr.w/pr.t*100)+'%"></i></span>':'')+'</span></button></div>';
+  });
+  h='<div class="home-top '+(cont.length===1?"solo":cont.length?"":"stats-only")+'">'+(cont.length?homeShelf("resume","Continue watching",resume):"")+h+'</div>';
   const recent=u.sort((a,b)=>b.last.localeCompare(a.last)).slice(0,6);
-  h+='<div class="panel"><h2>Recently watched</h2><div class="hscroll">'+recent.map(e=>miniCard(e)).join("")+"</div></div>";
-  const favs=u.filter(e=>e.fav).sort((a,b)=>b.rating-a.rating||b.last.localeCompare(a.last)).slice(0,12);
-  if(favs.length)h+='<div class="panel"><h2>Favourites</h2><div class="hscroll">'+favs.map(e=>miniCard(e,false)).join("")+"</div></div>";
+  h+=homeShelf("recent","Recently watched",recent.map(e=>miniCard(e)));
+  const favs=u.filter(e=>e.fav).sort((a,b)=>b.rating-a.rating||b.last.localeCompare(a.last));
+  if(favs.length)h+=homeShelf("favourites","Favourites",favs.map(e=>miniCard(e,false)));
   h+='<div class="panel"><h2>Recommended for you</h2><div id="recs"></div></div>';
   el.innerHTML=h;
-  paintRecsCached();observeScores();
+  bindShelves(el);paintRecsCached();observeScores();
+  if(diaryArt){
+    diaryArt.disconnect();
+    el.querySelectorAll(".cimg[data-art]").forEach(node=>diaryArt.observe(node));
+  }
 }
 function recSeeds(){return uniq(all()).filter(e=>e.tmdb&&e.rating>=4).sort((a,b)=>b.rating-a.rating||b.last.localeCompare(a.last)).slice(0,6)}
 function recCache(){try{return JSON.parse(localStorage.getItem(RECS)||"null")}catch(e){return null}}
