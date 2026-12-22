@@ -1,0 +1,717 @@
+import { stars } from "../components/ratings.js";
+import { closeSheet, showNotice, showSheet } from "../components/sheets.js";
+import { toast } from "../components/toast.js";
+import { GENRES, IMG, PROMPTS, TAGS } from "../core/constants.js";
+import { $, bump, esc } from "../core/dom.js";
+import { addUnique, canonGenre, cleanName, fmtDate, today, uid } from "../core/format.js";
+import { all, keyer, raw, uniq, wlAll } from "../core/library.js";
+import { render } from "../core/navigation.js";
+import { palette, personal } from "../core/review-data.js";
+import { seasonIds } from "../core/season-data.js";
+import { appState, editor } from "../core/state.js";
+import { STATUS, okDate } from "../core/validation.js";
+import { FAVI, isFav, setFav } from "./favourites.js";
+import { autoFill } from "./metadata.js";
+import { fmtSeasons, parseSeasons } from "./progress.js";
+import { reviewFields, wireTags } from "./review-fields.js";
+import { paintSeasons, refreshSeasons } from "./seasons.js";
+import { doSearch, pickResult } from "./title-search.js";
+import { offerUndo } from "./undo.js";
+import { removeEntry, saveEntry } from "../services/writes.js";
+
+function paintHero() {
+  const el = $("#hero");
+  if (!el || !editor.draft) return;
+  const p = editor.draft.bd || editor.draft.po;
+  if (!p && !editor.draft.imdb) {
+    el.hidden = true;
+    el.innerHTML = "";
+    return;
+  }
+  el.hidden = false;
+  el.className = "hero" + (p ? "" : " noimg");
+  el.style.setProperty(
+    "--img",
+    p ? "url('" + IMG + (editor.draft.bd ? "w780" : "w500") + p + "')" : "none",
+  );
+  el.innerHTML =
+    '<div class="hero-t"><b>' +
+    esc(cleanName($("#f-title").value) || editor.draft.title) +
+    "</b>" +
+    (editor.draft.kind === "tv" && editor.draft.imdb
+      ? '<button type="button" class="btn sm" data-act="eps">Episodes</button>'
+      : "") +
+    "</div>";
+}
+
+/* ---------- sheet ---------- */
+function tagField(key) {
+  const t = TAGS[key];
+  return (
+    '<div class="f"><span class="lab">' +
+    t.label +
+    '</span><div class="chips" id="t-' +
+    key +
+    '"></div><input type="text" data-tin="' +
+    key +
+    '" list="dl-' +
+    key +
+    '" placeholder="' +
+    t.ph +
+    '" autocomplete="off" aria-label="' +
+    t.ph +
+    '"></div>'
+  );
+}
+
+function openSheet(id, opts) {
+  opts = opts || {};
+  const found = id ? raw().find((x) => x.id === id) : null;
+  const wl = opts.restore ? !!opts.restore.wl : !!opts.wl || !!(found && found.wl);
+  const blank = {
+    id: uid(),
+    title: "",
+    kind: "film",
+    year: 0,
+    watched: okDate(opts.date) || today(),
+    rating: 0,
+    review: "",
+    genres: [],
+    cast: [],
+    directors: [],
+    countries: [],
+    languages: [],
+    liked: false,
+    rewatch: false,
+    seasons: "",
+    ongoing: false,
+    runtime: 0,
+    wl: wl,
+    added: Date.now(),
+  };
+  if (opts.restore) editor.draft = { ...opts.restore, recovered: true };
+  else if (found) editor.draft = JSON.parse(JSON.stringify(found));
+  else if (opts.again) {
+    editor.draft = JSON.parse(JSON.stringify(opts.again));
+    editor.draft.id = uid();
+    editor.draft.watched = today();
+    editor.draft.rating = 0;
+    editor.draft.review = "";
+    editor.draft.note = "";
+    editor.draft.liked = false;
+    editor.draft.rewatch = true;
+    editor.draft.ongoing = false;
+    editor.draft.status = "completed";
+    editor.draft.eps = {};
+    editor.draft.epr = {};
+    editor.draft.sr = {};
+    editor.draft.srev = {};
+    editor.draft.gp = {};
+    editor.draft.sn = {};
+  } else if (opts.fromWl) {
+    editor.draft = JSON.parse(JSON.stringify(opts.fromWl));
+    editor.draft.wl = false;
+    editor.draft.watched = today();
+    editor.draft.rating = 0;
+  } else editor.draft = blank;
+  Object.assign(editor.draft, personal(editor.draft));
+  if (opts.again) editor.draft.scores = {};
+  editor.draft._new = !found;
+  editor.draft.sel = parseSeasons(editor.draft.seasons);
+  editor.draft.gp = editor.draft.gp || {};
+  editor.draft.sn = editor.draft.sn || {};
+  editor.draft.status = editor.draft.status || "completed";
+  editor.draft.eps = editor.draft.eps || {};
+  editor.draft.epr = editor.draft.epr || {};
+  editor.draft.sr = editor.draft.sr || {};
+  editor.draft.srev = editor.draft.srev || {};
+  editor.draft.manualCount = 1;
+  editor.draft.fav = !editor.draft.wl && isFav(editor.draft);
+  editor.draft._fav0 = editor.draft.fav;
+  if (opts.restore) editor.draft.fav = !!opts.restore.fav;
+  editor.sheetKind = "entry";
+  editor.lastFocus = document.activeElement;
+  const known = {
+    genres: new Set(),
+    cast: new Set(),
+    directors: new Set(),
+    countries: new Set(),
+    languages: new Set(),
+  };
+  raw().forEach((x) => {
+    for (const k in known) (k === "cast" ? x[k].slice(0, 8) : x[k]).forEach((v) => known[k].add(v));
+  });
+  for (const k in known)
+    $("#dl-" + k).innerHTML = [...known[k]]
+      .sort()
+      .map((v) => '<option value="' + esc(v) + '">')
+      .join("");
+  const hasMore =
+    !!(found || opts.fromWl) &&
+    !!(
+      editor.draft.genres.length ||
+      editor.draft.cast.length ||
+      editor.draft.directors.length ||
+      editor.draft.countries.length ||
+      editor.draft.languages.length ||
+      editor.draft.runtime ||
+      editor.draft.seasons
+    );
+  const heading = wl
+    ? found
+      ? "Edit watchlist item"
+      : "Add to watchlist"
+    : found
+      ? "Edit entry"
+      : opts.again
+        ? "Watched again"
+        : "Log a title";
+  const recent =
+    !found && !wl && !opts.again && !opts.fromWl
+      ? uniq(all())
+          .sort((a, b) => b.last.localeCompare(a.last))
+          .slice(0, 5)
+      : [];
+  const recentHtml = recent.length
+    ? '<div class="f"><span class="lab">Watch again</span><div class="chips">' +
+      recent
+        .map(
+          (x) =>
+            '<button type="button" class="c" data-act="recent" data-id="' +
+            esc(x.id) +
+            '" title="' +
+            esc(x.title) +
+            '">' +
+            esc(x.title.length > 26 ? x.title.slice(0, 25) + "…" : x.title) +
+            "</button>",
+        )
+        .join("") +
+      "</div></div>"
+    : "";
+  const gpHtml = wl
+    ? ""
+    : '<details class="more" id="gp-more"' +
+      (Object.keys(editor.draft.gp).length ? " open" : "") +
+      "><summary>Guided reflection (optional)</summary>" +
+      PROMPTS.map(
+        (q) =>
+          '<div class="f"><label for="gp-' +
+          q[0] +
+          '">' +
+          q[1] +
+          '</label><textarea id="gp-' +
+          q[0] +
+          '" rows="2" maxlength="1000">' +
+          esc(editor.draft.gp[q[0]] || "") +
+          "</textarea></div>",
+      ).join("") +
+      "</details>";
+  let h =
+    '<h2><span id="sh-title">' +
+    heading +
+    '</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
+    '<div class="hero" id="hero" hidden></div><div class="f"><label for="f-title">Title</label><div class="titlerow"><input type="text" id="f-title" autocomplete="off" value="' +
+    esc(editor.draft.title) +
+    '"><button class="btn" data-act="search" type="button">Find</button></div><p class="note" id="fill-note">Find a title to fill in the details and artwork. Adding the year first helps.</p><div id="results"></div></div>' +
+    recentHtml +
+    '<div class="f"><span class="lab">Type</span><div class="toggles"><button class="tg" data-kind-set="film" type="button">Film</button><button class="tg" data-kind-set="tv" type="button">TV show</button></div></div>' +
+    (wl
+      ? '<div class="f"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
+        (editor.draft.year || "") +
+        '"></div>'
+      : '<div class="two f"><div><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
+        (editor.draft.year || "") +
+        '"></div><div><label for="f-date">Date watched</label><input type="date" id="f-date" value="' +
+        esc(editor.draft.watched) +
+        '"></div></div>' +
+        '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5"><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span></div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
+        '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false">♥ Liked</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
+        FAVI +
+        " Favourite</button></div></div>" +
+        '<div class="f" id="f-status-w"><span class="lab">Status</span><div class="toggles">' +
+        Object.keys(STATUS)
+          .map(
+            (k) =>
+              '<button class="tg" data-status="' +
+              k +
+              '" type="button" aria-pressed="false">' +
+              STATUS[k] +
+              "</button>",
+          )
+          .join("") +
+        "</div></div>") +
+    '<div class="f"><label for="f-rev">' +
+    (wl ? "Note" : "Review") +
+    '</label><textarea id="f-rev" rows="3" placeholder="' +
+    (wl ? "Why you want to watch it…" : "Add a review…") +
+    '">' +
+    esc(wl ? editor.draft.note : editor.draft.review) +
+    "</textarea></div>" +
+    reviewFields(wl) +
+    (opts.again
+      ? '<details class="more"><summary>Reveal previous rating and review</summary><p class="stars">' +
+        stars(opts.again.rating) +
+        '</p><p class="drev">' +
+        esc(opts.again.review) +
+        "</p></details>"
+      : "") +
+    gpHtml +
+    '<details class="more" id="more"' +
+    (hasMore ? " open" : "") +
+    "><summary>More details</summary>" +
+    '<div class="f" id="f-seasons-w"><span class="lab">Seasons watched</span><div class="chips" id="s-chips"></div><p class="hint" id="season-note" hidden></p></div>' +
+    '<div class="f" id="f-run-w"><label for="f-run">Runtime (minutes)</label><input type="number" id="f-run" inputmode="numeric" min="1" max="1000" value="' +
+    (editor.draft.runtime || "") +
+    '"></div>' +
+    '<div class="f"><span class="lab">Genres</span><div class="chips" id="g-chips"></div><input type="text" data-tin="genres" list="dl-genres" placeholder="Add another genre" autocomplete="off" aria-label="Add another genre"></div>' +
+    tagField("cast") +
+    tagField("directors") +
+    tagField("countries") +
+    tagField("languages") +
+    "</details>" +
+    '<div class="actions">' +
+    (found
+      ? '<button class="btn dng" data-act="delete" id="del" type="button">Delete</button>'
+      : "<span></span>") +
+    '<div class="grp">' +
+    (found && !wl ? '<button class="btn" data-act="again" type="button">Watched again</button>' : "") +
+    (found && wl ? '<button class="btn" data-act="login-sheet" type="button">Log it</button>' : "") +
+    (!found && !wl
+      ? '<button class="btn" data-act="save-wl" type="button">Save to watchlist</button>'
+      : "") +
+    '<button class="btn pri" data-act="save" type="button">Save</button></div></div>';
+  $("#sheet").innerHTML = h;
+  paintKind();
+  paintRate();
+  paintGenres();
+  for (const k in TAGS) paintTags(k);
+  paintFlags();
+  paintSeasons();
+  wireTags();
+  if (opts.restore) {
+    $("#tag-entry").value = opts.restore.pendingTag || "";
+    $("#tag-color").value = opts.restore.pendingColor || palette[0];
+    for (const n of document.querySelectorAll("[data-tin]"))
+      n.value = opts.restore.pendingInputs?.[n.dataset.tin] || "";
+  }
+  editor.draft._snap = opts.restore ? "recovered" : JSON.stringify(readForm());
+  showSheet(opts.again || found ? null : "#f-title");
+  autoFill();
+}
+
+function readForm() {
+  const v = (id) => {
+    const e = $(id);
+    return e ? e.value.trim() : "";
+  };
+  return {
+    ...personal(editor.draft),
+    title: cleanName(v("#f-title")),
+    year: v("#f-year"),
+    watched: v("#f-date"),
+    runtime: v("#f-run"),
+    review: v("#f-rev"),
+    gp: PROMPTS.reduce((o, q) => {
+      const x = $("#gp-" + q[0]);
+      if (x && x.value.trim()) o[q[0]] = x.value.trim();
+      return o;
+    }, {}),
+    kind: editor.draft.kind,
+    tmdb: editor.draft.tmdb || 0,
+    rating: editor.draft.rating,
+    liked: editor.draft.liked,
+    fav: !!editor.draft.fav,
+    rewatch: editor.draft.rewatch,
+    ongoing: editor.draft.ongoing,
+    status: editor.draft.status || "",
+    prog: JSON.stringify([
+      editor.draft.eps,
+      editor.draft.epr,
+      editor.draft.sr,
+      editor.draft.srev,
+      editor.draft.sn,
+    ]),
+    sel: [...editor.draft.sel].sort((a, b) => a - b),
+    genres: editor.draft.genres,
+    cast: editor.draft.cast,
+    castSource: editor.draft.castSource || "",
+    directors: editor.draft.directors,
+    countries: editor.draft.countries,
+    languages: editor.draft.languages,
+    pendingTag: v("#tag-entry"),
+    pend: [...document.querySelectorAll("[data-tin]")].map((i) => i.value.trim()).join("|"),
+  };
+}
+
+function paintKind() {
+  paintHero();
+  document
+    .querySelectorAll("[data-kind-set]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kindSet === editor.draft.kind)));
+  $("#f-seasons-w").hidden = editor.draft.kind !== "tv";
+  $("#f-run-w").hidden = editor.draft.kind !== "film";
+  const sw = $("#f-status-w");
+  if (sw) sw.hidden = editor.draft.kind !== "tv";
+  paintStatus();
+}
+
+function paintStatus() {
+  document
+    .querySelectorAll("[data-status]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === editor.draft.status)));
+}
+
+function paintFlags() {
+  document
+    .querySelectorAll("[data-flag]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(!!editor.draft[b.dataset.flag])));
+}
+
+function paintRate() {
+  const r = $("#rate");
+  if (!r) return;
+  const prev = editor.draft._pr;
+  r.querySelectorAll(".st").forEach((s, i) => {
+    const n = i + 1,
+      st = editor.draft.rating >= n ? "full" : editor.draft.rating >= n - 0.5 ? "half" : "";
+    if (s.dataset.st === st && prev !== undefined) return;
+    s.dataset.st = st;
+    s.className = "st" + (st ? " " + st : "") + (st && prev !== undefined ? " pop" : "");
+  });
+  editor.draft._pr = editor.draft.rating;
+  $("#rv").textContent = editor.draft.rating ? stars(editor.draft.rating) : "Not rated";
+  r.setAttribute("aria-valuenow", editor.draft.rating);
+  r.setAttribute(
+    "aria-valuetext",
+    editor.draft.rating ? editor.draft.rating + " out of 5 stars" : "Not rated",
+  );
+}
+
+function setRate(v) {
+  editor.draft.rating = Math.min(5, Math.max(0, v));
+  paintRate();
+}
+
+function rateFromX(x) {
+  const b = $("#rate").getBoundingClientRect(),
+    f = Math.min(1, Math.max(0, (x - b.left) / b.width));
+  return Math.max(0.5, Math.ceil(f * 10) / 2);
+}
+
+function paintGenres() {
+  const extra = editor.draft.genres.filter((g) => !GENRES.includes(g));
+  $("#g-chips").innerHTML =
+    GENRES.map(
+      (g) =>
+        '<button type="button" class="c" aria-pressed="' +
+        editor.draft.genres.includes(g) +
+        '" data-g="' +
+        esc(g) +
+        '">' +
+        esc(g) +
+        "</button>",
+    ).join("") +
+    extra
+      .map(
+        (g) =>
+          '<button type="button" class="c on x2" data-g="' +
+          esc(g) +
+          '" aria-label="Remove ' +
+          esc(g) +
+          '">' +
+          esc(g) +
+          "</button>",
+      )
+      .join("");
+}
+
+function paintTags(k) {
+  const el = $("#t-" + k);
+  if (el)
+    el.innerHTML = (
+      k === "cast" && !editor.draft.showCast ? editor.draft[k].slice(0, 8) : editor.draft[k]
+    )
+      .map(
+        (c) =>
+          '<button type="button" class="c on x2" data-t="' +
+          k +
+          '" data-v="' +
+          esc(c) +
+          '" aria-label="Remove ' +
+          esc(c) +
+          '">' +
+          esc(c) +
+          "</button>",
+      )
+      .join("");
+  if (el && k === "cast" && editor.draft.cast.length > 8)
+    el.insertAdjacentHTML(
+      "beforeend",
+      '<button class="plink" type="button" data-act="toggle-cast">' +
+        (editor.draft.showCast
+          ? "Show less"
+          : "Edit all " + editor.draft.cast.length + " cast members") +
+        "</button>",
+    );
+}
+
+function commitInput(inp) {
+  const k = inp.dataset.tin,
+    v = inp.value;
+  if (!v.trim()) return;
+  v.split(",").forEach((p) => addUnique(editor.draft[k], k === "genres" ? canonGenre(p) : p));
+  inp.value = "";
+  if (k === "genres") paintGenres();
+  else paintTags(k);
+}
+
+function commitAll() {
+  document.querySelectorAll("[data-tin]").forEach(commitInput);
+}
+
+function buildOut(forceWl) {
+  commitAll();
+  const f = readForm(),
+    wl = !!(forceWl || editor.draft.wl),
+    y = parseInt(f.year, 10),
+    rt = parseInt(f.runtime, 10);
+  const tvp = !wl && f.kind === "tv",
+    tvst = tvp ? editor.draft.status || "completed" : "";
+  return {
+    ...personal(editor.draft),
+    id: editor.draft.id,
+    title: f.title,
+    kind: f.kind,
+    year: y >= 1888 && y <= 2100 ? y : 0,
+    watched: wl ? "" : f.watched || today(),
+    rating: wl ? 0 : f.rating,
+    review: wl ? "" : f.review,
+    gp: wl ? {} : f.gp,
+    note: wl ? f.review : editor.draft.note || "",
+    genres: editor.draft.genres,
+    cast: editor.draft.cast,
+    castSource: editor.draft.castSource || "",
+    directors: editor.draft.directors,
+    countries: editor.draft.countries,
+    languages: editor.draft.languages,
+    liked: wl ? false : f.liked,
+    fav: wl ? false : !!editor.draft.fav,
+    rewatch: wl ? false : f.rewatch,
+    seasons: f.kind === "tv" ? fmtSeasons(editor.draft.sel) : "",
+    status: tvst,
+    ongoing: tvst === "watching",
+    eps: tvp ? editor.draft.eps : {},
+    sn: tvp ? editor.draft.sn : {},
+    epr: tvp ? editor.draft.epr : {},
+    sr: tvp ? editor.draft.sr : {},
+    srev: tvp ? editor.draft.srev : {},
+    runtime: f.kind === "film" && rt > 0 ? rt : 0,
+    wl: wl,
+    focus: editor.draft.focus ?? 22,
+    added: editor.draft.added || Date.now(),
+    bd: editor.draft.bd || "",
+    po: editor.draft.po || "",
+    tmdb: editor.draft.tmdb || 0,
+    imdb: editor.draft.imdb || "",
+    ns: f.kind === "tv" ? editor.draft.ns || 0 : 0,
+    availableSeasons: f.kind === "tv" ? seasonIds(editor.draft.availableSeasons) : [],
+  };
+}
+
+async function doSave(asWl) {
+  if ($("#tag-entry")?.value.trim()) $("#tag-add").click();
+  const out = buildOut(asWl === true);
+  if (!out.title) {
+    toast("Add a title first.");
+    $("#f-title").focus();
+    return;
+  }
+  if (!out.wl && editor.draft._new && !out.rewatch && !editor.draft.dupOk) {
+    const pool = all(),
+      kf = keyer(pool.concat([out])),
+      ex = pool
+        .filter((x) => x.id !== out.id && kf(x) === kf(out))
+        .sort((a, b) => b.watched.localeCompare(a.watched));
+    if (ex.length) {
+      showNotice(
+        "<p>You’ve already logged <b>" +
+          esc(out.title) +
+          "</b> (last on " +
+          fmtDate(ex[0].watched) +
+          '). Is this a rewatch?</p><div class="nbtns"><button class="btn sm pri" data-act="dup-rewatch">Save as rewatch</button><button class="btn sm" data-act="dup-anyway">Save as new</button><button class="btn sm" data-act="keep">Cancel</button></div>',
+      );
+      return;
+    }
+  }
+  if (out.wl && editor.draft._new) {
+    const pool = wlAll(),
+      kw = keyer(pool.concat([out]));
+    if (pool.some((x) => x.id !== out.id && kw(x) === kw(out))) {
+      showNotice("<p><b>" + esc(out.title) + "</b> is already on your watchlist.</p>");
+      return;
+    }
+  }
+  const btn = document.querySelector('[data-act="save"]');
+  if (btn) btn.disabled = true;
+  const before = structuredClone(appState.store);
+  if (
+    editor.draft.recovered &&
+    editor.draft.u &&
+    appState.store.entries.find((e) => e.id === editor.draft.id)?.u !== editor.draft.u
+  ) {
+    if (btn) btn.disabled = false;
+    return showNotice("<p>This entry changed since recovery. Copy your review before reopening it.</p>");
+  }
+  if (saveEntry(out)) {
+    if (!out.wl && !!out.fav !== !!editor.draft._fav0) setFav(out, !!out.fav);
+    offerUndo(before, "Entry saved");
+    closeSheet();
+    render();
+    toast(out.wl ? "Added to your watchlist." : "Saved.");
+  } else {
+    render();
+    if (btn) btn.disabled = false;
+  }
+}
+
+function askDelete() {
+  if (!editor.draft) return;
+  const w = editor.draft.wl ? "Remove" : "Delete";
+  showNotice(
+    "<p>" +
+      w +
+      " <b>" +
+      esc(editor.draft.title || "this entry") +
+      "</b>" +
+      (editor.draft.wl ? " from your watchlist?" : "?") +
+      '</p><div class="nbtns"><button class="btn sm" data-act="keep" type="button">Cancel</button><button class="btn sm dng" data-act="delete-yes" type="button">' +
+      w +
+      "</button></div>",
+  );
+  setTimeout(() => {
+    const b = document.querySelector('#notice [data-act="keep"]');
+    if (b) b.focus({ preventScroll: true });
+  }, 0);
+}
+
+let deleting = false;
+
+function doDelete() {
+  if (deleting || !editor.draft) return;
+  deleting = true;
+  try {
+    const w = editor.draft.wl;
+    if (removeEntry(editor.draft.id)) {
+      closeSheet();
+      render();
+      toast(w ? "Removed from your watchlist." : "Deleted.");
+    }
+  } finally {
+    deleting = false;
+  }
+}
+
+function handleEditor(t, a) {
+  if (!editor.draft) return;
+  if (t.dataset.status) {
+    editor.draft.status = t.dataset.status;
+    editor.draft.ongoing = editor.draft.status === "watching";
+    paintStatus();
+    return bump(t);
+  }
+  if (a === "save-wl") return doSave(true);
+  if (a === "recent") {
+    if (JSON.stringify(readForm()) !== editor.draft._snap)
+      return showNotice("<p>Save or discard your changes first, then pick a recent title.</p>");
+    const src = all().find((x) => x.id === t.dataset.id);
+    if (!src) return;
+    editor.lastFocus = null;
+    closeSheet();
+    return openSheet(null, { again: src });
+  }
+  if (a === "save") return doSave();
+  if (a === "delete") return askDelete();
+  if (a === "delete-yes") return doDelete();
+  if (a === "search") return doSearch();
+  if (a === "pick-res") return pickResult(+t.dataset.i);
+  if (a === "dup-rewatch") {
+    editor.draft.rewatch = true;
+    return doSave();
+  }
+  if (a === "dup-anyway") {
+    editor.draft.dupOk = true;
+    return doSave();
+  }
+  if (a === "clear-rate") return setRate(0);
+  if (a === "again") {
+    if (JSON.stringify(readForm()) !== editor.draft._snap)
+      return showNotice("<p>Save or discard your changes first, then choose Watched again.</p>");
+    const src = all().find((x) => x.id === editor.draft.id);
+    if (!src) return;
+    editor.lastFocus = null;
+    closeSheet();
+    return openSheet(null, { again: src });
+  }
+  if (a === "login-sheet") {
+    if (JSON.stringify(readForm()) !== editor.draft._snap)
+      return showNotice("<p>Save or discard your changes first, then choose Log it.</p>");
+    const src = wlAll().find((x) => x.id === editor.draft.id);
+    if (!src) return;
+    editor.lastFocus = null;
+    closeSheet();
+    return openSheet(null, { fromWl: src });
+  }
+  if (t.dataset.kindSet) {
+    editor.draft.kind = t.dataset.kindSet;
+    paintKind();
+    paintSeasons();
+    refreshSeasons(editor.draft);
+    return bump(t);
+  }
+  if (t.dataset.flag) {
+    editor.draft[t.dataset.flag] = !editor.draft[t.dataset.flag];
+    paintFlags();
+    return bump(t);
+  }
+  if (t.dataset.s) {
+    const n = +t.dataset.s;
+    if (editor.draft.sel.has(n)) {
+      editor.draft.sel.delete(n);
+      delete editor.draft.sn[String(n)];
+    } else {
+      editor.draft.sel.add(n);
+      delete editor.draft.eps[String(n)];
+      delete editor.draft.sn[String(n)];
+    }
+    return paintSeasons();
+  }
+  if (t.dataset.sMore) {
+    editor.draft.manualCount = $("#s-chips").querySelectorAll("[data-s]").length + 1;
+    return paintSeasons();
+  }
+  if (t.dataset.g !== undefined) {
+    const g = t.dataset.g,
+      i = editor.draft.genres.indexOf(g);
+    if (i >= 0) editor.draft.genres.splice(i, 1);
+    else editor.draft.genres.push(g);
+    return paintGenres();
+  }
+  if (t.dataset.t) {
+    const k = t.dataset.t;
+    editor.draft[k] = editor.draft[k].filter((c) => c !== t.dataset.v);
+    return paintTags(k);
+  }
+  return false;
+}
+
+export {
+  commitInput,
+  handleEditor,
+  openSheet,
+  paintGenres,
+  paintKind,
+  paintTags,
+  rateFromX,
+  readForm,
+  setRate,
+};

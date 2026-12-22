@@ -1,0 +1,57 @@
+import { today, uid } from "../core/format.js";
+
+// Keep snapshots separate from localStorage and exclude connection credentials.
+let backupDB,
+  backupDay = "",
+  backupError = false,
+  backupQueue = Promise.resolve();
+
+function openBackups() {
+  return (backupDB ??= new Promise((resolve, reject) => {
+    const r = indexedDB.open("stubs-history", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("copies", { keyPath: "key" });
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  }));
+}
+
+function snapshot(data, label = "Daily") {
+  if (!data.entries.length && !data.lists.length) return;
+  const day = today(),
+    daily = label === "Daily";
+  if (daily && day === backupDay) return;
+  backupDay = day;
+  const copy = {
+    key: daily ? "day-" + day : uid(),
+    time: Date.now(),
+    label,
+    data: structuredClone(data),
+  };
+  backupQueue = backupQueue
+    .then(async () => {
+      const db = await openBackups();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("copies", "readwrite"),
+          s = tx.objectStore("copies");
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+        const req = s.getAll();
+        req.onsuccess = () => {
+          const rows = req.result;
+          if (rows.some((x) => x.key === copy.key)) return;
+          s.put(copy);
+          rows
+            .sort((a, b) => b.time - a.time)
+            .slice(6)
+            .forEach((x) => s.delete(x.key));
+        };
+      });
+      backupError = false;
+    })
+    .catch(() => {
+      backupError = true;
+      backupDay = "";
+    });
+}
+
+export { backupError, backupQueue, openBackups, snapshot };

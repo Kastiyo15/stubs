@@ -1,0 +1,233 @@
+import { diaryNav, watchNav } from "../components/pagination.js";
+import { diaryJSON } from "../core/diary-file.js";
+import { $, esc } from "../core/dom.js";
+import { raw } from "../core/library.js";
+import { render } from "../core/navigation.js";
+import { appState, syncState, ui } from "../core/state.js";
+import { saveCfg } from "../core/storage.js";
+import { castQueue } from "../features/metadata.js";
+import { footText, dirty, syncing, sync, syncOn } from "../services/sync.js";
+
+function paintFoot() {
+  const f = $("#foot");
+  if (f) f.textContent = footText();
+  const b = $("#syncbadge");
+  if (!b) return;
+  showStorage();
+  if (ui.view === "settings" && $("#cfg-note") && !$("#settings [aria-invalid]"))
+    setNote(syncState.failed ? "err" : syncing || dirty ? "" : "ok", footText());
+  const msg = syncOn() && (syncState.failed || dirty || syncing) ? footText() : "";
+  b.textContent = msg;
+  b.hidden = !msg;
+  b.classList.toggle("err", syncState.failed);
+}
+
+function showStorage() {
+  const el = $("#storage-info");
+  if (!el || ui.view !== "settings") return;
+  const fmt = (n) => (n >= 1048576 ? (n / 1048576).toFixed(2) + " MiB" : Math.ceil(n / 1024) + " KiB");
+  let total = 0,
+    local = "Unavailable";
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith("stubs:")) total += k.length + (localStorage.getItem(k) || "").length;
+    }
+    local = fmt(2 * total);
+  } catch {}
+  const line = (label, value) => '<div class="hl"><span>' + label + "</span><b>" + value + "</b></div>";
+  el.innerHTML =
+    line("Diary · compact JSON", fmt(new Blob([diaryJSON(appState.store)]).size)) +
+    line(
+      "GitHub file · last checked",
+      syncOn() ? (syncState.remoteBytes == null ? "Unknown" : fmt(syncState.remoteBytes)) : "Sync off",
+    ) +
+    line("Stubs local storage", local) +
+    '<p class="hint">Local estimate includes settings and cached data. Browser storage limits vary.</p>';
+}
+
+function setField(id, label, val, type, ph, note, extra) {
+  return (
+    '<div class="f"><label for="' +
+    id +
+    '">' +
+    label +
+    '</label><input type="' +
+    type +
+    '" id="' +
+    id +
+    '" value="' +
+    esc(val) +
+    '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' +
+    ph +
+    '"' +
+    (note ? ' aria-describedby="' + id + '-n"' : "") +
+    (extra || "") +
+    ">" +
+    (note ? '<p class="note" id="' + id + '-n">' + note + "</p>" : "") +
+    "</div>"
+  );
+}
+
+function settingsHtml() {
+  const rows = raw(),
+    logged = rows.filter((e) => !e.wl).length,
+    wl = rows.length - logged;
+  return (
+    '<div class="setpage"><div id="set-notice"></div>' +
+    '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">Sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>' +
+    setField(
+      "c-repo",
+      "Data repo (owner/name)",
+      appState.config.repo,
+      "text",
+      "you/stubs-data",
+      "Use a private repo for your diary.",
+    ) +
+    setField("c-path", "File in the repo", appState.config.path, "text", "diary.json", "") +
+    setField(
+      "c-token",
+      "GitHub token",
+      appState.config.token,
+      "password",
+      "github_pat_…",
+      "Fine-grained token with Contents read and write, for that repo only.",
+    ) +
+    "</section>" +
+    '<section class="panel setsec" aria-labelledby="s-keys"><h2 id="s-keys">API keys</h2><p class="hint">Free keys that unlock title lookups and episode ratings.</p>' +
+    setField(
+      "c-tmdb",
+      "TMDB API key",
+      appState.config.tmdb,
+      "password",
+      "",
+      "Titles, cast and artwork. Free at themoviedb.org.",
+    ) +
+    setField(
+      "c-omdb",
+      "OMDb API key",
+      appState.config.omdb,
+      "password",
+      "",
+      "IMDb episode ratings. Free at omdbapi.com.",
+    ) +
+    "</section>" +
+    '<section class="panel setsec" aria-labelledby="s-pref"><h2 id="s-pref">Preferences</h2>' +
+    '<label class="switch"><span>Open on the Home page</span><input type="checkbox" id="c-home"' +
+    (appState.config.home ? " checked" : "") +
+    "></label>" +
+    '<div class="f" style="margin-top:12px">' +
+    setField(
+      "c-region",
+      "Streaming region",
+      appState.config.region,
+      "text",
+      "GB",
+      "Two-letter country code for “where to watch”.",
+      ' maxlength="2" autocapitalize="characters"',
+    ).replace('<div class="f">', "<div>") +
+    "</div>" +
+    "</section>" +
+    '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Data</h2><p class="hint">These act straight away. They don’t need Save.</p>' +
+    '<div class="setrow"><div><b>Recovery</b><p class="note" id="offline-status">' +
+    (navigator.serviceWorker?.controller
+      ? "Offline app ready on this device."
+      : "Offline access requires an HTTPS installation and an initial online visit.") +
+    '</p></div><button class="btn sm" data-new="backups">Backups</button><button class="btn sm" data-new="drafts">Drafts</button></div>' +
+    '<div class="setrow"><div><b>Streaming preferences</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div>' +
+    '<div class="setrow"><div><b>Library manager</b><p class="note">Bulk edit, review duplicates and check missing details.</p></div><button class="btn" data-new="manage">Manage</button></div>' +
+    '<div class="setrow"><div><b>Export diary</b><p class="note">Download a backup of your diary and lists (JSON).</p></div><button class="btn" data-act="export" type="button">Export</button></div>' +
+    '<div class="setrow"><div><b>Import from file</b><p class="note">Preview a Stubs backup, Letterboxd diary or Netflix viewing history before importing.</p></div><button class="btn" data-act="pick" type="button">Import</button><input type="file" id="imp" accept=".json,.csv,application/json,text/csv" hidden></div>' +
+    '<div class="setrow"><div><b>Full cast for People stats</b><p class="note" id="cast-note" role="status">Check ' +
+    castQueue().length +
+    ' linked titles for additional credits. Includes all TV seasons. Stay here while it runs. You can stop and resume.</p></div><button type="button" class="btn" data-act="full-cast">Update cast</button></div>' +
+    '<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up genres, cast, IMDb links and artwork for titles that have a TMDB link but are missing them.</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>' +
+    "</section>" +
+    '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and syncing to GitHub is optional.</p>' +
+    '<div class="hl"><span>Logged</span><b>' +
+    logged +
+    (logged === 1 ? " title" : " titles") +
+    '</b></div><div class="hl"><span>Watchlist</span><b>' +
+    wl +
+    (wl === 1 ? " title" : " titles") +
+    '</b></div><div class="hl"><span>Lists</span><b>' +
+    appState.store.lists.length +
+    '</b></div><div id="storage-info"></div>' +
+    '<p class="hint">This product uses the TMDB API but is not endorsed or certified by TMDB. Episode ratings come from OMDb.</p></section>' +
+    '<div class="savebar"><p class="note" id="cfg-note" role="status" aria-live="polite">' +
+    esc(syncOn() ? footText() : "Saved on this device only.") +
+    '</p><button class="btn pri" data-act="save-cfg" type="button">Save and sync</button></div></div>'
+  );
+}
+
+function openSettings() {
+  if (ui.view === "diary") diaryNav.scroll = window.scrollY;
+  else if (ui.view === "watch") watchNav.scroll = window.scrollY;
+  ui.view = "settings";
+  window.scrollTo(0, 0);
+  render();
+  const h = $("#ptitle");
+  if (h) {
+    h.setAttribute("tabindex", "-1");
+    h.focus({ preventScroll: true });
+  }
+}
+
+function setNote(cls, txt) {
+  const n = $("#cfg-note");
+  if (n) {
+    n.className = "note" + (cls ? " " + cls : "");
+    n.textContent = txt;
+  }
+}
+
+function saveSettings() {
+  const v = (id) => $(id).value.trim();
+  document
+    .querySelectorAll("#settings [aria-invalid]")
+    .forEach((i) => i.removeAttribute("aria-invalid"));
+  const repo = v("#c-repo")
+    .replace(/^https?:\/\/github\.com\//, "")
+    .replace(/\.git$/, "")
+    .replace(/\/+$/, "");
+  if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    const r = $("#c-repo");
+    r.setAttribute("aria-invalid", "true");
+    r.focus();
+    setNote("err", "The repo should look like owner/name.");
+    return;
+  }
+  const previous = appState.config;
+  appState.config = {
+    repo,
+    path: v("#c-path").replace(/^\/+/, "") || "diary.json",
+    token: v("#c-token"),
+    tmdb: v("#c-tmdb"),
+    omdb: v("#c-omdb"),
+    region: /^[A-Za-z]{2}$/.test(v("#c-region")) ? v("#c-region").toUpperCase() : "GB",
+    home: $("#c-home").checked,
+  };
+  if (!saveCfg()) {
+    appState.config = previous;
+    setNote("err", "Settings could not be saved. Check browser storage.");
+    return;
+  }
+  if (appState.config.repo !== previous.repo || appState.config.path !== previous.path)
+    syncState.remoteBytes = null;
+  syncState.message = "";
+  syncState.failed = false;
+  $("#c-repo").value = appState.config.repo;
+  $("#c-path").value = appState.config.path;
+  $("#c-region").value = appState.config.region;
+  if (appState.config.token && appState.config.repo) {
+    setNote("", "Saved. Syncing…");
+    sync();
+  } else {
+    setNote("ok", "Saved on this device. Add a repo and token above to sync.");
+    paintFoot();
+  }
+}
+
+export { openSettings, saveSettings, setNote, settingsHtml, showStorage };
+
+export { paintFoot };

@@ -1,0 +1,85 @@
+import { $ } from "../core/dom.js";
+import { countedSeasons, seasonIds, seasonInfo } from "../core/season-data.js";
+import { appState, editor } from "../core/state.js";
+import { fmtSeasons } from "./progress.js";
+import { epsCached, omdb } from "../services/omdb.js";
+import { detailsCache, tmdb } from "../services/tmdb.js";
+
+function knownSeasons(t) {
+  const ids = seasonIds(t.availableSeasons);
+  if (ids.length) return ids;
+  if (t.ns) return countedSeasons(t.ns);
+  return seasonIds(t.imdb ? epsCached(t.imdb)?.seasons?.map((s) => s.n) : []);
+}
+
+async function refreshSeasons(t, skipTMDB = false) {
+  if (t.kind !== "tv" || editor.draft !== t) return;
+  const id = t.tmdb,
+    imdb = t.imdb;
+  const active = () => editor.draft === t && t.kind === "tv" && id === t.tmdb && imdb === t.imdb;
+  try {
+    if (!skipTMDB && id && appState.config.tmdb.trim()) {
+      const path = "/tv/" + id,
+        hit = detailsCache.get(path);
+      const d = hit && Date.now() - hit.time < 600000 ? hit.data : await tmdb(path, {});
+      if (!active()) return;
+      if ((!d.id || d.id === id) && seasonInfo(t, d)) {
+        paintSeasons();
+        return;
+      }
+    }
+  } catch {}
+  if (!active() || knownSeasons(t).length || !imdb || !appState.config.omdb.trim()) return;
+  try {
+    const data = await omdb({ i: imdb });
+    if (active() && seasonInfo(t, { number_of_seasons: data.totalSeasons })) paintSeasons();
+  } catch {}
+}
+
+function paintSeasons() {
+  const box = $("#s-chips");
+  if (!box || !editor.draft) return;
+  const known = knownSeasons(editor.draft),
+    manual = !known.length;
+  const ids = manual
+    ? countedSeasons(Math.max(1, editor.draft.manualCount || 0, ...seasonIds([...editor.draft.sel])))
+    : known;
+  let h = ids
+    .map(
+      (i) =>
+        '<button type="button" class="c" data-s="' +
+        i +
+        '" aria-pressed="' +
+        editor.draft.sel.has(i) +
+        '">S' +
+        i +
+        "</button>",
+    )
+    .join("");
+  if (manual && ids.length < 60)
+    h += '<button type="button" class="c" data-s-more="1" aria-label="Add another season">+</button>';
+  box.innerHTML = h;
+  const note = $("#season-note"),
+    extra = [...editor.draft.sel].filter((n) => !ids.includes(n));
+  note.hidden = !extra.length;
+  if (extra.length) {
+    note.textContent =
+      "Previously logged " +
+      fmtSeasons(new Set(extra)) +
+      " is outside this listing. Kept in your history. ";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "plink";
+    remove.textContent = "Clear unmatched selections";
+    remove.onclick = () => {
+      for (const n of extra) {
+        editor.draft.sel.delete(n);
+        delete editor.draft.sn[String(n)];
+      }
+      paintSeasons();
+    };
+    note.append(remove);
+  }
+}
+
+export { paintSeasons, refreshSeasons };

@@ -1,0 +1,264 @@
+import { browseRows, tool } from "../components/dialog.js";
+import { gotoFacet, renderFilters } from "../components/filters.js";
+import { diaryNav, goDiaryPage, watchNav } from "../components/pagination.js";
+import { closeQM, openQM, qAction, qm } from "../components/quick-actions.js";
+import {
+  clearNotice,
+  closeSheet,
+  requestClose,
+  saveTrail,
+  showNotice,
+  trailBack,
+} from "../components/sheets.js";
+import { toast } from "../components/toast.js";
+import { $ } from "../core/dom.js";
+import { today } from "../core/format.js";
+import { handleSuggestions } from "../core/genres.js";
+import { all, raw, uniq, wlAll } from "../core/library.js";
+import { handleNavigation, render } from "../core/navigation.js";
+import { remember } from "../core/preferences.js";
+import { editor, ui, viewState } from "../core/state.js";
+import { artwork } from "../features/artwork-editor.js";
+import { backupPanel } from "../features/backup-panel.js";
+import { calendarShows, nextEpisode } from "../features/continue-watching.js";
+import { draftPanel } from "../features/drafts.js";
+import { handleEpisodes } from "../features/episodes.js";
+import { doExport } from "../features/import-export.js";
+import { library } from "../features/library-manager.js";
+import { handleList, newList, openList } from "../features/list-editor.js";
+import { addWl, castBusy, enrichAll, fillCast } from "../features/metadata.js";
+import { handlePerson, openPerson } from "../features/people.js";
+import { loadRecs } from "../features/recommendations.js";
+import { handleEditor, openSheet, paintTags, readForm } from "../features/review-editor.js";
+import { smartEdit, smartLists, smartRows } from "../features/smart-lists.js";
+import { handleDetails, openDetail } from "../features/title-details.js";
+import { tonight } from "../features/watch-tonight.js";
+import { handleCalendar } from "../pages/calendar.js";
+import { latestTvIds, renderDiary } from "../pages/diary.js";
+import { customHome, homeNames } from "../pages/home.js";
+import { quickList } from "../pages/lists.js";
+import { openSettings, saveSettings } from "../pages/settings.js";
+import { handleStatistics } from "../pages/stats.js";
+import { wlView } from "../pages/watchlist.js";
+import { loadScores } from "../services/scores.js";
+import { chooseServices } from "../services/streaming.js";
+import { openYearReview } from "../stats/year-review.js";
+
+// Feature handlers return false only when the next handler should try this button.
+
+function newAction(b) {
+  switch (b.dataset.new) {
+    case "custom":
+      return customHome();
+    case "tonight":
+      return tonight();
+    case "backups":
+      return backupPanel();
+    case "drafts":
+      return draftPanel();
+    case "services":
+      return chooseServices();
+    case "manage":
+      return library();
+    case "scores":
+      return loadScores();
+    case "next":
+      return nextEpisode(b);
+    case "caught":
+      return calendarShows(true);
+    case "calendar":
+      return calendarShows(false);
+    case "art":
+      return artwork(editor.detail);
+    case "back":
+      return trailBack();
+  }
+}
+
+function initClicks() {
+  /* ---------- events ---------- */
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("#tools")) return;
+    if (qm && !ev.target.closest("#qmenu") && !ev.target.closest(".qa")) closeQM(false);
+    const t = ev.target.closest("button");
+    if (!t) return;
+    const a = t.dataset.act;
+    if (t.dataset.new) return newAction(t);
+    if (t.dataset.qa !== undefined) return openQM(t);
+    if (t.dataset.qact !== undefined) return qAction(t.dataset.qact, t);
+    if (t.dataset.favf !== undefined) {
+      ui.fav = !ui.fav;
+      renderFilters();
+      return renderDiary();
+    }
+    if (handleSuggestions(t, a) !== false) return;
+
+    if (a === "l-quick") return quickList(t.dataset.k);
+    if (t.id === "fab") {
+      if (ui.view === "lists") return newList();
+      return ui.view === "watch" ? openSheet(null, { wl: true }) : openSheet();
+    }
+    if (t.dataset.page) return goDiaryPage(+t.dataset.page);
+    if (t.dataset.layout) {
+      const watch = !!t.closest("#watch"),
+        k = watch ? "wlayout" : "layout";
+      if (t.dataset.layout !== ui[k]) {
+        (watch ? watchNav : diaryNav).scroll = 0;
+        if (!watch) ui.cm = ui.cd = "";
+      }
+      ui[k] = t.dataset.layout;
+      remember(k);
+      return render();
+    }
+    if (t.dataset.lid) return openList(t.dataset.lid);
+    if (a === "new-list") return newList();
+    if (a === "recs-load") return loadRecs();
+    if (a === "full-cast") {
+      if (!castBusy) return fillCast(t);
+      return;
+    }
+    if (a === "toggle-cast") {
+      editor.draft.showCast = !editor.draft.showCast;
+      return paintTags("cast");
+    }
+    if (a === "enrich-all") return enrichAll();
+    if (a === "rec-wl") {
+      const c = viewState.recommendations[+t.dataset.i];
+      if (!c) return;
+      if (!addWl(c)) return;
+      t.disabled = true;
+      t.textContent = "Added";
+      render();
+      return toast("Added to your watchlist.");
+    }
+    if (handleDetails(t, a) !== false) return;
+
+    if (handleList(t, a) !== false) return;
+
+    if (t.dataset.cd) {
+      ui.cd = t.dataset.cd;
+      return renderDiary();
+    }
+    if (t.dataset.detail) {
+      if (editor.sheetKind === "person") saveTrail();
+      return openDetail(t.dataset.detail);
+    }
+    if (t.dataset.fx) {
+      const f = t.dataset.fx,
+        v = t.dataset.fv;
+      if (f.slice(0, 2) === "p:") {
+        if (editor.sheetKind === "detail") saveTrail();
+        return openPerson(v, f.slice(2));
+      }
+      const fromStats = ui.view === "stats" && !editor.sheetKind;
+      if (editor.sheetKind) {
+        editor.lastFocus = null;
+        closeSheet();
+      }
+      return gotoFacet(f, v, fromStats);
+    }
+    if (a === "facet-clear") {
+      ui.facet = null;
+      return render();
+    }
+    if (handleCalendar(t, a) !== false) return;
+
+    if (a === "year-review") return openYearReview(ui.year);
+    if (handlePerson(t, a) !== false) return;
+
+    if (handleNavigation(t, a) !== false) return;
+
+    if (t.dataset.kind !== undefined && t.closest(".filters")) {
+      ui.kind = t.dataset.kind;
+      renderFilters();
+      return renderDiary();
+    }
+    if (t.dataset.watching !== undefined) {
+      ui.watching = !ui.watching;
+      renderFilters();
+      return renderDiary();
+    }
+    if (t.dataset.liked !== undefined) {
+      ui.liked = !ui.liked;
+      renderFilters();
+      return renderDiary();
+    }
+    if (handleStatistics(t, a) !== false) return;
+
+    if (a === "new") return ui.view === "watch" ? openSheet(null, { wl: true }) : openSheet();
+    if (a === "login") {
+      const it = wlAll().find((x) => x.id === t.dataset.id);
+      return it && openSheet(null, { fromWl: it });
+    }
+    if (t.classList.contains("cmain")) return openDetail(t.dataset.id);
+    if (a === "save-cfg") return saveSettings();
+    if (a === "goto-settings") {
+      if (editor.sheetKind) {
+        if (editor.draft && JSON.stringify(readForm()) !== editor.draft._snap)
+          return showNotice("<p>Save or discard your changes first, then open Settings.</p>");
+        editor.lastFocus = null;
+        closeSheet();
+      }
+      return openSettings();
+    }
+    if (handleEpisodes(t, a) !== false) return;
+
+    if (a === "close") return requestClose();
+    if (a === "keep") return clearNotice();
+    if (a === "discard") return closeSheet();
+    if (a === "export") return doExport();
+    if (a === "pick") {
+      const i = $("#imp");
+      return i && i.click();
+    }
+
+    if (a === "wl-random") {
+      const w = wlView();
+      if (!w.length) return toast("Nothing to pick from.");
+      return openDetail(w[Math.floor(Math.random() * w.length)].id);
+    }
+
+    if (handleEditor(t, a) !== false) return;
+  });
+
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.openEntry) {
+      if (tool.open) tool.close();
+      openDetail(d.openEntry);
+    }
+    if (d.tagSearch) {
+      const rows = raw().filter((e) => e.tags.includes(d.tagSearch));
+      if (editor.sheetKind) closeSheet();
+      browseRows(d.tagSearch, rows);
+    }
+    if (d.smart) {
+      const l = smartLists().find((x) => x.id === d.smart);
+      if (!l) return;
+      browseRows(
+        l.name,
+        smartRows(l.rule),
+        '<button id="edit-smart" class="btn sm">Edit rules</button>',
+      );
+      $("#edit-smart").onclick = () => smartEdit(l);
+    }
+    if (d.all) {
+      if (d.all === "recs") return $("#v-discover").click();
+      const a = all().sort((x, y) => y.watched.localeCompare(x.watched));
+      const k = d.all;
+      let rows = k === "timeline" ? a : uniq(a).sort((x, y) => y.last.localeCompare(x.last));
+      if (k === "favourites") rows = rows.filter((x) => x.fav);
+      if (k === "resume") {
+        const latest = latestTvIds();
+        rows = a.filter((x) => x.status === "watching" && latest.has(x.id));
+      }
+      if (k === "memories")
+        rows = a.filter((e) => e.watched < today() && e.watched.slice(5) === today().slice(5));
+      browseRows(homeNames[k] || "Viewing timeline", rows);
+    }
+  });
+}
+
+export { initClicks };

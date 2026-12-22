@@ -1,0 +1,41 @@
+# Stubs
+
+## Deploy the included release
+
+Export a diary backup from Settings before changing the site. Copy the contents of this folder into the existing site directory, keeping index.html at its current URL. Keep the same browser profile and site origin so the browser can find your existing diary and settings. Leave your diary JSON and any other personal files in place.
+
+The release is ready to host. Keep index.html, manifest.webmanifest, sw.js, assets/, css/, js/ and generated/ together. Upload them as a single release. Open the app online once and check the offline status in Settings before disconnecting. Offline caching needs HTTPS or localhost.
+
+You can also open index.html directly from the extracted folder. This uses generated/local.js. Browsers may isolate storage for local files, so opening a new copy can show an empty diary. Use the original site to access existing browser data.
+
+## Find the code
+
+| Location | Responsibility |
+| --- | --- |
+| index.html | Page structure, navigation and dialog containers |
+| css/ | Stylesheets in the order linked by index.html. Keep that order when moving styles. |
+| js/bootstrap.js and js/app.js | Select the hosted or local entry point, load data and connect handlers |
+| js/pages/ and js/stats/ | Page rendering and individual statistics sections |
+| js/components/ | Shared controls and reusable UI |
+| js/events/ and js/features/ | User interactions and workflows |
+| js/core/ | State, browser storage, diary format, merge rules, credits and seasons |
+| js/services/ | GitHub and TMDB requests, sync, backups and writes |
+| js/data/ | Map geometry |
+| sw.js | Offline requests and cache lifecycle |
+| tests/ | Regression checks using synthetic data |
+
+## Develop
+
+For a local preview run `python -m http.server 8000` in this directory and open http://localhost:8000 in a separate browser profile with sample data. Hosted previews load native JavaScript modules.
+
+Use Node.js 22 or newer for development. Run `npm ci` once. After editing source files run the following commands from this folder.
+
+```sh
+npm test
+npm run build
+npm run check
+```
+
+The build refreshes the direct-open bundle and the offline file list with its content fingerprint. Commit both files in generated/ with the source changes. The check command fails if either generated file is stale. Keep personal exports and credentials outside the public app folders.
+
+Before releasing, try adding and editing a review, restoring a draft, switching diary layouts and reloading offline. Use a disposable repository for live sync testing.

@@ -1,0 +1,77 @@
+import { initDialog } from "./components/dialog.js";
+import { initFilters } from "./components/filters.js";
+import { initPagination } from "./components/pagination.js";
+import { toast } from "./components/toast.js";
+import { $ } from "./core/dom.js";
+import { render } from "./core/navigation.js";
+import { initPreferences } from "./core/preferences.js";
+import { appState, ui } from "./core/state.js";
+import { loadCfg, loadStore } from "./core/storage.js";
+import { initClicks } from "./events/clicks.js";
+import { initGestures } from "./events/gestures.js";
+import { initInputs } from "./events/inputs.js";
+import { initKeyboard } from "./events/keyboard.js";
+import { initDrafts, pendingDrafts } from "./features/drafts.js";
+import { initSearch } from "./features/search.js";
+import { snapshot } from "./services/backups.js";
+import { offerUndo } from "./features/undo.js";
+import { paintFoot } from "./pages/settings.js";
+import { initWrites } from "./services/writes.js";
+import { connectSync, initSync, sync, syncOn } from "./services/sync.js";
+import { initTaste } from "./stats/taste.js";
+
+appState.store = loadStore();
+
+appState.config = loadCfg();
+
+if (appState.config.home) ui.view = "home";
+
+document.addEventListener(
+  "error",
+  (ev) => {
+    const t = ev.target;
+    if (t && t.tagName === "IMG") t.classList.add("broken");
+  },
+  true,
+);
+
+window.addEventListener("offline", () => toast("You’re offline. Changes are saved on this device."));
+
+window.addEventListener("online", () => {
+  if (syncOn()) sync();
+});
+
+// Wire dependencies before registering UI events or running the initial sync.
+connectSync(render, paintFoot);
+initWrites(offerUndo);
+initPagination();
+initFilters();
+initTaste();
+initClicks();
+initGestures();
+initKeyboard();
+initInputs();
+initPreferences();
+initDialog();
+initSearch();
+initDrafts();
+$("#draft-alert").hidden = !pendingDrafts().length;
+
+snapshot(appState.store);
+
+if ("serviceWorker" in navigator && location.protocol !== "file:")
+  navigator.serviceWorker
+    .register("./sw.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      const node = $("#offline-status");
+      if (node) node.textContent = "Offline app ready on this device.";
+    })
+    .catch(() => {
+      const node = $("#offline-status");
+      if (node) node.textContent = "Offline setup unavailable. Use HTTPS and upload all app files.";
+    });
+
+render();
+
+initSync();

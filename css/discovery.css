@@ -1,0 +1,226 @@
+.pair-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.start-tools,
+#smart,
+#draft-alert {
+  margin-bottom: 18px;
+}
+#smart h2,
+#discover h2,
+#home .pair-head h2 {
+  font: 800 21px/1.2 var(--display);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+#smart .pair-head,
+#discover h2 {
+  margin-bottom: 12px;
+}
+#home h2 .plink {
+  font: 600 13px var(--body, system-ui);
+  letter-spacing: 0;
+  margin-left: 6px;
+}
+.user-tag {
+  background: color-mix(in srgb, var(--tc) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tc) 44%, transparent);
+  color: var(--tc);
+  border-radius: 30px;
+  padding: 5px 11px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#my-tags {
+  margin-bottom: 7px;
+}
+.tag-edit #tag-entry {
+  flex: 1 1 115px;
+  min-width: 0;
+}
+.tag-edit #tag-color {
+  width: 98px;
+}
+#tools .two,
+#sheet .more .two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0 16px;
+  gap: 14px;
+}
+:is(#tools, #sheet .more) .two label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--mute);
+  min-width: 0;
+}
+:is(#tools, #sheet .more) .two select {
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+#comparison article {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+#comparison .hl {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#change-undo {
+  position: fixed;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surf-2);
+  border: 1px solid var(--line-hi);
+  border-radius: 16px;
+  box-shadow: 0 12px 38px #0007;
+  padding: 10px 12px 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  z-index: 48;
+  max-width: 94vw;
+  width: max-content;
+}
+#change-undo .btn {
+  color: var(--film);
+}
+html.sheet-open #change-undo {
+  visibility: hidden;
+}
+#discover-feed {
+  margin-top: 24px;
+}
+#discover-feed section {
+  margin: 22px 0 28px;
+  min-width: 0;
+}
+.disc-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(138px, 12vw, 188px);
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 4px 3px 13px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hi) transparent;
+}
+.poster-choice {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.poster-choice img,
+.no-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 13px;
+  background: linear-gradient(145deg, var(--line), var(--bg));
+  width: 100%;
+  border: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+.poster-choice:hover :is(img, .no-art) {
+  border-color: var(--accent);
+  filter: brightness(1.12);
+}
+.poster-choice small {
+  color: var(--mute);
+}
+#smart .chip {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#discover-feed .hint {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#copies .tool-row {
+  flex-wrap: wrap;
+}
+#copies .tool-row span {
+  flex: 1 1 164px;
+}
+#tools .tool-row span {
+  overflow-wrap: anywhere;
+}
+#tools .stars {
+  flex: 0 0 auto;
+}
+@media (max-width: 570px) {
+  .nav {
+    gap: 0;
+  }
+  .nav button {
+    font-size: clamp(9px, 2.6vw, 12px);
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: 0;
+  }
+  #tools .two,
+  #sheet .more .two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .home-head h2 .plink {
+    display: block;
+    margin: 4px 0 0 !important;
+  }
+  #tools .tool-row {
+    gap: 6px;
+  }
+  #tools .tool-row .btn {
+    padding-inline: 9px;
+  }
+}
+@media (min-width: 900px) {
+  #change-undo {
+    bottom: 24px;
+  }
+}
+body:has(.toast.on) #change-undo {
+  bottom: 160px;
+}
+@media (min-width: 900px) {
+  body:has(.toast.on) #change-undo {
+    bottom: 90px;
+  }
+}
+#discover > .pair-head > .frow:first-child {
+  max-width: 100%;
+}
+#discover > .pair-head {
+  gap: 14px;
+}
+@media (max-width: 680px) {
+  #discover > .pair-head > .frow:first-child {
+    flex-wrap: nowrap;
+    overflow: auto;
+    scrollbar-width: thin;
+    min-width: 0;
+    padding-bottom: 6px;
+  }
+  #discover > .pair-head > .frow:first-child button {
+    flex: none;
+  }
+}

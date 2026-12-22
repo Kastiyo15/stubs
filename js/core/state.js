@@ -1,0 +1,67 @@
+// Shared runtime state. Only the store and configuration are persisted as app data.
+
+/* ---------- state ---------- */
+const ui = {
+  view: "diary",
+  facet: null,
+  fav: false,
+  lq: "",
+  lsort: "recent",
+  cm: "",
+  cd: "",
+  watching: false,
+  wq: "",
+  wkind: "all",
+  wsort: "added",
+  q: "",
+  kind: "all",
+  liked: false,
+  fy: "all",
+  fm: "all",
+  fr: "any",
+  sort: "date",
+  year: "all",
+  skind: "all",
+  layout: (() => {
+    try {
+      const v = localStorage.getItem("stubs:layout");
+      return v === "list" || v === "poster" || v === "calendar" ? v : "grid";
+    } catch (e) {
+      return "grid";
+    }
+  })(),
+};
+
+const appState = { store: null, config: null };
+
+const editor = {
+  draft: null,
+  sheetKind: null,
+  lastFocus: null,
+  rateDrag: false,
+  epsOpen: false,
+  epsData: null,
+  results: [],
+  searchTimer: 0,
+  episodeDraft: null,
+  person: null,
+  detail: null,
+};
+
+const syncState = { message: "", failed: false, remoteBytes: null };
+
+const viewState = {
+  undoTime: 0,
+  undoTimer: 0,
+  settingsBuilt: false,
+  recommendations: [],
+  recommendationRequest: 0,
+  list: null,
+  lres: [],
+  listTimer: 0,
+  listQuery: "",
+  genreOrder: "count",
+  personMin: 3,
+};
+
+export { appState, editor, syncState, ui, viewState };

@@ -1,0 +1,248 @@
+import { toast } from "./toast.js";
+import { $, esc } from "../core/dom.js";
+import { raw } from "../core/library.js";
+import { rawLists } from "../core/lists.js";
+import { render } from "../core/navigation.js";
+import { isFav, setFav } from "../features/favourites.js";
+import { addToList, newList } from "../features/list-editor.js";
+import { openSheet } from "../features/review-editor.js";
+import { removeEntry, saveEntry } from "../services/writes.js";
+
+/* ---------- quick actions menu (the ⋯ on cards) ---------- */
+let qm = null;
+
+const ic = (p) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + p + "</svg>";
+
+const QIC = {
+  dots: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+  edit: '<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/>',
+  crown: '<path d="M4 18h16M5 18L3.5 8l5 4L12 5l3.5 7 5-4L19 18"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  again: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
+  list: '<path d="M4 6h11M4 12h8M4 18h8M17 14v6M14 17h6"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+};
+
+function qaBtn(e) {
+  return (
+    '<button type="button" class="qa" data-qa="' +
+    esc(e.id) +
+    '" aria-label="Quick actions for ' +
+    esc(e.title) +
+    '" aria-haspopup="menu" aria-expanded="false">' +
+    ic(QIC.dots) +
+    "</button>"
+  );
+}
+
+function qItem(act, icon, label, cls) {
+  return (
+    '<button type="button" role="menuitem" class="qi' +
+    (cls || "") +
+    '" data-qact="' +
+    act +
+    '">' +
+    ic(icon) +
+    "<span>" +
+    label +
+    "</span></button>"
+  );
+}
+
+function qBody() {
+  const e = raw().find((x) => x.id === qm.id);
+  if (!e) return "";
+  const nm = esc(e.title);
+  if (qm.mode === "confirm") {
+    const w = e.wl ? "Remove" : "Delete";
+    return (
+      '<p class="qt">' +
+      w +
+      " <b>" +
+      nm +
+      "</b>" +
+      (e.wl ? " from your watchlist?" : "?") +
+      '</p><div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button><button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">' +
+      w +
+      "</button></div>"
+    );
+  }
+  if (qm.mode === "lists") {
+    const ls = rawLists().sort((a, b) => b.u - a.u);
+    return (
+      qItem("back", QIC.back, "Back") +
+      '<div class="qsep"></div>' +
+      ls
+        .map(
+          (l) =>
+            '<button type="button" role="menuitem" class="qi" data-qact="list-add" data-l="' +
+            esc(l.id) +
+            '">' +
+            ic(QIC.list) +
+            "<span>" +
+            esc(l.name) +
+            "</span></button>",
+        )
+        .join("") +
+      qItem("list-new", QIC.plus, "New list…")
+    );
+  }
+  if (e.wl)
+    return (
+      qItem("log", QIC.check, "Log it") +
+      qItem("edit", QIC.edit, "Edit") +
+      qItem("lists", QIC.list, "Add to list…") +
+      '<div class="qsep"></div>' +
+      qItem("confirm", QIC.trash, "Remove…", " dng")
+    );
+  const fv = isFav(e);
+  return (
+    qItem("edit", QIC.edit, "Edit") +
+    qItem("fav", QIC.crown, fv ? "Remove from favourites" : "Add to favourites", fv ? " on" : "") +
+    qItem("like", QIC.heart, e.liked ? "Unlike" : "Like", e.liked ? " on" : "") +
+    qItem("again", QIC.again, "Watched again") +
+    qItem("lists", QIC.list, "Add to list…") +
+    '<div class="qsep"></div>' +
+    qItem("confirm", QIC.trash, "Delete…", " dng")
+  );
+}
+
+function placeQM() {
+  const m = $("#qmenu");
+  if (!qm || !m) return;
+  const r = qm.btn.getBoundingClientRect(),
+    w = m.offsetWidth,
+    h = m.offsetHeight;
+  let x = r.right - w,
+    y = r.bottom + 6;
+  if (x + w > innerWidth - 8) x = innerWidth - w - 8;
+  if (x < 8) x = 8;
+  if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  m.style.left = x + "px";
+  m.style.top = y + "px";
+}
+
+function paintQM() {
+  const m = $("#qmenu");
+  if (!qm || !m) return;
+  const b = qBody();
+  if (!b) return closeQM(false);
+  m.innerHTML = b;
+  m.hidden = false;
+  placeQM();
+  const f = m.querySelector(qm.mode === "confirm" ? '[data-qact="back"]' : "button");
+  if (f) f.focus({ preventScroll: true });
+}
+
+function openQM(btn) {
+  if (qm && qm.btn === btn) return closeQM(true);
+  if (qm) closeQM(false);
+  qm = { id: btn.dataset.qa, btn: btn, mode: "main", sy: scrollY };
+  btn.setAttribute("aria-expanded", "true");
+  paintQM();
+}
+
+function closeQM(refocus) {
+  const m = $("#qmenu");
+  if (m) {
+    m.hidden = true;
+    m.innerHTML = "";
+  }
+  if (!qm) return;
+  const b = qm.btn;
+  qm = null;
+  b.setAttribute("aria-expanded", "false");
+  if (refocus && document.contains(b)) b.focus({ preventScroll: true });
+}
+
+function refocusQA(id) {
+  setTimeout(() => {
+    const b = document.querySelector('.qa[data-qa="' + CSS.escape(id) + '"]');
+    if (b) b.focus({ preventScroll: true });
+  }, 0);
+}
+
+function qAction(a, t) {
+  if (!qm) return;
+  const e = raw().find((x) => x.id === qm.id);
+  if (!e) return closeQM(false);
+  if (a === "back") {
+    qm.mode = "main";
+    return paintQM();
+  }
+  if (a === "lists") {
+    qm.mode = "lists";
+    return paintQM();
+  }
+  if (a === "confirm") {
+    qm.mode = "confirm";
+    return paintQM();
+  }
+  const id = e.id;
+  if (a === "edit") {
+    closeQM(true);
+    return openSheet(id);
+  }
+  if (a === "log") {
+    closeQM(true);
+    return openSheet(null, { fromWl: e });
+  }
+  if (a === "again") {
+    closeQM(true);
+    return openSheet(null, { again: e });
+  }
+  if (a === "fav") {
+    const on = !isFav(e);
+    closeQM(false);
+    if (setFav(e, on)) {
+      render();
+      toast(on ? "Added to favourites." : "Removed from favourites.");
+    }
+    return refocusQA(id);
+  }
+  if (a === "like") {
+    closeQM(false);
+    if (saveEntry(Object.assign({}, e, { liked: !e.liked }))) {
+      render();
+      toast(e.liked ? "Removed the like." : "Marked as liked.");
+    }
+    return refocusQA(id);
+  }
+  if (a === "list-add") {
+    const r = addToList(t.dataset.l, {
+        title: e.title,
+        kind: e.kind,
+        year: e.year,
+        tmdb: e.tmdb,
+        po: e.po,
+      }),
+      nm = (rawLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
+    closeQM(true);
+    if (r === "failed") return;
+    return toast(
+      r === "added"
+        ? "Added to “" + nm + "”."
+        : r === "dup"
+          ? "Already in “" + nm + "”."
+          : "Couldn’t add to that list.",
+    );
+  }
+  if (a === "list-new") {
+    const it = { title: e.title, kind: e.kind, year: e.year, tmdb: e.tmdb, po: e.po };
+    closeQM(false);
+    return newList(it);
+  }
+  if (a === "delete-yes") {
+    closeQM(false);
+    if (removeEntry(id)) {
+      render();
+      toast(e.wl ? "Removed from your watchlist." : "Deleted.");
+    }
+    return;
+  }
+}
+
+export { closeQM, openQM, qAction, qaBtn, qm };

@@ -1,0 +1,492 @@
+import { trail } from "../components/dialog.js";
+import { stars } from "../components/ratings.js";
+import {
+  clearNotice,
+  closeSheet,
+  sBody,
+  saveTrail,
+  showNotice,
+  showSheet,
+} from "../components/sheets.js";
+import { toast } from "../components/toast.js";
+import { IMG, PROMPTS } from "../core/constants.js";
+import { creditsFor, needsCast, updateCast } from "../core/credits.js";
+import { $, bump, esc } from "../core/dom.js";
+import { fmtDate } from "../core/format.js";
+import { all, keyer, norm, raw, wlAll } from "../core/library.js";
+import { rawLists } from "../core/lists.js";
+import { render } from "../core/navigation.js";
+import { appState, editor } from "../core/state.js";
+import { STATUS, safeImg } from "../core/validation.js";
+import { spoil } from "./episodes.js";
+import { FAVI, isFav, setFav } from "./favourites.js";
+import { addToList, newList } from "./list-editor.js";
+import { epProgress } from "./progress.js";
+import { openSheet } from "./review-editor.js";
+import { compareViews, scoreBreakdown, tagPills } from "./review-fields.js";
+import { queueRelated } from "./similar-titles.js";
+import { epsCached } from "../services/omdb.js";
+import { scorePath, showPublicScore } from "../services/scores.js";
+import { regionCode, showProviders } from "../services/streaming.js";
+import { mediaDetails } from "../services/tmdb.js";
+import { saveEntry } from "../services/writes.js";
+import { statNote } from "../stats/charts.js";
+
+/* ---------- detail view ---------- */
+function tvBlock(e) {
+  if (e.kind !== "tv" || e.wl) return "";
+  const id2 = esc(e.id);
+  let h =
+    '<div class="f"><span class="lab">Status</span><div class="toggles">' +
+    Object.keys(STATUS)
+      .map(
+        (k) =>
+          '<button type="button" class="tg" data-act="d-status" data-v="' +
+          k +
+          '" data-id="' +
+          id2 +
+          '" aria-pressed="' +
+          (e.status === k) +
+          '">' +
+          STATUS[k] +
+          "</button>",
+      )
+      .join("") +
+    "</div></div>";
+  const data = e.imdb ? epsCached(e.imdb) : null;
+  if (data) {
+    const pr = epProgress(e, data);
+    if (pr.t)
+      h +=
+        '<div class="f"><div class="bar" role="img" aria-label="' +
+        pr.w +
+        " of " +
+        pr.t +
+        ' episodes watched"><i style="width:' +
+        Math.round((pr.w / pr.t) * 100) +
+        '%"></i></div><p class="dmeta" style="margin-top:6px">' +
+        pr.w +
+        " of " +
+        pr.t +
+        " episodes" +
+        (pr.next
+          ? " · Next: S" +
+            pr.next.s +
+            " E" +
+            pr.next.e +
+            (pr.next.t && !spoil ? " “" + esc(pr.next.t) + "”" : "")
+          : " · Caught up") +
+        "</p></div>";
+  } else if (e.imdb)
+    h += '<p class="dmeta">Open Episodes to load the episode list and track progress.</p>';
+  const ks = [...new Set(Object.keys(e.sr).concat(Object.keys(e.srev)))].sort((a, b) => a - b);
+  if (ks.length)
+    h +=
+      '<div style="margin:8px 0">' +
+      ks
+        .map(
+          (k) =>
+            '<div class="dr"><span>Season ' +
+            k +
+            "</span><p>" +
+            (e.sr[k] ? '<span class="stars">' + stars(e.sr[k]) + "</span> " : "") +
+            esc(e.srev[k] || "") +
+            "</p></div>",
+        )
+        .join("") +
+      "</div>";
+  return h;
+}
+
+function prow(label, vals, field) {
+  return vals && vals.length
+    ? '<div class="dr"><span>' +
+        label +
+        '</span><p class="plinks">' +
+        vals
+          .map(
+            (v) =>
+              '<button type="button" class="plink" data-fx="p:' +
+              field +
+              '" data-fv="' +
+              esc(v) +
+              '">' +
+              esc(v) +
+              "</button>",
+          )
+          .join("") +
+        "</p></div>"
+    : "";
+}
+
+function openDetail(id, opts) {
+  opts = opts || {};
+  const e = raw().find((x) => x.id === id);
+  if (!e) return;
+  const re =
+      editor.sheetKind === "detail" &&
+      editor.detail &&
+      editor.detail.id === id &&
+      $("#sheet").classList.contains("on"),
+    keep = re ? sBody().scrollTop : 0;
+  if (!editor.sheetKind) {
+    editor.lastFocus = document.activeElement;
+    trail.length = 0;
+  }
+  editor.detail = e;
+  editor.sheetKind = "detail";
+  const p = e.bd || e.po,
+    img = p ? " style=\"--img:url('" + IMG + (e.bd ? "w780" : "w500") + p + "')\"" : "";
+  const kf = keyer(raw()),
+    hist = e.wl
+      ? []
+      : all()
+          .filter((x) => kf(x) === kf(e))
+          .sort((a, b) => b.watched.localeCompare(a.watched));
+  const meta = [
+    e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : "") : "Film",
+    e.year || "",
+    e.runtime ? e.runtime + " min" : "",
+  ].filter(Boolean);
+  const fv = !e.wl && isFav(e),
+    pills = [
+      e.wl ? "On your watchlist" : "",
+      e.liked ? "♥ Liked" : "",
+      fv ? "♛ Favourite" : "",
+      e.rewatch ? "↻ Rewatch" : "",
+    ].filter(Boolean);
+  const text = e.wl ? e.note : e.review,
+    id2 = esc(e.id),
+    loc = [e.countries.join(", "), e.languages.join(", ")].filter(Boolean);
+  const sec = (label, body) =>
+    body
+      ? '<section class="dsec">' +
+        (label ? '<span class="lab">' + label + "</span>" : "") +
+        body +
+        "</section>"
+      : "";
+  const refl =
+    !e.wl && Object.keys(e.gp).length
+      ? PROMPTS.filter((q) => e.gp[q[0]])
+          .map(
+            (q) =>
+              '<p class="dmeta" style="margin:10px 0 0">' +
+              q[1] +
+              '</p><p class="drev" style="margin-top:2px">' +
+              esc(e.gp[q[0]]) +
+              "</p>",
+          )
+          .join("")
+      : "";
+  const about =
+    (e.genres.length
+      ? '<div class="tags" style="margin:0 0 6px">' +
+        e.genres.map((g) => '<span class="tag">' + esc(g) + "</span>").join("") +
+        "</div>"
+      : "") +
+    prow(e.kind === "tv" ? "Created by" : "Directed by", e.directors, "directors") +
+    prow("Cast", e.cast.slice(0, 8), "cast") +
+    (loc.length ? '<p class="dmeta" style="margin:8px 0 0">' + esc(loc.join(" · ")) + "</p>" : "");
+  let h =
+    '<h2 class="dh"><span id="sh-title" class="sr">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
+    '<div class="hero tall' +
+    (p ? "" : " noimg") +
+    '"' +
+    img +
+    '><div class="hero-t"><div><b>' +
+    esc(e.title) +
+    '</b><div class="hero-info"><small class="hero-m">' +
+    esc(meta.join(" · ")) +
+    '</small><span class="public-score" role="status">' +
+    (e.tmdb && appState.config.tmdb.trim() ? "TMDB …" : "TMDB · Unavailable") +
+    "</span></div></div></div></div>" +
+    (e.wl
+      ? ""
+      : '<div class="drate">' +
+        (e.rating
+          ? '<span class="stars big" aria-label="' +
+            e.rating +
+            ' out of 5">' +
+            stars(e.rating) +
+            "</span>"
+          : '<span class="dmeta">Not rated</span>') +
+        (e.watched ? '<span class="dmeta">' + esc(fmtDate(e.watched)) + "</span>" : "") +
+        "</div>") +
+    (pills.length
+      ? '<div class="pills">' + pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>"
+      : "") +
+    sec("", e.tags.length ? '<div class="frow">' + tagPills(e) + "</div>" : "") +
+    sec("Detailed ratings", !e.wl ? scoreBreakdown(e) : "") +
+    sec("", tvBlock(e)) +
+    sec(e.wl ? "Your note" : "Your review", text ? '<p class="drev">' + esc(text) + "</p>" : "") +
+    sec("Watchlist note", !e.wl && e.note ? '<p class="drev">' + esc(e.note) + "</p>" : "") +
+    sec("Reflections", refl) +
+    sec("About", about) +
+    (e.tmdb && appState.config.tmdb.trim()
+      ? '<section class="dsec" id="d-prov">' +
+        (e.wl ? "" : '<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>') +
+        "</section>"
+      : "");
+  if (hist.length > 1) {
+    h += '<button class="btn sm" id="compare-views">Compare viewings</button>';
+    h += sec(
+      "Viewing history (" + hist.length + ")",
+      hist
+        .map(
+          (x) =>
+            '<button type="button" class="hrow" data-act="d-hist" data-id="' +
+            esc(x.id) +
+            '"><b>' +
+            esc(fmtDate(x.watched) || "Undated") +
+            "</b>" +
+            (x.rating ? '<span class="stars">' + stars(x.rating) + "</span>" : "") +
+            (x.rewatch ? "<span>↻</span>" : "") +
+            (x.id === e.id ? "<small>shown above</small>" : "") +
+            (x.review
+              ? "<small>" + esc(x.review.slice(0, 90)) + (x.review.length > 90 ? "…" : "") + "</small>"
+              : "") +
+            "</button>",
+        )
+        .join(""),
+    );
+  }
+  h +=
+    '<div class="actions"><div class="lgrp"><button class="btn" data-act="d-list" data-id="' +
+    id2 +
+    '" type="button" aria-label="Add to list" title="Add to list">+ List</button>' +
+    (e.wl
+      ? ""
+      : '<button class="btn" data-act="d-fav" data-id="' +
+        id2 +
+        '" type="button" aria-pressed="' +
+        fv +
+        '" aria-label="' +
+        (fv ? "Remove from favourites" : "Add to favourites") +
+        '" title="' +
+        (fv ? "Remove from favourites" : "Add to favourites") +
+        '">' +
+        FAVI +
+        "</button>") +
+    '</div><div class="grp">' +
+    (e.wl
+      ? '<button class="btn" data-act="d-edit" data-id="' +
+        id2 +
+        '" type="button">Edit</button><button class="btn pri" data-act="d-log" data-id="' +
+        id2 +
+        '" type="button">Log it</button>'
+      : (e.kind === "tv" && e.imdb
+          ? '<button class="btn" data-act="eps" type="button">Episodes</button>'
+          : "") +
+        '<button class="btn" data-act="d-again" data-id="' +
+        id2 +
+        '" type="button" title="Log another viewing">Rewatch</button><button class="btn pri" data-act="d-edit" data-id="' +
+        id2 +
+        '" type="button">Edit</button>') +
+    "</div></div>";
+  $("#sheet").innerHTML = h;
+  showSheet(opts.refocus || null, re);
+  if ($("#compare-views")) $("#compare-views").onclick = () => compareViews(hist);
+  const hero = $("#sheet .hero");
+  hero.classList.add("detail-cover");
+  hero.style.setProperty("--fy", e.focus + "%");
+  if (e.po)
+    hero
+      .querySelector(".hero-t")
+      .insertAdjacentHTML(
+        "afterbegin",
+        '<img class="detail-poster" alt="" src="' + IMG + "w185" + e.po + '">',
+      );
+  if (trail.length)
+    hero.insertAdjacentHTML(
+      "afterbegin",
+      '<button class="btn sm go-back" data-new="back">‹ Back</button>',
+    );
+  if (e.tmdb && appState.config.tmdb.trim()) {
+    hero.insertAdjacentHTML("afterend", '<div id="detail-extra"></div>');
+    $("#sheet .actions").before(Object.assign(document.createElement("div"), { id: "detail-tail" }));
+    sBody().append($("#detail-tail"));
+  }
+  if (re) sBody().scrollTop = keep;
+  if (opts.refocus) bump($(opts.refocus));
+  if ($("#detail-extra")) enhanceDetail(e);
+  if (e.wl && e.tmdb && appState.config.tmdb.trim()) showProviders(e);
+}
+
+function trailerLink(d) {
+  const clips = (d.videos?.results || [])
+    .filter((v) => v.site === "YouTube" && /^[\w-]{11}$/.test(v.key) && v.type === "Trailer")
+    .sort((a, b) => Number(b.official) - Number(a.official));
+  return clips.length
+    ? '<a class="btn sm" href="https://www.youtube.com/watch?v=' +
+        clips[0].key +
+        '" target="_blank" rel="noopener noreferrer">▷ Trailer ↗</a>'
+    : "";
+}
+
+async function enhanceDetail(e) {
+  const box = $("#detail-extra"),
+    tail = $("#detail-tail"),
+    score = $("#sheet .public-score");
+  box.innerHTML = statNote("Loading title information…");
+  try {
+    const d = await mediaDetails(scorePath(e));
+    if (!box.isConnected) return;
+    if (needsCast(e) && editor.detail === e && editor.sheetKind === "detail") {
+      const current = appState.store.entries.find((x) => x.id === e.id);
+      if (current && Number(current.u || 0) === e.u) {
+        const next = norm(current);
+        if (updateCast(next, creditsFor(d, e.kind === "tv")) && saveEntry(next)) {
+          Object.assign(e, next, { u: appState.store.entries.find((x) => x.id === e.id).u });
+          render();
+        }
+      }
+    }
+    showPublicScore(e, score, d);
+    const region = regionCode(),
+      cert =
+        e.kind === "tv"
+          ? d.content_ratings?.results?.find((x) => x.iso_3166_1 === region)?.rating
+          : d.release_dates?.results
+              ?.find((x) => x.iso_3166_1 === region)
+              ?.release_dates?.find((x) => x.certification)?.certification;
+    box.innerHTML =
+      '<div class="frow">' +
+      (cert ? '<span class="tag">' + esc(region + " " + cert) + "</span>" : "") +
+      trailerLink(d) +
+      '<button class="btn sm" data-new="art">Change artwork</button></div>' +
+      (d.overview ? '<p class="synopsis">' + esc(d.overview) + "</p>" : "");
+    const cast = (d.credits?.cast?.length ? d.credits.cast : d.aggregate_credits?.cast || []).slice(
+      0,
+      12,
+    );
+    if (cast.length) {
+      const section = document.createElement("section");
+      section.className = "dsec";
+      section.innerHTML =
+        '<span class="lab">Cast</span><div class="caststrip">' +
+        cast
+          .map(
+            (x) =>
+              '<button data-fx="p:cast" data-fv="' +
+              esc(x.name) +
+              '">' +
+              (safeImg(x.profile_path)
+                ? '<img alt="" loading="lazy" src="' + IMG + "w185" + x.profile_path + '">'
+                : '<span class="face">' + esc(x.name.slice(0, 1)) + "</span>") +
+              "<b>" +
+              esc(x.name) +
+              "</b><small>" +
+              esc(x.character || "") +
+              "</small></button>",
+          )
+          .join("") +
+        "</div>";
+      tail.before(section);
+    }
+    queueRelated(e, d, tail);
+    if (box.dataset.restore) sBody().scrollTop = +box.dataset.restore;
+  } catch {
+    if (!box.isConnected) return;
+    box.innerHTML =
+      statNote("Title information unavailable.") +
+      '<button class="btn sm" data-new="art">Change artwork</button>';
+    showPublicScore(e, score);
+  }
+}
+
+function handleDetails(t, a) {
+  if (a === "d-prov" && editor.detail && editor.detail.tmdb) return showProviders(editor.detail);
+  if (a === "d-list" && editor.detail) {
+    const ls = rawLists();
+    return showNotice(
+      "<p>Add <b>" +
+        esc(editor.detail.title) +
+        '</b> to a list:</p><div class="nbtns">' +
+        ls
+          .map(
+            (l) =>
+              '<button type="button" class="btn sm" data-act="d-list-add" data-l="' +
+              esc(l.id) +
+              '">' +
+              esc(l.name) +
+              "</button>",
+          )
+          .join("") +
+        '<button type="button" class="btn sm pri" data-act="d-list-new">New list…</button><button type="button" class="btn sm" data-act="keep">Cancel</button></div>',
+    );
+  }
+  if (a === "d-list-add" && editor.detail) {
+    const r = addToList(t.dataset.l, {
+        title: editor.detail.title,
+        kind: editor.detail.kind,
+        year: editor.detail.year,
+        tmdb: editor.detail.tmdb,
+        po: editor.detail.po,
+      }),
+      nm = (rawLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
+    clearNotice();
+    if (r === "failed") return;
+    return toast(
+      r === "added"
+        ? "Added to “" + nm + "”."
+        : r === "dup"
+          ? "Already in “" + nm + "”."
+          : "Couldn’t add to that list.",
+    );
+  }
+  if (a === "d-list-new" && editor.detail) {
+    const it = {
+      title: editor.detail.title,
+      kind: editor.detail.kind,
+      year: editor.detail.year,
+      tmdb: editor.detail.tmdb,
+      po: editor.detail.po,
+    };
+    editor.lastFocus = null;
+    closeSheet();
+    return newList(it);
+  }
+  if (a === "d-status") {
+    const e = raw().find((x) => x.id === t.dataset.id);
+    if (!e || !STATUS[t.dataset.v]) return;
+    if (!saveEntry(Object.assign({}, e, { status: t.dataset.v, ongoing: t.dataset.v === "watching" })))
+      return;
+    render();
+    return openDetail(e.id, { refocus: '[data-act="d-status"][data-v="' + t.dataset.v + '"]' });
+  }
+  if (a === "d-hist") {
+    if (t.dataset.id !== editor.detail.id) saveTrail();
+    return openDetail(t.dataset.id);
+  }
+  if (a === "d-fav") {
+    const e = raw().find((x) => x.id === t.dataset.id);
+    if (!e || e.wl) return;
+    const on = !isFav(e);
+    if (!setFav(e, on)) return;
+    render();
+    toast(on ? "Added to favourites." : "Removed from favourites.");
+    return openDetail(e.id, { refocus: '[data-act="d-fav"]' });
+  }
+  if (a === "d-edit") {
+    editor.lastFocus = null;
+    closeSheet();
+    return openSheet(t.dataset.id);
+  }
+  if (a === "d-again") {
+    const src = all().find((x) => x.id === t.dataset.id);
+    if (!src) return;
+    editor.lastFocus = null;
+    closeSheet();
+    return openSheet(null, { again: src });
+  }
+  if (a === "d-log") {
+    const src = wlAll().find((x) => x.id === t.dataset.id);
+    if (!src) return;
+    editor.lastFocus = null;
+    closeSheet();
+    return openSheet(null, { fromWl: src });
+  }
+  return false;
+}
+
+export { handleDetails, openDetail };

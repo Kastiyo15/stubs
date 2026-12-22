@@ -1,0 +1,164 @@
+import { goDiaryPage, pageSizes, watchLayout, watchSizes } from "../components/pagination.js";
+import { $ } from "../core/dom.js";
+import { cleanName } from "../core/format.js";
+import { normList, rawLists } from "../core/lists.js";
+import { remember } from "../core/preferences.js";
+import { appState, editor, ui, viewState } from "../core/state.js";
+import { okRating } from "../core/validation.js";
+import { epsCommit, epsT, paintEps } from "../features/episodes.js";
+import { doImport } from "../features/import-export.js";
+import { paintAddArea, paintListBody } from "../features/list-editor.js";
+import { paintAddResults, tmdbAddSearch } from "../features/list-search.js";
+import { commitInput } from "../features/review-editor.js";
+import { sugRead } from "../features/suggestions.js";
+import { doSearch } from "../features/title-search.js";
+import { renderDiary } from "../pages/diary.js";
+import { renderLists } from "../pages/lists.js";
+import { setNote } from "../pages/settings.js";
+import { renderWatch, renderWatchList } from "../pages/watchlist.js";
+import { saveList } from "../services/writes.js";
+
+function initInputs() {
+  document.addEventListener("change", (ev) => {
+    const dd = ev.target.dataset || {};
+    if (ev.target.id === "c-home") {
+      setNote("warn", "Unsaved changes.");
+      return;
+    }
+    if (ev.target.id === "l-sort" && viewState.list) {
+      viewState.list.sort = ev.target.value;
+      return paintListBody();
+    }
+    if (ev.target.id && ev.target.id.indexOf("sg-") === 0) {
+      return sugRead();
+    }
+    if (dd.lf && viewState.list) {
+      const l = rawLists().find((x) => x.id === viewState.list.id);
+      if (!l) return;
+      if (dd.lf === "name") l.name = ev.target.value;
+      else l.desc = ev.target.value;
+      const n = normList(l);
+      saveList(n);
+      if (dd.lf === "name") ev.target.value = n.name;
+      return;
+    }
+    if (epsT && (dd.eprate || dd.sr || dd.srev !== undefined)) {
+      if (dd.eprate) {
+        const v = okRating(ev.target.value);
+        if (v) epsT.epr[dd.eprate] = v;
+        else delete epsT.epr[dd.eprate];
+        epsCommit();
+        return paintEps();
+      }
+      if (dd.sr) {
+        const v = okRating(ev.target.value);
+        if (v) epsT.sr[dd.sr] = v;
+        else delete epsT.sr[dd.sr];
+        return epsCommit();
+      }
+      const v = ev.target.value.trim().slice(0, 2000);
+      if (v) epsT.srev[dd.srev] = v;
+      else delete epsT.srev[dd.srev];
+      return epsCommit();
+    }
+    if (ev.target.id === "imp") {
+      doImport(ev.target.files && ev.target.files[0]);
+      ev.target.value = "";
+      return;
+    }
+    if (editor.draft && ev.target.dataset && ev.target.dataset.tin) commitInput(ev.target);
+  });
+
+  $("#q").addEventListener("input", (ev) => {
+    ui.q = ev.target.value;
+    renderDiary();
+  });
+
+  for (const id of ["fy", "fm"])
+    $("#" + id).addEventListener("change", (ev) => {
+      if (["month", "day"].includes(ui.facet?.f)) ui.facet = null;
+      ui[id] = ev.target.value;
+      ui.cm = ui.cd = "";
+      renderDiary();
+    });
+
+  $("#wkind").onchange = (ev) => {
+    ui.wkind = ev.target.value;
+    renderWatchList();
+  };
+
+  $("#watch-pages").onchange = (ev) => goDiaryPage(+ev.target.value);
+
+  $("#diary-pages").addEventListener("change", (ev) => goDiaryPage(+ev.target.value));
+
+  for (const id of ["watch-size", "diary-size"])
+    $("#" + id).addEventListener("change", (ev) => {
+      const size = +ev.target.value,
+        layout = id === "watch-size" ? watchLayout() : ui.layout;
+      const watch = id === "watch-size";
+      (watch ? watchSizes : pageSizes)[layout] = size;
+      try {
+        localStorage.setItem((watch ? "stubs:watchSize:" : "stubs:pageSize:") + layout, String(size));
+      } catch {}
+      if (id === "watch-size") renderWatchList();
+      else renderDiary();
+    });
+
+  $("#fr").addEventListener("change", (ev) => {
+    ui.fr = ev.target.value;
+    renderDiary();
+  });
+
+  $("#sort").addEventListener("change", (ev) => {
+    ui.sort = ev.target.value;
+    remember("sort");
+    renderDiary();
+  });
+
+  $("#wq").addEventListener("input", (ev) => {
+    ui.wq = ev.target.value;
+    renderWatch();
+  });
+
+  $("#wsort").addEventListener("change", (ev) => {
+    ui.wsort = ev.target.value;
+    remember("wsort");
+    renderWatch();
+  });
+
+  $("#lsq").addEventListener("input", (ev) => {
+    ui.lq = ev.target.value;
+    renderLists();
+  });
+
+  $("#lsort").addEventListener("change", (ev) => {
+    ui.lsort = ev.target.value;
+    remember("lsort");
+    renderLists();
+  });
+
+  document.addEventListener("input", (ev) => {
+    if (ev.target.closest && ev.target.closest("#settings") && ev.target.id !== "imp") {
+      setNote("warn", "Unsaved changes.");
+      return;
+    }
+    if (ev.target.id === "l-q" && viewState.list) {
+      clearTimeout(viewState.listTimer);
+      viewState.listQuery = ev.target.value;
+      if (viewState.list.src) {
+        viewState.list.src = "";
+        paintAddArea();
+      }
+      paintAddResults(viewState.listQuery);
+      const q = viewState.listQuery;
+      viewState.listTimer = setTimeout(() => tmdbAddSearch(q), 450);
+      return;
+    }
+    if (ev.target.id !== "f-title" || !editor.draft || editor.sheetKind !== "entry") return;
+    clearTimeout(editor.searchTimer);
+    if (cleanName(ev.target.value).length < 2 || !appState.config.tmdb.trim()) return;
+    editor.searchTimer = setTimeout(doSearch, 500);
+  });
+}
+
+export { initInputs };

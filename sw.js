@@ -1,22 +1,51 @@
-const prefix="stubs-shell-"+self.registration.scope+"-",version=prefix+"v3";
-const files=["index.html","assets/banner.jpg","assets/bg.jpg","assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"].map(p=>new URL(p,self.registration.scope).href);
-self.addEventListener("install",e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",e=>e.waitUntil((async()=>{
- for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==version)await caches.delete(k);
- await self.clients.claim();
-})()));
-self.addEventListener("fetch",e=>{
- const r=e.request,u=new URL(r.url);
- if(r.method!=="GET"||u.origin!==location.origin||r.headers.has("Authorization"))return;
- const page=r.mode==="navigate"&&(u.origin+u.pathname===self.registration.scope||u.origin+u.pathname===files[0]);
- if(!page&&!files.includes(u.href))return;
- e.respondWith((async()=>{
- const cache=await caches.open(version),key=page?files[0]:u.href;
- try{
- const res=await fetch(r);
- if(res.ok&&!res.redirected)await cache.put(key,res.clone()).catch(()=>{});
- if(res.status<500)return res;
- return await cache.match(key)||res;
- }catch{return await cache.match(key)||Response.error()}
- })());
+// Cache a complete release before retiring the previous one. Never cache API requests.
+importScripts("./generated/shell.js");
+const prefix = "stubs-shell-" + self.registration.scope + "-";
+const version = prefix + shellVersion;
+const urlFor = (path) => new URL(path, self.registration.scope).href;
+const assets = new Set(shellFiles.map(urlFor));
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(version);
+      await cache.addAll([...assets].map((url) => new Request(url, { cache: "reload" })));
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) {
+        if (key.startsWith(prefix) && key !== version) await caches.delete(key);
+      }
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || request.headers.has("Authorization")) return;
+  const url = new URL(request.url);
+  const page =
+    request.mode === "navigate" &&
+    [self.registration.scope, urlFor("index.html")].includes(url.origin + url.pathname);
+  const key = page ? urlFor("index.html") : url.href;
+  if (!assets.has(key)) return;
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(version);
+      try {
+        const response = await fetch(request);
+        if (response.status < 500) return response;
+        return (await cache.match(key)) || response;
+      } catch {
+        return (await cache.match(key)) || Response.error();
+      }
+    })(),
+  );
 });
