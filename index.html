@@ -1134,12 +1134,12 @@ let draft=null,sheetKind=null,delArmed=false,lastFocus=null,rateDrag=false;
 let epsOpen=false,epsData=null,results=[];
 let syncMsg="",syncing=false,again=false,syncTimer=0,syncErr=false,dirty=false;
 function syncOn(){return!!(cfg.token.trim()&&cfg.repo.trim())}
-function markDirty(){if(syncOn()){dirty=true;paintFoot()}}
+function markDirty(){revision++;dirty=syncOn();paintFoot()}
 
 function loadStore(){try{const s=JSON.parse(localStorage.getItem(LS)||"{}");return{entries:Array.isArray(s.entries)?s.entries:[],lists:Array.isArray(s.lists)?s.lists.filter(l=>l&&l.id):[],tomb:s.tomb&&typeof s.tomb==="object"?s.tomb:{}}}catch(e){return{entries:[],lists:[],tomb:{}}}}
 function persist(){try{localStorage.setItem(LS,JSON.stringify(store));return true}catch(e){toast("Couldn’t save to this browser’s storage. Export a backup now.");return false}}
 function loadCfg(){try{return Object.assign({},BLANKCFG,JSON.parse(localStorage.getItem(CFG)||"{}"))}catch(e){return Object.assign({},BLANKCFG)}}
-function saveCfg(){try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}}
+function saveCfg(){try{localStorage.setItem(CFG,JSON.stringify(cfg));return true}catch{return false}}
 function strs(a){return Array.isArray(a)?a.map(x=>String(x)).filter(Boolean):[]}
 function safeImg(p){return/^\/[A-Za-z0-9_.-]+\.(jpg|jpeg|png|webp)$/i.test(p||"")?p:""}
 function okRating(v){v=Number(v);return isFinite(v)&&v>0?Math.min(5,Math.round(v*2)/2):0}
@@ -1191,56 +1191,125 @@ function merge(a,b){
 }
 const sig=d=>JSON.stringify([d.entries.map(e=>e.id+":"+(Number(e.u)||0)).sort(),(d.lists||[]).map(e=>e.id+":"+(Number(e.u)||0)).sort(),Object.keys(d.tomb).sort().map(k=>k+":"+d.tomb[k])]);
 const b64=s=>{const b=new TextEncoder().encode(s);let x="";for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
-const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
 const ghUrl=()=>"https://api.github.com/repos/"+cfg.repo.trim()+"/contents/"+cfg.path.trim().split("/").map(encodeURIComponent).join("/");
 const ghHead=()=>({Authorization:"Bearer "+cfg.token.trim(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
+let remoteBytes=null,revision=0;
+function diaryJSON(data){
+  return JSON.stringify({app:"stubs",version:3,updated:new Date().toISOString(),entries:data.entries,lists:data.lists||[],tomb:data.tomb});
+}
+function showStorage(){
+  const el=$("#storage-info");
+  if(!el||ui.view!=="settings")return;
+  const fmt=n=>n>=1048576?(n/1048576).toFixed(2)+" MiB":Math.ceil(n/1024)+" KiB";
+  let total=0,local="Unavailable";
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k?.startsWith("stubs:"))total+=k.length+(localStorage.getItem(k)||"").length;
+    }
+    local=fmt(2*total);
+  }catch{}
+  const line=(label,value)=>'<div class="hl"><span>'+label+'</span><b>'+value+'</b></div>';
+  el.innerHTML=line("Diary · compact JSON",fmt(new Blob([diaryJSON(store)]).size))+
+    line("GitHub file · last checked",syncOn()?(remoteBytes==null?"Unknown":fmt(remoteBytes)):"Sync off")+
+    line("Stubs local storage",local)+'<p class="hint">Local estimate includes settings and cached data. Browser storage limits vary.</p>';
+}
+function readDiary(txt){
+  try{
+    const p=JSON.parse(txt),valid=a=>Array.isArray(a)&&a.every(e=>e&&typeof e==="object"&&e.id)&&new Set(a.map(e=>e.id)).size===a.length;
+    if(!valid(p.entries)||!valid(p.lists??[])||p.tomb!=null&&(typeof p.tomb!=="object"||Array.isArray(p.tomb))||
+      p.entries.some(e=>typeof e.title!=="string")||Object.values(p.tomb||{}).some(t=>!Number.isFinite(t)))throw Error();
+    return {entries:p.entries,lists:p.lists||[],tomb:p.tomb||{}};
+  }catch{throw new Error("GitHub returned an invalid diary. Sync stopped before merging.")}
+}
 async function ghPull(){
-  const r=await net(ghUrl()+"?t="+Date.now(),{headers:ghHead(),cache:"no-store"},"GitHub");
-  if(r.status===404)return{sha:null,data:{entries:[],lists:[],tomb:{}}};
-  if(r.status===401||r.status===403)throw new Error("GitHub refused the token. It needs Contents read and write access to the data repo.");
+  const url=ghUrl(),repo=cfg.repo.trim(),headers=ghHead();
+  const r=await net(url+"?t="+Date.now(),{headers:{...headers,Accept:"application/vnd.github.object+json"},cache:"no-store"},"GitHub");
+  if(r.status===404){remoteBytes=null;return{sha:null,data:{entries:[],lists:[],tomb:{}}}}
+  if(r.status===401||r.status===403)throw new Error("GitHub refused access. Check your token and repo permissions.");
   if(!r.ok)throw new Error("GitHub error "+r.status+".");
   const j=await r.json();
-  if(j.encoding==="none")throw new Error("The diary file on GitHub is over 1 MB, which this page can’t read yet.");
-  const txt=j.content?unb64(j.content):"";
-  if(!txt.trim())return{sha:j.sha,data:{entries:[],lists:[],tomb:{}}};
-  try{
-    const p=JSON.parse(txt);
-    return{sha:j.sha,data:{entries:Array.isArray(p.entries)?p.entries:[],lists:Array.isArray(p.lists)?p.lists.filter(l=>l&&l.id):[],tomb:p.tomb&&typeof p.tomb==="object"?p.tomb:{}}};
-  }catch(e){throw new Error("The diary file on GitHub isn’t valid JSON, so it was left alone.")}
+  if(j.type!=="file"||!j.sha||!Number.isSafeInteger(j.size)||j.size<=0)throw new Error("Expected a non-empty diary file on GitHub. Check the file path.");
+  remoteBytes=j.size;
+  let txt;
+  if(j.encoding==="none"||!j.content){
+    // Fetch the exact revision described above, even if the branch changes mid-read.
+    const raw=await net("https://api.github.com/repos/"+repo+"/git/blobs/"+encodeURIComponent(j.sha),{
+      headers:{...headers,Accept:"application/vnd.github.raw+json"},cache:"no-store"
+    },"GitHub");
+    if(!raw.ok)throw new Error("Couldn’t fetch the full GitHub diary (HTTP "+raw.status+").");
+    const bytes=await raw.arrayBuffer();
+    if(bytes.byteLength!==j.size)throw new Error("Incomplete diary download. Try syncing again.");
+    txt=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+  }else{
+    if(j.encoding!=="base64")throw new Error("Unexpected GitHub file encoding.");
+    const bytes=Uint8Array.from(atob(j.content.replace(/\s/g,"")),c=>c.charCodeAt(0));
+    if(bytes.length!==j.size)throw new Error("Incomplete diary download. Try syncing again.");
+    txt=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+  }
+  return {sha:j.sha,data:readDiary(txt)};
 }
 async function ghPush(data,sha){
-  const body={message:"Stubs sync "+new Date().toISOString().slice(0,16).replace("T"," "),content:b64(JSON.stringify({app:"stubs",version:3,updated:new Date().toISOString(),entries:data.entries,lists:data.lists||[],tomb:data.tomb},null,1))};
+  const text=diaryJSON(data);
+  const body={message:"Stubs sync "+new Date().toISOString().slice(0,16).replace("T"," "),content:b64(text)};
   if(sha)body.sha=sha;
   const r=await net(ghUrl(),{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},ghHead()),body:JSON.stringify(body)},"GitHub");
   if(r.status===409||r.status===422)return"conflict";
   if(r.status===401||r.status===403)throw new Error("GitHub refused the token. It needs Contents read and write access to the data repo.");
   if(r.status===404)throw new Error("GitHub can’t find that repo. Check the name and that the token covers it.");
   if(!r.ok)throw new Error("GitHub error "+r.status+".");
-  return"ok";
+  return new Blob([text]).size;
 }
-async function sync(manual){
-  if(!(cfg.token.trim()&&cfg.repo.trim())){if(manual)toast("Add your GitHub token and repo in Settings first.");return}
+async function sync(){
+  if(!syncOn())return;
   if(syncing){again=true;return}
-  syncing=true;syncMsg="Syncing…";paintFoot();
+  clearTimeout(syncTimer);
+  const config=cfg;
+  syncing=true;syncErr=false;syncMsg="Syncing…";paintFoot();
   try{
     for(let n=0;n<3;n++){
-      const pulled=await ghPull(),merged=merge(store,pulled.data);
-      const same=sig(merged)===sig(pulled.data);
-      store=merged;persist();render();
-      if(same)break;
-      if(await ghPush(merged,pulled.sha)==="ok")break;
-      if(n===2)throw new Error("Sync kept clashing with another device. Try again in a moment.");
+      const pulled=await ghPull();
+      if(config!==cfg)return;
+      const merged=merge(store,pulled.data),same=sig(merged)===sig(pulled.data);
+      const old=store;
+      store=merged;
+      if(!persist()){
+        store=old;
+        throw new Error("Can’t save the merged diary locally. Export a backup and check browser storage.");
+      }
+      const version=revision;
+      render();
+      if(!same){
+        const result=await ghPush(merged,pulled.sha);
+        if(config!==cfg)return;
+        if(result==="conflict"){
+          if(n===2)throw new Error("GitHub changed during sync. Try again.");
+          continue;
+        }
+        remoteBytes=result;
+      }
+      if(version!==revision){again=true;return}
+      syncMsg="Synced at "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";
+      dirty=false;break;
     }
-    syncMsg="Synced at "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";syncErr=false;dirty=false;
   }catch(e){
-    syncMsg="⚠ "+(e&&e.message||"Sync failed.")+" Your changes are saved on this device.";syncErr=true;
-    toast("Sync failed. Your changes are saved on this device.");
+    if(config!==cfg)return;
+    syncMsg="⚠ "+(e?.message||"Sync failed.")+" Local changes kept on this device.";syncErr=true;
+    toast("Sync failed. Check Settings before switching devices.");
+  }finally{
+    syncing=false;
+    if(config!==cfg){remoteBytes=null;syncMsg="";syncErr=false}
+    paintFoot();
+    if(again){again=false;sync()}
   }
-  syncing=false;paintFoot();
-  if(again){again=false;sync()}
 }
 function schedule(){clearTimeout(syncTimer);if(cfg.token.trim()&&cfg.repo.trim())syncTimer=setTimeout(()=>sync(),1800)}
-function footText(){return cfg.token.trim()&&cfg.repo.trim()?(syncMsg||"Sync is on."):"Saved on this device only. Add a GitHub token in Settings to sync."}
+function footText(){
+  if(!syncOn())return "Saved on this device only. Add a GitHub token in Settings to sync.";
+  if(syncing)return "Syncing with GitHub…";
+  if(syncErr)return syncMsg;
+  return dirty?"Saved locally · Waiting to sync":syncMsg||"Ready to sync.";
+}
 function applyLayout(){
   const c="grid"+(ui.layout==="list"?" list":ui.layout==="poster"?" poster":"");
   $("#list").className=c;
@@ -1250,7 +1319,9 @@ function applyLayout(){
 function paintFoot(){
   const f=$("#foot");if(f)f.textContent=footText();
   const b=$("#syncbadge");if(!b)return;
-  const msg=!syncOn()||syncing?"":syncErr?syncMsg:dirty?"Changes not synced yet.":"";
+  showStorage();
+  if(ui.view==="settings"&&$("#cfg-note")&&!$("#settings [aria-invalid]"))setNote(syncErr?"err":syncing||dirty?"":"ok",footText());
+  const msg=syncOn()&&(syncErr||dirty||syncing)?footText():"";
   b.textContent=msg;b.hidden=!msg;b.classList.toggle("err",syncErr);
 }
 document.addEventListener("error",ev=>{const t=ev.target;if(t&&t.tagName==="IMG")t.classList.add("broken")},true);
@@ -1805,7 +1876,6 @@ function setField(id,label,val,type,ph,note,extra){
   return'<div class="f"><label for="'+id+'">'+label+'</label><input type="'+type+'" id="'+id+'" value="'+esc(val)+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+ph+'"'+(note?' aria-describedby="'+id+'-n"':"")+(extra||"")+'>'+(note?'<p class="note" id="'+id+'-n">'+note+"</p>":"")+"</div>";
 }
 function settingsHtml(){
-  const kb=(()=>{try{return Math.max(1,Math.round(new Blob([localStorage.getItem(LS)||""]).size/1024))+" KB"}catch(e){return"unknown"}})();
   const rows=raw(),logged=rows.filter(e=>!e.wl).length,wl=rows.length-logged;
   return'<div class="setpage"><div id="set-notice"></div>'
    +'<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">Sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>'
@@ -1829,7 +1899,7 @@ function settingsHtml(){
    +'<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up genres, cast, IMDb links and artwork for titles that have a TMDB link but are missing them.</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>'
    +"</section>"
    +'<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and syncing to GitHub is optional.</p>'
-   +'<div class="hl"><span>Logged</span><b>'+logged+(logged===1?" title":" titles")+'</b></div><div class="hl"><span>Watchlist</span><b>'+wl+(wl===1?" title":" titles")+'</b></div><div class="hl"><span>Lists</span><b>'+store.lists.length+'</b></div><div class="hl"><span>Stored on this device</span><b>'+kb+"</b></div>"
+   +'<div class="hl"><span>Logged</span><b>'+logged+(logged===1?" title":" titles")+'</b></div><div class="hl"><span>Watchlist</span><b>'+wl+(wl===1?" title":" titles")+'</b></div><div class="hl"><span>Lists</span><b>'+store.lists.length+'</b></div><div id="storage-info"></div>'
    +'<p class="hint">This product uses the TMDB API but is not endorsed or certified by TMDB. Episode ratings come from OMDb.</p></section>'
    +'<div class="savebar"><p class="note" id="cfg-note" role="status" aria-live="polite">'+esc(syncOn()?footText():"Saved on this device only.")+'</p><button class="btn pri" data-act="save-cfg" type="button">Save and sync</button></div></div>';
 }
@@ -1844,10 +1914,13 @@ function saveSettings(){
   document.querySelectorAll("#settings [aria-invalid]").forEach(i=>i.removeAttribute("aria-invalid"));
   const repo=v("#c-repo").replace(/^https?:\/\/github\.com\//,"").replace(/\.git$/,"").replace(/\/+$/,"");
   if(repo&&!/^[\w.-]+\/[\w.-]+$/.test(repo)){const r=$("#c-repo");r.setAttribute("aria-invalid","true");r.focus();setNote("err","The repo should look like owner/name.");return}
+  const previous=cfg;
   cfg={repo,path:v("#c-path").replace(/^\/+/,"")||"diary.json",token:v("#c-token"),tmdb:v("#c-tmdb"),omdb:v("#c-omdb"),region:/^[A-Za-z]{2}$/.test(v("#c-region"))?v("#c-region").toUpperCase():"GB",home:$("#c-home").checked};
-  saveCfg();
+  if(!saveCfg()){cfg=previous;setNote("err","Settings could not be saved. Check browser storage.");return}
+  if(cfg.repo!==previous.repo||cfg.path!==previous.path)remoteBytes=null;
+  syncMsg="";syncErr=false;
   $("#c-repo").value=cfg.repo;$("#c-path").value=cfg.path;$("#c-region").value=cfg.region;
-  if(cfg.token&&cfg.repo){setNote("","Saved. Syncing…");sync(true).then(()=>setNote(syncErr?"err":"ok","Saved. "+footText()))}
+  if(cfg.token&&cfg.repo){setNote("","Saved. Syncing…");sync()}
   else{setNote("ok","Saved on this device. Add a repo and token above to sync.");paintFoot()}
 }
 
