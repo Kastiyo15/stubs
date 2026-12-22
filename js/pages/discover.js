@@ -239,7 +239,9 @@ async function renderDiscover() {
           (c.po
             ? '<img loading="lazy" alt="" src="' + IMG + "w342" + c.po + '">'
             : '<span class="no-art">Stubs</span>') +
-          "<b>" +
+          '<b title="' +
+          esc(c.title) +
+          '">' +
           esc(c.title) +
           "</b><small>" +
           esc(c.year || "") +

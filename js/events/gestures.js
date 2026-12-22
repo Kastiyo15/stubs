@@ -1,3 +1,4 @@
+import { initDragScroll } from "./drag-scroll.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { requestClose, sBody } from "../components/sheets.js";
 import { $ } from "../core/dom.js";
@@ -5,6 +6,7 @@ import { editor } from "../core/state.js";
 import { rateFromX, setRate } from "../features/review-editor.js";
 
 function initGestures() {
+  initDragScroll();
   $("#scrim").addEventListener("click", requestClose);
   /* swipe down to dismiss the mobile bottom sheet: from the handle always, from the body when scrolled to the top */
   (function () {

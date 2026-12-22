@@ -250,3 +250,18 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.disc-strip, .hscroll, .caststrip, .artstrip, .escroll, .eras, .stat-scroll) {
+    cursor: grab;
+  }
+}
+.drag-scroll-active {
+  scroll-snap-type: none !important;
+  scroll-behavior: auto !important;
+}
+html.drag-scrolling,
+html.drag-scrolling * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}

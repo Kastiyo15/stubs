@@ -72,6 +72,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
       if (node) node.textContent = "Offline setup unavailable. Use HTTPS and upload all app files.";
     });
 
+// Enable the initial controls only once their event handlers are registered.
+$("#app").inert = false;
 render();
 
 initSync();
