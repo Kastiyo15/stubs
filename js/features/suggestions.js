@@ -1,3 +1,4 @@
+import { excluded } from "./discovery-taste.js";
 import { XSVG } from "../components/sheets.js";
 import { GENRES, IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -107,7 +108,7 @@ function saveSug() {
   } catch (e) {}
 }
 
-function nopeSet() {
+function savedDismissals() {
   try {
     return new Set(JSON.parse(localStorage.getItem(NOPE) || "[]"));
   } catch (e) {
@@ -115,9 +116,13 @@ function nopeSet() {
   }
 }
 
+function nopeSet() {
+  return new Set([...savedDismissals(), ...excluded()]);
+}
+
 function nopeAdd(k) {
   try {
-    const a = [...nopeSet()];
+    const a = [...savedDismissals()];
     a.push(k);
     localStorage.setItem(NOPE, JSON.stringify(a.slice(-600)));
   } catch (e) {}

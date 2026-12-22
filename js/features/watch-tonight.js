@@ -1,104 +1,153 @@
 import { opts, popup, thumb, titleRows } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
-import { GM } from "../core/genres.js";
+import { GM, GT } from "../core/genres.js";
 import { wlAll } from "../core/library.js";
 import { appState } from "../core/state.js";
 import { discoveryQuery, streamQuery, suggestionInfo, unseen } from "../pages/discover.js";
-import { chooseServices, loadProviders, regionCode, services } from "../services/streaming.js";
+import { loadProviders, regionCode, services } from "../services/streaming.js";
+import { match, profile } from "./discovery-taste.js";
 
 function tonight() {
-  const moods = {
-    "Light-hearted": "Comedy",
-    "Edge of your seat": "Thriller",
-    "Something moving": "Drama",
-    "Big adventure": "Adventure",
-    "Something scary": "Horror",
-    "A little romance": "Romance",
-  };
   const sv = services();
+  const moods = [
+    ["", "Surprise me"],
+    ["Comedy", "Funny"],
+    ["Drama", "Emotional"],
+    ["Action", "Intense"],
+    ["Family", "Relaxing"],
+    ["Mystery", "Thought-provoking"],
+    ["Adventure", "Adventure"],
+    ["Thriller", "Thriller"],
+    ["Horror", "Scary"],
+    ["Romance", "Romantic"],
+  ];
+  const question = (id, label, options) =>
+    `<label>${label}<select id="pick-${id}">${opts(options)}</select></label>`;
   popup(
     "Watch Tonight",
-    '<div class="two"><label>Pick from<select id="pick-src">' +
-      opts([
-        ["wl", "My watchlist"],
-        ["new", "Discover films"],
-      ]) +
-      '</select></label><label>Mood<select id="pick-mood">' +
-      opts([["", "Surprise me"], ...Object.entries(moods).map(([k, v]) => [v, k])]) +
-      '</select></label><label>Time available<select id="pick-time">' +
-      opts([
-        ["", "Any length"],
-        [90, "90 min"],
-        [120, "2 hours"],
-        [150, "2½ hours"],
-      ]) +
-      '</select></label><label>Streaming<select id="pick-sv">' +
-      opts([
-        ["", "Anywhere"],
-        ...(sv.length ? [["all", "My subscriptions"]] : []),
-        ...sv.map((x) => [x.id, x.name]),
-      ]) +
-      '</select></label></div><p class="hint">Time limits apply to films with a known runtime. Streaming data from JustWatch for ' +
-      esc(regionCode()) +
-      '.</p><div class="frow"><button class="btn pri" id="pick-one">Pick for me</button><button class="plink" data-new="services" id="pick-services">Set services</button></div><div id="my-pick"></div>',
+    `<div class="two">
+ ${question("mood", "1 · Mood", moods)}
+ ${question("time", "2 · Time available", [
+   ["", "Any length"],
+   [90, "Up to 90 min"],
+   [120, "Up to 2 hours"],
+   [150, "Up to 2½ hours"],
+ ])}
+ ${question("sv", "3 · Streaming", [["", "Anywhere"], ...(sv.length ? [["all", "My subscriptions"]] : []), ...sv.map((s) => [s.id, s.name])])}
+ ${question("src", "4 · Choose from", [
+   ["both", "Watchlist + Discover"],
+   ["wl", "My watchlist"],
+   ["new", "Discover"],
+ ])}
+ </div><p class="hint">Time limits use films with known runtimes. Streaming data from JustWatch for ${esc(regionCode())}.</p>
+ <div class="frow"><button class="btn pri" id="pick-one">Find three picks</button><button class="plink" data-new="services">Set services</button></div><div id="my-pick" aria-live="polite"></div>`,
   );
-  $("#pick-services").onclick = chooseServices;
   const result = $("#my-pick"),
     button = $("#pick-one");
-  let last = "";
-  if (!wlAll().length) $("#pick-src").value = "new";
+  const connected = !!appState.config.tmdb.trim();
+  if (!connected) $("#pick-src").value = "wl";
+  else if (!wlAll().length) $("#pick-src").value = "new";
+  const taste = profile();
+  let version = 0;
+  $("#tools .two").onchange = () => {
+    version++;
+    result.replaceChildren();
+    button.disabled = false;
+    button.textContent = "Find three picks";
+  };
   button.onclick = async () => {
+    const run = ++version;
+    const active = () => run === version && result.isConnected && result.closest("dialog")?.open;
     const genre = $("#pick-mood").value,
       time = +$("#pick-time").value,
       service = $("#pick-sv").value,
-      choose = sv.filter((x) => service === "all" || String(x.id) === service),
-      local = $("#pick-src").value === "wl";
+      source = $("#pick-src").value;
+    const selected = sv.filter((s) => service === "all" || String(s.id) === service);
     button.disabled = true;
     result.textContent = "Choosing…";
     try {
-      if ((service || !local) && !appState.config.tmdb.trim())
-        throw Error("Add a TMDB key in Settings.");
-      let items = local
-        ? wlAll().filter(
-            (e) =>
-              (!genre || e.genres.includes(genre)) &&
-              (!time || (e.kind === "film" && e.runtime > 0 && e.runtime <= time)),
-          )
-        : unseen(
-            await discoveryQuery("popular", "film", {
-              ...streamQuery(choose.map((x) => x.id)),
-              ...(genre ? { with_genres: GM[genre] } : {}),
-              ...(time ? { "with_runtime.gte": 1, "with_runtime.lte": time } : {}),
+      if (!connected && (service || source === "new")) throw Error("Add a TMDB key in Settings.");
+      const rank = (rows) =>
+        rows
+          .map((c) => ({ c, weight: (match(c, taste)?.score ?? 45) + Math.random() * 35 }))
+          .sort((a, b) => b.weight - a.weight)
+          .map((x) => x.c);
+      const local = async () => {
+        if (source === "new") return [];
+        const pool = rank(
+          wlAll().filter(
+            (c) =>
+              (!genre || c.genres.includes(genre)) &&
+              (!time || (c.kind === "film" && c.runtime > 0 && c.runtime <= time)),
+          ),
+        );
+        if (!service) return pool.slice(0, 3);
+        const found = [];
+        for (let i = 0; i < pool.length; i += 3) {
+          if (!active() || found.length >= 3) break;
+          result.textContent =
+            "Checking subscriptions… " + Math.min(i + 3, pool.length) + " / " + pool.length;
+          await Promise.all(
+            pool.slice(i, i + 3).map(async (c) => {
+              if (!c.tmdb) return;
+              const data = await loadProviders(c.kind, c.tmdb).catch(() => null);
+              if (data && selected.some((s) => data.flatrate.includes(s.name))) found.push(c);
             }),
           );
-      if (items.length > 1) items = items.filter((x) => x.id !== last);
-      while (items.length && result.isConnected) {
-        const c = items.splice(Math.floor(Math.random() * items.length), 1)[0];
-        if (local && service) {
-          if (!c.tmdb) continue;
-          const d = await loadProviders(c.kind, c.tmdb);
-          if (!choose.some((x) => d.flatrate.includes(x.name))) continue;
         }
-        if (!result.isConnected) return;
-        last = c.id;
-        button.textContent = "Another pick";
-        result.innerHTML = local
-          ? titleRows([c])
-          : '<button class="tool-row" id="pick-info">' +
-            thumb(c) +
-            "<span>" +
-            esc(c.title) +
-            "<small>View details</small></span></button>";
-        if (!local) $("#pick-info").onclick = () => suggestionInfo(c, tonight);
-        return;
-      }
-      result.textContent = "No matches. Try a different mood, time or service.";
-    } catch (e) {
-      result.textContent = e.message;
+        return found;
+      };
+      const discover = async (kind) => {
+        const ids = kind === "film" ? GM : GT;
+        if (source === "wl" || !connected || (genre && !ids[genre]) || (time && kind === "tv"))
+          return [];
+        return unseen(
+          await discoveryQuery("popular", kind, {
+            ...streamQuery(selected.map((s) => s.id)),
+            ...(genre ? { with_genres: ids[genre] } : {}),
+            ...(time ? { "with_runtime.gte": 1, "with_runtime.lte": time } : {}),
+          }),
+        );
+      };
+      const jobs = await Promise.allSettled([local(), discover("film"), discover("tv")]);
+      if (!active()) return;
+      const [saved, films, tv] = jobs.map((j) => j.value || []);
+      const fresh = rank([...films, ...tv]);
+      const rows = [
+        ...saved.slice(0, 1),
+        ...fresh.slice(0, 1),
+        ...saved.slice(1),
+        ...fresh.slice(1),
+      ].slice(0, 3);
+      if (!rows.length)
+        throw Error(
+          jobs.some((j) => j.status === "rejected")
+            ? "Couldn’t reach TMDB. Try again."
+            : "No matches found. Try another mood, time or service.",
+        );
+      const paint = (choices) => {
+        result.innerHTML =
+          choices
+            .map((c, i) =>
+              c.wl
+                ? titleRows([c])
+                : `<button class="tool-row" data-pick="${i}">${thumb(c)}<span>${esc(c.title)}<small>Discover · ${c.kind === "tv" ? "TV" : "Film"} · ${esc(c.year || "")}</small></span></button>`,
+            )
+            .join("") +
+          (choices.length > 1 ? '<button class="btn pri sm" id="decide">Pick for me</button>' : "");
+        result
+          .querySelectorAll("[data-pick]")
+          .forEach((b) => (b.onclick = () => suggestionInfo(choices[b.dataset.pick], tonight)));
+        if ($("#decide"))
+          $("#decide").onclick = () => paint([choices[Math.floor(Math.random() * choices.length)]]);
+      };
+      paint(rows);
+      button.textContent = "Try another selection";
+    } catch (error) {
+      if (active()) result.textContent = error.message;
     } finally {
-      button.disabled = false;
+      if (active()) button.disabled = false;
     }
   };
 }
-
 export { tonight };

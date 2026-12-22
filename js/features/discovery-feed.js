@@ -1,3 +1,5 @@
+import { feedback } from "./discovery-taste.js";
+import { applied, parameters } from "./explore.js";
 import { today } from "../core/format.js";
 import { GM, GT } from "../core/genres.js";
 import { all, tally, uniq } from "../core/library.js";
@@ -12,6 +14,26 @@ import { ymd } from "../pages/calendar.js";
 // Share short-lived requests across tabs and rerenders. Filter against the live diary afterwards.
 const requests = new Map();
 let key;
+// Session storage is separate from diary storage. Only public result lists are retained.
+const prefix = "stubs:discover:v1:";
+async function cachedResults(path, params, id) {
+  const cacheable =
+    path.startsWith("/discover/") || path.startsWith("/trending/") || path.endsWith("/recommendations");
+  if (!cacheable) return tmdb(path, params);
+  const name = prefix + id;
+  try {
+    const entry = JSON.parse(sessionStorage.getItem(name));
+    if (entry?.expires > Date.now() && Array.isArray(entry.data?.results)) return entry.data;
+  } catch {}
+  const data = await tmdb(path, params);
+  try {
+    const names = Object.keys(sessionStorage).filter((k) => k.startsWith(prefix));
+    for (const k of names.slice(0, Math.max(0, names.length - 23))) sessionStorage.removeItem(k);
+    const json = JSON.stringify({ expires: Date.now() + 900000, data });
+    if (json.length < 60000) sessionStorage.setItem(name, json);
+  } catch {}
+  return data;
+}
 export function request(path, params = {}) {
   if (key !== appState.config.tmdb) {
     requests.clear();
@@ -20,7 +42,7 @@ export function request(path, params = {}) {
   const id = JSON.stringify([path, params]);
   const hit = requests.get(id);
   if (hit && hit.until > Date.now()) return hit.promise;
-  const promise = tmdb(path, params).catch((error) => {
+  const promise = cachedResults(path, params, id).catch((error) => {
     if (requests.get(id)?.promise === promise) requests.delete(id);
     throw error;
   });
@@ -111,13 +133,19 @@ export function buildGroups(mode, filter, category, offset) {
       rotate(await credits(name, field, kinds), (page - 1) * 12),
     );
   const providers = services().map((s) => s.id);
-  if (mode === "people") {
+  if (mode === "explore" && category === "filtered") {
+    for (const k of kinds) {
+      const params = parameters(applied, k);
+      if (params) query(type(k), k, "filtered", params);
+    }
+  } else if (mode === "people") {
     for (const field of ["cast", "directors"])
       for (const p of tally(taste, field).slice(0, 2)) person(p.name, field);
   } else if (mode === "personal") {
+    const boosted = feedback().filter((r) => r.action === "more" && kinds.includes(r.kind));
     const seeds = rotate(liked.filter((e) => e.tmdb && kinds.includes(e.kind)).slice(0, 20), offset);
-    for (const e of seeds.slice(0, 2))
-      group("Because you loved " + e.title, async (page) =>
+    for (const e of [...boosted.slice(0, 1), ...seeds].slice(0, 2))
+      group((e.action ? "More like " : "Because you loved ") + e.title, async (page) =>
         ((await request(scorePath(e) + "/recommendations", { page })).results || [])
           .filter((x) => !x.adult)
           .map((x) => candidate(x, e.kind)),
