@@ -1,3 +1,4 @@
+import { motionField } from "../core/motion.js";
 import { diaryNav, watchNav } from "../components/pagination.js";
 import { diaryJSON } from "../core/diary-file.js";
 import { $, esc } from "../core/dom.js";
@@ -113,6 +114,7 @@ function settingsHtml() {
     ) +
     "</section>" +
     '<section class="panel setsec" aria-labelledby="s-pref"><h2 id="s-pref">Preferences</h2>' +
+    motionField() +
     '<label class="switch"><span>Open on the Home page</span><input type="checkbox" id="c-home"' +
     (appState.config.home ? " checked" : "") +
     "></label>" +

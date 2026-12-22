@@ -1,3 +1,5 @@
+import { origin } from "../core/motion.js";
+import { lastTrigger } from "../events/motion.js";
 import { stars } from "./ratings.js";
 import { XSVG } from "./sheets.js";
 import { IMG } from "../core/constants.js";
@@ -17,7 +19,10 @@ function popup(title, body) {
     '</button></header><div class="tool-content">' +
     body +
     "</div>";
-  if (!tool.open) tool.showModal();
+  if (!tool.open) {
+    tool.showModal();
+    origin(tool, lastTrigger);
+  }
   tool.scrollTop = 0;
   tool.querySelector("[data-exit]").onclick = () => tool.close();
 }
@@ -75,7 +80,12 @@ function browseRows(label, rows, extra = "") {
 
 function initDialog() {
   tool.addEventListener("close", () => {
-    if (!tool.open) tool.replaceChildren();
+    const clear = () => {
+      if (!tool.open) tool.replaceChildren();
+    };
+    const closing = tool.getAnimations();
+    if (closing.length) Promise.allSettled(closing.map((a) => a.finished)).then(clear);
+    else clear();
   });
 }
 

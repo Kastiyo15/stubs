@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 
-const RM = matchMedia("(prefers-reduced-motion:reduce)");
+import { RM } from "./motion.js";
 
 function bump(el) {
   if (!el || RM.matches) return;

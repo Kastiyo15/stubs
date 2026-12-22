@@ -16,6 +16,13 @@ const dfPanel = $("#df-panel"),
 
 function expandFilters(open) {
   dfPanel.hidden = !open;
+  if (open) {
+    const r = dfToggle.getBoundingClientRect();
+    dfPanel.style.setProperty(
+      "--filter-x",
+      r.left + r.width / 2 - dfPanel.getBoundingClientRect().left + "px",
+    );
+  }
   dfToggle.setAttribute("aria-expanded", String(open));
 }
 

@@ -1,3 +1,4 @@
+import { popMenu, exitMenu } from "../core/motion.js";
 import { toast } from "./toast.js";
 import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
@@ -133,6 +134,7 @@ function paintQM() {
   m.innerHTML = b;
   m.hidden = false;
   placeQM();
+  popMenu(m, qm.btn.getBoundingClientRect());
   const f = m.querySelector(qm.mode === "confirm" ? '[data-qact="back"]' : "button");
   if (f) f.focus({ preventScroll: true });
 }
@@ -148,6 +150,8 @@ function openQM(btn) {
 function closeQM(refocus) {
   const m = $("#qmenu");
   if (m) {
+    exitMenu(m);
+    m.classList.remove("menu-enter");
     m.hidden = true;
     m.innerHTML = "";
   }

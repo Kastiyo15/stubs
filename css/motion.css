@@ -63,194 +63,155 @@
 .hscroll {
   padding-top: 6px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* hover and press */
-  :is(.btn, .logbtn, .iconbtn, .x, .chip, .tg, .chips .c, .nav button, .vt button, .hrow, .res, .cd) {
-    transition: transform var(--d1) var(--ease);
-  }
-  :is(
-      .btn,
-      .logbtn,
-      .iconbtn,
-      .x,
-      .chip,
-      .tg,
-      .chips .c,
-      .nav button,
-      .vt button,
-      .hrow,
-      button.res,
-      .cd
-    ):not(:disabled):active {
-    transform: scale(0.97);
-  }
-  .btn::after,
-  .logbtn::after,
-  .iconbtn::after,
-  .x::after,
-  .chip::after,
-  .tg::after,
-  .nav button::after,
-  .vt button::after,
-  .card::after {
-    transition: opacity var(--d1) var(--ease);
-  }
-  .card {
-    transition: transform var(--d2) var(--ease-out);
-  }
-  .card:active {
-    transform: scale(0.985);
-  }
-  @media (hover: hover) {
-    .card:hover {
-      transform: translateY(-3px);
-    }
-    .card:active:hover {
-      transform: scale(0.985);
-    }
-  }
-  /* popups */
-  .scrim {
-    transition:
-      opacity var(--d3) linear,
-      visibility 0s linear var(--d3);
-  }
-  .sheet {
-    transition:
-      transform var(--d3) var(--ease-out),
-      opacity var(--d2) linear,
-      visibility 0s linear var(--d3);
-  }
-  .scrim.on,
-  .sheet.on {
-    transition-delay: 0s;
-  }
-  .toast {
-    transition:
-      opacity var(--d2) linear,
-      transform var(--d3) var(--ease-out),
-      visibility 0s linear var(--d3);
-  }
-  .toast.on {
-    transition-delay: 0s;
-  }
-  /* small controls */
-  .switch input::after {
-    transition: transform var(--d2) var(--ease-spring);
-  }
-  summary::after {
-    transition: transform var(--d2) var(--ease);
-  }
-  .st.pop {
-    animation: pop var(--d3) var(--ease-spring);
-  }
-  .bump {
-    animation: bump var(--d3) var(--ease-spring);
-  }
-  @keyframes pop {
-    0% {
-      transform: scale(0.7);
-    }
-    55% {
-      transform: scale(1.3);
-    }
-    100% {
-      transform: scale(1);
-    }
-  }
-  @keyframes bump {
-    0% {
-      transform: scale(1);
-    }
-    40% {
-      transform: scale(1.14);
-    }
-    100% {
-      transform: scale(1);
-    }
-  }
-  /* bars fill from their base */
-  .bar i,
-  .split i {
-    transform-origin: left;
-    animation: fillx var(--d3) var(--ease-out) backwards;
-  }
-  .col i {
-    transform-origin: bottom;
-    animation: filly var(--d3) var(--ease-out) backwards;
-  }
-  @keyframes fillx {
-    from {
-      transform: scaleX(0);
-    }
-  }
-  @keyframes filly {
-    from {
-      transform: scaleY(0);
-    }
-  }
-  /* view change: fade the section, then rise cards in order */
-  .vin {
-    animation: vfade var(--d3) var(--ease-out);
-  }
-  .vin :is(.card, .panel, .nums, .empty, .fbar) {
-    animation: rise var(--d3) var(--ease-out) backwards;
-    animation-delay: calc(var(--i, 0) * 28ms);
-  }
-  @keyframes vfade {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-  }
-  /* list rows */
-  .li-new {
-    animation: rise var(--d3) var(--ease-out);
-  }
-  .li-out {
-    opacity: 0;
-    transform: translateX(14px);
-    transition:
-      opacity var(--d2) var(--ease),
-      transform var(--d2) var(--ease);
-    pointer-events: none;
-  }
-  /* loading */
-  .hint.loading::before {
-    animation: spin 0.8s linear infinite;
-  }
-  .skel::after {
-    animation: shimmer 1.4s ease-in-out infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @keyframes shimmer {
-    to {
-      transform: translateX(100%);
-    }
-  }
+
+.btn::after,
+.logbtn::after,
+.iconbtn::after,
+.x::after,
+.chip::after,
+.tg::after,
+.nav button::after,
+.vt button::after,
+.card::after {
+  transition: opacity var(--d1) var(--ease);
 }
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0s !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-    scroll-behavior: auto !important;
-  }
+.card {
+  transition: transform var(--d2) var(--ease-out);
 }
 
+@media (hover: hover) {
+  html[data-motion="full"] .card:hover {
+    transform: translateY(-3px);
+  }
+}
+/* popups */
+.scrim {
+  transition:
+    opacity var(--d3) linear,
+    visibility 0s linear var(--d3);
+}
+.sheet {
+  transition:
+    transform var(--d3) var(--ease-out),
+    opacity var(--d2) linear,
+    visibility 0s linear var(--d3);
+}
+.scrim.on,
+.sheet.on {
+  transition-delay: 0s;
+}
+.toast {
+  transition:
+    opacity var(--d2) linear,
+    transform var(--d3) var(--ease-out),
+    visibility 0s linear var(--d3);
+}
+.toast.on {
+  transition-delay: 0s;
+}
+/* small controls */
+.switch input::after {
+  transition: transform var(--d2) var(--ease-spring);
+}
+summary::after {
+  transition: transform var(--d2) var(--ease);
+}
+.st.pop {
+  animation: pop var(--d3) var(--ease-spring);
+}
+.bump {
+  animation: bump var(--d3) var(--ease-spring);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.97);
+  }
+  55% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* bars fill from their base */
+.bar i,
+.split i {
+  transform-origin: left;
+  animation: fillx var(--d3) var(--ease-out) backwards;
+}
+.col i {
+  transform-origin: bottom;
+  animation: filly var(--d3) var(--ease-out) backwards;
+}
+@keyframes fillx {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes filly {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+/* view change: fade the section, then rise cards in order */
+.vin {
+  animation: vfade var(--d3) var(--ease-out);
+}
+.vin :is(.card, .panel, .nums, .empty, .fbar) {
+  animation: rise var(--d3) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+@keyframes vfade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* list rows */
+.li-new {
+  animation: rise var(--d3) var(--ease-out);
+}
+.li-out {
+  opacity: 0;
+  transform: translateX(14px);
+  transition:
+    opacity var(--d2) var(--ease),
+    transform var(--d2) var(--ease);
+  pointer-events: none;
+}
+/* loading */
+.hint.loading::before {
+  animation: spin 0.8s linear infinite;
+}
+.skel::after {
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   :is(.disc-strip, .hscroll, .caststrip, .artstrip, .escroll, .eras, .stat-scroll) {
     cursor: grab;
@@ -264,4 +225,276 @@ html.drag-scrolling,
 html.drag-scrolling * {
   cursor: grabbing !important;
   user-select: none !important;
+}
+
+/* Device-local motion scale. Durations are in ms for both CSS and Web Animations. */
+:root {
+  --press-time: 90ms;
+  --release-time: 180ms;
+  --hover-time: 150ms;
+  --menu-time: 220ms;
+  --pill-time: 300ms;
+  --fold-time: 320ms;
+  --ease-in: cubic-bezier(0.46, 0, 0.82, 0.36);
+  --ease-spring: cubic-bezier(0.24, 1.25, 0.48, 1);
+}
+.motion-setting {
+  margin-top: 14px;
+}
+.motion-setting select {
+  width: 100%;
+}
+.motion-setting .note {
+  margin: 6px 0 0;
+}
+html[data-motion="full"] :is(button, [role="button"], .switch input) {
+  transition:
+    scale var(--release-time) var(--ease-spring),
+    background-color var(--hover-time) var(--ease),
+    border-color var(--hover-time) var(--ease),
+    color var(--hover-time) var(--ease),
+    opacity var(--hover-time) var(--ease),
+    transform var(--release-time) var(--ease-out);
+}
+html[data-motion="full"]:not(.drag-scrolling)
+  :is(button, [role="button"], .switch input):enabled:active:not(.press-cancelled),
+html[data-motion="full"]:not(.drag-scrolling)
+  [role="button"]:not([aria-disabled="true"], button, .press-cancelled):active {
+  scale: 0.97;
+  transition-duration: var(--press-time);
+  transition-timing-function: var(--ease);
+}
+html[data-motion="full"] .switch input::after {
+  transition:
+    transform 220ms var(--ease-spring),
+    background-color var(--hover-time) var(--ease);
+}
+html[data-motion="full"] .switch input:active::after {
+  scale: 0.97;
+}
+@media (hover: hover) {
+  html[data-motion="full"] :is(.qi, .tool-row, .disc-icon):enabled:hover {
+    border-color: var(--line-hi);
+    background-color: var(--line);
+  }
+}
+.glide-group {
+  position: relative;
+  isolation: isolate;
+}
+.motion-pill {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.glide-group button.glide-destination {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  transition:
+    color var(--release-time) var(--ease-in),
+    scale var(--release-time) var(--ease-spring);
+}
+.glide-group button:not(.glide-destination) {
+  transition: color var(--hover-time) var(--ease-out);
+}
+html[data-motion="full"]
+  :is(.nav, .vt, .df-chips, .disc-tabs, .toggles, .stat-toolbar nav)
+  button[aria-pressed] {
+  transition-property: scale, color;
+}
+html[data-motion="full"] .glide-group .glide-destination {
+  animation: ink-arrival var(--pill-time) linear;
+}
+@keyframes ink-arrival {
+  0%,
+  35% {
+    color: var(--ink);
+  }
+}
+.menu-enter {
+  animation: surface-in var(--menu-time) var(--ease-out);
+}
+.menu-exit {
+  animation: surface-in 145ms var(--ease-out) reverse both;
+  pointer-events: none;
+}
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--menu-shift, -5px)) scale(0.97);
+  }
+}
+
+/* Leave focus restoration, inertness and dismissal to the native dialog. */
+html[data-motion="full"] #tools {
+  opacity: 0;
+  transform: translateY(var(--menu-shift, -5px)) scale(0.97);
+  transition:
+    opacity 150ms var(--ease-in),
+    transform 150ms var(--ease-in),
+    display 150ms allow-discrete,
+    overlay 150ms allow-discrete;
+}
+html[data-motion="full"] #tools[open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--menu-time) var(--ease-out),
+    transform var(--menu-time) var(--ease-out);
+}
+html[data-motion="full"] #tools:not([open]) {
+  pointer-events: none;
+}
+@starting-style {
+  html[data-motion="full"] #tools[open] {
+    opacity: 0;
+    transform: translateY(var(--menu-shift, -5px)) scale(0.97);
+  }
+}
+
+.folding {
+  overflow: clip !important;
+  min-height: 0;
+}
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) and
+  (transition-behavior: allow-discrete) {
+  html[data-motion="full"] details::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size var(--fold-time) var(--ease),
+      opacity 130ms ease,
+      content-visibility var(--fold-time) allow-discrete;
+  }
+  html[data-motion="full"] details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    transition-delay: 0s, 55ms, 0s;
+  }
+  html[data-motion="full"] :is(.sugp, .disc-feedback) {
+    transition: padding-bottom var(--fold-time) var(--ease);
+  }
+}
+html[data-motion="full"] summary::after {
+  transition: transform var(--fold-time) var(--ease);
+}
+/* The filter disclosure sits in the flex toolbar rather than a details element. */
+@supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+  html[data-motion="full"] #df-panel {
+    interpolate-size: allow-keywords;
+    transform-origin: var(--filter-x, 25%) top;
+    transition:
+      height var(--fold-time) var(--ease),
+      padding-block var(--fold-time) var(--ease),
+      opacity var(--menu-time) var(--ease),
+      transform var(--menu-time) var(--ease),
+      display var(--fold-time) allow-discrete;
+  }
+  html[data-motion="full"] #df-panel[hidden] {
+    height: 0;
+    overflow: clip;
+    padding-block: 0;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+    pointer-events: none;
+  }
+  @starting-style {
+    html[data-motion="full"] #df-panel:not([hidden]) {
+      height: 0;
+      padding-block: 0;
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+  html[data-motion="full"] #df-panel:not([hidden]) {
+    animation: filter-clip var(--fold-time);
+  }
+  @keyframes filter-clip {
+    from,
+    to {
+      overflow: clip;
+    }
+  }
+}
+
+/* Keep platform pickers on touch devices and engines without custom select support. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  @media (hover: hover) and (pointer: fine) {
+    html[data-motion="full"] select:not([multiple], [size]),
+    html[data-motion="full"] select:not([multiple], [size])::picker(select) {
+      appearance: base-select;
+    }
+    html[data-motion="full"] select:not([multiple], [size])::picker-icon {
+      display: none;
+    }
+    html[data-motion="full"] select:not([multiple], [size])::picker(select) {
+      border: 1px solid var(--line-hi);
+      border-radius: 12px;
+      background: var(--surf-2);
+      color: var(--ink);
+      box-shadow: 0 12px 28px #0005;
+      padding: 5px;
+      margin-block: 5px;
+      max-height: min(46vh, 380px);
+      max-width: 96vw;
+      transform-origin: center var(--picker-origin, top);
+      opacity: 0;
+      transform: translateY(var(--picker-shift, -4px)) scale(0.97);
+      transition:
+        opacity 150ms var(--ease),
+        transform var(--menu-time) var(--ease-out),
+        display var(--menu-time) allow-discrete,
+        overlay var(--menu-time) allow-discrete;
+    }
+    html[data-motion="full"] select:not([multiple], [size]):open::picker(select) {
+      opacity: 1;
+      transform: none;
+    }
+    @starting-style {
+      html[data-motion="full"] select:not([multiple], [size]):open::picker(select) {
+        opacity: 0;
+        transform: translateY(var(--picker-shift, -4px)) scale(0.97);
+      }
+    }
+    html[data-motion="full"] select:not([multiple], [size]) option {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+    }
+    html[data-motion="full"] select:not([multiple], [size]) option:checked {
+      background: var(--line);
+    }
+    html[data-motion="full"] select:not([multiple], [size]) option:is(:hover, :focus-visible) {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+  }
+}
+
+html:is([data-motion="reduced"], [data-motion="off"]) *,
+html:is([data-motion="reduced"], [data-motion="off"]) *::before,
+html:is([data-motion="reduced"], [data-motion="off"]) *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html:is([data-motion="reduced"], [data-motion="off"])
+  :is(
+    .poster-choice img,
+    .qa,
+    #stats .era:hover img,
+    #stats .person-line:hover .face,
+    #stats .stat-feature:hover
+  ) {
+  transform: none !important;
+}
+html[data-motion="reduced"] :is(button, .switch input, .toast, .scrim, .sheet) {
+  transition:
+    opacity 90ms linear,
+    background-color 90ms linear !important;
 }

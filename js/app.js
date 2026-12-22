@@ -1,3 +1,4 @@
+import { initMotion } from "./events/motion.js";
 import { initDialog } from "./components/dialog.js";
 import { initFilters } from "./components/filters.js";
 import { initPagination } from "./components/pagination.js";
@@ -47,6 +48,7 @@ initWrites(offerUndo);
 initPagination();
 initFilters();
 initTaste();
+initMotion();
 initClicks();
 initGestures();
 initKeyboard();
