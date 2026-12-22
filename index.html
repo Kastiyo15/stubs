@@ -816,6 +816,103 @@ button.res:disabled{cursor:default}
   #home .favourites{--cols:2}
   .home-head h2{font-size:16px}
 }
+/* Statistics */
+#stats{container:stats / inline-size}
+.stat-toolbar,.stat-toolbar nav,.stat-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stat-toolbar{justify-content:space-between;gap:12px;margin-bottom:18px}
+.stat-toolbar nav{border-bottom:1px solid var(--line);gap:4px}
+.stat-toolbar nav button{color:var(--mute);font-weight:600;padding:12px 14px;background:none;border:0;border-bottom:3px solid transparent}
+.stat-toolbar nav button:hover{color:white}
+.stat-toolbar nav [aria-pressed=true]{color:white;border-color:var(--accent);background:linear-gradient(transparent,#ad9aff18)}
+.stat-filters select{font-size:14px}
+.stat-kpis,.stat-features,.stat-notes,.stat-grid{display:grid;gap:14px;margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.stat-kpi{--tone:var(--accent);position:relative;overflow:hidden;background:linear-gradient(115deg,var(--surf),color-mix(in srgb,var(--tone) 11%,var(--surf)));border:1px solid var(--line);border-radius:15px;padding:17px}
+.stat-kpi.tone1{--tone:var(--film)}.stat-kpi.tone2{--tone:var(--tv)}.stat-kpi.tone3{--tone:var(--star)}.stat-kpi.tone4{--tone:#ff90bb}
+.stat-kpi span,.stat-kpi small{display:flex;align-items:center;gap:8px;font-size:14px;color:#ded6f4}
+.stat-kpi small{font-size:13px;color:var(--mute)}
+.stat-kpi svg{width:18px;height:18px;color:var(--tone)}
+.stat-kpi b{display:block;font:800 clamp(24px,2.35cqi,36px)/1.12 var(--display);margin:10px 0 5px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.tone3 b{color:var(--star)}
+#stats h2{font:800 21px/1.2 var(--display);margin:0}
+#stats>h2,#stats .home-section{margin-top:24px}
+#stats .panel h3{font:800 18px/1.2 var(--display);margin:0 0 15px}
+.stat-features,.stat-notes{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.stat-feature{min-height:clamp(160px,13cqi,220px);border-radius:15px;padding:17px;display:flex;flex-direction:column;justify-content:end;align-items:start;gap:6px;text-align:left;border:1px solid var(--line);background:linear-gradient(0deg,#10091dfc 2%,#11091dbc 35%,#10091d12 96%),var(--art,linear-gradient(125deg,#694795,#31225b)) center 30%/cover;color:white;overflow-wrap:anywhere}
+.stat-feature:hover{border-color:var(--accent)}
+.stat-feature span{margin-bottom:auto;padding:5px 10px;border-radius:7px;background:#0f0823df;font:600 13px var(--body)}
+.stat-feature b{font:800 clamp(18px,1.65cqi,26px)/1.1 var(--display);margin-top:25px}
+.stat-feature small{font-size:14px;color:#e1d9fc}
+#stats .hscroll{gap:14px;scrollbar-width:none;counter-reset:rank}
+#stats .hscroll .card{flex-basis:clamp(139px,11.4cqi,192px);counter-increment:rank}
+#stats .hscroll .cimg{width:100%}
+#stats .best .cimg::before{content:counter(rank);position:absolute;top:8px;left:8px;border:1px solid #ffc65999;border-radius:8px;color:#ffd57e;background:#180d25ed;font:800 15px var(--display);padding:4px 9px}
+#stats .best .cbody{width:100%;flex:1;display:flex;flex-direction:column;gap:6px}
+#stats .best .meta{margin-top:auto}
+#stats .best .title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stat-notes .panel{line-height:1.5;color:var(--mute);font-size:14px}
+.stat-notes b{display:block;color:var(--ink);font-size:16px;margin-bottom:5px}
+.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat-grid>.panel{min-width:0;overflow-wrap:anywhere}
+.stat-grid .full{grid-column:1/-1}
+#stats .bar i,#stats .col i:not(.z){background:linear-gradient(125deg,#8065ec,#c3b7ff)}
+#stats .col:hover i:not(.z){filter:brightness(1.25)}
+#stats .stat-bins .col i:not(.z){background:linear-gradient(#ffda76,#e5983a)}
+#stats .stat-bins .col:nth-child(-n+6) i:not(.z){background:linear-gradient(#ffa990,#bc526b)}
+.stat-scroll{overflow-x:auto;padding:2px}
+#stats .cols{height:182px;gap:7px}
+#stats .col i{max-width:58px;border-radius:6px 6px 0 0}
+.stat-line{position:relative;height:125px;margin:32px 0 27px;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 20%)}
+.stat-line svg{width:100%;height:100%;position:absolute}
+.stat-line button,.stat-line small{position:absolute;transform:translateX(-50%);font-size:12px}
+.stat-line button{margin-top:-29px;padding:3px;background:none;border:0;color:white}
+.stat-line button::after{content:"";position:absolute;left:calc(50% - 5px);top:24px;width:10px;height:10px;border-radius:50%;background:var(--tv)}
+.stat-line small{bottom:-23px;color:var(--mute)}
+.stat-heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;min-width:720px}
+.stat-heat button{height:clamp(11px,1.4cqi,21px);background:#36294c;border:none;padding:0;border-radius:3px}
+.stat-heat .level1{background:#6955aa}.stat-heat .level2{background:#947aea}.stat-heat .level3{background:#c4aeff}.stat-heat .level4{background:#74e4db}
+.stat-heat button:enabled:hover{outline:1px solid white}
+.stat-ring{margin:8px auto;display:grid;place-items:center;position:relative;width:142px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--film) var(--share),var(--tv) 0)}
+.stat-ring b{display:grid;place-items:center;background:var(--surf);width:76%;height:76%;border-radius:50%;font:800 28px var(--display)}
+#stats .legend{justify-content:center}
+.stat-pair{display:flex;width:100%;align-items:center;gap:10px;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left}
+.stat-pair img{width:35px;height:50px;object-fit:cover;border-radius:5px}
+.stat-pair small{display:block;color:var(--mute)}
+.stat-pair strong{margin-left:auto}
+.stat-plot{height:260px;position:relative;margin:26px 18px 22px;background:linear-gradient(to top right,transparent 49.8%,#ffffff60 50%,transparent 50.2%),linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:100% 100%,10% 10%,10% 10%}
+.stat-plot button{position:absolute;width:11px;height:11px;border-radius:50%;transform:translate(-50%,50%);border:1px solid #211531;padding:0;opacity:.82}
+.stat-plot button:is(:hover,:focus){z-index:2;outline:3px solid white}
+.stat-plot span{position:absolute;color:var(--mute);font-size:12px;bottom:-20px}
+.stat-plot span:nth-last-child(2){right:0}.stat-plot span:last-child{top:-7px;left:-18px;bottom:auto}
+#stats .hint{line-height:1.5}
+@container stats (max-width:840px){
+  .stat-grid{grid-template-columns:1fr}
+  .stat-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .stat-kpi:last-child:nth-child(odd){grid-column:1/-1}
+  .stat-kpi{padding:12px}
+  .stat-features,.stat-notes{grid-template-columns:1fr}
+  .stat-feature{min-height:135px}
+}
+@container stats (max-width:580px){
+  .stat-toolbar nav{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+  .stat-toolbar nav button{padding:10px 3px;font-size:14px}
+  .stat-kpi span,.stat-kpi small{font-size:12px}
+  .stat-filters{width:100%}.stat-filters>*{flex:1 0 auto}
+  .stat-kpi b{font-size:21px}
+  #stats .panel{padding:12px}
+  #stats .row{gap:6px;font-size:13px}
+  #stats .row .v{font-size:11px}
+  #stats .hl{flex-wrap:wrap}
+}
+.stat-months{display:grid;min-width:720px;gap:3px;color:var(--mute);font-size:12px;margin-bottom:6px}
+.stat-key,.stat-key span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.stat-key{gap:12px;margin-top:12px;flex-wrap:wrap}
+.stat-key i{display:inline-block;width:12px;height:12px;border-radius:3px;background:#36294c}
+.stat-key .level1{background:#6955aa}.stat-key .level2{background:#947aea}.stat-key .level3{background:#c4aeff}.stat-key .level4{background:#74e4db}
+#stats .stat-bins .stat-scroll>div{min-width:0!important}
+@container stats (max-width:440px){
+  #stats .stat-bins .cols{gap:3px}
+  #stats .stat-bins .col small,#stats .stat-bins .col em{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -1299,7 +1396,7 @@ function closeEps(){
 /* ---------- year in review ---------- */
 function openYearReview(y){
   if(!/^\d{4}$/.test(String(y)))return;
-  const base=all(),list=base.filter(e=>e.watched.startsWith(y));if(!list.length)return;
+  const base=all().filter(e=>ui.skind==="all"||ui.skind===e.kind),list=base.filter(e=>e.watched.startsWith(y));if(!list.length)return;
   if(!sheetKind)lastFocus=document.activeElement;
   const u=uniq(list),py=String(+y-1),pl=base.filter(e=>e.watched.startsWith(py)),pu=uniq(pl);
   const mean=a=>{const r=a.filter(e=>e.rating>0);return r.length?r.reduce((s,e)=>s+e.rating,0)/r.length:0};
@@ -1727,10 +1824,11 @@ function renderFilters(){
 }
 function latestTvIds(){const list=all().filter(e=>e.kind==="tv"),kf=keyer(list),m=new Map();list.sort((a,b)=>b.watched.localeCompare(a.watched)).forEach(e=>{const k=kf(e);if(!m.has(k))m.set(k,e.id)});return new Set(m.values())}
 function cardProg(e){const d=e.imdb?epsCached(e.imdb):null;if(!d)return"";const pr=epProgress(e,d);return pr.t?" · "+pr.w+"/"+pr.t:""}
-const FACETS={genres:"Genre",cast:"Actor",directors:"Director",countries:"Country",languages:"Language",decade:"Decade",rating:"Rated",month:"Month"};
+const FACETS={day:"Day",genres:"Genre",cast:"Actor",directors:"Director",countries:"Country",languages:"Language",decade:"Decade",rating:"Rated",month:"Month"};
 function facetMatch(e,f){
   if(f.f==="decade")return e.year>0&&Math.floor(e.year/10)*10===+f.v;
   if(f.f==="rating")return e.rating===+f.v;
+  if(f.f==="day")return e.watched===f.v;
   if(f.f==="month")return e.watched.startsWith(f.v);
   const lc=f.v.toLowerCase();return(e[f.f]||[]).some(x=>x.toLowerCase()===lc);
 }
@@ -1748,7 +1846,7 @@ function diaryItems(){
   if(ui.fm!=="all")items=items.filter(e=>e.watched.slice(5,7)===ui.fm);
   const q=ui.q.trim().toLowerCase();
   if(q)items=items.filter(e=>[e.title,e.review,e.genres.join(" "),e.cast.join(" "),e.directors.join(" ")].join(" ").toLowerCase().includes(q));
-  if(ui.facet&&ui.facet.f==="month")items=items.filter(e=>facetMatch(e,ui.facet));
+  if(ui.facet&&["month","day"].includes(ui.facet.f))items=items.filter(e=>facetMatch(e,ui.facet));
   else if(ui.facet){const kf=keyer(items),ok=new Set(uniq(items).filter(r=>facetMatch(r,ui.facet)).map(kf));items=items.filter(e=>ok.has(kf(e)))}
   return items;
 }
@@ -1759,7 +1857,7 @@ function renderDiary(){
   $("#df-num").hidden=!count;$("#df-num").textContent=count;
   $("#sort").disabled=cal;
   let items=diaryItems();
-  const byView=cal||(ui.facet&&ui.facet.f==="month");
+  const byView=cal||(ui.facet&&["month","day"].includes(ui.facet.f));
   if(ui.facet&&!byView)items=uniq(items).map(e=>Object.assign(e,{watched:e.last}));
   $("#facetbar").innerHTML=ui.facet?'<div class="fbar"><span>'+FACETS[ui.facet.f]+": <b>"+esc(facetText(ui.facet))+"</b> · "+(byView?items.length+(items.length===1?" viewing":" viewings"):items.length+(items.length===1?" title":" titles"))+'</span><button class="btn sm" data-act="facet-clear" type="button">Clear</button></div>':"";
   $("#list").hidden=cal;$("#cal").hidden=!cal;
@@ -1911,7 +2009,7 @@ async function loadRecs(){
 /* ---------- calendar ---------- */
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function syncCalendarDate(){
-  if(ui.facet?.f==="month")ui.facet=null;
+  if(["month","day"].includes(ui.facet?.f))ui.facet=null;
   if(ui.fm!=="all")ui.fm=ui.cm.slice(5);
   if(ui.fy!=="all")ui.fy=ui.cm.slice(0,4);
   renderFilters();renderDiary();
@@ -2262,76 +2360,218 @@ function longestStreak(dates){
   return best;
 }
 const tl=e=>'<button type="button" class="plink" data-detail="'+esc(e.id)+'">'+esc(e.title)+"</button>";
-function groupStats(h){
-  const parts=h.split(/<!--g:([^>]+)-->/);let out=parts[0];
-  for(let i=1;i<parts.length;i+=2){const body=parts[i+1];if(!body.trim())continue;out+='<section class="sgroup"><h2 class="sech">'+parts[i]+'</h2><div class="sgrid">'+body+"</div></section>"}
-  return out;
+let statSection="Overview";
+const statTabs=["Overview","Activity","Ratings","Taste","People","TV"];
+const statMean=a=>a.length?a.reduce((n,x)=>n+x.rating,0)/a.length:0;
+const statPct=(n,d)=>d?Math.round(100*n/d)+"%":"–";
+const statPanel=(heading,body,wide=false)=>'<section class="panel'+(wide?' full':'')+'"><h3>'+heading+'</h3>'+body+'</section>';
+const statNote=t=>'<p class="hint">'+t+'</p>';
+const statGrid=body=>'<div class="stat-grid">'+body+'</div>';
+const statIcons=[
+'M3 4h18v16H3zM3 9h18M8 4v5m8-5v5M3 15h18M8 15v5m8-5v5',
+'M3 5h18v14H3zM8 5v14M16 5v14M3 12h5m8 0h5',
+'M2 5h20v13H2zM8 21h8M12 18v3',
+'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+'M12 3a9 9 0 1 0 .1 0M12 7v5l4 2'];
+function statMetrics(rows){
+  return '<div class="stat-kpis">'+rows.map(([name,num,note,i])=>'<div class="stat-kpi tone'+i+'"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="'+statIcons[i]+'"/></svg>'+name+'</span><b>'+num+'</b><small>'+note+'</small></div>').join("")+'</div>';
+}
+function statFeature(label,e,sub){
+  const art=imgOf(e);
+  return '<button class="stat-feature" data-detail="'+esc(e.id)+'"'+(art?' style="--art:url('+esc(art)+')"':'')+'><span>'+label+'</span><b>'+esc(e.title)+'</b><small>'+esc(sub)+'</small></button>';
+}
+function statOverview(ctx){
+  const {u,list,rated,films,tv,mins,dated,streak}=ctx;
+  const runs=list.filter(e=>e.kind==="film"&&e.runtime).length;
+  const metrics=[["Titles",u.length,list.length+" viewings",0]];
+  if(ui.skind==="all")metrics.push(["Films",films,statPct(films,u.length)+" of titles",1],["TV shows",tv,statPct(tv,u.length)+" of titles",2]);
+  else metrics.push(["Liked",u.filter(x=>x.liked).length,"Across unique titles",2],["Rewatches",list.filter(x=>x.rewatch).length,"Marked as rewatches",1]);
+  metrics.push(["Average rating",rated.length?statMean(rated).toFixed(2)+" ★":"–",rated.length+" rated",3]);
+  if(ui.skind!=="tv")metrics.push(["Film time",mins?Math.floor(mins/60)+"h "+mins%60+"m":"–",runs+" viewings with runtime",4]);
+  else metrics.push(["Viewing days",new Set(dated.map(x=>x.watched)).size,"Based on log dates",4]);
+  let h=statMetrics(metrics);
+  const highlights=[],used=new Set();
+  function add(label,e,sub){
+    if(!e||used.has(e.title)||highlights.length>=3)return;
+    used.add(e.title);highlights.push(statFeature(label,e,sub));
+  }
+  const longest=u.filter(e=>e.kind==="film"&&e.runtime).sort((a,b)=>b.runtime-a.runtime)[0];
+  const repeat=u.filter(e=>e.views>1).sort((a,b)=>b.views-a.views)[0];
+  const oldest=u.filter(e=>e.year).sort((a,b)=>a.year-b.year)[0];
+  add("Longest film",longest,longest?.runtime+" minutes");
+  add("Most watched",repeat,repeat?.views+" viewings");
+  add("First logged",dated[0],dated.length?fmtDate(dated[0].watched):"");
+  add("Oldest release",oldest,String(oldest?.year));
+  add("Most recent",dated.at(-1),dated.length?fmtDate(dated.at(-1).watched):"");
+  if(highlights.length)h+='<h2>Viewing highlights</h2><div class="stat-features">'+highlights.join("")+'</div>';
+  const top=[...rated].sort((a,b)=>b.rating-a.rating||Number(b.liked)-Number(a.liked)||b.last.localeCompare(a.last)).slice(0,12);
+  if(top.length)h+=homeShelf("best","Highest rated",top.map(e=>miniCard(e,false)));
+  const genres=tally(u,"genres"),best=genres.filter(x=>x.r>=3).sort((a,b)=>b.sum/b.r-a.sum/a.r||b.r-a.r)[0];
+  const five=rated.filter(e=>e.rating===5).length,months=new Map();
+  dated.forEach(e=>{const m=e.watched.slice(0,7);months.set(m,(months.get(m)||0)+1)});
+  const peak=[...months].sort((a,b)=>b[1]-a[1])[0];
+  const insights=[];
+  if(rated.length)insights.push('<b>'+statPct(five,rated.length)+' five-star ratings</b>You gave '+five+' of '+rated.length+' rated titles the full five stars.');
+  if(genres.length)insights.push('<b>'+esc(genres[0].name)+' leads by volume</b>'+genres[0].n+' titles in this genre.'+(best?' Your highest-rated genre with at least three ratings is '+esc(best.name)+' at '+avgOf(best)+'★.':''));
+  if(peak)insights.push('<b>'+facetText({f:"month",v:peak[0]})+'</b>Your busiest month had '+peak[1]+' logged '+(peak[1]===1?'viewing':'viewings')+'.');
+  if(insights.length)h+='<h2>In your diary</h2><div class="stat-notes">'+insights.map(t=>'<div class="panel">'+t+'</div>').join("")+'</div>';
+  const info=(label,v)=>'<div class="hl"><span>'+label+'</span><b>'+v+'</b></div>';
+  return h+statGrid(statPanel("Viewing records",(repeat?info("Most watched",tl(repeat)+" · "+repeat.views+"×"):"")+info("Longest streak",streak?streak+(streak===1?" day":" days"):"–")+(oldest?info("Oldest title",tl(oldest)+" · "+oldest.year):"")+(dated.length?info("Most recent",tl(dated.at(-1))):""))+statPanel("Viewing breakdown",'<div class="split"><i style="width:'+statPct(films,u.length)+';background:var(--film)"></i><i style="width:'+statPct(tv,u.length)+';background:var(--tv)"></i></div>'+info("Films / TV",films+" / "+tv)+info("Liked",u.filter(e=>e.liked).length)+info("Marked as rewatches",list.filter(e=>e.rewatch).length)));
+}
+function statBars(values,labels,fx){
+  return '<div class="stat-scroll"><div style="min-width:'+values.length*32+'px">'+cols(values,labels,fx)+'</div></div>';
+}
+function statTrend(list,years){
+  const groups=ui.year==="all"?years.slice().reverse():MONTHS.map((_,i)=>ui.year+"-"+String(i+1).padStart(2,"0"));
+  const series=groups.map(k=>{
+    const a=list.filter(e=>e.watched.startsWith(k));
+    const r=uniq(a).filter(e=>e.rating);
+    return {k,n:a.length,r:r.length,v:statMean(r),label:k.length===4?k:MONTHS[+k.slice(5)-1].slice(0,3)};
+  });
+  if(!series.length)return "";
+  const fx=i=>series[i].k.length===4?'data-year="'+series[i].k+'"':'data-fx="month" data-fv="'+series[i].k+'"';
+  const period=ui.year==="all"?"year":"month";
+  let h=statPanel("Viewings by "+period,statBars(series.map(x=>x.n),series.map(x=>x.label),fx));
+  const pts=series.map((p,i)=>({x:100*(i+.5)/series.length,y:100-p.v*20,i,...p})).filter(p=>p.r);
+  if(pts.length){
+    const path=pts.map(p=>p.x+','+p.y).join(" ");
+    const svg='<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="stat-fill" x2="0" y2="1"><stop stop-color="#53dfce" stop-opacity=".3"/><stop offset="1" stop-color="#53dfce" stop-opacity="0"/></linearGradient></defs><polygon points="'+pts[0].x+',100 '+path+' '+pts.at(-1).x+',100" fill="url(#stat-fill)"/><polyline points="'+path+'" fill="none" stroke="#53dfce" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+    h+=statPanel("Average rating by "+period,'<div class="stat-scroll"><div class="stat-line" style="min-width:'+series.length*48+'px">'+svg+pts.map(p=>'<button '+fx(p.i)+' title="'+p.label+' · '+p.r+' rated" style="left:'+p.x+'%;top:'+p.y+'%">'+p.v.toFixed(2)+'</button>').join("")+series.map((p,i)=>'<small style="left:'+100*(i+.5)/series.length+'%">'+p.label+'</small>').join("")+'</div></div>');
+  }
+  return h;
+}
+function statActivity(ctx){
+  const {dated,years,streak,list,kb,films,tv}=ctx;
+  if(!dated.length)return statNote("Add viewing dates to see activity.");
+  const days=new Map(),week=Array(7).fill(0);
+  dated.forEach(e=>{days.set(e.watched,(days.get(e.watched)||0)+1);week[(parseDate(e.watched).getDay()+6)%7]++});
+  const year=ui.year==="all"?dated.at(-1).watched.slice(0,4):ui.year;
+  const start=new Date(+year,0,1),end=new Date(+year+1,0,1);
+  const offset=(start.getDay()+6)%7,weekIndex=m=>Math.floor((offset+(Date.UTC(+year,m,1)-Date.UTC(+year,0,1))/864e5)/7);
+  const weeks=Math.ceil((offset+(Date.UTC(+year,12,1)-Date.UTC(+year,0,1))/864e5)/7);
+  const labels=MONTHS.map((m,i)=>'<span style="grid-column:'+(1+weekIndex(i))+' / span 3">'+m.slice(0,3)+'</span>').join("");
+  let heat='<div class="stat-scroll"><div class="stat-months" style="grid-template-columns:repeat('+weeks+',1fr)">'+labels+'</div><div class="stat-heat">'+('<i></i>'.repeat(offset));
+  for(let d=start;d<end;d.setDate(d.getDate()+1)){
+    const k=ymd(d),n=days.get(k)||0,title=fmtDate(k)+" · "+n+(n===1?" viewing":" viewings");
+    heat+='<button title="'+title+'" aria-label="'+title+'" class="level'+Math.min(n,4)+'" '+(n?'data-fx="day" data-fv="'+k+'"':'disabled')+'></button>';
+  }
+  heat+='</div></div><div class="stat-key">Viewings '+["0","1","2","3","4+"].map((n,i)=>'<span><i class="level'+i+'"></i>'+n+'</span>').join("")+'</div>'+statNote("Weeks run from Monday to Sunday. Select a day to open it in your diary.");
+  let compare="";
+  if(ui.year!=="all"){
+    const cut=year===today().slice(0,4)?today().slice(4):"-12-31";
+    const period=y=>kb.filter(e=>e.watched.startsWith(String(y))&&e.watched.slice(4)<=cut);
+    const a=period(+year),b=period(+year-1);
+    const ar=uniq(a).filter(e=>e.rating),br=uniq(b).filter(e=>e.rating);
+    const change=ar.length&&br.length?" Average rating "+statMean(ar).toFixed(2)+"★ vs "+statMean(br).toFixed(2)+"★.":"";
+    if(b.length)compare=statNote(a.length+" viewings in "+year+" vs "+b.length+" in "+(+year-1)+" ("+(a.length>=b.length?"+":"")+Math.round(100*(a.length-b.length)/b.length)+"%)"+(cut!=="-12-31"?" through "+fmtDate(today()).slice(0,-5)+" in each year":"")+"."+change);
+  }
+  return statMetrics([["Viewings",list.length,"Including rewatches",0],["Active days",days.size,"With a log date",2],["Longest streak",streak+"d","Consecutive days",4],["Weekend",statPct(week[5]+week[6],dated.length),"Of dated viewings",3]])+compare+statGrid(statTrend(dated,[...new Set(dated.map(x=>x.watched.slice(0,4)))].reverse())+statPanel("Daily activity · "+year,heat,true)+statPanel("Day of the week",statBars(week,["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]))+statPanel("Unique titles",'<div class="stat-ring" style="--share:'+statPct(films,films+tv)+'"><b>'+(films+tv)+'</b></div><div class="legend"><span class="kind film">'+films+' films</span><span class="kind tv">'+tv+' TV shows</span></div>'));
+}
+function statCompare(rated){
+  const linked=rated.filter(e=>e.tmdb>0),pairs=[],pending=[];
+  for(const e of linked){
+    const v=cachedScore(scorePath(e));
+    if(!v)pending.push(e);
+    else if(v.vote_count!==0&&v.vote_average>0&&v.vote_average<=10){
+      const pub=+v.vote_average.toFixed(1);pairs.push({e,pub,mine:e.rating*2,diff:+(e.rating*2-pub).toFixed(1)});
+    }
+  }
+  let h=statNote(pairs.length+" of "+rated.length+" rated titles compared. Both scores use a 10-point scale. Only linked titles with public votes count.");
+  if(!cfg.tmdb.trim())h+=statNote("Add your TMDB key in Settings to load public ratings.");
+  else if(pending.length)h+='<button class="btn sm" id="compare-load">Load '+pending.length+' missing scores</button><span id="compare-progress" role="status"></span>';
+  if(pairs.length){
+    const mean=k=>(pairs.reduce((s,p)=>s+p[k],0)/pairs.length).toFixed(1);
+    h+=statMetrics([["Your average",mean("mine"),"Out of 10",3],["TMDB average",mean("pub"),"Same titles",2],["Within one point",statPct(pairs.filter(p=>Math.abs(p.diff)<=1).length,pairs.length),"Of compared titles",0]]);
+    const side=sign=>pairs.filter(p=>p.diff*sign>0).sort((a,b)=>sign*(b.diff-a.diff)).slice(0,5).map(({e,pub,mine,diff})=>'<button class="stat-pair" data-detail="'+esc(e.id)+'">'+(e.po?'<img loading="lazy" alt="" src="'+IMG+'w92'+e.po+'">':'')+'<span><b>'+esc(e.title)+'</b><small>You '+mine+' · TMDB '+pub.toFixed(1)+'</small></span><strong style="color:'+(sign>0?'var(--tv)':'#ff968e')+'">'+(sign>0?"+":"")+diff.toFixed(1)+'</strong></button>').join("")||statNote("No titles in this group.");
+    h+=statGrid(statPanel("You rated higher",side(1))+statPanel("You rated lower",side(-1)));
+    h+='<h3>How your scores compare</h3>'+statNote("TMDB runs left to right. Your score runs bottom to top. Dots above the diagonal are titles you rated higher.")+'<div class="stat-plot">'+pairs.map(({e,pub,mine,diff})=>{
+      const label=esc(e.title)+" · You "+mine+" / TMDB "+pub;
+      return '<button title="'+label+'" aria-label="'+label+'" data-detail="'+esc(e.id)+'" style="left:'+pub*10+'%;bottom:'+mine*10+'%;background:'+(diff>0?'var(--tv)':diff<0?'#ff968e':'var(--accent)')+'"></button>';
+    }).join("")+'<span>0</span><span>10</span><span>10</span></div>';
+  }
+  return statPanel("You vs TMDB",h,true);
+}
+function bindCompare(rated){
+  const btn=$("#compare-load");if(!btn)return;
+  btn.onclick=async()=>{
+    const queue=rated.filter(e=>e.tmdb&&!cachedScore(scorePath(e)));
+    const progress=$("#compare-progress");let done=0,fail=0;
+    btn.disabled=true;
+    async function worker(){
+      while(btn.isConnected&&ui.view==="stats"&&queue.length&&fail<3){
+        const e=queue.shift(),v=await requestScore(scorePath(e),btn);
+        if(!v)fail++;
+        progress.textContent=" "+(++done)+" checked";
+        await new Promise(resolve=>setTimeout(resolve,120));
+      }
+    }
+    await Promise.all([worker(),worker(),worker()]);
+    if(btn.isConnected&&ui.view==="stats"){
+      btn.closest(".panel").outerHTML=statCompare(rated);
+      if(fail&&$("#compare-progress"))$("#compare-progress").textContent=" Some scores could not be loaded. Try again later.";
+      bindCompare(rated);
+    }
+  };
+}
+function statRatings({rated,u}){
+  if(!rated.length)return statNote("Rate a title to see your ratings breakdown.");
+  const bins=Array(10).fill(0);
+  rated.forEach(e=>bins[Math.round(e.rating*2)-1]++);
+  const low=[...rated].sort((a,b)=>a.rating-b.rating)[0];
+  return statMetrics([["Most common",(bins.indexOf(Math.max(...bins))+1)/2+" ★",Math.max(...bins)+" titles",3],["Five stars",statPct(bins[9],rated.length),bins[9]+" titles",1],["Four stars or more",statPct(bins.slice(7).reduce((a,b)=>a+b),rated.length),"Of rated titles",2],["Unrated",u.length-rated.length,"Of "+u.length+" titles",0]])+
+  statGrid(statPanel("Rating distribution",'<div class="stat-bins">'+statBars(bins,bins.map((v,i)=>String((i+1)/2)),i=>'data-fx="rating" data-fv="'+(i+1)/2+'"')+'</div><p class="hint">Lowest rated · '+tl(low)+' · '+low.rating+'★</p>',true)+statCompare(rated));
+}
+function statOther({u,list}){
+  let h="";
+  if(statSection==="TV"){
+    const shows=new Map();
+    const k=keyer(list);
+    list.filter(e=>e.kind==="tv").sort((a,b)=>a.watched.localeCompare(b.watched)).forEach(e=>shows.set(k(e),e));
+    if(!shows.size)return statNote("No TV shows in this selection. Choose All titles or TV and check the year.");
+    const series=[...shows.values()];
+    return statMetrics(Object.entries(STATUS).map(([key,name],i)=>[name,series.filter(e=>e.status===key).length,"Of "+series.length+" shows",[2,1,4,0][i]]))+statGrid(Object.entries(STATUS).map(([key,name])=>{
+      const rows=series.filter(e=>e.status===key).reverse();
+      return rows.length?statPanel(name,rows.slice(0,8).map(e=>'<button class="hrow" data-detail="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><span class="stars">'+stars(e.rating)+'</span></button>').join("")+statNote("Latest "+Math.min(rows.length,8)+" of "+rows.length)):"";
+    }).join(""));
+  }
+  if(statSection==="People"){
+    const a=tally(u,"cast"),best=a.filter(x=>x.r>=2).sort((x,y)=>y.sum/y.r-x.sum/x.r||y.n-x.n).slice(0,5);
+    h+=tallyPanel("Most watched actors",a,"","cast")+tallyPanel("Top directors and creators",tally(u,"directors"),"","directors");
+    if(best.length)h+=statPanel("Highest rated actors",bars(best.map(x=>({name:x.name,n:x.sum/x.r,r:x.r})),5,r=>r.n.toFixed(1)+"★ · "+r.r+" rated",fxPerson("cast"))+statNote("Actors with at least two rated titles."));
+  }else{
+    h+=tallyPanel("Top genres",tally(u,"genres"),"","genres");
+    const dm=new Map();for(const e of u)if(e.year){const d=Math.floor(e.year/10)*10;dm.set(d,(dm.get(d)||0)+1)}
+    const dec=[...dm.entries()].sort((x,y)=>y[0]-x[0]).map(([d,n])=>({name:d+"s",n,v:d}));
+    if(dec.length)h+=statPanel("By decade",bars(dec,Math.max(...dec.map(d=>d.n)),r=>r.n,r=>'data-fx="decade" data-fv="'+r.v+'"'));
+    h+=tallyPanel("Countries",tally(u,"countries"),"","countries")+tallyPanel("Languages",tally(u,"languages"),"","languages");
+  }
+  return h?statGrid(h):statNote("No matching metadata for this selection.");
 }
 function renderStats(){
   const el=$("#stats"),base=all();
-  if(!base.length){el.innerHTML='<div class="empty"><h3>No stats yet</h3><p>Log a few titles and your genres, actors and ratings show up here.</p></div>';return}
+  if(!base.length){el.innerHTML='<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p></div>';return}
   const years=[...new Set(base.map(e=>e.watched.slice(0,4)).filter(Boolean))].sort().reverse();
   if(ui.year!=="all"&&!years.includes(ui.year))ui.year="all";
   const kb=base.filter(e=>ui.skind==="all"||e.kind===ui.skind);
   const list=ui.year==="all"?kb:kb.filter(e=>e.watched.startsWith(ui.year));
-  const u=uniq(list);
-  const films=u.filter(e=>e.kind==="film").length,tv=u.length-films;
-  const rated=u.filter(e=>e.rating>0),avg=rated.length?(rated.reduce((s,e)=>s+e.rating,0)/rated.length).toFixed(2).replace(/0$/,""):"–";
-  let h='<div class="frow" style="margin-bottom:10px">'+[["all","All"],["film","Films"],["tv","TV"]].map(k=>'<button class="chip" data-skind="'+k[0]+'" aria-pressed="'+(ui.skind===k[0])+'">'+k[1]+"</button>").join("")+"</div>";
-  h+='<div class="frow" style="margin-bottom:12px">'+["all",...years].map(y=>'<button class="chip" data-year="'+y+'" aria-pressed="'+(ui.year===y)+'">'+(y==="all"?"All time":y)+"</button>").join("")+"</div>";
-  h+='<div class="nums"><div><b>'+u.length+"</b><span>Titles</span></div><div><b>"+films+"</b><span>Films</span></div><div><b>"+tv+"</b><span>TV</span></div><div><b>"+avg+"</b><span>Avg ★</span></div></div>";
-  if(!list.length){el.innerHTML=h+'<div class="empty"><p>Nothing logged for this selection.</p></div>';return}
-  const mins=list.reduce((s,e)=>s+(e.kind==="film"?e.runtime:0),0),re=list.filter(e=>e.rewatch).length;
-  h+='<!--g:Overview-->';
-  h+='<div class="panel"><h3>Films and TV</h3><div class="split"><i style="width:'+films/u.length*100+'%;background:var(--film)"></i><i style="width:'+tv/u.length*100+'%;background:var(--tv)"></i></div><div class="legend"><span class="kind film">Films '+films+'</span><span class="kind tv">TV '+tv+"</span><span>♥ "+u.filter(e=>e.liked).length+"</span></div>"
-    +'<p class="hint">'+list.length+(list.length===1?" viewing":" viewings")+(re?", including "+re+(re===1?" rewatch":" rewatches"):"")+". Each title counts once in the figures below."+(mins?" Film time: "+Math.round(mins/60)+" hours, from films with a runtime.":"")+"</p></div>";
-  // highlights
-  const mc=new Map();list.forEach(e=>{const k=e.watched.slice(0,7);if(k.length===7)mc.set(k,(mc.get(k)||0)+1)});
-  const bm=[...mc.entries()].sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0];
-  const top=u.filter(e=>e.rating>=4).sort((a,b)=>b.rating-a.rating||(+b.liked)-(+a.liked)||b.last.localeCompare(a.last)).slice(0,5);
-  const fg=tally(u,"genres").filter(g=>g.r>=3).sort((a,b)=>b.sum/b.r-a.sum/a.r||b.n-a.n)[0];
+  const u=uniq(list),rated=u.filter(e=>e.rating),films=u.filter(e=>e.kind==="film").length;
   const dated=list.filter(e=>e.watched).sort((a,b)=>a.watched.localeCompare(b.watched));
-  let hl="";
-  if(bm)hl+='<div class="hl"><span>Busiest month</span><b>'+MONTHS[+bm[0].slice(5)-1]+" "+bm[0].slice(0,4)+" · "+bm[1]+"</b></div>";
-  if(fg)hl+='<div class="hl"><span>Best-rated genre</span><b>'+esc(fg.name)+" · "+avgOf(fg)+"★</b></div>";
-  if(dated.length)hl+='<div class="hl"><span>First logged</span><b>'+esc(dated[0].title)+"</b></div><div class=\"hl\"><span>Most recent</span><b>"+esc(dated[dated.length-1].title)+"</b></div>";
-  top.forEach((e,i)=>{hl+='<div class="hl"><span>'+(i?"":"Top rated")+"</span><b>"+tl(e)+' <span class="stars">'+stars(e.rating)+"</span></b></div>"});
-  h+='<div class="panel"><h3>'+(ui.year==="all"?"Highlights":ui.year+" in review")+"</h3>"+(ui.year==="all"?"":'<button type="button" class="btn sm pri" data-act="year-review" style="margin-bottom:8px">Open full year in review</button>')+hl+"</div>";
-  const lf=u.filter(e=>e.kind==="film"&&e.runtime>0).sort((a,b)=>b.runtime-a.runtime)[0],of=u.filter(e=>e.year>0).sort((a,b)=>a.year-b.year)[0],mr=u.filter(e=>e.views>1).sort((a,b)=>b.views-a.views)[0],stk=longestStreak(list.map(e=>e.watched));
-  let rc="";
-  if(lf)rc+='<div class="hl"><span>Longest film</span><b>'+tl(lf)+" · "+lf.runtime+" min</b></div>";
-  if(of)rc+='<div class="hl"><span>Oldest title</span><b>'+tl(of)+" · "+of.year+"</b></div>";
-  if(mr)rc+='<div class="hl"><span>Most rewatched</span><b>'+tl(mr)+" · "+mr.views+" viewings</b></div>";
-  if(stk>1)rc+='<div class="hl"><span>Longest streak</span><b>'+stk+" days in a row</b></div>";
-  if(rc)h+='<div class="panel"><h3>Records</h3>'+rc+"</div>";
-  h+='<!--g:Ratings and time-->';
-  const bins=Array(10).fill(0);rated.forEach(e=>bins[Math.round(e.rating*2)-1]++);
-  h+='<div class="panel"><h3>Ratings</h3>'+(rated.length?cols(bins,["½","1","1½","2","2½","3","3½","4","4½","5"],i=>'data-fx="rating" data-fv="'+(i+1)/2+'"'):'<p class="hint">No rated titles yet.</p>')+"</div>";
-  if(ui.year==="all"){
-    const ys=[...years].reverse();
-    const ay=ys.map(y=>{const r=kb.filter(e=>e.watched.startsWith(y)&&e.rating>0);return{name:y,n:r.length?r.reduce((a,e)=>a+e.rating,0)/r.length:0,r:r.length}}).filter(x=>x.r);
-    if(ay.length>1)h+='<div class="panel"><h3>Average rating by year</h3>'+bars(ay,5,r=>r.n.toFixed(2).replace(/0$/,"")+"★ · "+r.r+" rated",r=>'data-year="'+r.name+'"')+"</div>";
-    if(ys.length>1)h+='<div class="panel"><h3>Viewings per year</h3>'+cols(ys.map(y=>kb.filter(e=>e.watched.startsWith(y)).length),ys.map(y=>"’"+y.slice(2)),i=>'data-year="'+ys[i]+'"')+"</div>";
-  }else{
-    const m=Array(12).fill(0);list.forEach(e=>{const d=parseDate(e.watched);if(d)m[d.getMonth()]++});
-    h+='<div class="panel"><h3>Viewings per month</h3>'+cols(m,"JFMAMJJASOND".split(""),i=>'data-fx="month" data-fv="'+ui.year+"-"+String(i+1).padStart(2,"0")+'"')+"</div>";
+  const ctx={kb,list,u,films,tv:u.length-films,rated,dated,years,mins:list.reduce((n,e)=>n+(e.kind==="film"?e.runtime:0),0),streak:longestStreak(dated.map(e=>e.watched))};
+  const toolbar='<div class="stat-toolbar"><nav aria-label="Statistics">'+statTabs.map(t=>'<button data-stat="'+t+'" aria-pressed="'+(t===statSection)+'">'+t+'</button>').join("")+'</nav><div class="stat-filters"><select id="stat-year" aria-label="Viewing year"><option value="all">All time</option>'+years.map(y=>'<option>'+y+'</option>').join("")+'</select><select id="stat-type" aria-label="Title type"><option value="all">All titles</option><option value="film">Films</option><option value="tv">TV</option></select>'+(ui.year!=="all"&&list.length?'<button class="btn sm" data-act="year-review">Year in review ↗</button>':'')+'</div></div>';
+  const focus=el.contains(document.activeElement)?document.activeElement:null;
+  el.innerHTML=toolbar+(!list.length?'<div class="empty"><h3>No entries for this selection</h3><p>Try a different year or title type.</p></div>':statSection==="Overview"?statOverview(ctx):statSection==="Activity"?statActivity(ctx):statSection==="Ratings"?statRatings(ctx):statOther(ctx));
+  $("#stat-year").value=ui.year;$("#stat-type").value=ui.skind;
+  $("#stat-year").onchange=ev=>{ui.year=ev.target.value;renderStats()};
+  $("#stat-type").onchange=ev=>{ui.skind=ev.target.value;renderStats()};
+  if(focus?.id==="stat-year"||focus?.id==="stat-type")$("#"+focus.id).focus({preventScroll:true});
+  if(focus?.dataset.stat)el.querySelector('[data-stat="'+statSection+'"]').focus({preventScroll:true});
+  if(statSection==="Overview"){
+    bindShelves(el);
+    if(diaryArt){diaryArt.disconnect();el.querySelectorAll("[data-art]").forEach(n=>diaryArt.observe(n))}
+    observeScores();
   }
-  h+='<!--g:Taste and people-->';
-  h+=tallyPanel("Top genres",tally(u,"genres"),"Add genres when you log to see this.","genres");
-  const a=tally(u,"cast");
-  h+=tallyPanel("Most watched actors",a,"Add cast when you log to see this.","cast");
-  const best=a.filter(x=>x.r>=2).sort((x,y)=>y.sum/y.r-x.sum/x.r||y.n-x.n).slice(0,5);
-  if(best.length)h+='<div class="panel"><h3>Highest rated actors</h3>'+bars(best.map(x=>({name:x.name,n:x.sum/x.r,r:x.r})),5,r=>r.n.toFixed(1)+"★ · "+r.r+" rated",fxPerson("cast"))+'<p class="hint">Actors with at least two rated titles.</p></div>';
-  h+=tallyPanel("Top directors and creators",tally(u,"directors"),"","directors");
-  h+='<!--g:Places and eras-->';
-  h+=tallyPanel("Countries",tally(u,"countries"),"","countries");
-  h+=tallyPanel("Languages",tally(u,"languages"),"","languages");
-  const dm=new Map();u.forEach(e=>{if(e.year){const d=Math.floor(e.year/10)*10;dm.set(d,(dm.get(d)||0)+1)}});
-  const dec=[...dm.entries()].sort((x,y)=>y[0]-x[0]).map(([d,n])=>({name:d+"s",n,v:d}));
-  if(dec.length)h+='<div class="panel"><h3>By decade</h3>'+bars(dec,Math.max(...dec.map(d=>d.n)),r=>r.n,r=>'data-fx="decade" data-fv="'+r.v+'"')+"</div>";
-  el.innerHTML=groupStats(h);
+  if(statSection==="Ratings")bindCompare(rated);
 }
-
 /* ---------- sheet ---------- */
 function tagField(key){
   const t=TAGS[key];
@@ -2897,7 +3137,7 @@ document.addEventListener("click",ev=>{
   if(t.dataset.watching!==undefined){ui.watching=!ui.watching;renderFilters();return renderDiary()}
   if(t.dataset.liked!==undefined){ui.liked=!ui.liked;renderFilters();return renderDiary()}
   if(t.dataset.year){ui.year=t.dataset.year;return renderStats()}
-  if(t.dataset.skind){ui.skind=t.dataset.skind;return renderStats()}
+  if(t.dataset.stat){statSection=t.dataset.stat;return renderStats()}
   if(a==="new")return ui.view==="watch"?openSheet(null,{wl:true}):openSheet();
   if(a==="login"){const it=wlAll().find(x=>x.id===t.dataset.id);return it&&openSheet(null,{fromWl:it})}
   if(t.classList.contains("cmain"))return openDetail(t.dataset.id);
@@ -3047,7 +3287,7 @@ document.addEventListener("pointermove",ev=>{if(rateDrag&&draft)setRate(rateFrom
 ["pointerup","pointercancel"].forEach(n=>document.addEventListener(n,()=>{rateDrag=false}));
 $("#q").addEventListener("input",ev=>{ui.q=ev.target.value;renderDiary()});
 for(const id of ["fy","fm"])$("#"+id).addEventListener("change",ev=>{
-  if(ui.facet?.f==="month")ui.facet=null;
+  if(["month","day"].includes(ui.facet?.f))ui.facet=null;
   ui[id]=ev.target.value;ui.cm=ui.cd="";renderDiary();
 });
 $("#wkind").onchange=ev=>{ui.wkind=ev.target.value;renderWatchList()};
