@@ -1,4 +1,4 @@
-const prefix="stubs-shell-"+self.registration.scope+"-",version=prefix+"v1";
+const prefix="stubs-shell-"+self.registration.scope+"-",version=prefix+"v2";
 const files=["index.html","assets/banner.jpg","assets/bg.jpg","assets/icon-192.png","assets/icon-512.png","manifest.webmanifest"].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener("install",e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
