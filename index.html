@@ -1198,7 +1198,7 @@ function okDate(v){v=String(v||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return"";co
 const STATUS={watching:"Watching",caught:"Caught up",completed:"Completed",hold:"On hold",dropped:"Dropped"};
 function okEps(o){const out={};if(o&&typeof o==="object")for(const k of Object.keys(o)){if(!/^\d{1,2}$/.test(k)||+k<1||+k>60||!Array.isArray(o[k]))continue;const a=[...new Set(o[k].map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=500))].sort((x,y)=>x-y);if(a.length)out[k]=a}return out}
 function okMap(o,re,f){const out={};if(o&&typeof o==="object")for(const k of Object.keys(o)){if(!re.test(k))continue;const v=f(o[k]);if(v)out[k]=v}return out}
-function norm(e){const tv=e.kind==="tv",st=tv&&!e.wl?(STATUS[e.status]?e.status:(e.ongoing?"watching":"completed")):"";const wl=!!e.wl,rv=String(e.review||""),nt=String(e.note||"")||(wl?rv:"");return{...personal(e),id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:okYear(e.year),watched:okDate(e.watched),rating:okRating(e.rating),review:wl?"":rv,note:nt,genres:strs(e.genres),cast:strs(e.cast),castSource:String(e.castSource||""),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,fav:!wl&&!!e.fav,rewatch:!!e.rewatch,seasons:String(e.seasons||""),status:st,ongoing:st==="watching",eps:tv?okEps(e.eps):{},sn:tv?okMap(e.sn,/^\d{1,2}$/,v=>{v=Math.floor(Number(v));return v>=1&&v<=500?v:0}):{},epr:tv?okMap(e.epr,/^\d{1,2}\.\d{1,3}$/,okRating):{},sr:tv?okMap(e.sr,/^\d{1,2}$/,okRating):{},gp:wl?{}:okMap(e.gp,/^(theme|character|ending|feel|scene|again)$/,v=>String(v||"").trim().slice(0,1000)),srev:tv?okMap(e.srev,/^\d{1,2}$/,v=>String(v||"").trim().slice(0,2000)):{},runtime:Math.max(0,Math.min(1000,Number(e.runtime)||0)),wl:wl,focus:Math.min(100,Math.max(0,Number(e.focus??22)||0)),added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",ns:Math.max(0,Math.min(60,Math.floor(Number(e.ns))||0)),u:Number(e.u)||0}}
+function norm(e){const tv=e.kind==="tv",st=tv&&!e.wl?(STATUS[e.status]?e.status:(e.ongoing?"watching":"completed")):"";const wl=!!e.wl,rv=String(e.review||""),nt=String(e.note||"")||(wl?rv:"");return{...personal(e),id:String(e.id),title:String(e.title||""),kind:e.kind==="tv"?"tv":"film",year:okYear(e.year),watched:okDate(e.watched),rating:okRating(e.rating),review:wl?"":rv,note:nt,genres:strs(e.genres),cast:strs(e.cast),castSource:String(e.castSource||""),directors:strs(e.directors),countries:strs(e.countries),languages:strs(e.languages),liked:!!e.liked,fav:!wl&&!!e.fav,rewatch:!!e.rewatch,seasons:String(e.seasons||""),status:st,ongoing:st==="watching",eps:tv?okEps(e.eps):{},sn:tv?okMap(e.sn,/^\d{1,2}$/,v=>{v=Math.floor(Number(v));return v>=1&&v<=500?v:0}):{},epr:tv?okMap(e.epr,/^\d{1,2}\.\d{1,3}$/,okRating):{},sr:tv?okMap(e.sr,/^\d{1,2}$/,okRating):{},gp:wl?{}:okMap(e.gp,/^(theme|character|ending|feel|scene|again)$/,v=>String(v||"").trim().slice(0,1000)),srev:tv?okMap(e.srev,/^\d{1,2}$/,v=>String(v||"").trim().slice(0,2000)):{},runtime:Math.max(0,Math.min(1000,Number(e.runtime)||0)),wl:wl,focus:Math.min(100,Math.max(0,Number(e.focus??22)||0)),added:Number(e.added)||0,bd:safeImg(e.bd),po:safeImg(e.po),tmdb:Number(e.tmdb)||0,imdb:/^tt\d+$/.test(e.imdb||"")?e.imdb:"",availableSeasons:tv?seasonIds(e.availableSeasons):[],ns:Math.max(0,Math.min(60,Math.floor(Number(e.ns))||0)),u:Number(e.u)||0}}
 function raw(){return store.entries.map(norm)}
 function all(){return raw().filter(e=>!e.wl)}
 function wlAll(){return raw().filter(e=>e.wl)}
@@ -1431,22 +1431,24 @@ function detailsFrom(d,tv){
   addUnique(o.languages,sl?(sl.english_name||sl.name):(d.original_language||""));
   return o;
 }
+let selectionSeq=0;
 async function pickResult(i){
-  const r=results[i];if(!r||!draft)return;const d0=draft;
+  const r=results[i];if(!r||!draft)return;const d0=draft,seq=++selectionSeq;
   const note=$("#fill-note");note.textContent="Loading details…";
   try{
     const tv=r.media_type==="tv",d=await tmdb("/"+(tv?"tv":"movie")+"/"+r.id,{append_to_response:tv?"credits,aggregate_credits,external_ids":"credits,external_ids"});
-    if(draft!==d0)return;
+    if(draft!==d0||seq!==selectionSeq)return;
     const o=detailsFrom(d,tv);
     draft.kind=o.kind;draft.tmdb=o.tmdb;draft.imdb=o.imdb;draft.bd=o.bd;draft.po=o.po;draft.ns=o.ns;
     $("#f-title").value=o.title;if(o.year)$("#f-year").value=o.year;if(o.runtime)$("#f-run").value=o.runtime;
     draft.genres=o.genres;draft.cast=o.cast;draft.castSource=o.castSource;draft.showCast=false;draft.directors=o.directors;draft.countries=o.countries;draft.languages=o.languages;
     $("#results").innerHTML="";results=[];
-    draft.smax=Math.max(draft.smax,draft.ns,...draft.sel);
+    draft.availableSeasons=[];draft.manualCount=1;
+    if(tv&&!seasonInfo(draft,d))refreshSeasons(draft,true);
     paintKind();paintGenres();for(const k in TAGS)paintTags(k);paintSeasons();
     $("#more").open=true;
     note.textContent="Filled in from TMDB. Check the details before saving.";
-  }catch(e){if(draft===d0)note.textContent=e&&e.message||"Couldn’t load that title."}
+  }catch(e){if(draft===d0&&seq===selectionSeq)note.textContent=e&&e.message||"Couldn’t load that title."}
 }
 const enriching=new Set();
 async function enrichEntry(id,quiet){
@@ -1484,20 +1486,22 @@ function addWl(c){
   return true;
 }
 async function autoFill(){
-  const d0=draft;if(!d0||!d0.tmdb||!cfg.tmdb.trim())return;
-  if(d0.genres.length||d0.cast.length||d0.directors.length)return;
+  const d0=draft;if(!d0)return;
+  if(!d0.tmdb||!cfg.tmdb.trim())return refreshSeasons(d0);
+  const originalId=d0.tmdb,originalKind=d0.kind;
+  if(d0.genres.length||d0.cast.length||d0.directors.length)return refreshSeasons(d0);
   try{
     const tv=d0.kind==="tv",d=await tmdb("/"+(tv?"tv":"movie")+"/"+d0.tmdb,{append_to_response:tv?"credits,aggregate_credits,external_ids":"credits,external_ids"});
-    if(draft!==d0)return;
+    if(draft!==d0||d0.tmdb!==originalId||d0.kind!==originalKind)return;
     const o=detailsFrom(d,tv),clean=JSON.stringify(readForm())===d0._snap;
     updateCast(d0,creditsFor(d,tv));
     for(const k of["genres","directors","countries","languages"])if(!d0[k].length)d0[k]=o[k];
     for(const k of["imdb","bd","po","ns"])if(!d0[k]&&o[k])d0[k]=o[k];
     const fy=$("#f-year"),fr=$("#f-run");if(fy&&!fy.value&&o.year)fy.value=o.year;if(fr&&!fr.value&&o.runtime)fr.value=o.runtime;
-    d0.smax=Math.max(d0.smax,d0.ns,...d0.sel);
+    if(tv&&!seasonInfo(d0,d))refreshSeasons(d0,true);
     paintKind();paintGenres();for(const k in TAGS)paintTags(k);paintSeasons();
     if(clean)d0._snap=JSON.stringify(readForm());
-  }catch(e){}
+  }catch(e){if(draft===d0&&d0.tmdb===originalId)refreshSeasons(d0,true)}
 }
 let enrichBusy=false;
 async function enrichAll(){
@@ -1666,6 +1670,7 @@ async function openEps(force){
     if(!epsOpen||my!==epsSeq)return;
     if(!epsOpen||my!==epsSeq)return;
     epsData=data;
+    if(draft&&draft===epsT)paintSeasons();
     {const viaDraft=draft&&epsT===draft,clean=viaDraft&&JSON.stringify(readForm())===draft._snap;
      if(freezeSn(epsT,data)){if(viaDraft){if(clean)draft._snap=JSON.stringify(readForm())}else epsCommit()}}
     paintEps();
@@ -3161,7 +3166,7 @@ function openSheet(id,opts){
   else if(opts.fromWl){draft=JSON.parse(JSON.stringify(opts.fromWl));draft.wl=false;draft.watched=today();draft.rating=0}
   else draft=blank;
   Object.assign(draft,personal(draft));if(opts.again)draft.scores={};
-  draft._new=!found;draft.sel=parseSeasons(draft.seasons);draft.gp=draft.gp||{};draft.sn=draft.sn||{};draft.status=draft.status||"completed";draft.eps=draft.eps||{};draft.epr=draft.epr||{};draft.sr=draft.sr||{};draft.srev=draft.srev||{};draft.smax=Math.max(8,...draft.sel);draft.fav=!draft.wl&&isFav(draft);draft._fav0=draft.fav;if(opts.restore)draft.fav=!!opts.restore.fav;
+  draft._new=!found;draft.sel=parseSeasons(draft.seasons);draft.gp=draft.gp||{};draft.sn=draft.sn||{};draft.status=draft.status||"completed";draft.eps=draft.eps||{};draft.epr=draft.epr||{};draft.sr=draft.sr||{};draft.srev=draft.srev||{};draft.manualCount=1;draft.fav=!draft.wl&&isFav(draft);draft._fav0=draft.fav;if(opts.restore)draft.fav=!!opts.restore.fav;
   delArmed=false;sheetKind="entry";lastFocus=document.activeElement;
   const known={genres:new Set(),cast:new Set(),directors:new Set(),countries:new Set(),languages:new Set()};
   raw().forEach(x=>{for(const k in known)(k==="cast"?x[k].slice(0,8):x[k]).forEach(v=>known[k].add(v))});
@@ -3185,7 +3190,7 @@ function openSheet(id,opts){
    +(opts.again?'<details class="more"><summary>Reveal previous rating and review</summary><p class="stars">'+stars(opts.again.rating)+'</p><p class="drev">'+esc(opts.again.review)+'</p></details>':"")
    +gpHtml
    +'<details class="more" id="more"'+(hasMore?" open":"")+'><summary>More details</summary>'
-   +'<div class="f" id="f-seasons-w"><span class="lab">Seasons watched</span><div class="chips" id="s-chips"></div></div>'
+   +'<div class="f" id="f-seasons-w"><span class="lab">Seasons watched</span><div class="chips" id="s-chips"></div><p class="hint" id="season-note" hidden></p></div>'
    +'<div class="f" id="f-run-w"><label for="f-run">Runtime (minutes)</label><input type="number" id="f-run" inputmode="numeric" min="1" max="1000" value="'+(draft.runtime||"")+'"></div>'
    +'<div class="f"><span class="lab">Genres</span><div class="chips" id="g-chips"></div><input type="text" data-tin="genres" list="dl-genres" placeholder="Add another genre" autocomplete="off" aria-label="Add another genre"></div>'
    +tagField("cast")+tagField("directors")+tagField("countries")+tagField("languages")
@@ -3277,11 +3282,60 @@ function paintTags(k){
   const el=$("#t-"+k);if(el)el.innerHTML=(k==="cast"&&!draft.showCast?draft[k].slice(0,8):draft[k]).map(c=>'<button type="button" class="c on x2" data-t="'+k+'" data-v="'+esc(c)+'" aria-label="Remove '+esc(c)+'">'+esc(c)+"</button>").join("");
   if(el&&k==="cast"&&draft.cast.length>8)el.insertAdjacentHTML("beforeend",'<button class="plink" type="button" data-act="toggle-cast">'+(draft.showCast?"Show less":"Edit all "+draft.cast.length+" cast members")+'</button>');
 }
+function seasonIds(values){
+  return Array.isArray(values)?[...new Set(values.map(Number).filter(n=>Number.isInteger(n)&&n>0&&n<=60))].sort((a,b)=>a-b):[];
+}
+function countedSeasons(total){
+  const n=Number(total);
+  return Number.isInteger(n)&&n>0?Array.from({length:Math.min(n,60)},(_,i)=>i+1):[];
+}
+function seasonInfo(target,d){
+  const ids=seasonIds(d.seasons?.map(s=>s.season_number));
+  const available=ids.length?ids:countedSeasons(d.number_of_seasons);
+  if(!available.length)return false;
+  target.availableSeasons=available;
+  target.ns=available.at(-1);
+  return true;
+}
+function knownSeasons(t){
+  const ids=seasonIds(t.availableSeasons);
+  if(ids.length)return ids;
+  if(t.ns)return countedSeasons(t.ns);
+  return seasonIds(t.imdb?epsCached(t.imdb)?.seasons?.map(s=>s.n):[]);
+}
+async function refreshSeasons(t,skipTMDB=false){
+  if(t.kind!=="tv"||draft!==t)return;
+  const id=t.tmdb,imdb=t.imdb;
+  const active=()=>draft===t&&t.kind==="tv"&&id===t.tmdb&&imdb===t.imdb;
+  try{
+    if(!skipTMDB&&id&&cfg.tmdb.trim()){
+      const path="/tv/"+id,hit=detailsCache.get(path);
+      const d=hit&&Date.now()-hit.time<600000?hit.data:await tmdb(path,{});
+      if(!active())return;
+      if((!d.id||d.id===id)&&seasonInfo(t,d)){paintSeasons();return}
+    }
+  }catch{}
+  if(!active()||knownSeasons(t).length||!imdb||!cfg.omdb.trim())return;
+  try{
+    const data=await omdb({i:imdb});
+    if(active()&&seasonInfo(t,{number_of_seasons:data.totalSeasons}))paintSeasons();
+  }catch{}
+}
 function paintSeasons(){
-  const n=Math.max(draft.smax,...draft.sel);let h="";
-  for(let i=1;i<=n;i++)h+='<button type="button" class="c" data-s="'+i+'" aria-pressed="'+draft.sel.has(i)+'">S'+i+"</button>";
-  h+='<button type="button" class="c" data-s-more="1" aria-label="Add another season">+</button>';
-  $("#s-chips").innerHTML=h;
+  const box=$("#s-chips");if(!box||!draft)return;
+  const known=knownSeasons(draft),manual=!known.length;
+  const ids=manual?countedSeasons(Math.max(1,draft.manualCount||0,...seasonIds([...draft.sel]))):known;
+  let h=ids.map(i=>'<button type="button" class="c" data-s="'+i+'" aria-pressed="'+draft.sel.has(i)+'">S'+i+'</button>').join("");
+  if(manual&&ids.length<60)h+='<button type="button" class="c" data-s-more="1" aria-label="Add another season">+</button>';
+  box.innerHTML=h;
+  const note=$("#season-note"),extra=[...draft.sel].filter(n=>!ids.includes(n));
+  note.hidden=!extra.length;
+  if(extra.length){
+    note.textContent="Previously logged "+fmtSeasons(new Set(extra))+" is outside this listing. Kept in your history. ";
+    const remove=document.createElement("button");remove.type="button";remove.className="plink";remove.textContent="Clear unmatched selections";
+    remove.onclick=()=>{for(const n of extra){draft.sel.delete(n);delete draft.sn[String(n)]}paintSeasons()};
+    note.append(remove);
+  }
 }
 function commitInput(inp){
   const k=inp.dataset.tin,v=inp.value;if(!v.trim())return;
@@ -3293,7 +3347,7 @@ function commitAll(){document.querySelectorAll("[data-tin]").forEach(commitInput
 function buildOut(forceWl){
   commitAll();const f=readForm(),wl=!!(forceWl||draft.wl),y=parseInt(f.year,10),rt=parseInt(f.runtime,10);
   const tvp=!wl&&f.kind==="tv",tvst=tvp?(draft.status||"completed"):"";
-  return{...personal(draft),id:draft.id,title:f.title,kind:f.kind,year:y>=1888&&y<=2100?y:0,watched:wl?"":(f.watched||today()),rating:wl?0:f.rating,review:wl?"":f.review,gp:wl?{}:f.gp,note:wl?f.review:(draft.note||""),genres:draft.genres,cast:draft.cast,castSource:draft.castSource||"",directors:draft.directors,countries:draft.countries,languages:draft.languages,liked:wl?false:f.liked,fav:wl?false:!!draft.fav,rewatch:wl?false:f.rewatch,seasons:f.kind==="tv"?fmtSeasons(draft.sel):"",status:tvst,ongoing:tvst==="watching",eps:tvp?draft.eps:{},sn:tvp?draft.sn:{},epr:tvp?draft.epr:{},sr:tvp?draft.sr:{},srev:tvp?draft.srev:{},runtime:f.kind==="film"&&rt>0?rt:0,wl:wl,focus:draft.focus??22,added:draft.added||Date.now(),bd:draft.bd||"",po:draft.po||"",tmdb:draft.tmdb||0,imdb:draft.imdb||"",ns:draft.ns||0};
+  return{...personal(draft),id:draft.id,title:f.title,kind:f.kind,year:y>=1888&&y<=2100?y:0,watched:wl?"":(f.watched||today()),rating:wl?0:f.rating,review:wl?"":f.review,gp:wl?{}:f.gp,note:wl?f.review:(draft.note||""),genres:draft.genres,cast:draft.cast,castSource:draft.castSource||"",directors:draft.directors,countries:draft.countries,languages:draft.languages,liked:wl?false:f.liked,fav:wl?false:!!draft.fav,rewatch:wl?false:f.rewatch,seasons:f.kind==="tv"?fmtSeasons(draft.sel):"",status:tvst,ongoing:tvst==="watching",eps:tvp?draft.eps:{},sn:tvp?draft.sn:{},epr:tvp?draft.epr:{},sr:tvp?draft.sr:{},srev:tvp?draft.srev:{},runtime:f.kind==="film"&&rt>0?rt:0,wl:wl,focus:draft.focus??22,added:draft.added||Date.now(),bd:draft.bd||"",po:draft.po||"",tmdb:draft.tmdb||0,imdb:draft.imdb||"",ns:f.kind==="tv"?draft.ns||0:0,availableSeasons:f.kind==="tv"?seasonIds(draft.availableSeasons):[]};
 }
 async function doSave(asWl){
   if($("#tag-entry")?.value.trim())$("#tag-add").click();
@@ -3770,10 +3824,10 @@ document.addEventListener("click",ev=>{
     const src=wlAll().find(x=>x.id===draft.id);if(!src)return;
     lastFocus=null;closeSheet();return openSheet(null,{fromWl:src});
   }
-  if(t.dataset.kindSet){draft.kind=t.dataset.kindSet;paintKind();return bump(t)}
+  if(t.dataset.kindSet){draft.kind=t.dataset.kindSet;paintKind();paintSeasons();refreshSeasons(draft);return bump(t)}
   if(t.dataset.flag){draft[t.dataset.flag]=!draft[t.dataset.flag];paintFlags();return bump(t)}
   if(t.dataset.s){const n=+t.dataset.s;if(draft.sel.has(n)){draft.sel.delete(n);delete draft.sn[String(n)]}else{draft.sel.add(n);delete draft.eps[String(n)];delete draft.sn[String(n)]}return paintSeasons()}
-  if(t.dataset.sMore){draft.smax=Math.max(draft.smax,...draft.sel)+1;return paintSeasons()}
+  if(t.dataset.sMore){draft.manualCount=$("#s-chips").querySelectorAll("[data-s]").length+1;return paintSeasons()}
   if(t.dataset.g!==undefined){const g=t.dataset.g,i=draft.genres.indexOf(g);if(i>=0)draft.genres.splice(i,1);else draft.genres.push(g);return paintGenres()}
   if(t.dataset.t){const k=t.dataset.t;draft[k]=draft[k].filter(c=>c!==t.dataset.v);return paintTags(k)}
 });
