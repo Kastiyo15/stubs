@@ -256,3 +256,328 @@ body:has(.toast.on) #change-undo {
     font-size: 12px;
   }
 }
+
+/* Discover navigation */
+.discover-bar,
+.disc-tabs,
+.disc-options,
+.feature-buttons,
+.feature-nav,
+.disc-head,
+.disc-head > div,
+.disc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.discover-bar,
+.disc-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.disc-tabs,
+.disc-options {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 3px 1px;
+}
+.disc-options {
+  flex-wrap: wrap;
+}
+.disc-tabs > * {
+  flex: none;
+}
+.disc-options select {
+  width: auto;
+  height: var(--ctl-sm);
+  font-size: 14px;
+}
+.categories {
+  margin-top: 6px;
+}
+.disc-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: #140e24e8;
+  color: var(--ink);
+  border: 1px solid var(--line-hi);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.disc-icon:hover:not(:disabled),
+.disc-icon:focus-visible {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+.disc-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#discover .disc-head h2 {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.disc-head {
+  margin-bottom: 5px;
+  flex-wrap: nowrap;
+}
+.disc-head > div {
+  gap: 5px;
+}
+.disc-head .disc-icon {
+  background: var(--surf);
+  border-color: var(--line);
+  width: 31px;
+  height: 31px;
+}
+.disc-head [data-do="refresh"] {
+  margin-right: 5px;
+  color: var(--film);
+}
+/* Feature */
+.disc-feature {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-height: 272px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(105deg, #17102a, #493170);
+}
+.disc-feature img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 72%;
+  object-fit: cover;
+  object-position: 50% 35%;
+  z-index: -2;
+}
+.disc-feature:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #150f26 28%, rgba(21, 15, 38, 0.92) 38%, transparent 78%),
+    linear-gradient(0deg, #0e071990, transparent 55%);
+}
+.feature-copy {
+  padding: 22px clamp(20px, 2vw, 36px);
+  width: min(59%, 700px);
+  overflow-wrap: anywhere;
+}
+.feature-reason,
+.feature-meta,
+#discover .disc-feature h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feature-reason {
+  font-size: 14px;
+  font-weight: 700;
+  color: #c3b7ff;
+}
+#discover .disc-feature h2 {
+  font-size: clamp(25px, 2.4vw, 40px);
+  letter-spacing: -0.035em;
+  margin: 6px 0;
+}
+.feature-meta {
+  font-size: 14px;
+  color: #e5e0ef;
+}
+.feature-meta strong,
+.disc-score strong {
+  color: var(--tv);
+}
+.feature-copy p {
+  font-size: 15px;
+  line-height: 1.42;
+  color: #e1dced;
+  margin: 12px 0 18px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.feature-nav {
+  position: absolute;
+  bottom: 18px;
+  right: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 5px black;
+}
+.feature-nav span {
+  background: #100820c9;
+  border-radius: 20px;
+  padding: 4px 9px;
+}
+/* Poster controls */
+.disc-card {
+  position: relative;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.disc-card .poster-choice {
+  width: 100%;
+  scroll-snap-align: none;
+}
+.disc-art {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2/3;
+  overflow: hidden;
+  border-radius: 12px;
+  margin-bottom: 4px;
+  background: var(--surf);
+}
+.disc-art img,
+.disc-art .no-art {
+  margin: 0;
+  display: grid;
+  height: 100%;
+  transition: transform 0.2s;
+}
+.disc-score {
+  position: absolute;
+  bottom: 7px;
+  left: 7px;
+  border-radius: 7px;
+  background: #100a21ed;
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.disc-score strong {
+  font-size: 12px;
+}
+.disc-actions {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 8px 2px 26px;
+  gap: 4px;
+  justify-content: center;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(#0e0719bd, transparent);
+  pointer-events: none;
+}
+.disc-actions button {
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .disc-card:not(:hover):not(:focus-within) .disc-actions {
+    opacity: 0;
+  }
+  .disc-card:not(:hover):not(:focus-within) .disc-actions button {
+    pointer-events: none;
+  }
+  .disc-card:hover img {
+    transform: scale(1.045);
+  }
+}
+@media (max-width: 899px) {
+  .feature-copy {
+    width: 72%;
+  }
+  .disc-feature:before {
+    background: linear-gradient(90deg, #150f26 28%, #150f26de 46%, transparent);
+  }
+  .disc-card b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+@media (max-width: 680px) {
+  .disc-options {
+    gap: 5px;
+  }
+  .disc-options :is(.btn, select) {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .disc-options select {
+    padding-right: 27px;
+  }
+  .disc-feature {
+    align-items: flex-end;
+    min-height: 334px;
+  }
+  .disc-feature img {
+    width: 100%;
+    height: 75%;
+    object-position: 50% 25%;
+  }
+  .disc-feature:before {
+    background: linear-gradient(0deg, #150f26 27%, #150f26ea 48%, transparent 95%);
+  }
+  .feature-copy {
+    padding: 104px 14px 15px;
+    width: 100%;
+    min-width: 0;
+  }
+  .feature-nav {
+    top: 12px;
+    right: 10px;
+    bottom: auto;
+    gap: 5px;
+  }
+  .feature-buttons {
+    gap: 5px;
+  }
+  .feature-buttons .btn {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .feature-copy p {
+    font-size: 14px;
+    margin: 8px 0 14px;
+  }
+  #discover .disc-head h2 {
+    font-size: 17px;
+  }
+  .disc-head [data-do="prev"],
+  .disc-head [data-do="next"] {
+    display: none;
+  }
+  .disc-head .disc-icon {
+    height: 38px;
+    width: 38px;
+  }
+}
+
+.feature-meta {
+  white-space: normal;
+  line-height: 1.45;
+}
+.feature-meta span {
+  white-space: nowrap;
+}
+.disc-feature.no-feature-art {
+  min-height: 0;
+}
+.no-feature-art .feature-copy {
+  width: min(100%, 700px);
+}
+@media (max-width: 680px) {
+  .no-feature-art .feature-copy {
+    padding-top: 58px;
+  }
+}

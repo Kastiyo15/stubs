@@ -1,35 +1,18 @@
+import { readPref, writePref } from "../core/preferences.js";
+import { buildGroups, discoveryQuery, streamQuery, request } from "../features/discovery-feed.js";
+import { safeImg } from "../core/validation.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
-import { $, esc } from "../core/dom.js";
+import { $, esc, RM } from "../core/dom.js";
 import { today } from "../core/format.js";
-import { GM, GT } from "../core/genres.js";
-import { all, raw, tally, titleKey, uniq } from "../core/library.js";
+import { raw, titleKey } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { appState, ui } from "../core/state.js";
 import { addWl } from "../features/metadata.js";
-import { recSeeds } from "../features/recommendations.js";
-import { nopeAdd, nopeSet, sugItem } from "../features/suggestions.js";
-import { ymd } from "./calendar.js";
-import { scorePath } from "../services/scores.js";
+import { nopeAdd, nopeSet } from "../features/suggestions.js";
 import { loadProviders, provHtml, regionCode, services } from "../services/streaming.js";
-import { tmdb } from "../services/tmdb.js";
 import { statNote } from "../stats/charts.js";
-
-let discoveryMode = "personal",
-  discoverRun = 0,
-  discoverPage = 1;
-
-const discModes = {
-  personal: "For you",
-  popular: "Popular",
-  people: "People",
-  rated: "Highly rated",
-  gem: "Hidden gems",
-  new: "New releases",
-  genre: "Genres",
-  stream: "My services",
-};
 
 function unseen(rows) {
   const mine = raw(),
@@ -38,52 +21,21 @@ function unseen(rows) {
     no = nopeSet();
   return rows.filter((c) => {
     const key = c.kind + c.id;
-    if (!c.id || !c.title || ids.has(key) || titles.has(titleKey(c)) || no.has(key) || c.date > today())
+    if (
+      !Number.isSafeInteger(c.id) ||
+      !c.title ||
+      ids.has(key) ||
+      titles.has(titleKey(c)) ||
+      no.has(key) ||
+      c.date > today()
+    )
       return false;
     ids.add(key);
     return true;
   });
 }
 
-async function discoveryQuery(mode, kind, params = {}, page = 1) {
-  const tv = kind === "tv",
-    when = tv ? "first_air_date" : "primary_release_date",
-    p = {
-      page,
-      sort_by: "popularity.desc",
-      include_adult: false,
-      [when + ".lte"]: today(),
-      "vote_count.gte": 20,
-      ...params,
-    };
-  if (mode === "rated" || mode === "gem")
-    Object.assign(p, {
-      sort_by: "vote_average.desc",
-      "vote_count.gte": mode === "gem" ? 100 : 1000,
-      "vote_average.gte": 7,
-    });
-  if (mode === "gem") p["vote_count.lte"] = 1000;
-  if (mode === "new") {
-    const d = new Date();
-    d.setDate(d.getDate() - 90);
-    p[when + ".gte"] = ymd(d);
-    p["vote_count.gte"] = 2;
-  }
-  const j = await tmdb("/discover/" + (tv ? "tv" : "movie"), p);
-  return (j.results || []).filter((x) => !x.adult).map((x) => sugItem(x, kind));
-}
-
-function streamQuery(ids) {
-  return ids.length
-    ? {
-        watch_region: regionCode(),
-        with_watch_providers: ids.join("|"),
-        with_watch_monetization_types: "flatrate",
-      }
-    : {};
-}
-
-function suggestionInfo(c, repeat) {
+function suggestionInfo(c, repeat, remove) {
   popup(
     c.title,
     '<div class="tool-row">' +
@@ -108,49 +60,160 @@ function suggestionInfo(c, repeat) {
     if (!unseen([c]).length) return toast("Already in your library.");
     if (addWl(c)) {
       tool.close();
-      render();
+      if (remove) remove(c);
+      else render();
       toast("Added to Watchlist.");
     }
   };
   $("#disc-hide").onclick = () => {
     nopeAdd(c.kind + c.id);
     tool.close();
-    if (ui.view === "discover") renderDiscover();
+    if (remove) remove(c);
+    else if (ui.view === "discover") renderDiscover();
   };
   if (repeat) $("#reroll").onclick = repeat;
 }
 
-async function renderDiscover() {
-  const root = $("#discover"),
-    mode = discoveryMode,
-    run = ++discoverRun,
-    page = discoverPage;
-  root.innerHTML =
-    '<div class="pair-head"><div class="frow">' +
-    Object.entries(discModes)
+const tabs = {
+  personal: "For You",
+  trending: "Trending",
+  explore: "Explore",
+  people: "People",
+  stream: "My Services",
+};
+let mode = "personal",
+  category = "genre",
+  page = 1;
+let filter = readPref("discoverKind", "both");
+if (!["both", "film", "tv"].includes(filter)) filter = "both";
+const idOf = (c) => c.kind + c.id;
+const icons = {
+  prev: "M15 5l-7 7 7 7",
+  next: "M9 5l7 7-7 7",
+  add: "M12 5v14M5 12h14",
+  hide: "M6 6l12 12M18 6L6 18",
+  refresh: "M20 10a8 8 0 10-1 7M20 4v6h-6",
+  info: "M12 21a9 9 0 100-18 9 9 0 000 18M12 11v5M12 8v.2",
+};
+function icon(name, label, action = name) {
+  return `<button class="disc-icon" data-do="${action}" title="${esc(label)}" aria-label="${esc(label)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="${icons[name]}"/></svg></button>`;
+}
+function poster(c) {
+  const title = esc(c.title);
+  return `<article class="disc-card" data-key="${idOf(c)}">
+ <button class="poster-choice" data-disc="${idOf(c)}" data-do="info" title="${title}">
+ <span class="disc-art">${c.po ? `<img loading="lazy" alt="" src="${IMG}w342${c.po}">` : '<span class="no-art">Stubs</span>'}
+ ${c.va ? `<span class="disc-score">TMDB <strong>${Number(c.va).toFixed(1)}</strong></span>` : ""}</span>
+ <b>${title}</b><small>${c.kind === "tv" ? "TV" : "Film"}${c.year ? " · " + esc(c.year) : ""}</small></button>
+ <div class="disc-actions">${icon("add", "Add " + c.title + " to Watchlist")}${icon("info", "More info about " + c.title)}${icon("hide", "Not interested in " + c.title)}</div></article>`;
+}
+function toolbar() {
+  const chips = (list, current, attr) =>
+    Object.entries(list)
       .map(
-        ([k, v]) =>
-          '<button class="chip" data-discovery="' +
-          k +
-          '" aria-pressed="' +
-          (k === mode) +
-          '">' +
-          v +
-          "</button>",
+        ([id, name]) =>
+          `<button class="chip" data-${attr}="${id}" aria-pressed="${id === current}">${name}</button>`,
       )
-      .join("") +
-    '</div><div class="frow"><button class="btn sm" data-new="services">Services · ' +
-    services().length +
-    '</button><button class="btn pri sm" data-new="tonight">Watch Tonight</button></div></div><div id="discover-feed"></div>';
-  root.querySelectorAll("[data-discovery]").forEach(
+      .join("");
+  return `<div class="discover-bar"><div class="disc-tabs">${chips(tabs, mode, "discovery")}</div>
+ <div class="disc-options"><select aria-label="Media type" id="disc-kind"><option value="both">Both</option><option value="film">Films</option><option value="tv">TV</option></select>
+ ${mode === "personal" ? '<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">Shuffle</button>' : ""}
+ ${mode === "stream" ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}
+ <button class="btn pri sm" data-new="tonight">Watch Tonight</button></div></div>
+ ${mode === "explore" ? '<div class="disc-tabs categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems" }, category, "category") + "</div>" : ""}
+ <div id="discover-feed"></div>`;
+}
+function showFeature(box, items) {
+  let index = 0;
+  function paint() {
+    if (!items.length) {
+      box.replaceChildren();
+      return;
+    }
+    index = (index + items.length) % items.length;
+    const { c, label } = items[index];
+    const meta = [c.kind === "tv" ? "TV" : "Film", c.year, ...c.genres.slice(0, 2)].filter(Boolean);
+    box.innerHTML = `<article class="disc-feature" data-key="${idOf(c)}">
+ <img alt="" hidden><div class="feature-copy"><div class="feature-reason">${esc(label)}</div>
+ <h2 title="${esc(c.title)}">${esc(c.title)}</h2>
+ <div class="feature-meta">${c.va ? `<strong>TMDB ${Number(c.va).toFixed(1)}</strong> · ` : ""}${esc(meta.join(" · "))}<span></span></div>
+ <p>${esc(c.ov)}</p><div class="feature-buttons"><button class="btn pri sm" data-do="add">+ Watchlist</button><button class="btn sm" data-do="info">More info</button>${icon("hide", "Not interested")}</div></div>
+ ${items.length > 1 ? `<div class="feature-nav">${icon("prev", "Previous feature", "back")}<span>${index + 1} / ${items.length}</span>${icon("next", "Next feature", "forward")}</div>` : ""}</article>`;
+    const img = box.querySelector("img"),
+      extra = box.querySelector(".feature-meta span");
+    function art(path) {
+      if (!path) return;
+      img.src = IMG + (path === c.po ? "w780" : "w1280") + path;
+      img.hidden = false;
+      box.firstElementChild.classList.remove("no-feature-art");
+    }
+    if (!c.backdrop && !c.po) box.firstElementChild.classList.add("no-feature-art");
+    art(c.backdrop || c.po);
+    request((c.kind === "tv" ? "/tv/" : "/movie/") + c.id)
+      .then((d) => {
+        if (!img.isConnected) return;
+        const mins = Number(d.runtime || d.episode_run_time?.[0]);
+        if (mins > 0) extra.textContent = " · " + mins + (c.kind === "tv" ? " min/ep" : " min");
+        if (!c.backdrop) art(safeImg(d.backdrop_path));
+      })
+      .catch(() => {});
+  }
+  box.onclick = (e) => {
+    const action = e.target.closest("button")?.dataset.do;
+    if (action === "back" || action === "forward") {
+      index += action === "back" ? -1 : 1;
+      paint();
+    }
+  };
+  paint();
+  return () => {
+    items.splice(index, 1);
+    paint();
+  };
+}
+
+let sizeObserver;
+async function renderDiscover() {
+  sizeObserver?.disconnect();
+  const root = $("#discover");
+  root.innerHTML = toolbar();
+  for (const tabs of root.querySelectorAll(".disc-tabs")) {
+    const active = tabs.querySelector('[aria-pressed="true"]');
+    if (active)
+      tabs.scrollLeft =
+        active.getBoundingClientRect().left -
+        tabs.getBoundingClientRect().left -
+        (tabs.clientWidth - active.offsetWidth) / 2;
+  }
+  const feed = $("#discover-feed");
+  const kind = $("#disc-kind");
+  kind.value = filter;
+  const reset = () => {
+    page = 1;
+    renderDiscover();
+  };
+  kind.onchange = () => {
+    filter = kind.value;
+    writePref("discoverKind", filter);
+    reset();
+  };
+  root.querySelectorAll("[data-discovery],[data-category]").forEach(
     (b) =>
       (b.onclick = () => {
-        discoveryMode = b.dataset.discovery;
-        discoverPage = 1;
-        renderDiscover();
+        if (b.dataset.discovery) mode = b.dataset.discovery;
+        else category = b.dataset.category;
+        reset();
       }),
   );
-  const feed = $("#discover-feed");
+  const day = Math.floor(Date.parse(today() + "T00:00:00Z") / 86400000);
+  const saved = readPref("discoverShuffle", null);
+  const count = saved?.day === day ? Number(saved.count) || 0 : 0;
+  const shuffle = $("#disc-shuffle");
+  if (shuffle)
+    shuffle.onclick = () => {
+      writePref("discoverShuffle", { day, count: count + 1 });
+      reset();
+    };
   if (!appState.config.tmdb.trim()) {
     feed.innerHTML = statNote("Save a TMDB key in Settings to discover titles.");
     return;
@@ -159,127 +222,144 @@ async function renderDiscover() {
     feed.innerHTML = statNote("Choose your streaming services above.");
     return;
   }
-  const seeds = recSeeds(),
-    liked = uniq(all()).filter((e) => e.rating >= 4),
-    seen = new Set(),
-    groups = [];
-  const group = (label, job) => groups.push({ label, job });
-  const pair = (label, k, params) => group(label, () => discoveryQuery(mode, k, params, page));
-  if (mode === "personal" && seeds.length) {
-    for (const e of seeds.slice(0, 3))
-      group("Because you loved " + e.title, async () =>
-        ((await tmdb(scorePath(e) + "/recommendations", { page })).results || [])
-          .filter((x) => !x.adult)
-          .map((x) => sugItem(x, e.kind)),
-      );
-  } else if (mode === "people") {
-    for (const f of ["cast", "directors"])
-      for (const person of tally(liked.length ? liked : uniq(all()), f).slice(0, 2)) {
-        group((f === "cast" ? "Featuring " : "More from ") + person.name, async () => {
-          const result = await tmdb("/search/person", { query: person.name }),
-            who = result.results?.find((x) => x.name.toLowerCase() === person.name.toLowerCase());
-          if (!who) return [];
-          const d = await tmdb("/person/" + who.id + "/combined_credits", {}),
-            rows =
-              f === "cast"
-                ? d.cast
-                : d.crew?.filter((x) => ["Director", "Creator", "Executive Producer"].includes(x.job));
-          return (rows || [])
-            .filter((x) => !x.adult)
-            .map((x) => sugItem(x, x.media_type === "tv" ? "tv" : "film"))
-            .sort((a, b) => b.pop - a.pop);
-        });
-      }
-  } else if (mode === "genre") {
-    for (const g of tally(liked.length ? liked : uniq(all()), "genres")
-      .filter((g) => GM[g.name] || GT[g.name])
-      .slice(0, 4))
-      pair(g.name, GM[g.name] ? "film" : "tv", { with_genres: GM[g.name] || GT[g.name] });
-  } else {
-    const p = mode === "stream" ? streamQuery(services().map((x) => x.id)) : {};
-    if (mode === "stream")
-      feed.innerHTML = statNote(
-        services()
-          .map((x) => x.name)
-          .join(" · ") +
-          " · " +
-          regionCode() +
-          " · JustWatch via TMDB",
-      );
-    pair("Films", "film", p);
-    pair("TV shows", "tv", p);
-  }
+  const groups = buildGroups(mode, filter, category, day + count * 7);
   if (!groups.length) {
-    feed.innerHTML = statNote("Log some titles with cast and genre information first.");
+    feed.innerHTML = statNote("Log some titles with cast and director information first.");
     return;
   }
-  const cards = [];
-  feed.onclick = (ev) => {
-    const b = ev.target.closest("[data-disc]");
-    if (b) suggestionInfo(cards[b.dataset.disc]);
-  };
+  if (mode === "stream")
+    feed.innerHTML = statNote(
+      services()
+        .map((s) => s.name)
+        .join(" · ") +
+        " · " +
+        regionCode() +
+        " · JustWatch via TMDB",
+    );
+  const banner = document.createElement("div");
+  feed.append(banner);
+  const cards = new Map(),
+    featured = [];
+  const firstPage = mode === "personal" ? 1 + (((count % 4) + page - 1) % 500) : page;
+  async function load(g, n) {
+    let rows = await g.load(n);
+    if (!rows.length && n > 1 && mode === "personal") rows = await g.load(1);
+    return rows;
+  }
+  sizeObserver = new ResizeObserver((entries) => {
+    for (const { target } of entries) target.onscroll?.();
+  });
+  function draw(g) {
+    const previous = g.el.querySelector(".disc-strip");
+    if (previous) sizeObserver.unobserve(previous);
+    g.el.innerHTML = `<div class="disc-head"><h2>${esc(g.label)}</h2><div>${icon("refresh", "Refresh " + g.label)}${g.rows.length ? icon("prev", "Scroll left") + icon("next", "Scroll right") : ""}</div></div>
+ ${g.rows.length ? '<div class="disc-strip">' + g.rows.map(poster).join("") + "</div>" : statNote(g.error ? "Couldn’t load titles. Try refreshing this row." : "No unseen matches on this page.")}`;
+    const strip = g.el.querySelector(".disc-strip");
+    if (strip) {
+      const prev = g.el.querySelector('[data-do="prev"]'),
+        next = g.el.querySelector('[data-do="next"]');
+      const update = () => {
+        prev.disabled = strip.scrollLeft <= 1;
+        next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+      };
+      strip.onscroll = update;
+      sizeObserver.observe(strip);
+      update();
+    }
+  }
   for (const g of groups) {
     g.el = document.createElement("section");
     g.el.innerHTML = "<h2>" + esc(g.label) + '</h2><div class="loading hint">Looking for titles…</div>';
     feed.append(g.el);
+    g.page = firstPage;
   }
-  const results = await Promise.allSettled(groups.map((g) => g.job()));
-  if (run !== discoverRun || !feed.isConnected) return;
-  results.forEach((result, i) => {
-    const rows = unseen(result.value || [])
-      .filter((c) => !seen.has(c.kind + c.id))
+  const results = await Promise.allSettled(groups.map((g) => load(g, firstPage)));
+  if (!feed.isConnected) return;
+  function fresh(rows) {
+    return unseen(rows)
+      .filter((c) => !cards.has(idOf(c)))
       .slice(0, 12);
-    const html = rows
-      .map((c) => {
-        seen.add(c.kind + c.id);
-        return (
-          '<button class="poster-choice" data-disc="' +
-          (cards.push(c) - 1) +
-          '">' +
-          (c.po
-            ? '<img loading="lazy" alt="" src="' + IMG + "w342" + c.po + '">'
-            : '<span class="no-art">Stubs</span>') +
-          '<b title="' +
-          esc(c.title) +
-          '">' +
-          esc(c.title) +
-          "</b><small>" +
-          esc(c.year || "") +
-          " · TMDB " +
-          (c.va ? Number(c.va).toFixed(1) : "–") +
-          "</small></button>"
-        );
-      })
-      .join("");
-    groups[i].el.lastElementChild.outerHTML = html
-      ? '<div class="disc-strip">' + html + "</div>"
-      : statNote(
-          result.status === "rejected"
-            ? "Couldn’t load titles. Check your connection and TMDB key."
-            : "No unseen matches on this page.",
-        );
+  }
+  groups.forEach((g, i) => {
+    g.error = results[i].status === "rejected";
+    g.rows = fresh(results[i].value || []);
+    for (const c of g.rows) cards.set(idOf(c), c);
+    if (mode === "personal" && g.rows.length > 1 && featured.length < 5) {
+      const at = g.rows.findIndex((c) => c.backdrop);
+      featured.push({ c: g.rows.splice(Math.max(at, 0), 1)[0], label: g.label });
+    }
+    draw(g);
   });
-  if (mode !== "people")
+  const removeFeature = showFeature(banner, featured);
+  function remove(c) {
+    cards.delete(idOf(c));
+    const g = groups.find((g) => g.rows.includes(c));
+    if (!g) {
+      removeFeature();
+      return;
+    }
+    const x = g.el.querySelector(".disc-strip").scrollLeft;
+    g.rows = g.rows.filter((item) => item !== c);
+    draw(g);
+    const strip = g.el.querySelector(".disc-strip");
+    if (strip) strip.scrollLeft = x;
+  }
+  async function refresh(g, button) {
+    button.disabled = true;
+    const n = g.error ? g.page : (g.page % 500) + 1;
+    try {
+      const rows = fresh(await load(g, n));
+      if (!g.el.isConnected) return;
+      g.page = n;
+      if (!rows.length && g.rows.length) {
+        toast("No new matches on this page. Try again.");
+        return;
+      }
+      for (const c of g.rows) cards.delete(idOf(c));
+      g.rows = rows;
+      g.error = false;
+      for (const c of rows) cards.set(idOf(c), c);
+      draw(g);
+    } catch {
+      toast("Couldn’t refresh this row. Please try again.");
+    } finally {
+      button.disabled = false;
+    }
+  }
+  feed.onclick = (e) => {
+    const b = e.target.closest("[data-do]");
+    if (!b) return;
+    const a = b.dataset.do;
+    const c = cards.get(b.closest("[data-key]")?.dataset.key);
+    if (c) {
+      if (a === "info") suggestionInfo(c, null, remove);
+      if (a === "hide") {
+        nopeAdd(idOf(c));
+        remove(c);
+      }
+      if (a === "add" && unseen([c]).length && addWl(c)) remove(c);
+      return;
+    }
+    const g = groups.find((g) => g.el.contains(b));
+    if (!g) return;
+    if (a === "refresh") return refresh(g, b);
+    const strip = g.el.querySelector(".disc-strip");
+    strip.scrollBy({
+      left: (a === "prev" ? -1 : 1) * strip.clientWidth * 0.85,
+      behavior: RM.matches ? "instant" : "smooth",
+    });
+  };
+  if (mode !== "people") {
     feed.insertAdjacentHTML(
       "beforeend",
-      '<div class="frow"><button class="btn sm" id="disc-prev" ' +
-        (page === 1 ? "disabled" : "") +
-        ">Previous</button>Page " +
-        page +
-        '<button class="btn sm" id="disc-next" ' +
-        (page >= 500 ? "disabled" : "") +
-        ">Next</button></div>",
+      `<div class="frow"><button class="btn sm" id="disc-prev" ${page === 1 ? "disabled" : ""}>Previous</button>Page ${page}<button class="btn sm" id="disc-next" ${page >= 500 ? "disabled" : ""}>Next</button></div>`,
     );
-  for (const [id, n] of [
-    ["disc-prev", -1],
-    ["disc-next", 1],
-  ])
-    if ($("#" + id))
-      $("#" + id).onclick = () => {
-        discoverPage += n;
+    for (const n of [-1, 1])
+      $(n < 0 ? "#disc-prev" : "#disc-next").onclick = () => {
+        page += n;
         renderDiscover();
         window.scrollTo(0, 0);
       };
+  }
 }
-
 export { discoveryQuery, renderDiscover, streamQuery, suggestionInfo, unseen };
