@@ -1,0 +1,169 @@
+/* favourites + quick actions */
+:root {
+  --fav: #ff9f5a;
+}
+.fi {
+  width: 16px;
+  height: 16px;
+}
+.chip .fi {
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+}
+.tg .fi {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+}
+.favi {
+  display: inline-flex;
+  align-items: center;
+  color: var(--fav);
+}
+.favi .fi {
+  width: 15px;
+  height: 15px;
+}
+.tg[data-flag="fav"][aria-pressed="true"] .fi,
+.btn[data-act="d-fav"][aria-pressed="true"] .fi {
+  fill: currentColor;
+}
+.btn[data-act="d-fav"] {
+  padding: 0 12px;
+}
+.btn[data-act="d-fav"][aria-pressed="true"] {
+  color: var(--fav);
+}
+.actions .lgrp {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.qa {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(15, 8, 35, 0.82);
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity var(--d2) var(--ease),
+    transform var(--d2) var(--ease);
+}
+.qa::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.qa .i {
+  width: 20px;
+  height: 20px;
+}
+.card:hover .qa,
+.card:focus-within .qa,
+.qa[aria-expanded="true"],
+.qa:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+.qa:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+@media (hover: none) {
+  .qa {
+    opacity: 1;
+    transform: none;
+  }
+}
+.grid.poster .qa {
+  top: 6px;
+  right: 6px;
+}
+.qmenu {
+  position: fixed;
+  z-index: 60;
+  width: min(250px, calc(100vw - 16px));
+  max-height: min(70vh, 440px);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--surf-2);
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-lg);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+}
+.qi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: 600 15px/1.1 var(--body);
+}
+.qi span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qi:hover,
+.qi:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+.qi:focus-visible {
+  outline-offset: -3px;
+}
+.qi .i {
+  width: 19px;
+  height: 19px;
+  color: var(--mute);
+}
+.qi.on .i {
+  color: var(--fav);
+}
+.qi.on[data-qact="fav"] .i {
+  fill: var(--fav);
+}
+.qi.on[data-qact="like"] .i {
+  color: var(--heart);
+  fill: var(--heart);
+}
+.qi.dng,
+.qi.dng .i {
+  color: var(--heart);
+}
+.qsep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+.qt {
+  margin: 8px 10px 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.qb {
+  display: flex;
+  gap: 8px;
+  padding: 0 6px 6px;
+}
+.qb .btn {
+  flex: 1;
+}

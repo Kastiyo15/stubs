@@ -1,0 +1,252 @@
+/* ---------- states and motion ---------- */
+/* feedback overlay (opacity only): one rule set for every button-like control */
+.btn,
+.logbtn,
+.iconbtn,
+.x,
+.chip,
+.tg,
+.nav button,
+.vt button {
+  position: relative;
+}
+.btn::after,
+.logbtn::after,
+.iconbtn::after,
+.x::after,
+.chip::after,
+.tg::after,
+.nav button::after,
+.vt button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.btn, .logbtn, .iconbtn, .x, .chip, .tg, .nav button, .vt button):not(:disabled):active::after {
+  opacity: 0.16;
+}
+@media (hover: hover) {
+  :is(.btn, .logbtn, .iconbtn, .x, .chip, .tg, .nav button, .vt button):not(:disabled):hover::after {
+    opacity: 0.1;
+  }
+  .chips .c:not([aria-pressed="true"]):not(.on):hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .hrow:hover,
+  button.res:hover {
+    background: var(--surf-2);
+  }
+  .cd:hover {
+    border-color: var(--accent);
+  }
+  .plink:hover {
+    color: #fff;
+  }
+  .card:hover::after {
+    opacity: 1;
+  }
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.hscroll {
+  padding-top: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* hover and press */
+  :is(.btn, .logbtn, .iconbtn, .x, .chip, .tg, .chips .c, .nav button, .vt button, .hrow, .res, .cd) {
+    transition: transform var(--d1) var(--ease);
+  }
+  :is(
+      .btn,
+      .logbtn,
+      .iconbtn,
+      .x,
+      .chip,
+      .tg,
+      .chips .c,
+      .nav button,
+      .vt button,
+      .hrow,
+      button.res,
+      .cd
+    ):not(:disabled):active {
+    transform: scale(0.97);
+  }
+  .btn::after,
+  .logbtn::after,
+  .iconbtn::after,
+  .x::after,
+  .chip::after,
+  .tg::after,
+  .nav button::after,
+  .vt button::after,
+  .card::after {
+    transition: opacity var(--d1) var(--ease);
+  }
+  .card {
+    transition: transform var(--d2) var(--ease-out);
+  }
+  .card:active {
+    transform: scale(0.985);
+  }
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-3px);
+    }
+    .card:active:hover {
+      transform: scale(0.985);
+    }
+  }
+  /* popups */
+  .scrim {
+    transition:
+      opacity var(--d3) linear,
+      visibility 0s linear var(--d3);
+  }
+  .sheet {
+    transition:
+      transform var(--d3) var(--ease-out),
+      opacity var(--d2) linear,
+      visibility 0s linear var(--d3);
+  }
+  .scrim.on,
+  .sheet.on {
+    transition-delay: 0s;
+  }
+  .toast {
+    transition:
+      opacity var(--d2) linear,
+      transform var(--d3) var(--ease-out),
+      visibility 0s linear var(--d3);
+  }
+  .toast.on {
+    transition-delay: 0s;
+  }
+  /* small controls */
+  .switch input::after {
+    transition: transform var(--d2) var(--ease-spring);
+  }
+  summary::after {
+    transition: transform var(--d2) var(--ease);
+  }
+  .st.pop {
+    animation: pop var(--d3) var(--ease-spring);
+  }
+  .bump {
+    animation: bump var(--d3) var(--ease-spring);
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.7);
+    }
+    55% {
+      transform: scale(1.3);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes bump {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.14);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  /* bars fill from their base */
+  .bar i,
+  .split i {
+    transform-origin: left;
+    animation: fillx var(--d3) var(--ease-out) backwards;
+  }
+  .col i {
+    transform-origin: bottom;
+    animation: filly var(--d3) var(--ease-out) backwards;
+  }
+  @keyframes fillx {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes filly {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  /* view change: fade the section, then rise cards in order */
+  .vin {
+    animation: vfade var(--d3) var(--ease-out);
+  }
+  .vin :is(.card, .panel, .nums, .empty, .fbar) {
+    animation: rise var(--d3) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 28ms);
+  }
+  @keyframes vfade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  /* list rows */
+  .li-new {
+    animation: rise var(--d3) var(--ease-out);
+  }
+  .li-out {
+    opacity: 0;
+    transform: translateX(14px);
+    transition:
+      opacity var(--d2) var(--ease),
+      transform var(--d2) var(--ease);
+    pointer-events: none;
+  }
+  /* loading */
+  .hint.loading::before {
+    animation: spin 0.8s linear infinite;
+  }
+  .skel::after {
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

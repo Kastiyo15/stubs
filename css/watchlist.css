@@ -1,0 +1,78 @@
+/* watchlist suggestions */
+#wsug {
+  margin-top: 14px;
+}
+.panel.sugp {
+  padding: 0 16px;
+  scroll-margin-top: 12px;
+}
+.sugp[open] {
+  padding-bottom: 16px;
+}
+.sugp > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font: 600 15px/1.3 var(--body);
+  padding: 14px 16px;
+  margin: 0 -16px;
+  list-style: none;
+}
+.sugp > summary::-webkit-details-marker {
+  display: none;
+}
+.sugp > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.sugp[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.sgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 4px 0 14px;
+}
+.sgrid label {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+  margin-bottom: 4px;
+}
+.sgrid select {
+  width: 100%;
+}
+.sugp .res > .sinfo {
+  flex: 1;
+  min-width: 0;
+}
+.sugp .res .btn {
+  flex: 0 0 auto;
+}
+@media (max-width: 640px) {
+  .sugp .res {
+    flex-wrap: wrap;
+  }
+  .sugp .res > .sinfo {
+    flex: 1 1 calc(100% - 52px);
+  }
+  .sugp .res > [data-act="sug-add"] {
+    margin-left: 50px;
+  }
+}
+.sov {
+  margin: 4px 0 0;
+  color: var(--mute);
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

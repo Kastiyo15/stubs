@@ -1,0 +1,101 @@
+/* ---------- shared patterns ---------- */
+/* long unbroken text never pushes a layout sideways */
+.title,
+.drev,
+.rev,
+.dmeta,
+.hero-t b,
+.hero-m,
+.res b,
+.res small,
+.lt b,
+.lt small,
+.hrow b,
+.hrow small,
+.hl b,
+.hl span,
+.month,
+.fbar,
+.note,
+.hint,
+.notice,
+.dr p,
+.pills span,
+.empty p,
+.empty h2,
+.tag {
+  overflow-wrap: anywhere;
+}
+/* scrollbars: thin and on theme, on the scroll areas that are meant to scroll */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hi) transparent;
+}
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-hi);
+    border-radius: 99px;
+    border: 2px solid var(--bg);
+  }
+}
+@media (hover: none) {
+  .hscroll,
+  .escroll {
+    scrollbar-width: none;
+  }
+  .hscroll::-webkit-scrollbar,
+  .escroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+/* loading, error, and skeleton states */
+.hint.err,
+.err {
+  color: var(--heart);
+}
+.hint.loading::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  border: 2px solid var(--line-hi);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  vertical-align: -2px;
+}
+#eps-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+}
+.skel {
+  height: 74px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.skel + .skel {
+  margin-top: 8px;
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  transform: translateX(-100%);
+}

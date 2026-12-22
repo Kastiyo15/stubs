@@ -1,0 +1,110 @@
+/* lists */
+.ltools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.ltools .search {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 14px;
+  height: 46px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-hi);
+  background: rgba(255, 255, 255, 0.05);
+}
+.ltools .search .i {
+  color: var(--mute);
+}
+.ltools .search input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  outline: none;
+}
+.ltools .search:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.ltools select {
+  height: 46px;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+.lquick {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.lquick > span {
+  color: var(--mute);
+  font-size: 13px;
+  margin-right: 2px;
+}
+.ladd {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.ladd .chips {
+  margin: 12px 0 0;
+}
+.ladd #l-res {
+  margin-top: 12px;
+}
+.ladd #l-res:empty {
+  margin-top: 0;
+}
+.ladd #l-res {
+  max-height: min(46vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+#l-paste {
+  margin-top: 12px;
+}
+#l-paste textarea {
+  width: 100%;
+}
+.lfbar {
+  display: flex;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 6px;
+}
+.res.added {
+  opacity: 0.6;
+}
+.res > .rmain {
+  flex: 1;
+  min-width: 0;
+}
+.res > span.rtag:last-child {
+  flex: 0 0 auto;
+  padding: 0 8px;
+  font: 700 13px/1 var(--body);
+  color: var(--accent);
+}
+.res.added > span.rtag:last-child {
+  color: var(--tv);
+}
+button.res {
+  width: 100%;
+  color: var(--ink);
+  cursor: pointer;
+}
+button.res:disabled {
+  cursor: default;
+}

@@ -1,0 +1,374 @@
+/* Taste, People and TV */
+#stats .rank-modes,
+.people-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+#stats .rank-modes .chip {
+  font-size: 13px;
+  padding-inline: 11px;
+}
+#stats .rank-line,
+#stats .person-line {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #ffffff10;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  font-size: 14px;
+}
+#stats .rank-line {
+  grid-template-columns: minmax(0, 1fr) minmax(35px, 1.1fr) 35px 50px;
+}
+#stats .rank-line .bar {
+  height: 7px;
+}
+.rank-line small,
+.rank-line b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rank-line small,
+.person-line strong {
+  font-size: 14px;
+  color: var(--star);
+  white-space: nowrap;
+}
+.rank-line[data-fx="languages"] small {
+  color: var(--tv);
+}
+#stats .rank-line[data-fx="languages"] i {
+  background: linear-gradient(90deg, #388a91, var(--tv));
+}
+#stats :is(.rank-line, .person-line, .stat-pair, .hrow):hover {
+  background: #ffffff09;
+}
+.stat-more summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 14px;
+  padding: 12px 0;
+}
+.stat-more:not([open]) summary span:last-child,
+.stat-more[open] summary span:first-child {
+  display: none;
+}
+.taste-note {
+  color: var(--mute);
+  font-size: 14px;
+}
+.taste-note b {
+  color: var(--ink);
+}
+.world-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(290px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.world-map {
+  overflow: hidden;
+  display: block;
+  width: 100%;
+  background: linear-gradient(155deg, #140e26, #1b1132);
+  border-radius: 12px;
+  fill: #3b3054;
+  stroke: #1c1233;
+  stroke-width: 1.5;
+  fill-rule: evenodd;
+}
+.world-map .shade1 {
+  fill: #7762bf;
+}
+.world-map .shade2 {
+  fill: #9885f1;
+}
+.world-map .shade3 {
+  fill: #bfb1ff;
+}
+.world-map .shade4 {
+  fill: #6dd8db;
+}
+.world-map .shade5 {
+  fill: #41f2bf;
+}
+.world-map [data-country]:hover {
+  cursor: pointer;
+  fill: var(--star);
+  stroke: white;
+}
+.map-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.map-label i {
+  display: inline-block;
+  width: 72px;
+  height: 7px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #7762bf, #bfb1ff, #41f2bf);
+}
+.eras {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  align-items: end;
+  padding: 5px;
+}
+.era {
+  flex: 1 0 82px;
+  max-width: 160px;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 7px;
+  color: inherit;
+  font-size: 14px;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.era img,
+.blank-era {
+  width: 72px;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: linear-gradient(120deg, var(--line), var(--surf-2));
+}
+.era i {
+  border-radius: 6px 6px 0 0;
+  width: 80%;
+  background: linear-gradient(#c3b4ff, #745be0);
+}
+.era:hover {
+  color: var(--star);
+}
+.people-filter {
+  color: var(--mute);
+  font-size: 14px;
+}
+.people-filter select {
+  margin-left: 6px;
+}
+#stats .person-line {
+  grid-template-columns: 23px 50px minmax(0, 1fr) auto;
+}
+.pos {
+  color: var(--mute);
+  text-align: center;
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #533877, #332652);
+  color: #e3d9ff;
+  overflow: hidden;
+  border: 1px solid #b59af758;
+  font-weight: 700;
+}
+.face img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center 28%;
+}
+.who b {
+  font-size: 16px;
+}
+.who small {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 3px;
+}
+.tv-statuses {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+  margin: 14px 0;
+}
+.tv-status {
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.tv-status summary {
+  padding: 13px 0;
+  cursor: pointer;
+  font-size: 14px;
+}
+.tv-status summary b {
+  float: right;
+  color: var(--tv);
+}
+.tv-status[data-empty] summary {
+  opacity: 0.65;
+}
+.tv-status .hrow {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.season-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 5px;
+  font-size: 13px;
+  text-align: center;
+}
+.season-grid th {
+  color: var(--mute);
+  padding: 4px;
+}
+.season-grid th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surf);
+  text-align: left;
+  width: 180px;
+  min-width: 115px;
+  max-width: 180px;
+  overflow-wrap: anywhere;
+}
+.season-grid td {
+  color: var(--mute);
+  min-width: 45px;
+}
+.season-grid td button {
+  width: 100%;
+  min-height: 38px;
+  border: none;
+  border-radius: 7px;
+  color: #110c22;
+  font-weight: 800;
+}
+.season-grid td button:hover {
+  outline: 2px solid white;
+}
+.stat-pair .up {
+  color: var(--tv);
+}
+.stat-pair .down {
+  color: #ff978c;
+}
+#stats .stat-pair strong {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stats .stat-feature,
+  #stats .era img,
+  #stats .face {
+    transition: transform 0.2s var(--ease-out);
+  }
+  #stats .stat-feature:hover,
+  #stats .era:hover img {
+    transform: translateY(-3px);
+  }
+  #stats .person-line:hover .face {
+    transform: scale(1.06);
+  }
+  #stats .stat-kpi,
+  #stats .stat-grid > .panel {
+    animation: rise 0.24s var(--ease-out) backwards;
+  }
+}
+@container stats (max-width:840px) {
+  .world-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .tv-statuses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container stats (max-width:460px) {
+  #stats .rank-line {
+    gap: 6px;
+    font-size: 13px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(24px, 0.7fr) 29px 43px;
+  }
+  #stats .person-line {
+    grid-template-columns: 16px 38px minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .face {
+    width: 38px;
+    height: 38px;
+  }
+  .who b {
+    font-size: 14px;
+  }
+  .who small,
+  .rank-line small,
+  .person-line strong {
+    font-size: 12px;
+  }
+  .tv-status {
+    padding-inline: 7px;
+  }
+  .tv-status summary {
+    font-size: 13px;
+  }
+  .tv-status .hrow {
+    font-size: 12px;
+  }
+  .people-filter select {
+    margin: 5px 0 0;
+  }
+}
+
+#stats .season-scroll {
+  max-height: 450px;
+  overflow: auto;
+}
+.season-grid thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surf);
+  z-index: 1;
+}
+.season-grid thead th:first-child {
+  z-index: 2;
+}
+#stats .stat-more[open] {
+  max-height: 420px;
+  overflow: auto;
+}
+#stats .stat-more[open] summary {
+  position: sticky;
+  top: 0;
+  background: var(--surf);
+  z-index: 1;
+}
+#stats .tv-status[open] {
+  max-height: 295px;
+  overflow: auto;
+}
+#stats .tv-status[open] summary {
+  position: sticky;
+  top: 0;
+  background: var(--surf);
+}
+#stats .stat-notes {
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+}
