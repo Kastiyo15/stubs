@@ -1,7 +1,7 @@
 import { opts, popup, tool } from "../components/dialog.js";
 import { smartQaBtn } from "../components/quick-actions.js";
 import { IMG } from "../core/constants.js";
-import { matchingRows, ruleSummary, ruleIcon, listArtwork } from "../core/smart-list-model.js";
+import { smartIndex, smartTitles, ruleSummary, ruleIcon, listArtwork } from "../core/smart-list-model.js";
 import { revealListType } from "../pages/lists.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, uid } from "../core/format.js";
@@ -16,8 +16,8 @@ function smartLists() {
   return appState.store.lists.filter((l) => l.rule).map(normList);
 }
 
-function smartRows(rule, data = raw()) {
-  return matchingRows(rule, data);
+function smartRows(rule, index = smartIndex(raw())) {
+  return smartTitles(rule, index);
 }
 
 const icons = {
@@ -46,7 +46,7 @@ function smartCard(l, rows) {
     (l.pinned ? '<span class="smart-pin" title="Pinned" aria-label="Pinned">' + icon("pin") + '</span>' : "") + '</span>' +
     '<span class="smart-body"><span class="smart-title">' + icon(kind, "smart-icon " + kind) + '<span class="title">' +
     esc(l.name) + '</span></span><span class="smart-rules" title="' + esc(summary) + '">' + esc(summary) +
-    '</span><span class="smart-count">' + rows.length + (rows.length === 1 ? " match" : " matches") +
+    '</span><span class="smart-count">' + rows.length + (rows.length === 1 ? " title" : " titles") +
     '</span></span></button>' + smartQaBtn(l) + '</article>';
 }
 
@@ -118,8 +118,8 @@ function smartEdit(l) {
   );
   const rule = () => Object.fromEntries(Object.keys(fields).map((k) => [k, $("#rule-" + k).value]));
   function count() {
-    $("#matches").textContent =
-      smartRows(rule()).length + " entries match all rules. Updates automatically.";
+    const n = smartRows(rule()).length;
+    $("#matches").textContent = n + (n === 1 ? " title matches" : " titles match") + " all rules. Updates automatically.";
   }
   for (const k in fields) {
     const node = $("#rule-" + k);

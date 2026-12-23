@@ -16,7 +16,80 @@ function matchingRows(rule, data) {
     .sort((a, b) => b.watched.localeCompare(a.watched));
 }
 
-function ruleSummary(r) {
+// Use the same identity rules as the diary, including TMDB IDs, and build
+// history once for all Smart Lists. No stored entry is changed.
+function smartIndex(data) {
+  const key = keyer(data), groups = new Map();
+  for (const e of data) {
+    const k = key(e);
+    if (!groups.has(k)) groups.set(k, { all: [], diary: [] });
+    const group = groups.get(k);
+    group.all.push(e);
+    if (!e.wl) group.diary.push(e);
+  }
+  for (const group of groups.values()) {
+    group.diary.sort((a, b) => b.watched.localeCompare(a.watched) || (b.u || 0) - (a.u || 0));
+    group.all.sort((a, b) => b.watched.localeCompare(a.watched) || (b.added || 0) - (a.added || 0));
+  }
+  return { data, key, groups };
+}
+
+function smartTitles(rule, index) {
+  // Rules must all match the same underlying entry, as before. Collapse
+  // those matches to titles, then calculate lifetime stats from the diary.
+  const hits = new Map();
+  for (const e of matchingRows(rule, index.data)) {
+    const k = index.key(e);
+    if (!hits.has(k)) hits.set(k, []);
+    hits.get(k).push(e);
+  }
+  return [...hits].map(([key, matches]) => {
+    const { all, diary } = index.groups.get(key);
+    const matchedDiary = matches.filter((e) => !e.wl);
+    const rep = matchedDiary[0] || matches[0];
+    const rated = matchedDiary.find((e) => e.rating > 0) || diary.find((e) => e.rating > 0);
+    const earliest = diary.reduce((first, e) => e.watched || first, "");
+    const fallback = (field) => rep[field] || all.find((e) => e[field])?.[field] || "";
+    return {
+      ...rep,
+      key,
+      po: fallback("po"),
+      bd: fallback("bd"),
+      runtime: Number(fallback("runtime")) || 0,
+      year: Number(fallback("year")) || 0,
+      rating: rated?.rating || rep.rating || 0,
+      views: diary.length,
+      seen: diary.length > 0,
+      firstSeen: earliest,
+      status: diary[0]?.status || "",
+      fav: diary.some((e) => e.fav),
+      liked: diary.some((e) => e.liked),
+      genres: [...new Set(all.flatMap((e) => e.genres))],
+      tags: [...new Set(all.flatMap((e) => e.tags))],
+    };
+  });
+}
+
+function filterSmartTitles(rows, query, filter, sort) {
+  const q = query.trim().toLowerCase();
+  const list = rows.filter((e) => {
+    if ((filter === "watched" && !e.seen) || (filter === "unwatched" && e.seen)) return false;
+    return !q || [e.title, e.year, ...e.genres, ...e.tags].join(" ").toLowerCase().includes(q);
+  });
+  const title = (a, b) => a.title.localeCompare(b.title) || a.year - b.year || a.key.localeCompare(b.key);
+  const nonzero = (n) => n || Infinity;
+  return list.sort((a, b) => {
+    let cmp = 0;
+    if (sort === "rating") cmp = b.rating - a.rating;
+    if (sort === "views") cmp = b.views - a.views;
+    if (sort === "year") cmp = b.year - a.year;
+    if (sort === "runtime") cmp = nonzero(a.runtime) - nonzero(b.runtime);
+    if (sort === "first") cmp = (a.firstSeen || "9999").localeCompare(b.firstSeen || "9999");
+    return cmp || title(a, b);
+  });
+}
+
+function ruleParts(r) {
   return [
     r.source === "watch" ? "Watchlist" : r.source === "diary" ? "Diary" : "",
     r.kind === "film" ? "Films" : r.kind === "tv" ? "TV shows" : "",
@@ -26,7 +99,11 @@ function ruleSummary(r) {
     r.length ? "Up to " + r.length + " min" : "",
     r.year ? "Released " + r.year : "",
     r.fav ? "Favourites only" : "",
-  ].filter(Boolean).join(" · ") || "All diary and watchlist entries";
+  ].filter(Boolean);
+}
+
+function ruleSummary(r) {
+  return ruleParts(r).join(" · ") || "All diary and watchlist entries";
 }
 
 function ruleIcon(r) {
@@ -40,7 +117,7 @@ function ruleIcon(r) {
   return "filter";
 }
 
-// Rewatches still count as matches, but never repeat the same cover.
+// Cover selection is unique even if an artwork path is shared.
 function listArtwork(rows) {
   const key = keyer(rows), seen = new Set(), paths = new Set(), covers = [];
   for (const e of rows) {
@@ -83,4 +160,4 @@ function copyName(name, lists) {
   return candidate;
 }
 
-export { matchingRows, ruleSummary, ruleIcon, listArtwork, matchesSearch, compareLists, copyName };
+export { matchingRows, smartIndex, smartTitles, filterSmartTitles, ruleParts, ruleSummary, ruleIcon, listArtwork, matchesSearch, compareLists, copyName };

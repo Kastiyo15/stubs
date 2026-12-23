@@ -291,6 +291,7 @@
         <section id="stats" hidden></section>
         <section id="home" hidden></section>
         <section id="lists" hidden>
+          <div id="lists-overview">
           <nav class="list-tabs vt" aria-label="List type">
             <button type="button" data-list-tab="all" aria-pressed="true">All lists</button>
             <button type="button" data-list-tab="custom" aria-pressed="false">Custom</button>
@@ -329,6 +330,50 @@
             <div id="llist" class="grid"></div>
           </section>
           <div id="lists-empty" role="status" hidden></div>
+          </div>
+          <section id="smart-detail" aria-labelledby="ptitle" hidden>
+            <button type="button" class="plink smart-back" data-act="smart-back">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg> Back to lists
+            </button>
+            <header class="smart-detail-header">
+              <div class="smart-detail-rules" id="smart-detail-rules" aria-label="Active rules"></div>
+              <div class="smart-progress">
+                <div class="smart-progress-top">
+                  <strong id="smart-total"></strong>
+                  <span id="smart-progress-text"></span>
+                </div>
+                <div class="bar" id="smart-progress-bar" role="progressbar" aria-label="Share of titles with a diary entry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+              </div>
+            </header>
+            <div class="smart-detail-tools">
+              <div class="smart-status-row">
+              <div class="smart-status-filters" role="group" aria-label="Viewing status">
+                <button type="button" class="chip" data-smart-filter="all" aria-pressed="true">All titles</button>
+                <button type="button" class="chip" data-smart-filter="watched" aria-pressed="false" title="Has a diary entry, including TV in progress">Watched</button>
+                <button type="button" class="chip" data-smart-filter="unwatched" aria-pressed="false">Unwatched</button>
+              </div>
+              <button type="button" class="btn sm" data-act="smart-random" id="smart-random" aria-label="Pick a random title" title="Pick a random title"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4m-5-4 5 4-5 4M3 17h4l10-10h4m-5-4 5 4-5 4"/></svg><span class="smart-random-label">Random pick</span></button>
+              </div>
+              <div class="smart-controls ltools">
+                <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="smart-q" placeholder="Search this list" aria-label="Search this Smart List"/></label>
+                <select id="smart-sort" aria-label="Sort titles">
+                  <option value="title">Title A–Z</option><option value="rating">Highest rated</option>
+                  <option value="views">Most logged</option><option value="year">Newest release</option>
+                  <option value="runtime">Shortest runtime</option><option value="first">First logged</option>
+                </select>
+                <div class="vt" role="group" aria-label="Smart List layout">
+                  <button type="button" data-smart-layout="grid" aria-label="Card view" title="Card view" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>
+                  <button type="button" data-smart-layout="poster" aria-label="Poster view" title="Poster view" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="7" height="18" rx="1"/><rect x="13" y="3" width="7" height="18" rx="1"/></svg></button>
+                  <button type="button" data-smart-layout="list" aria-label="List view" title="List view" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button>
+                </div>
+              </div>
+              <div class="smart-result-bar" id="smart-result-bar" hidden>
+                <span id="smart-result-count" role="status" tabindex="-1"></span>
+              </div>
+            </div>
+            <div id="smart-titles" class="grid"></div>
+            <nav id="smart-pages" class="diary-pages" aria-label="Smart List pages" hidden></nav>
+          </section>
         </section>
         <section id="settings" hidden></section>
         <p class="foot" id="foot"></p>

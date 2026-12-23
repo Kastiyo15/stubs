@@ -8,10 +8,11 @@ import { today, uid } from "../core/format.js";
 import { all, keyer, raw, uniq, wlAll } from "../core/library.js";
 import { normItem, rawLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
-import { appState, ui } from "../core/state.js";
+import { appState, ui, viewState } from "../core/state.js";
 import { newList, openList } from "../features/list-editor.js";
 import { smartEdit, smartLists, smartRows, smartShelf } from "../features/smart-lists.js";
-import { compareLists, matchesSearch } from "../core/smart-list-model.js";
+import { compareLists, matchesSearch, smartIndex } from "../core/smart-list-model.js";
+import { editSmartDetail, renderSmartDetail } from "./smart-list-detail.js";
 import { saveList } from "../services/writes.js";
 
 function listStats(l) {
@@ -62,13 +63,14 @@ function quickList(k) {
 }
 
 function revealListType(type) {
-  if (ui.view !== "lists") return;
+  if (ui.view !== "lists" || viewState.smartDetail) return;
   if (ui.ltab !== "all") ui.ltab = type;
   ui.lq = "";
   $("#lsq").value = "";
 }
 
 function createList() {
+  if (viewState.smartDetail) return editSmartDetail();
   if (ui.ltab === "smart") return smartEdit();
   if (ui.ltab === "custom") return newList();
   popup("Create a list", `<div class="list-create-choices">
@@ -86,6 +88,18 @@ function selectListTab(tab) {
 }
 
 function renderLists(switching = false) {
+  if (viewState.smartDetail) {
+    const l = smartLists().find((x) => x.id === viewState.smartDetail.id);
+    if (l) return renderSmartDetail(l, switching);
+    viewState.smartDetail = null;
+  }
+  $("#lists-overview").hidden = false;
+  $("#smart-detail").hidden = true;
+  $("#ptitle").textContent = "Lists";
+  $("#ptitle").removeAttribute("title");
+  $("#ptitle").removeAttribute("tabindex");
+  $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
+  $("#smart-titles").replaceChildren();
   if (switching === true) return drawBody();
   return reflow("smart-grid", () => reflow("llist", drawBody));
 }
@@ -110,11 +124,10 @@ function drawBody() {
     return { l, S, size: l.items.length, progress: listPct(l, S) };
   }).sort((a, b) => compareLists(a, b, so)) : [];
 
-  const data = includeSmart ? raw() : [], diary = data.filter((e) => !e.wl), key = keyer(data),
-    watched = new Set(diary.map(key));
+  const index = smartIndex(includeSmart ? raw() : []);
   const smartRowsView = includeSmart ? smart.map((l) => {
-    const matches = smartRows(l.rule, data);
-    const size = matches.length, done = matches.filter((e) => watched.has(key(e))).length;
+    const matches = smartRows(l.rule, index);
+    const size = matches.length, done = matches.filter((e) => e.seen).length;
     return { l, matches, size, progress: size ? Math.round(done / size * 100) : 0 };
   }).filter(({ l, matches }) => matchesSearch(l, matches, q))
     .sort((a, b) => compareLists(a, b, so)) : [];

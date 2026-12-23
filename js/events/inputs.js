@@ -13,6 +13,7 @@ import { commitInput } from "../features/review-editor.js";
 import { sugRead } from "../features/suggestions.js";
 import { doSearch } from "../features/title-search.js";
 import { renderDiary } from "../pages/diary.js";
+import { updateSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
 import { setNote } from "../pages/settings.js";
 import { renderWatch, renderWatchList } from "../pages/watchlist.js";
@@ -125,6 +126,9 @@ function initInputs() {
     remember("wsort");
     renderWatch();
   });
+
+  $("#smart-q").addEventListener("input", (ev) => updateSmartDetail({ query: ev.target.value }));
+  $("#smart-sort").addEventListener("change", (ev) => updateSmartDetail({ sort: ev.target.value }));
 
   $("#lsq").addEventListener("input", (ev) => {
     ui.lq = ev.target.value;

@@ -8,6 +8,7 @@ import { appState, ui, viewState } from "./state.js";
 import { renderDiary } from "../pages/diary.js";
 import { renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
+import { closeSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
 import { renderStats } from "../pages/stats.js";
@@ -36,6 +37,12 @@ function render() {
 
 function paint() {
   const previous = lastView;
+  if (ui.view !== "lists") {
+    viewState.smartDetail = null;
+    $("#ptitle").removeAttribute("title");
+    $("#ptitle").removeAttribute("tabindex");
+    $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
+  }
   const switching = previous !== ui.view;
   if (switching) {
     pageMoves.forEach((a) => a.cancel());
@@ -130,7 +137,10 @@ function handleNavigation(t, a) {
       "v-stats": "stats",
     };
     if (NAV[t.id]) {
-      if (NAV[t.id] === ui.view) return;
+      if (NAV[t.id] === ui.view) {
+        if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
+        return;
+      }
       if (ui.view === "diary") diaryNav.scroll = window.scrollY;
       else if (ui.view === "watch") watchNav.scroll = window.scrollY;
       ui.view = NAV[t.id];

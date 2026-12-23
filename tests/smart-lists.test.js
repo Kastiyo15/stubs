@@ -70,3 +70,65 @@ test("Duplicate names are unique, case insensitive and bounded to 80 characters"
   assert.equal(copyName("Favorites", [{ name: "favorites (COPY)" }]), "Favorites (copy 2)");
   assert.equal(copyName("x".repeat(80), []).length, 80);
 });
+
+test("Smart titles deduplicate repeat viewings and count the complete diary history", async () => {
+  const { smartIndex, smartTitles } = await import("../js/core/smart-list-model.js");
+  const data = [
+    entry("new", { title: "Same Film", tmdb: 100, watched: "2026-12-20", rating: 5, fav: true }),
+    entry("old", { title: "Same Film", tmdb: 100, watched: "2022-04-05", rating: 3, fav: false }),
+    entry("legacy", { title: "Same Film", tmdb: 0, watched: "", fav: false }),
+    entry("wl", { title: "Same Film", tmdb: 100, wl: true, watched: "", rating: 0, fav: false }),
+  ];
+  const before = structuredClone(data);
+  const rows = smartTitles({ fav: "yes" }, smartIndex(data));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, "new");
+  assert.equal(rows[0].views, 3);
+  assert.equal(rows[0].firstSeen, "2022-04-05");
+  assert.equal(rows[0].rating, 5);
+  assert.equal(rows[0].seen, true);
+  const wl = smartTitles({ source: "watch" }, smartIndex(data));
+  assert.equal(wl.length, 1);
+  assert.equal(wl[0].id, "wl"); // Actions still point at a matching watchlist record.
+  assert.equal(wl[0].views, 3);
+  assert.equal(wl[0].rating, 5);
+  assert.deepEqual(data, before);
+});
+
+test("Deduplication does not accidentally combine different titles or separate rule matches", async () => {
+  const { smartIndex, smartTitles } = await import("../js/core/smart-list-model.js");
+  const data = [
+    entry("a", { title: "Same", tmdb: 1, rating: 5, genres: ["Drama"], year: 2020 }),
+    entry("b", { title: "Same", tmdb: 1, rating: 2, genres: ["Sci-Fi"], year: 2020 }),
+    entry("remake", { title: "Same", tmdb: 2, year: 2025, rating: 5, genres: ["Sci-Fi"] }),
+    entry("show", { title: "Same", kind: "tv", tmdb: 1, rating: 5, genres: ["Sci-Fi"], year: 2020 }),
+    entry("no-id", { title: "Separate", tmdb: 0, year: 2000 }),
+    entry("no-id-remake", { title: "Separate", tmdb: 0, year: 2010 }),
+  ];
+  const index = smartIndex(data);
+  assert.equal(smartTitles({}, index).length, 5);
+  const results = smartTitles({ genre: "Sci-Fi", rating: "4.5" }, index);
+  assert.equal(results.some((e) => e.id === "a" || e.id === "b"), false);
+  assert.ok(results.some((e) => e.id === "remake"));
+  assert.ok(results.some((e) => e.id === "show"));
+});
+
+test("Viewing statistics use recorded data only and filters/sorts operate on titles", async () => {
+  const { smartIndex, smartTitles, filterSmartTitles } = await import("../js/core/smart-list-model.js");
+  const data = [
+    entry("unwatched", { wl: true, watched: "", rating: 0, runtime: 60 }),
+    entry("undated", { watched: "", rating: 3, runtime: 0 }),
+    entry("first", { watched: "2024-01-01", rating: 4, runtime: 120 }),
+    entry("first-again", { title: "first", watched: "2025-01-01", rating: 5, runtime: 120 }),
+  ];
+  const rows = smartTitles({}, smartIndex(data));
+  const undated = rows.find((e) => e.id === "undated");
+  assert.equal(undated.seen, true);
+  assert.equal(undated.firstSeen, "");
+  assert.equal(rows.find((e) => e.id === "unwatched").views, 0);
+  assert.deepEqual(filterSmartTitles(rows, "", "unwatched", "title").map(e => e.id), ["unwatched"]);
+  assert.equal(filterSmartTitles(rows, "", "watched", "views")[0].views, 2);
+  assert.equal(filterSmartTitles(rows, "", "all", "runtime").at(-1).id, "undated");
+  assert.equal(filterSmartTitles(rows, "", "all", "first")[0].firstSeen, "2024-01-01");
+  assert.equal(filterSmartTitles(rows, "comfort", "all", "title").length, 3);
+});

@@ -30,12 +30,13 @@ import { addWl, castBusy, enrichAll, fillCast } from "../features/metadata.js";
 import { handlePerson, openPerson } from "../features/people.js";
 import { loadRecs } from "../features/recommendations.js";
 import { handleEditor, openSheet, paintTags, readForm } from "../features/review-editor.js";
-import { smartEdit, smartLists, smartRows } from "../features/smart-lists.js";
+import { smartEdit } from "../features/smart-lists.js";
 import { handleDetails, openDetail } from "../features/title-details.js";
 import { tonight } from "../features/watch-tonight.js";
 import { handleCalendar } from "../pages/calendar.js";
 import { latestTvIds, renderDiary } from "../pages/diary.js";
 import { customHome, homeNames } from "../pages/home.js";
+import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, quickList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings } from "../pages/settings.js";
 import { handleStatistics } from "../pages/stats.js";
@@ -93,6 +94,7 @@ function initClicks() {
     }
     if (handleSuggestions(t, a) !== false) return;
 
+    if (handleSmartDetail(t, a) !== false) return;
     if (t.dataset.listTab) return selectListTab(t.dataset.listTab);
     if (a === "smart-add") return smartEdit();
     if (a === "lists-clear") {
@@ -241,16 +243,6 @@ function initClicks() {
       const rows = raw().filter((e) => e.tags.includes(d.tagSearch));
       if (editor.sheetKind) closeSheet();
       browseRows(d.tagSearch, rows);
-    }
-    if (d.smart) {
-      const l = smartLists().find((x) => x.id === d.smart);
-      if (!l) return;
-      browseRows(
-        l.name,
-        smartRows(l.rule),
-        '<button id="edit-smart" class="btn sm">Edit rules</button>',
-      );
-      $("#edit-smart").onclick = () => smartEdit(l);
     }
     if (d.all) {
       if (d.all === "recs") return $("#v-discover").click();

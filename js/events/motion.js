@@ -3,6 +3,8 @@ import { RM, animate, changeMotion } from "../core/motion.js";
 const selectors = [
   ".nav button",
   "[data-list-tab]",
+  "[data-smart-layout]",
+  "[data-smart-filter]",
   ".vt button",
   "[data-kind]",
   "[data-kind-set]",

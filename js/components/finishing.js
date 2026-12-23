@@ -42,7 +42,7 @@ export function initFinishing() {
       states.set(parent, empty.textContent);
     }
   });
-  for (const host of document.querySelectorAll("#list,#wlist,#llist,#stats,#home"))
+  for (const host of document.querySelectorAll("#list,#wlist,#llist,#smart-titles,#stats,#home"))
     observer.observe(host, { childList: true });
 }
 

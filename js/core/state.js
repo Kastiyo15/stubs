@@ -58,6 +58,7 @@ const viewState = {
   recommendations: [],
   recommendationRequest: 0,
   list: null,
+  smartDetail: null,
   lres: [],
   listTimer: 0,
   listQuery: "",

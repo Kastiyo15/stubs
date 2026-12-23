@@ -2,7 +2,7 @@ import { animate, RM } from "./motion.js";
 
 const running = new WeakMap();
 const busy = new Set();
-const counts = { list: "diary-count", wlist: "watch-count", "l-items": "l-prog" };
+const counts = { list: "diary-count", wlist: "watch-count", "l-items": "l-prog", "smart-titles": "smart-result-count" };
 const shown = (r) =>
   r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 
