@@ -4,6 +4,7 @@ import { cleanName, yearOf } from "../core/format.js";
 import { all, raw, titleKey, uniq } from "../core/library.js";
 import { appState, ui, viewState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
+import { nopeSet } from "../core/discovery-feedback.js";
 import { RECS } from "../pages/home.js";
 import { tmdb } from "../services/tmdb.js";
 
@@ -54,7 +55,9 @@ function paintRecs(items) {
       .filter((e) => e.tmdb)
       .map((e) => e.kind + e.tmdb),
   );
-  viewState.recommendations = items.filter((c) => !mine.has(c.kind + c.id));
+  const excluded = nopeSet(), titles = new Set(raw().map(titleKey));
+  viewState.recommendations = items.filter((c) =>
+    !mine.has(c.kind + c.id) && !excluded.has(c.kind + c.id) && !titles.has(titleKey(c)));
   box.innerHTML =
     (viewState.recommendations.length
       ? '<div class="rows">' +
@@ -108,6 +111,7 @@ async function loadRecs() {
   const pool = raw(),
     mine = new Set(pool.filter((e) => e.tmdb).map((e) => e.kind + e.tmdb)),
     tk = new Set(pool.map(titleKey)),
+    excluded = nopeSet(),
     m = new Map();
   for (const r of res) {
     if (!r) continue;
@@ -119,6 +123,7 @@ async function loadRecs() {
       if (
         !title ||
         mine.has(id) ||
+        excluded.has(id) ||
         tk.has(kind + "|" + title.toLowerCase() + "|" + year) ||
         (it.vote_average || 0) < 5.5
       )

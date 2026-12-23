@@ -15,10 +15,11 @@ function ruleFields(data, saved = {}) {
     length: { label: "Runtime", choices: pairs([90, 120, 150, 180], (v) => v + " min or less") },
     year: { label: "Release year", choices: pairs(distinct(data.map((e) => e.year)).sort((a, b) => +b - +a)) },
     fav: { label: "Favourites", choices: [["yes", "Favourites only"]] },
-    liked: { label: "Liked", choices: [["yes", "Liked titles only"]] },
+    liked: { label: "Liked", choices: [["yes", "Liked viewings only"]] },
     decade: { label: "Release decade", choices: pairs(distinct(data.map((e) => Math.floor(e.year / 10) * 10)).sort((a, b) => +b - +a), (v) => v + "s") },
     watchedYear: { label: "Year logged", choices: pairs(distinct([today().slice(0, 4), ...data.filter((e) => !e.wl && e.watched).map((e) => e.watched.slice(0, 4))]).sort().reverse()) },
-    seen: { label: "Viewing status", choices: [["yes", "Watched"], ["no", "Unwatched"]] },
+    seen: { label: "Diary status", choices: [["yes", "Logged"], ["no", "Not logged"]] },
+    completion: { label: "Completion", choices: [["yes", "Completed"], ["no", "Unfinished"]] },
     viewCount: { label: "Diary logs", choices: pairs([2, 3, 5, 10], (v) => v + " or more") },
     tvStatus: { label: "TV status", choices: Object.entries(STATUS) },
   };

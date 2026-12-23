@@ -3,7 +3,7 @@ import { popMenu, exitMenu } from "../core/motion.js";
 import { toast } from "./toast.js";
 import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
-import { rawLists } from "../core/lists.js";
+import { rawLists, withoutListItem } from "../core/lists.js";
 import { uid } from "../core/format.js";
 import { copyName } from "../core/smart-list-model.js";
 import { smartEdit, smartLists } from "../features/smart-lists.js";
@@ -12,7 +12,7 @@ import { render } from "../core/navigation.js";
 import { isFav, setFav } from "../features/favourites.js";
 import { addToList, newList, openList } from "../features/list-editor.js";
 import { openSheet } from "../features/review-editor.js";
-import { removeEntry, saveEntry, removeList, saveList } from "../services/writes.js";
+import { removeEntry, saveEntry, removeList, saveList, transaction } from "../services/writes.js";
 
 /* ---------- quick actions menu (the ⋯ on cards) ---------- */
 let qm = null;
@@ -34,11 +34,14 @@ const QIC = {
   pin: '<path d="m9 3 9 9-3 1-2 5-3-3-6 6 6-6-3-3 5-2z"/>',
 };
 
-function qaBtn(e) {
+function qaBtn(e, collection) {
   return (
     '<button type="button" class="qa" data-qa="' +
-    esc(e.id) +
-    '" aria-label="Quick actions for ' +
+    esc(e.id || "") +
+    '"' + (collection ? ' data-qa-context="' + (collection.custom ? "custom" : "smart") + '"' +
+      (collection.custom ? ' data-qa-collection="' + esc(collection.id) + '" data-qa-index="' +
+        e.itemIndex + '" data-qa-membership="' + esc(JSON.stringify(collection.item)) + '"' : "") : "") +
+    ' aria-label="Quick actions for ' +
     esc(e.title) +
     '" aria-haspopup="menu" aria-expanded="false">' +
     ic(QIC.dots) +
@@ -84,8 +87,20 @@ function smartBody() {
 function qBody() {
   if (qm.smart) return smartBody();
   const e = raw().find((x) => x.id === qm.id);
-  if (!e) return "";
-  const nm = esc(e.title);
+  const custom = qm.context === "custom";
+  const item = qm.membership;
+  if (custom && !currentMembership()) return "";
+  if (!e && !custom) return "";
+  const nm = esc(custom ? item.title : e.title);
+  if (custom && qm.mode === "confirm")
+    return '<p class="qt">Remove <b>' + nm + '</b> from this list? Your diary and watchlist will stay unchanged.</p>' +
+      '<div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button>' +
+      '<button type="button" role="menuitem" class="btn sm dng" data-qact="remove-membership">Remove</button></div>';
+  const destructive = custom
+    ? '<div class="qsep"></div>' + qItem("confirm", QIC.trash, "Remove from this list…", " dng")
+    : qm.context === "smart" ? "" : '<div class="qsep"></div>' +
+        qItem("confirm", QIC.trash, e.wl ? "Remove from watchlist…" : "Delete viewing…", " dng");
+  if (!e) return qItem("confirm", QIC.trash, "Remove from this list…", " dng");
   if (qm.mode === "confirm") {
     const w = e.wl ? "Remove" : "Delete";
     return (
@@ -94,7 +109,7 @@ function qBody() {
       " <b>" +
       nm +
       "</b>" +
-      (e.wl ? " from your watchlist?" : "?") +
+      (e.wl ? " from your watchlist?" : " viewing? Other viewings and lists will stay unchanged.") +
       '</p><div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button><button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">' +
       w +
       "</button></div>"
@@ -125,18 +140,16 @@ function qBody() {
       qItem("log", QIC.check, "Log it") +
       qItem("edit", QIC.edit, "Edit") +
       qItem("lists", QIC.list, "Add to list…") +
-      '<div class="qsep"></div>' +
-      qItem("confirm", QIC.trash, "Remove…", " dng")
+      destructive
     );
   const fv = isFav(e);
   return (
     qItem("edit", QIC.edit, "Edit") +
     qItem("fav", QIC.crown, fv ? "Remove from favourites" : "Add to favourites", fv ? " on" : "") +
-    qItem("like", QIC.heart, e.liked ? "Unlike" : "Like", e.liked ? " on" : "") +
+    qItem("like", QIC.heart, e.liked ? "Unlike viewing" : "Like viewing", e.liked ? " on" : "") +
     qItem("again", QIC.again, "Watched again") +
     qItem("lists", QIC.list, "Add to list…") +
-    '<div class="qsep"></div>' +
-    qItem("confirm", QIC.trash, "Delete…", " dng")
+    destructive
   );
 }
 
@@ -168,10 +181,17 @@ function paintQM() {
   if (f) f.focus({ preventScroll: true });
 }
 
+function currentMembership() {
+  const list = rawLists().find((l) => l.id === qm.collection);
+  return withoutListItem(list, qm.index, qm.membership);
+}
+
 function openQM(btn) {
   if (qm && qm.btn === btn) return closeQM(true);
   if (qm) closeQM(false);
-  qm = { id: btn.dataset.qa, btn: btn, smart: btn.hasAttribute("data-qa-list"), mode: "main", sy: scrollY };
+  qm = { id: btn.dataset.qa, btn: btn, smart: btn.hasAttribute("data-qa-list"), mode: "main", sy: scrollY,
+    context: btn.dataset.qaContext, collection: btn.dataset.qaCollection, index: Number(btn.dataset.qaIndex),
+    membership: btn.dataset.qaMembership ? JSON.parse(btn.dataset.qaMembership) : null };
   btn.setAttribute("aria-expanded", "true");
   paintQM();
 }
@@ -235,7 +255,26 @@ function qAction(a, t) {
   if (!qm) return;
   if (qm.smart) return smartAction(a);
   const e = raw().find((x) => x.id === qm.id);
-  if (!e) return closeQM(false);
+  if (qm.context === "custom") {
+    const updated = currentMembership();
+    if (!updated) {
+      closeQM(false);
+      render();
+      return toast("This list changed. Open the menu again.");
+    }
+    if (a === "remove-membership") {
+      closeQM(false);
+      if (transaction(() => saveList(updated, true), "Removed from list")) {
+        render();
+        toast("Removed from this list.");
+        $("#fab").focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (a === "delete-yes") return closeQM(false);
+  }
+  if (qm.context === "smart" && (a === "delete-yes" || a === "confirm")) return closeQM(false);
+  if (!e && !(qm.context === "custom" && ["back", "confirm"].includes(a))) return closeQM(false);
   if (a === "back") {
     qm.mode = "main";
     return paintQM();

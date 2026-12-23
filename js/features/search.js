@@ -4,7 +4,9 @@ import { fmtDate } from "../core/format.js";
 import { keyer, raw, tally } from "../core/library.js";
 import { rawLists } from "../core/lists.js";
 import { editor } from "../core/state.js";
-import { openCustomDetail } from "../pages/smart-list-detail.js";
+import { smartIndex, smartTitles, matchesSearch } from "../core/smart-list-model.js";
+import { smartLists } from "./smart-lists.js";
+import { openSmartDetail, openCustomDetail } from "../pages/smart-list-detail.js";
 import { openPerson } from "./people.js";
 import { openDetail } from "./title-details.js";
 import { statNote } from "../stats/charts.js";
@@ -53,7 +55,7 @@ function globalFind() {
   const q = $("#global-q"),
     out = $("#global-results"),
     rows = raw(),
-    ls = rawLists();
+    ls = rawLists(), smart = smartLists(), index = smartIndex(rows);
   q.focus();
   function find() {
     const v = q.value.trim().toLowerCase(),
@@ -115,6 +117,10 @@ function globalFind() {
         ),
         (l) => esc(l.name),
         (l) => openCustomDetail(l.id),
+      );
+      h += group(
+        "Smart Lists", smart.filter((l) => matchesSearch(l, smartTitles(l.rule, index), v)),
+        (l) => esc(l.name), (l) => openSmartDetail(l.id),
       );
     }
     out.innerHTML = h || statNote("No matches.");

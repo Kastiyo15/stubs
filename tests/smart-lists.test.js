@@ -92,7 +92,7 @@ test("Smart titles deduplicate repeat viewings and count the complete diary hist
   assert.equal(wl.length, 1);
   assert.equal(wl[0].id, "wl"); // Actions still point at a matching watchlist record.
   assert.equal(wl[0].views, 3);
-  assert.equal(wl[0].rating, 5);
+  assert.equal(wl[0].rating, 0); // A watchlist card opens the watchlist record, not an older diary rating.
   assert.deepEqual(data, before);
 });
 

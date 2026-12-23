@@ -77,7 +77,7 @@ const streamKey = () => "services-" + regionCode();
 
 const services = () => readPref(streamKey(), []);
 
-async function chooseServices() {
+async function chooseServices(onSaved) {
   const region = regionCode();
   popup("Streaming services", '<div id="service-list">Loading services for ' + esc(region) + "…</div>");
   const box = $("#service-list");
@@ -118,8 +118,9 @@ async function chooseServices() {
           [...box.querySelectorAll("input:checked")].map((n) => list[n.dataset.service]),
         )
       ) {
-        tool.close();
         if (ui.view === "discover") renderDiscover();
+        if (typeof onSaved === "function") onSaved();
+        else tool.close();
       }
     };
   } catch (e) {

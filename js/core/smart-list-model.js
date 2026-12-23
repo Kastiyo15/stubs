@@ -1,7 +1,9 @@
-import { keyer } from "./library.js";
+import { isCompleted, keyer, latestRated, newestFirst } from "./library.js";
 import { STATUS } from "./validation.js";
 
-function matchingRows(rule, data) {
+function matchingRows(rule, data, key = keyer(data)) {
+  // Favourite is title-wide; likes and ratings belong to individual viewings.
+  const favourites = rule.fav ? new Set(data.filter((e) => !e.wl && e.fav).map(key)) : null;
   return data
     .filter(
       (e) =>
@@ -11,13 +13,13 @@ function matchingRows(rule, data) {
         (!rule.tag || e.tags.includes(rule.tag)) &&
         (!rule.rating || e.rating >= +rule.rating) &&
         (!rule.length || (e.runtime > 0 && e.runtime <= +rule.length)) &&
-        (!rule.fav || e.fav) &&
+        (!favourites || favourites.has(key(e))) &&
         (!rule.year || e.year === +rule.year) &&
         (!rule.decade || (e.year >= +rule.decade && e.year < +rule.decade + 10)) &&
         (!rule.liked || e.liked) &&
         (!rule.watchedYear || (!e.wl && e.watched.startsWith(String(rule.watchedYear) + "-"))),
     )
-    .sort((a, b) => b.watched.localeCompare(a.watched));
+    .sort((a, b) => newestFirst(a, b));
 }
 
 // Use the same identity rules as the diary, including TMDB IDs, and build
@@ -32,17 +34,16 @@ function smartIndex(data, items = []) {
     if (!e.wl) group.diary.push(e);
   }
   for (const group of groups.values()) {
-    group.diary.sort((a, b) => b.watched.localeCompare(a.watched) || (b.u || 0) - (a.u || 0));
-    group.all.sort((a, b) => b.watched.localeCompare(a.watched) || (b.added || 0) - (a.added || 0));
+    group.diary.sort(newestFirst);
+    group.all.sort(newestFirst);
   }
   return { data, key, groups };
 }
 
 // Summarise the entire diary history, whether the title belongs to a smart
 // or handpicked list. The representative remains an actual library record.
-function titleHistory(rep, group, matchedDiary = group.diary) {
+function titleHistory(rep, group) {
   const { all, diary } = group;
-  const rated = matchedDiary.find((e) => e.rating > 0) || diary.find((e) => e.rating > 0);
   const fallback = (field) => rep[field] || all.find((e) => e[field])?.[field] || "";
   return {
     ...rep,
@@ -50,9 +51,10 @@ function titleHistory(rep, group, matchedDiary = group.diary) {
     bd: fallback("bd"),
     runtime: Number(fallback("runtime")) || 0,
     year: Number(fallback("year")) || 0,
-    rating: rated?.rating || rep.rating || 0,
+    rating: rep.wl ? 0 : rep.rating || 0,
     views: diary.length,
     seen: diary.length > 0,
+    completed: !!diary.length && isCompleted(diary[0]),
     firstSeen: diary.reduce((first, e) => e.watched || first, ""),
     status: diary[0]?.status || "",
     fav: diary.some((e) => e.fav),
@@ -66,18 +68,19 @@ function smartTitles(rule, index) {
   // The original rules still all match one underlying entry. History-based
   // rules apply to the whole title, never just the matching log.
   const hits = new Map();
-  for (const e of matchingRows(rule, index.data)) {
+  for (const e of matchingRows(rule, index.data, index.key)) {
     const k = index.key(e);
     if (!hits.has(k)) hits.set(k, []);
     hits.get(k).push(e);
   }
   return [...hits].map(([key, matches]) => {
     const matchedDiary = matches.filter((e) => !e.wl);
-    return { ...titleHistory(matchedDiary[0] || matches[0], index.groups.get(key), matchedDiary), key };
+    return { ...titleHistory(latestRated(matchedDiary) || matches[0], index.groups.get(key)), key };
   }).filter((e) =>
     (!rule.seen || e.seen === (rule.seen === "yes")) &&
     (!rule.viewCount || e.views >= +rule.viewCount) &&
-    (!rule.tvStatus || (e.kind === "tv" && e.status === rule.tvStatus))
+    (!rule.tvStatus || (e.kind === "tv" && e.status === rule.tvStatus)) &&
+    (!rule.completion || (e.seen && e.completed === (rule.completion === "yes")))
   );
 }
 
@@ -86,7 +89,7 @@ function customTitles(list, index) {
   return list.items.map((item, i) => {
     const identity = index.key(item);
     const group = index.groups.get(identity) || { all: [], diary: [] };
-    const rep = group.diary[0] || group.all[0];
+    const rep = latestRated(group.diary) || group.all[0];
     const history = titleHistory(rep || item, group);
     // Preserve handpicked membership and rank, even for imported duplicates
     // or titles that have never existed in the diary/watchlist.
@@ -103,7 +106,8 @@ function customTitles(list, index) {
 function filterSmartTitles(rows, query, filter, sort) {
   const q = query.trim().toLowerCase();
   const list = rows.filter((e) => {
-    if ((filter === "watched" && !e.seen) || (filter === "unwatched" && e.seen)) return false;
+    if ((filter === "watched" && !e.seen) || (filter === "unwatched" && e.seen) ||
+      (filter === "completed" && !e.completed) || (filter === "unfinished" && (!e.seen || e.completed))) return false;
     return !q || [e.title, e.year, ...e.genres, ...e.tags].join(" ").toLowerCase().includes(q);
   });
   if (sort === "manual") return list;
@@ -130,10 +134,11 @@ function ruleParts(r) {
     r.length ? "Up to " + r.length + " min" : "",
     r.year ? "Released " + r.year : "",
     r.fav ? "Favourites only" : "",
-    r.liked ? "Liked titles" : "",
+    r.liked ? "Liked viewings" : "",
     r.decade ? r.decade + "s releases" : "",
     r.watchedYear ? "Logged in " + r.watchedYear : "",
-    r.seen === "yes" ? "Watched" : r.seen === "no" ? "Unwatched" : "",
+    r.seen === "yes" ? "Logged" : r.seen === "no" ? "Not logged" : "",
+    r.completion === "yes" ? "Completed" : r.completion === "no" ? "Unfinished" : "",
     r.viewCount ? r.viewCount + "+ diary logs" : "",
     r.tvStatus ? STATUS[r.tvStatus] || r.tvStatus : "",
   ].filter(Boolean);

@@ -26,15 +26,8 @@ import { observeScores, tileScore } from "../services/scores.js";
 
 function latestTvIds() {
   const list = all().filter((e) => e.kind === "tv"),
-    kf = keyer(list),
-    m = new Map();
-  list
-    .sort((a, b) => b.watched.localeCompare(a.watched))
-    .forEach((e) => {
-      const k = kf(e);
-      if (!m.has(k)) m.set(k, e.id);
-    });
-  return new Set(m.values());
+    latest = uniq(list, "latest");
+  return new Set(latest.map((e) => e.id));
 }
 
 function cardProg(e) {
@@ -65,9 +58,9 @@ function diaryItems() {
   if (ui.facet && ["month", "day"].includes(ui.facet.f))
     items = items.filter((e) => facetMatch(e, ui.facet));
   else if (ui.facet) {
-    const kf = keyer(items),
+    const kf = keyer(all()),
       ok = new Set(
-        uniq(items)
+        uniq(items, "rated", all())
           .filter((r) => facetMatch(r, ui.facet))
           .map(kf),
       );
@@ -102,7 +95,7 @@ function drawBody() {
   $("#sort").disabled = cal;
   let items = diaryItems();
   const byView = cal || (ui.facet && ["month", "day"].includes(ui.facet.f));
-  if (ui.facet && !byView) items = uniq(items).map((e) => Object.assign(e, { watched: e.last }));
+  if (ui.facet && !byView) items = uniq(items, "rated", list);
   $("#facetbar").innerHTML = ui.facet
     ? '<div class="fbar"><span>' +
       FACETS[ui.facet.f] +
@@ -177,7 +170,7 @@ function drawBody() {
           " <small>" +
           (monthShown[key] < mcount[key] ? monthShown[key] + " of " : "") +
           mcount[key] +
-          (mcount[key] === 1 ? " title" : " titles") +
+          (ui.facet && !byView ? (mcount[key] === 1 ? " title" : " titles") : (mcount[key] === 1 ? " viewing" : " viewings")) +
           "</small></div>";
         last = key;
       }

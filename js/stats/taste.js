@@ -100,7 +100,7 @@ function statTaste({ u }) {
   const modes =
     '<div class="rank-modes">' +
     [
-      ["count", "Most watched"],
+      ["count", "Most logged"],
       ["rating", "Highest rated"],
     ]
       .map(

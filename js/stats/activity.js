@@ -12,7 +12,7 @@ function statTrend(list, years) {
       : MONTHS.map((_, i) => ui.year + "-" + String(i + 1).padStart(2, "0"));
   const series = groups.map((k) => {
     const a = list.filter((e) => e.watched.startsWith(k));
-    const r = uniq(a).filter((e) => e.rating);
+    const r = uniq(a, "rated", list).filter((e) => e.rating);
     return {
       k,
       n: a.length,

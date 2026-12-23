@@ -59,7 +59,7 @@ function renderStats(entering = false) {
   if (ui.year !== "all" && !years.includes(ui.year)) ui.year = "all";
   const kb = base.filter((e) => ui.skind === "all" || e.kind === ui.skind);
   const list = ui.year === "all" ? kb : kb.filter((e) => e.watched.startsWith(ui.year));
-  const u = uniq(list),
+  const u = uniq(list, "rated", base),
     rated = u.filter((e) => e.rating),
     films = u.filter((e) => e.kind === "film").length;
   const dated = list.filter((e) => e.watched).sort((a, b) => a.watched.localeCompare(b.watched));

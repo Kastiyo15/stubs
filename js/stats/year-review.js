@@ -13,10 +13,10 @@ function openYearReview(y) {
     list = base.filter((e) => e.watched.startsWith(y));
   if (!list.length) return;
   if (!editor.sheetKind) editor.lastFocus = document.activeElement;
-  const u = uniq(list),
+  const u = uniq(list, "rated", base),
     py = String(+y - 1),
     pl = base.filter((e) => e.watched.startsWith(py)),
-    pu = uniq(pl);
+    pu = uniq(pl, "rated", base);
   const mean = (a) => {
     const r = a.filter((e) => e.rating > 0);
     return r.length ? r.reduce((s, e) => s + e.rating, 0) / r.length : 0;
@@ -85,14 +85,15 @@ function openYearReview(y) {
               : ""),
         )
       : "") +
+    hl("Completed titles", u.filter((e) => e.completed).length) +
     hl("Viewings", list.length + (re ? " · " + re + (re === 1 ? " rewatch" : " rewatches") : "")) +
     (mins ? hl("Film time", Math.round(mins / 60) + " hours") : "") +
     (bm ? hl("Busiest month", MONTHS[+bm[0].slice(5) - 1] + " · " + bm[1]) : "") +
     (stk > 1 ? hl("Longest streak", stk + " days in a row") : "") +
-    (g[0] ? hl("Most watched genre", esc(g[0].name) + " · " + g[0].n) : "") +
+    (g[0] ? hl("Most logged genre", esc(g[0].name) + " · " + g[0].n) : "") +
     (bg ? hl("Best-rated genre", esc(bg.name) + " · " + avgOf(bg) + "★") : "") +
-    (ta ? hl("Most watched actor", person(ta, "cast")) : "") +
-    (td ? hl("Most watched director", person(td, "directors")) : "") +
+    (ta ? hl("Most logged actor", person(ta, "cast")) : "") +
+    (td ? hl("Most logged director", person(td, "directors")) : "") +
     (mr ? hl("Most rewatched", tl(mr) + " · " + mr.views + "×") : "") +
     (lf ? hl("Longest film", tl(lf) + " · " + lf.runtime + " min") : "") +
     "</div>" +

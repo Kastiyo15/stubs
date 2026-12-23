@@ -1,27 +1,16 @@
-import { readPref, writePref } from "../core/preferences.js";
+import { feedback, excluded } from "../core/discovery-feedback.js";
+export { feedback, excluded };
+import { writePref } from "../core/preferences.js";
 import { all, uniq } from "../core/library.js";
 import { esc } from "../core/dom.js";
 import { popup, tool } from "../components/dialog.js";
 
 export const keyFor = (c) => c.kind + c.id;
-export function feedback() {
-  const records = readPref("discoveryFeedback", []);
-  return Array.isArray(records)
-    ? records.filter((r) => r && r.key && (!r.until || r.until > Date.now()))
-    : [];
-}
 export function rememberChoice(c, action, extra = {}) {
   const key = keyFor(c);
   const rows = feedback().filter((r) => r.key !== key);
   rows.unshift({ key, action, title: c.title, kind: c.kind, tmdb: c.id, genres: c.genres, ...extra });
   return writePref("discoveryFeedback", rows.slice(0, 300));
-}
-export function excluded() {
-  return new Set(
-    feedback()
-      .filter((r) => r.action !== "more")
-      .flatMap((r) => [r.key, ...(r.parts || [])]),
-  );
 }
 export function manageFeedback(redraw) {
   const rows = feedback();

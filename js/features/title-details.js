@@ -15,7 +15,7 @@ import { IMG, PROMPTS } from "../core/constants.js";
 import { creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $, bump, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
-import { all, keyer, norm, raw, wlAll } from "../core/library.js";
+import { all, keyer, newestFirst, norm, raw, wlAll } from "../core/library.js";
 import { rawLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
@@ -144,7 +144,7 @@ function openDetail(id, opts) {
       ? []
       : all()
           .filter((x) => kf(x) === kf(e))
-          .sort((a, b) => b.watched.localeCompare(a.watched));
+          .sort(newestFirst);
   const meta = [
     e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : "") : "Film",
     e.year || "",
@@ -153,8 +153,8 @@ function openDetail(id, opts) {
   const fv = !e.wl && isFav(e),
     pills = [
       e.wl ? "On your watchlist" : "",
-      e.liked ? "♥ Liked" : "",
-      fv ? "♛ Favourite" : "",
+      e.liked ? "♥ Liked viewing" : "",
+      fv ? "♛ Favourite title" : "",
       e.rewatch ? "↻ Rewatch" : "",
     ].filter(Boolean);
   const text = e.wl ? e.note : e.review,

@@ -18,7 +18,8 @@ import {
 function statOverview(ctx) {
   const { u, list, rated, films, tv, mins, dated, streak } = ctx;
   const runs = list.filter((e) => e.kind === "film" && e.runtime).length;
-  const metrics = [["Titles", u.length, list.length + " viewings", 0]];
+  const metrics = [["Titles logged", u.length, list.length + " viewings", 0],
+    ["Completed", u.filter((e) => e.completed).length, "Latest log in selection", 2]];
   if (ui.skind === "all")
     metrics.push(
       ["Films", films, statPct(films, u.length) + " of titles", 1],
@@ -26,7 +27,7 @@ function statOverview(ctx) {
     );
   else
     metrics.push(
-      ["Liked", u.filter((x) => x.liked).length, "Across unique titles", 2],
+      ["Liked", u.filter((x) => x.liked).length, "Titles with a liked viewing", 2],
       ["Rewatches", list.filter((x) => x.rewatch).length, "Marked as rewatches", 1],
     );
   metrics.push([
@@ -58,7 +59,7 @@ function statOverview(ctx) {
   const repeat = u.filter((e) => e.views > 1).sort((a, b) => b.views - a.views)[0];
   const oldest = u.filter((e) => e.year).sort((a, b) => a.year - b.year)[0];
   add("Longest film", longest, longest?.runtime + " minutes");
-  add("Most watched", repeat, repeat?.views + " viewings");
+  add("Most logged", repeat, repeat?.views + " viewings");
   add("First logged", dated[0], dated.length ? fmtDate(dated[0].watched) : "");
   add("Oldest release", oldest, String(oldest?.year));
   add("Most recent", dated.at(-1), dated.length ? fmtDate(dated.at(-1).watched) : "");
@@ -131,7 +132,7 @@ function statOverview(ctx) {
     insights[1] =
       "<b>" +
       esc(genres[0].name) +
-      " most watched, " +
+      " most logged, " +
       esc(leader.name) +
       " highest rated</b>" +
       genres[0].n +
@@ -200,7 +201,7 @@ function statOverview(ctx) {
     statGrid(
       statPanel(
         "Viewing records",
-        (repeat ? info("Most watched", tl(repeat) + " · " + repeat.views + "×") : "") +
+        (repeat ? info("Most logged", tl(repeat) + " · " + repeat.views + "×") : "") +
           info("Longest streak", streak ? streak + (streak === 1 ? " day" : " days") : "–") +
           (oldest ? info("Oldest title", tl(oldest) + " · " + oldest.year) : "") +
           (dated.length ? info("Most recent", tl(dated.at(-1))) : ""),

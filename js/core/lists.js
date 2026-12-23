@@ -37,4 +37,10 @@ function rawLists() {
   return appState.store.lists.filter((l) => !l.rule).map(normList);
 }
 
-export { normItem, normList, rawLists };
+function withoutListItem(list, index, expected) {
+  if (!list || list.rule || !Number.isInteger(index) || index < 0 ||
+      !list.items[index] || JSON.stringify(list.items[index]) !== JSON.stringify(expected)) return null;
+  return { ...list, items: list.items.filter((_, i) => i !== index) };
+}
+
+export { normItem, normList, rawLists, withoutListItem };

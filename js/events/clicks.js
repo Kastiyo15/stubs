@@ -244,7 +244,7 @@ function initClicks() {
       if (d.all === "recs") return $("#v-discover").click();
       const a = all().sort((x, y) => y.watched.localeCompare(x.watched));
       const k = d.all;
-      let rows = k === "timeline" ? a : uniq(a).sort((x, y) => y.last.localeCompare(x.last));
+      let rows = k === "timeline" ? a : uniq(a, k === "recent" ? "latest" : "rated").sort((x, y) => y.last.localeCompare(x.last));
       if (k === "favourites") rows = rows.filter((x) => x.fav);
       if (k === "resume") {
         const latest = latestTvIds();

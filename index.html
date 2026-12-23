@@ -311,7 +311,7 @@
               <option value="recent">Recently edited</option>
               <option value="name">Name A–Z</option>
               <option value="size">Most titles</option>
-              <option value="progress">Most watched</option></select
+              <option value="progress">Most logged</option></select
             ><select id="lists-cols" aria-label="Maximum grid columns">
               <option value="auto">Auto columns</option>
               <option value="3">Up to 3 columns</option>
@@ -347,8 +347,10 @@
               <div class="smart-status-row">
               <div class="smart-status-filters" role="group" aria-label="Viewing status">
                 <button type="button" class="chip" data-smart-filter="all" aria-pressed="true">All titles</button>
-                <button type="button" class="chip" data-smart-filter="watched" aria-pressed="false" title="Has a diary entry, including TV in progress">Watched</button>
-                <button type="button" class="chip" data-smart-filter="unwatched" aria-pressed="false">Unwatched</button>
+                <button type="button" class="chip" data-smart-filter="watched" aria-pressed="false" title="Has a diary entry, including TV in progress">Logged</button>
+                <button type="button" class="chip" data-smart-filter="unwatched" aria-pressed="false">Not logged</button>
+                <button type="button" class="chip" data-smart-filter="completed" aria-pressed="false" title="Films and TV shows whose latest log is completed">Completed</button>
+                <button type="button" class="chip" data-smart-filter="unfinished" aria-pressed="false" title="Logged TV shows that are not completed">Unfinished</button>
               </div>
               <button type="button" class="btn sm" data-act="smart-random" id="smart-random" aria-label="Pick a random title" title="Pick a random title"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4m-5-4 5 4-5 4M3 17h4l10-10h4m-5-4 5 4-5 4"/></svg><span class="smart-random-label">Random pick</span></button>
               </div>

@@ -72,7 +72,7 @@ function customShelf(rows, createTile = false) {
   const grid = $("#llist");
   if (!rows.length) {
     grid.innerHTML = '<div class="smart-empty">' + icon("list") +
-      '<div><strong>No custom lists yet</strong><p>Handpick titles and track how many you’ve watched.</p></div>' +
+      '<div><strong>No custom lists yet</strong><p>Handpick titles and track how many you’ve logged.</p></div>' +
       '<button type="button" class="btn" data-act="new-list">Create a list</button></div>';
     return;
   }

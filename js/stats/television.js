@@ -1,7 +1,7 @@
 import { stars } from "../components/ratings.js";
 import { IMG } from "../core/constants.js";
 import { esc } from "../core/dom.js";
-import { keyer } from "../core/library.js";
+import { keyer, newestFirst } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
 import { myCol } from "../features/episodes.js";
@@ -13,7 +13,7 @@ import { statGrid, statMetrics, statMore, statNote, statPanel, statPct, tl } fro
 function tvSummary(list) {
   const tv = list
       .filter((e) => e.kind === "tv")
-      .sort((a, b) => a.watched.localeCompare(b.watched) || a.u - b.u),
+      .sort((a, b) => newestFirst(b, a)),
     kf = keyer(tv),
     groups = new Map();
   for (const e of tv) {

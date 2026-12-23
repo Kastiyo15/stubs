@@ -124,7 +124,7 @@ async function loadSrc(sc) {
     return paintAddArea(viewState.lres.length ? "" : "Your watchlist is empty.");
   }
   if (sc === "diary") {
-    viewState.lres = uniq(all())
+    viewState.lres = uniq(all(), "latest")
       .sort((a, b) => b.last.localeCompare(a.last))
       .slice(0, 60)
       .map((e) => normItem(e));

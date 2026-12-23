@@ -16,7 +16,7 @@ import { openSheet } from "../features/review-editor.js";
 import { openDetail } from "../features/title-details.js";
 
 const layouts = ["grid", "poster", "list"];
-const filters = ["all", "watched", "unwatched"];
+const filters = ["all", "watched", "unwatched", "completed", "unfinished"];
 
 function openCollectionDetail(id, custom = false) {
   if (!(custom ? rawLists() : smartLists()).some((l) => l.id === id)) return;
@@ -25,7 +25,7 @@ function openCollectionDetail(id, custom = false) {
     id, custom,
     layout: layouts.includes(saved) ? saved : "grid",
     query: "",
-    sort: custom ? "manual" : "title",
+    sort: custom ? "manual" : smartLists().find((l) => l.id === id)?.rule?.viewCount ? "views" : "title",
     filter: "all",
     kind: "all",
     page: 1,
@@ -63,8 +63,8 @@ function editSmartDetail() {
 }
 
 function viewStatus(e, compact = false) {
-  if (!e.seen) return "Unwatched";
-  if (compact) return e.views + (e.kind === "tv" ? (e.views === 1 ? " log" : " logs") : (e.views === 1 ? " view" : " views"));
+  if (!e.seen) return "Not logged";
+  if (compact && e.kind !== "tv") return e.views + (e.views === 1 ? " view" : " views");
   if (e.kind === "tv") {
     const status = STATUS[e.status] || "Logged";
     return status + (e.views > 1 ? " · " + e.views + " logs" : "");
@@ -72,7 +72,7 @@ function viewStatus(e, compact = false) {
   return e.views === 1 ? "Watched once" : e.views + " viewings";
 }
 
-function titleCard(e, layout, custom = false) {
+function titleCard(e, layout, custom = false, list) {
   const usePoster = layout === "poster" || layout === "list";
   const path = usePoster ? e.po || e.bd : e.bd || e.po;
   const size = path === e.po ? "w342" : "w780";
@@ -83,7 +83,8 @@ function titleCard(e, layout, custom = false) {
   const kind = e.kind === "tv" ? "TV" : "Film";
   const meta = (layout === "poster" ? [e.year || kind] : [kind, e.year, e.runtime ? e.runtime + " min" : ""])
     .filter(Boolean).join(" · ");
-  const rating = e.rating ? '<span class="smart-personal-rating" aria-label="My rating: ' +
+  const rating = e.rating ? '<span class="smart-personal-rating" title="' +
+    esc("Rating from " + (fmtDate(e.watched) || "an undated viewing")) + '" aria-label="My rating: ' +
     e.rating + ' out of 5"><span aria-hidden="true">★</span> ' + e.rating.toFixed(1) + '</span>' : "";
   const first = e.firstSeen
     ? '<span class="smart-first"><span>First logged</span> <b>' + esc(fmtDate(e.firstSeen)) + '</b></span>'
@@ -94,10 +95,10 @@ function titleCard(e, layout, custom = false) {
     '<span class="smart-title-body">' +
       '<span class="smart-title-info"><span class="title">' + esc(e.title) + '</span>' +
       '<span class="smart-title-meta">' + esc(meta) + '</span></span>' +
-      '<span class="smart-title-stats"><span class="smart-view-status' + (e.seen ? " seen" : "") + '" title="' + esc(viewStatus(e)) + '">' +
+      '<span class="smart-title-stats"><span class="smart-view-status' + (e.seen ? " seen" : "") + '" title="' + esc(e.kind === "tv" && e.seen ? "Latest diary status: " + viewStatus(e) : viewStatus(e)) + '">' +
       (e.seen ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : "") +
       esc(viewStatus(e, layout === "poster")) + '</span>' + (custom && !e.id ? '<span class="custom-log-label">Log it</span>' : "") + rating + '</span>' + first +
-    '</span></button>' + (e.id ? qaBtn(e) : '') + '</article>';
+    '</span></button>' + (e.id || custom ? qaBtn(e, { custom, id: list.id, item: custom ? list.items[e.itemIndex] : null }) : '') + '</article>';
 }
 
 function resultPage(state, results) {
@@ -155,7 +156,7 @@ function paintDetail(l) {
   $("#smart-pages").setAttribute("aria-label", custom ? "Custom List pages" : "Smart List pages");
   $("#smart-detail .vt").setAttribute("aria-label", custom ? "Custom List layout" : "Smart List layout");
   $("#smart-total").textContent = titles.length + (titles.length === 1 ? " title" : " titles");
-  $("#smart-progress-text").textContent = seen + " watched · " + (titles.length - seen) + " unwatched";
+  $("#smart-progress-text").textContent = seen + " logged · " + titles.filter((e) => e.completed).length + " completed";
   $("#smart-q").value = state.query;
   $("#smart-sort").value = state.sort;
   document.querySelectorAll("[data-smart-filter]").forEach((b) =>
@@ -175,7 +176,7 @@ function paintDetail(l) {
   } else if (!results.length) {
     grid.innerHTML = '<div class="empty"><h2>No results</h2><p>Try a different search or viewing status.</p><button type="button" class="btn" data-act="smart-clear">Clear filters</button></div>';
   } else {
-    grid.innerHTML = visible.map((e) => titleCard(e, state.layout, custom)).join("");
+    grid.innerHTML = visible.map((e) => titleCard(e, state.layout, custom, l)).join("");
   }
   // Refresh a sheet's return target if its card was replaced by a live update.
   if (lastKey && editor.sheetKind)
@@ -251,4 +252,4 @@ function openCollectionTitle(e, trigger) {
     year: e.year, tmdb: e.tmdb, po: e.po, wl: true }) });
 }
 
-export { openCustomDetail, closeSmartDetail, editSmartDetail, handleSmartDetail, renderSmartDetail, updateSmartDetail };
+export { openSmartDetail, openCustomDetail, closeSmartDetail, editSmartDetail, handleSmartDetail, renderSmartDetail, updateSmartDetail };

@@ -48,7 +48,7 @@ function paint() {
     pageMoves.forEach((a) => a.cancel());
     pageMoves.length = 0;
   }
-  const n = uniq(all()).length;
+  const diary = all(), n = uniq(diary).length;
   applyLayout();
   const wn = wlAll().length,
     ln = appState.store.lists.length,
@@ -73,7 +73,8 @@ function paint() {
             ? ln + (ln === 1 ? " list" : " lists")
             : v === "home"
               ? ""
-              : n + (n === 1 ? " title logged" : " titles logged");
+              : n + (n === 1 ? " title logged" : " titles logged") +
+                " · " + diary.length + (diary.length === 1 ? " viewing" : " viewings");
   for (const k of ["home", "diary", "watch", "discover", "lists", "stats"]) {
     $("#v-" + k).setAttribute("aria-pressed", String(v === k));
   }

@@ -83,16 +83,41 @@ function wlAll() {
 
 const titleKey = (e) => e.kind + "|" + e.title.trim().toLowerCase() + "|" + (e.year || 0);
 
-/* Same title = same TMDB id when known; entries without one fall back to title+year and join a TMDB group if that title matches. */
+/* Link legacy records only when the title/year has one unambiguous TMDB match. */
 function keyer(list) {
   const m = new Map();
-  for (const e of list) if (e.tmdb) m.set(titleKey(e), e.tmdb);
-  return (e) =>
-    e.tmdb
-      ? e.kind + "|#" + e.tmdb
-      : m.has(titleKey(e))
-        ? e.kind + "|#" + m.get(titleKey(e))
-        : titleKey(e);
+  for (const e of list) if (e.tmdb) {
+    const k = titleKey(e);
+    if (!m.has(k)) m.set(k, new Set());
+    m.get(k).add(e.tmdb);
+  }
+  return (e) => {
+    const ids = m.get(titleKey(e));
+    const id = e.tmdb || (ids?.size === 1 ? [...ids][0] : 0);
+    return id ? e.kind + "|#" + id : titleKey(e);
+  };
+}
+
+// Same-date logs have a stable order; undated logs sort last.
+function newestFirst(a, b) {
+  return b.watched.localeCompare(a.watched) || (b.added || 0) - (a.added || 0) ||
+    (b.u || 0) - (a.u || 0) || String(a.id).localeCompare(String(b.id));
+}
+const isCompleted = (e) => !e.wl && (e.kind === "film" || e.status === "completed");
+
+function titleGroups(list, identityPool = list) {
+  const key = keyer(identityPool.concat(list)), groups = new Map();
+  for (const e of list) {
+    const k = key(e);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  }
+  for (const group of groups.values()) group.sort(newestFirst);
+  return groups;
+}
+
+function latestRated(list) {
+  return list.find((e) => e.rating > 0) || list[0];
 }
 
 function tally(list, field) {
@@ -119,25 +144,22 @@ function tally(list, field) {
 
 const avgOf = (o) => (o.r ? (o.sum / o.r).toFixed(1) : "");
 
-function uniq(list) {
-  const g = new Map();
-  const kf = keyer(list);
-  for (const e of list) {
-    const k = kf(e);
-    if (!g.has(k)) g.set(k, []);
-    g.get(k).push(e);
-  }
-  return [...g.values()].map((grp) => {
-    grp.sort((a, b) => b.watched.localeCompare(a.watched));
-    const rep = Object.assign({}, grp.find((x) => x.rating > 0) || grp[0]);
+// Title-level summaries keep the selected viewing's id, date and rating intact.
+// "latest" is for chronological activity; "rated" is for title-level ratings.
+function uniq(list, mode = "rated", identityPool = list) {
+  return [...titleGroups(list, identityPool).values()].map((grp) => {
+    const latest = grp[0];
+    const rep = { ...(mode === "latest" ? latest : latestRated(grp)) };
     for (const f of ["genres", "cast", "directors", "countries", "languages"])
-      rep[f] = grp.reduce((a, x) => union(a, x[f]), []);
+      rep[f] = grp.reduce((a, x) => union(a, x[f] || []), []);
     rep.liked = grp.some((x) => x.liked);
     rep.fav = grp.some((x) => x.fav);
     rep.views = grp.length;
-    rep.last = grp[0].watched;
+    rep.last = latest.watched;
+    rep.latestId = latest.id;
+    rep.completed = isCompleted(latest);
     return rep;
   });
 }
 
-export { all, avgOf, keyer, norm, raw, tally, titleKey, uniq, wlAll };
+export { all, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };

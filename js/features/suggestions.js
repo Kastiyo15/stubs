@@ -1,4 +1,4 @@
-import { excluded } from "./discovery-taste.js";
+import { nopeSet, savedDismissals } from "../core/discovery-feedback.js";
 import { XSVG } from "../components/sheets.js";
 import { GENRES, IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -106,18 +106,6 @@ function saveSug() {
       }),
     );
   } catch (e) {}
-}
-
-function savedDismissals() {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(NOPE) || "[]"));
-  } catch (e) {
-    return new Set();
-  }
-}
-
-function nopeSet() {
-  return new Set([...savedDismissals(), ...excluded()]);
 }
 
 function nopeAdd(k) {

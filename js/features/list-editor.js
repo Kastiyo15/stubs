@@ -125,7 +125,7 @@ function listRow(l, i, S, mv) {
     "</b><small>" +
     (it.year ? it.year + " · " : "") +
     (it.kind === "tv" ? "TV" : "Film") +
-    (rep ? " · ✓ " + (rep.rating ? stars(rep.rating) : "watched") : "") +
+    (rep ? " · ✓ " + (rep.rating ? stars(rep.rating) : "logged") : "") +
     "</small>" +
     tileScore(it.tmdb ? it : rep || it) +
     "</div>" +
@@ -261,7 +261,7 @@ function openList(id) {
     '</textarea><div class="eprow"><button type="button" class="btn pri sm" data-act="l-paste-go">Find and add</button><span class="hint" style="margin:0">Checks your own titles first, then TMDB.</span></div></div>' +
     '<div id="l-res" class="rows"></div></div></details>' +
     '<div class="smart-builder-heading custom-edit-items-heading"><h3>Titles</h3><span id="l-prog" role="status"></span></div>' +
-    '<div class="lfbar" id="l-fbar" hidden><div class="chips" style="margin:0"><button type="button" class="c" data-lfilt="all" aria-pressed="true">All</button><button type="button" class="c" data-lfilt="film" aria-pressed="false">Films</button><button type="button" class="c" data-lfilt="tv" aria-pressed="false">TV</button><button type="button" class="c" data-lfilt="todo" aria-pressed="false">Unwatched</button><button type="button" class="c" data-lfilt="done" aria-pressed="false">Watched</button></div><select id="l-sort" aria-label="Sort this list"><option value="manual">Your order</option><option value="title">Title A–Z</option><option value="year">Newest first</option><option value="rating">My rating</option></select></div>' +
+    '<div class="lfbar" id="l-fbar" hidden><div class="chips" style="margin:0"><button type="button" class="c" data-lfilt="all" aria-pressed="true">All</button><button type="button" class="c" data-lfilt="film" aria-pressed="false">Films</button><button type="button" class="c" data-lfilt="tv" aria-pressed="false">TV</button><button type="button" class="c" data-lfilt="todo" aria-pressed="false">Not logged</button><button type="button" class="c" data-lfilt="done" aria-pressed="false">Logged</button></div><select id="l-sort" aria-label="Sort this list"><option value="manual">Your order</option><option value="title">Title A–Z</option><option value="year">Newest first</option><option value="rating">My rating</option></select></div>' +
     '<div class="f" id="l-items"></div>' +
     '<div class="smart-builder-actions"><button class="btn dng" data-act="l-del" id="l-del" type="button">Delete list</button><button type="button" class="btn pri" data-act="l-done">Done</button></div></div>';
   popup("Edit Custom List", h);

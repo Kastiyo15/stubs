@@ -57,9 +57,9 @@ function statPeople({ u }) {
       .join("") +
     "</select></label></div>" +
     statGrid(
-      pane("Most watched actors", cast, "cast", false) +
+      pane("Most logged actors", cast, "cast", false) +
         pane("Highest rated actors", cast, "cast", true) +
-        pane("Most watched directors & creators", crew, "directors", false) +
+        pane("Most logged directors & creators", crew, "directors", false) +
         pane("Highest rated directors & creators", crew, "directors", true),
     )
   );

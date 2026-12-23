@@ -5,7 +5,7 @@ import { GM, GT } from "../core/genres.js";
 import { wlAll } from "../core/library.js";
 import { appState } from "../core/state.js";
 import { discoveryQuery, streamQuery, suggestionInfo, unseen } from "../pages/discover.js";
-import { loadProviders, regionCode, services } from "../services/streaming.js";
+import { chooseServices, loadProviders, regionCode, services } from "../services/streaming.js";
 import { match, profile } from "./discovery-taste.js";
 
 function tonight() {
@@ -43,6 +43,10 @@ function tonight() {
  </div><p class="hint">Time limits use films with known runtimes. Streaming data from JustWatch for ${esc(regionCode())}.</p>
  <div class="frow"><button class="btn pri" id="pick-one">Find three picks</button><button class="plink" data-new="services">Set services</button></div><div id="my-pick" aria-live="polite"></div>`,
   );
+  $("#tools [data-new=services]").onclick = (event) => {
+    event.stopPropagation();
+    chooseServices(tonight);
+  };
   const result = $("#my-pick"),
     button = $("#pick-one");
   const connected = !!appState.config.tmdb.trim();

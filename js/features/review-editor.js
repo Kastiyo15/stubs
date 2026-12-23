@@ -107,6 +107,7 @@ function openSheet(id, opts) {
   else if (opts.again) {
     editor.draft = JSON.parse(JSON.stringify(opts.again));
     editor.draft.id = uid();
+    editor.draft.added = Date.now();
     editor.draft.watched = today();
     editor.draft.rating = 0;
     editor.draft.review = "";
@@ -181,7 +182,7 @@ function openSheet(id, opts) {
         : "Log a title";
   const recent =
     !found && !wl && !opts.again && !opts.fromWl
-      ? uniq(all())
+      ? uniq(all(), "latest")
           .sort((a, b) => b.last.localeCompare(a.last))
           .slice(0, 5)
       : [];
@@ -240,9 +241,9 @@ function openSheet(id, opts) {
         '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5">' +
         starRow +
         '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
-        '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false"><span class="heart-icon" aria-hidden="true">♥</span> Liked</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
+        '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false"><span class="heart-icon" aria-hidden="true">♥</span> Like viewing</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
         FAVI +
-        " Favourite</button></div></div>" +
+        " Favourite title</button></div></div>" +
         '<div class="f" id="f-status-w"><span class="lab">Status</span><div class="toggles">' +
         Object.keys(STATUS)
           .map(

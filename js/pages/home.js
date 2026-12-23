@@ -6,7 +6,7 @@ import { stars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { $, RM, esc } from "../core/dom.js";
 import { parseDate, today } from "../core/format.js";
-import { all, keyer, uniq } from "../core/library.js";
+import { all, uniq, wlAll } from "../core/library.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { nextAction } from "../features/continue-watching.js";
 import { FAVI } from "../features/favourites.js";
@@ -83,7 +83,7 @@ function bindShelves(el) {
 }
 
 function miniCard(e, showDate = true) {
-  const d = parseDate(e.last || e.watched),
+  const d = parseDate(e.watched),
     u = showDate && e.bd ? imgOf(e) : e.po ? IMG + "w342" + e.po : imgOf(e);
   return (
     '<div class="card"><button class="cmain" style="--card-fy:' +
@@ -115,6 +115,11 @@ function renderHome() {
   if (!list.length) {
     el.innerHTML =
       '<div class="empty"><h2>Welcome to Stubs</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';
+    if (wlAll().length) {
+      const welcome = el.firstElementChild;
+      arrangeHome(el, list);
+      el.append(welcome);
+    }
     return;
   }
   const u = uniq(list),
@@ -126,21 +131,13 @@ function renderHome() {
   let h =
     '<div class="nums"><div><b>' +
     u.length +
-    "</b><span>Watched</span></div><div><b>" +
+    "</b><span>Titles logged</span></div><div><b>" +
     list.filter((e) => e.watched.startsWith(ym)).length +
-    "</b><span>This month</span></div><div><b>" +
+    "</b><span>Logs this month</span></div><div><b>" +
     avg +
     "</b><span>Avg ★</span></div></div>";
-  const kf = keyer(list),
-    seen = new Map();
-  list
-    .filter((e) => e.kind === "tv")
-    .sort((a, b) => b.watched.localeCompare(a.watched))
-    .forEach((e) => {
-      const k = kf(e);
-      if (!seen.has(k)) seen.set(k, e);
-    });
-  const tracked = [...seen.values()].filter((e) => ["watching", "caught"].includes(e.status));
+  const latest = uniq(list, "latest");
+  const tracked = latest.filter((e) => e.kind === "tv" && ["watching", "caught"].includes(e.status));
   const cont = tracked.filter((e) => e.status === "watching");
   const resume = cont.map((e) => {
     const d = e.imdb ? epsCached(e.imdb) : null,
@@ -191,10 +188,10 @@ function renderHome() {
       '<div class="home-tools"><button class="btn sm" data-new="calendar">Upcoming episodes</button><button class="btn sm" data-new="caught">Caught up · ' +
       tracked.filter((e) => e.status === "caught").length +
       "</button></div>";
-  const recent = u.sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
+  const recent = latest.sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
   h += homeShelf(
     "recent",
-    "Recently watched",
+    "Recently logged",
     recent.map((e) => miniCard(e)),
   );
   const favs = u
@@ -220,7 +217,7 @@ function renderHome() {
 
 const homeNames = {
   resume: "Continue watching & stats",
-  recent: "Recently watched",
+  recent: "Recently logged",
   favourites: "Favourites",
   memories: "On this day",
   recs: "Recommendations",
