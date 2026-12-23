@@ -18,7 +18,8 @@ function paintFoot() {
   if (ui.view === "settings" && $("#cfg-note") && !$("#settings [aria-invalid]"))
     setNote(syncState.failed ? "err" : syncing || dirty ? "" : "ok", footText());
   const msg = syncOn() && (syncState.failed || dirty || syncing) ? footText() : "";
-  b.textContent = msg;
+  b.classList.toggle("is-syncing", syncing);
+  if (b.textContent !== msg) b.textContent = msg;
   b.hidden = !msg;
   b.classList.toggle("err", syncState.failed);
 }
@@ -26,7 +27,8 @@ function paintFoot() {
 function showStorage() {
   const el = $("#storage-info");
   if (!el || ui.view !== "settings") return;
-  const fmt = (n) => (n >= 1048576 ? (n / 1048576).toFixed(2) + " MiB" : Math.ceil(n / 1024) + " KiB");
+  const fmt = (n) =>
+    n >= 1048576 ? (n / 1048576).toFixed(2) + " MiB" : Math.ceil(n / 1024) + " KiB";
   let total = 0,
     local = "Unavailable";
   try {
@@ -36,12 +38,17 @@ function showStorage() {
     }
     local = fmt(2 * total);
   } catch {}
-  const line = (label, value) => '<div class="hl"><span>' + label + "</span><b>" + value + "</b></div>";
+  const line = (label, value) =>
+    '<div class="hl"><span>' + label + "</span><b>" + value + "</b></div>";
   el.innerHTML =
     line("Diary · compact JSON", fmt(new Blob([diaryJSON(appState.store)]).size)) +
     line(
       "GitHub file · last checked",
-      syncOn() ? (syncState.remoteBytes == null ? "Unknown" : fmt(syncState.remoteBytes)) : "Sync off",
+      syncOn()
+        ? syncState.remoteBytes == null
+          ? "Unknown"
+          : fmt(syncState.remoteBytes)
+        : "Sync off",
     ) +
     line("Stubs local storage", local) +
     '<p class="hint">Local estimate includes settings and cached data. Browser storage limits vary.</p>';

@@ -1,3 +1,4 @@
+import { countdown } from "../components/finishing.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { ratingOpts } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
@@ -43,7 +44,8 @@ async function nextEpisode(b) {
   if (!e || e.status !== "watching") return;
   const data = epsCached(e.imdb);
   if (!data?.seasons?.length) {
-    if (!appState.config.omdb.trim()) return toast("Add your OMDb key in Settings to load episodes.");
+    if (!appState.config.omdb.trim())
+      return toast("Add your OMDb key in Settings to load episodes.");
     b.disabled = true;
     try {
       await loadEps(e.imdb, e.ns, true, (msg) => toast(msg));
@@ -84,9 +86,12 @@ async function nextEpisode(b) {
     (n ? " · S" + n.s + " E" + n.e + " watched" : " · Caught up") +
     "</span>" +
     (n
-      ? '<select id="quick-stars" aria-label="Episode rating">' + ratingOpts(e.epr[key]) + "</select>"
+      ? '<select id="quick-stars" aria-label="Episode rating">' +
+        ratingOpts(e.epr[key]) +
+        "</select>"
       : "") +
     '<button class="btn sm" id="undo-ep">Undo</button>';
+  countdown(box, 15000);
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => (box.hidden = true), 15000);
   if (n)

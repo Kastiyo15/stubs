@@ -1,3 +1,4 @@
+import { pageIndicator } from "./finishing.js";
 import { background, observeArtwork } from "./handoff.js";
 import { MONTHS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
@@ -78,6 +79,7 @@ function cardPage(items, watch = false) {
     : "";
   control("size").value = size;
   const nav = control("pages");
+  const previous = nav.querySelector("[aria-current=page]")?.getBoundingClientRect();
   nav.hidden = pages < 2;
   nav.replaceChildren();
   if (pages > 1) {
@@ -133,6 +135,7 @@ function cardPage(items, watch = false) {
       options +
       "</select>" +
       step(page + 1, "Next", "›");
+    if (previous?.width) pageIndicator(nav, previous);
   }
   return items.slice(start, start + size);
 }

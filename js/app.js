@@ -1,3 +1,4 @@
+import { initFinishing } from "./components/finishing.js";
 import { initMotion } from "./events/motion.js";
 import { initDialog } from "./components/dialog.js";
 import { initFilters } from "./components/filters.js";
@@ -49,6 +50,7 @@ initPagination();
 initFilters();
 initTaste();
 initMotion();
+initFinishing();
 initClicks();
 initGestures();
 initKeyboard();

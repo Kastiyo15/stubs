@@ -537,12 +537,9 @@ html[data-motion="full"]
   animation: art-shimmer 1.65s linear infinite;
 }
 html[data-motion="full"] .disc-feature > img.art-ready {
-  mask-image: linear-gradient(105deg, black 38%, transparent 62%);
-  mask-size: 300% 100%;
   animation: art-reveal var(--handoff-time) ease-in-out;
 }
-html[data-motion="full"]
-  :is(#d-prov > :not(.loading), .tile-score.score-ready) {
+html[data-motion="full"] :is(#d-prov > :not(.loading), .tile-score.score-ready) {
   animation: handoff-copy var(--page-time) var(--ease-out);
 }
 @keyframes art-shimmer {
@@ -555,11 +552,11 @@ html[data-motion="full"]
 }
 @keyframes art-reveal {
   from {
-    mask-position: 100% 0;
+    filter: blur(1.5px);
     opacity: 0.15;
   }
   to {
-    mask-position: 0 0;
+    filter: blur(0);
     opacity: 1;
   }
 }
@@ -792,4 +789,256 @@ html[data-motion="full"] #s-chips [data-s] {
     opacity: 1;
     translate: 0 0;
   }
+}
+
+:root {
+  --chart-time: 600ms;
+  --tip-time: 160ms;
+}
+/* Discover: the outgoing feature never participates in layout or focus. */
+.feature-stage,
+#discover-feed section {
+  position: relative;
+}
+.feature-stage .old-feature {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+#disc-shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#discover-feed section:has(.departing-pick) {
+  overflow: clip;
+}
+.disc-card.departing-pick {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+.watch-confirm {
+  position: fixed;
+  z-index: 58;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--tv);
+  color: var(--accent-ink);
+  border-radius: var(--r-md);
+  font-weight: 700;
+  font-size: 14px;
+  pointer-events: none;
+}
+.watch-confirm path {
+  transform-origin: 12px 12px;
+}
+.match-badge,
+.stat-kpi b {
+  font-variant-numeric: tabular-nums;
+}
+#my-pick .tonight-winner {
+  border-color: var(--accent);
+  background: rgba(169, 154, 255, 0.1);
+}
+
+/* Stats own their viewport reveals. Do not restart the generic bar animations. */
+#stats :is(.bar i, .split i, .col i) {
+  animation: none;
+}
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+@property --share {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.stat-ring {
+  mask-image: conic-gradient(black var(--sweep, 360deg), transparent 0);
+}
+#stats .chart-active :is(.bar i, i),
+#stats .chart-active[data-country] {
+  filter: brightness(1.18);
+}
+#stats
+  :is(
+    .rank-line,
+    .person-line,
+    .stat-heat button,
+    .stat-plot button,
+    .stat-line button
+  ).chart-active {
+  outline: 2px solid var(--film);
+  outline-offset: 1px;
+}
+.chart-tip {
+  position: fixed;
+  z-index: 39;
+  pointer-events: none;
+  max-width: min(260px, calc(100vw - 14px));
+  overflow-wrap: anywhere;
+  padding: 6px 10px;
+  line-height: 1.4;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 9px;
+  box-shadow: 0 4px 16px #0004;
+}
+
+/* Search, alerts and confirmation states */
+.search input[type="search"] {
+  min-width: 0;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search .clear-query {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  background: transparent;
+  border: none;
+  color: var(--mute);
+  font-size: 23px;
+  border-radius: 50%;
+}
+.search input:placeholder-shown + .clear-query {
+  visibility: hidden;
+  opacity: 0;
+}
+html[data-motion="full"] .search {
+  transition:
+    background-color var(--release-time),
+    border-color var(--release-time);
+}
+html[data-motion="full"] .search:focus-within {
+  background-color: #a99aff17;
+  border-color: var(--film);
+}
+html[data-motion="full"] .search .clear-query {
+  transition:
+    opacity var(--hover-time),
+    color var(--hover-time);
+}
+.search .clear-query:hover {
+  color: var(--ink);
+}
+@media (forced-colors: none) {
+  #tools input[type="checkbox"] {
+    appearance: none;
+    border: 1px solid var(--line-hi);
+    border-radius: 5px;
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  #tools input[type="checkbox"]:checked {
+    background: var(--accent);
+  }
+  #tools input[type="checkbox"]::after {
+    content: "";
+    width: 11px;
+    height: 6px;
+    border-left: 2px solid var(--accent-ink);
+    border-bottom: 2px solid var(--accent-ink);
+    transform: translateY(-1px) rotate(-45deg);
+    clip-path: inset(0 100% 0 0);
+    box-sizing: border-box;
+    opacity: 0;
+  }
+  #tools input[type="checkbox"]:checked::after {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+  html[data-motion="full"] #tools input[type="checkbox"]::after {
+    transition:
+      clip-path var(--menu-time) var(--ease-out),
+      opacity var(--hover-time);
+  }
+}
+.diary-pages [aria-current]:has(.page-glide) {
+  background: transparent;
+  isolation: isolate;
+  border-color: transparent;
+}
+.page-glide {
+  position: absolute;
+  inset: -1px;
+  background: var(--accent);
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+}
+.undo-clock {
+  position: absolute;
+  bottom: 1px;
+  left: 13px;
+  right: 13px;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: var(--accent);
+}
+html[data-motion="full"] .undo-clock {
+  animation: undo-elapsed var(--remaining) linear forwards;
+}
+html:not([data-motion="full"]) .undo-clock {
+  display: none;
+}
+@keyframes undo-elapsed {
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+html[data-motion="full"] :is(.err, [aria-invalid="true"]) {
+  animation: error-nudge var(--pill-time) var(--ease);
+}
+@keyframes error-nudge {
+  25% {
+    translate: 2px 0;
+  }
+  65% {
+    translate: -1px 0;
+  }
+}
+.syncbadge.is-syncing::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border: 2px solid var(--line-hi);
+  border-top-color: var(--film);
+  border-radius: 50%;
+}
+html[data-motion="full"] .syncbadge.is-syncing::before {
+  animation: spin 0.9s linear infinite;
+}
+.review-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  color: var(--tv);
+  font-size: 14px;
+}
+#sheet :is(#entry-review, #entry-note) {
+  overflow: clip;
+  overflow-wrap: anywhere;
+}
+.short-review {
+  height: 144px;
+  mask-image: linear-gradient(black 80%, transparent);
 }

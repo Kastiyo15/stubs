@@ -1,3 +1,4 @@
+import { countdown } from "../components/finishing.js";
 import { toast } from "../components/toast.js";
 import { TAGS } from "../core/constants.js";
 import { castKey, creditsFor, needsCast, updateCast } from "../core/credits.js";
@@ -79,6 +80,7 @@ function addWl(c) {
     viewState.undoTime = Date.now();
     msg.hidden = false;
     msg.querySelector("span").textContent = "Added to Watchlist";
+    countdown(msg, 12000);
     clearTimeout(viewState.undoTimer);
     viewState.undoTimer = setTimeout(() => (msg.hidden = true), 12000);
     let expected = saved.u;
@@ -99,7 +101,8 @@ function addWl(c) {
     enrichEntry(e.id).then((ok) => {
       if (ok) {
         const cur = appState.store.entries.find((x) => x.id === e.id);
-        if (cur?.wl && cur.title === saved.title && !cur.note && !cur.tags?.length) expected = cur.u;
+        if (cur?.wl && cur.title === saved.title && !cur.note && !cur.tags?.length)
+          expected = cur.u;
       }
     });
   } else enrichEntry(e.id);
@@ -122,7 +125,8 @@ async function autoFill() {
     const o = detailsFrom(d, tv),
       clean = JSON.stringify(readForm()) === d0._snap;
     updateCast(d0, creditsFor(d, tv));
-    for (const k of ["genres", "directors", "countries", "languages"]) if (!d0[k].length) d0[k] = o[k];
+    for (const k of ["genres", "directors", "countries", "languages"])
+      if (!d0[k].length) d0[k] = o[k];
     for (const k of ["imdb", "bd", "po", "ns"]) if (!d0[k] && o[k]) d0[k] = o[k];
     const fy = $("#f-year"),
       fr = $("#f-run");
@@ -204,7 +208,8 @@ async function fillCast(button) {
   try {
     for (const job of jobs) {
       if (stop || !note.isConnected || ui.view !== "settings") break;
-      note.textContent = "Checking " + (done + failed + 1) + " of " + jobs.length + " · " + job.title;
+      note.textContent =
+        "Checking " + (done + failed + 1) + " of " + jobs.length + " · " + job.title;
       let credits;
       try {
         const tv = job.kind === "tv",
@@ -223,7 +228,8 @@ async function fillCast(button) {
         .map(norm)
         .filter((e) => updateCast(e, credits));
       if (edits.length && !transaction(() => edits.forEach((e) => saveEntry(e, true)))) {
-        note.textContent = "Storage full. Earlier changes were saved. Export a backup before retrying.";
+        note.textContent =
+          "Storage full. Earlier changes were saved. Export a backup before retrying.";
         return;
       }
       if (credits.complete) done++;

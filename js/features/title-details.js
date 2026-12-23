@@ -1,3 +1,4 @@
+import { reviewActions } from "../components/finishing.js";
 import { revealDetail } from "../components/detail-motion.js";
 import { accent } from "../components/review-motion.js";
 import { trail } from "../components/dialog.js";
@@ -220,13 +221,21 @@ function openDetail(id, opts) {
     sec("", e.tags.length ? '<div class="frow">' + tagPills(e) + "</div>" : "") +
     sec("Detailed ratings", !e.wl ? scoreBreakdown(e) : "") +
     sec("", tvBlock(e)) +
-    sec(e.wl ? "Your note" : "Your review", text ? '<p class="drev">' + esc(text) + "</p>" : "") +
-    sec("Watchlist note", !e.wl && e.note ? '<p class="drev">' + esc(e.note) + "</p>" : "") +
+    sec(
+      e.wl ? "Your note" : "Your review",
+      text ? '<p class="drev" id="entry-review">' + esc(text) + "</p>" : "",
+    ) +
+    sec(
+      "Watchlist note",
+      !e.wl && e.note ? '<p class="drev" id="entry-note">' + esc(e.note) + "</p>" : "",
+    ) +
     sec("Reflections", refl) +
     sec("About", about) +
     (e.tmdb && appState.config.tmdb.trim()
       ? '<section class="dsec" id="d-prov">' +
-        (e.wl ? "" : '<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>') +
+        (e.wl
+          ? ""
+          : '<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>') +
         "</section>"
       : "");
   if (hist.length > 1) {
@@ -245,7 +254,10 @@ function openDetail(id, opts) {
             (x.rewatch ? "<span>↻</span>" : "") +
             (x.id === e.id ? "<small>shown above</small>" : "") +
             (x.review
-              ? "<small>" + esc(x.review.slice(0, 90)) + (x.review.length > 90 ? "…" : "") + "</small>"
+              ? "<small>" +
+                esc(x.review.slice(0, 90)) +
+                (x.review.length > 90 ? "…" : "") +
+                "</small>"
               : "") +
             "</button>",
         )
@@ -305,14 +317,18 @@ function openDetail(id, opts) {
     );
   if (e.tmdb && appState.config.tmdb.trim()) {
     hero.insertAdjacentHTML("afterend", '<div id="detail-extra"></div>');
-    $("#sheet .actions").before(Object.assign(document.createElement("div"), { id: "detail-tail" }));
+    $("#sheet .actions").before(
+      Object.assign(document.createElement("div"), { id: "detail-tail" }),
+    );
     sBody().append($("#detail-tail"));
   }
+  reviewActions($("#entry-review"), e.wl ? "note" : "review");
+  reviewActions($("#entry-note"), "note");
   if (re) sBody().scrollTop = keep;
-  revealDetail(id,opts.source,re);
+  revealDetail(id, opts.source, re);
   if (opts.refocus) {
     const focus = $(opts.refocus);
-    if (focus?.dataset.act === "d-fav") accent(focus,fv);
+    if (focus?.dataset.act === "d-fav") accent(focus, fv);
     else bump(focus);
   }
   if ($("#detail-extra")) enhanceDetail(e);
@@ -456,7 +472,9 @@ function handleDetails(t, a) {
   if (a === "d-status") {
     const e = raw().find((x) => x.id === t.dataset.id);
     if (!e || !STATUS[t.dataset.v]) return;
-    if (!saveEntry(Object.assign({}, e, { status: t.dataset.v, ongoing: t.dataset.v === "watching" })))
+    if (
+      !saveEntry(Object.assign({}, e, { status: t.dataset.v, ongoing: t.dataset.v === "watching" }))
+    )
       return;
     render();
     return openDetail(e.id, { refocus: '[data-act="d-status"][data-v="' + t.dataset.v + '"]' });

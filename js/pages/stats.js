@@ -1,3 +1,4 @@
+import { beforeStats, afterStats } from "../stats/motion.js";
 import { gotoFacet } from "../components/filters.js";
 import { diaryArt } from "../components/pagination.js";
 import { $ } from "../core/dom.js";
@@ -46,12 +47,15 @@ function bindAdvanced(el, ctx) {
 function renderStats() {
   const el = $("#stats"),
     base = all();
+  const positions = beforeStats(el, statSection);
   if (!base.length) {
     el.innerHTML =
       '<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p></div>';
     return;
   }
-  const years = [...new Set(base.map((e) => e.watched.slice(0, 4)).filter(Boolean))].sort().reverse();
+  const years = [...new Set(base.map((e) => e.watched.slice(0, 4)).filter(Boolean))]
+    .sort()
+    .reverse();
   if (ui.year !== "all" && !years.includes(ui.year)) ui.year = "all";
   const kb = base.filter((e) => ui.skind === "all" || e.kind === ui.skind);
   const list = ui.year === "all" ? kb : kb.filter((e) => e.watched.startsWith(ui.year));
@@ -76,7 +80,13 @@ function renderStats() {
     statTabs
       .map(
         (t) =>
-          '<button data-stat="' + t + '" aria-pressed="' + (t === statSection) + '">' + t + "</button>",
+          '<button data-stat="' +
+          t +
+          '" aria-pressed="' +
+          (t === statSection) +
+          '">' +
+          t +
+          "</button>",
       )
       .join("") +
     '</nav><div class="stat-filters"><select id="stat-year" aria-label="Viewing year"><option value="all">All time</option>' +
@@ -122,6 +132,7 @@ function renderStats() {
   }
   if (statSection === "Ratings") bindCompare(rated);
   bindAdvanced(el, ctx);
+  afterStats(el, statSection, positions);
 }
 
 function handleStatistics(t, a) {
@@ -136,6 +147,7 @@ function handleStatistics(t, a) {
     return;
   }
   if (t.dataset.stat) {
+    if (t.dataset.stat === statSection) return;
     statSection = t.dataset.stat;
     return renderStats();
   }

@@ -1,3 +1,4 @@
+import { countdown } from "../components/finishing.js";
 import { toast } from "../components/toast.js";
 import { $ } from "../core/dom.js";
 import { render } from "../core/navigation.js";
@@ -24,6 +25,7 @@ function offerUndo(before, label) {
   const msg = $("#change-undo");
   msg.hidden = false;
   msg.querySelector("span").textContent = label;
+  countdown(msg, 14000);
   clearTimeout(viewState.undoTimer);
   viewState.undoTimer = setTimeout(() => (msg.hidden = true), 14000);
   msg.querySelector("button").onclick = () => {

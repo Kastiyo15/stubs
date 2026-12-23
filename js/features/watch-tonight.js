@@ -1,3 +1,4 @@
+import { tween } from "../core/feedback.js";
 import { opts, popup, thumb, titleRows } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { GM, GT } from "../core/genres.js";
@@ -125,7 +126,7 @@ function tonight() {
             ? "Couldn’t reach TMDB. Try again."
             : "No matches found. Try another mood, time or service.",
         );
-      const paint = (choices) => {
+      const paint = (choices, previous) => {
         result.innerHTML =
           choices
             .map((c, i) =>
@@ -135,11 +136,33 @@ function tonight() {
             )
             .join("") +
           (choices.length > 1 ? '<button class="btn pri sm" id="decide">Pick for me</button>' : "");
+        result.querySelectorAll(".tool-row").forEach((row, i) => {
+          const y = previous ? previous.top - row.getBoundingClientRect().top : 8;
+          tween(
+            row,
+            [
+              { opacity: previous ? 1 : 0.35, translate: "0 " + y + "px", scale: ".97" },
+              { opacity: 1, translate: "0 0", scale: "1" },
+            ],
+            "--card-time",
+            i * 55,
+          );
+          if (previous) {
+            row.focus({ preventScroll: true });
+            row.classList.add("tonight-winner");
+          }
+        });
         result
           .querySelectorAll("[data-pick]")
           .forEach((b) => (b.onclick = () => suggestionInfo(choices[b.dataset.pick], tonight)));
         if ($("#decide"))
-          $("#decide").onclick = () => paint([choices[Math.floor(Math.random() * choices.length)]]);
+          $("#decide").onclick = () => {
+            const winner = Math.floor(Math.random() * choices.length);
+            paint(
+              [choices[winner]],
+              result.querySelectorAll(".tool-row")[winner].getBoundingClientRect(),
+            );
+          };
       };
       paint(rows);
       button.textContent = "Try another selection";

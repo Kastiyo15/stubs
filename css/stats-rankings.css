@@ -287,10 +287,6 @@
   #stats .person-line:hover .face {
     transform: scale(1.06);
   }
-  #stats .stat-kpi,
-  #stats .stat-grid > .panel {
-    animation: rise 0.24s var(--ease-out) backwards;
-  }
 }
 @container stats (max-width:840px) {
   .world-layout {

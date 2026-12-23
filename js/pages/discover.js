@@ -1,3 +1,5 @@
+import { countTo, tween, visible } from "../core/feedback.js";
+import { featureChange, dismiss, confirmAdd } from "../features/discover-motion.js";
 import { featureArtwork } from "../components/handoff.js";
 import { updateEdges } from "../events/drag-scroll.js";
 import {
@@ -72,6 +74,7 @@ function suggestionInfo(c, repeat, remove) {
   $("#disc-add").onclick = () => {
     if (!unseen([c]).length) return toast("Already in your library.");
     if (addWl(c)) {
+      confirmAdd($("#disc-add"));
       tool.close();
       if (remove) remove(c);
       else render();
@@ -108,12 +111,15 @@ function suggestionInfo(c, repeat, remove) {
       if (!summary.isConnected) return;
       const value = match(c, taste, c.reason, d, seeds);
       if (value) {
+        const from = c.match?.score;
         c.match = value;
         explain(value);
         const host = document.querySelector(
           '#discover [data-key="' + c.kind + c.id + '"] .score-slot',
         );
         if (host) host.innerHTML = badge(value);
+        countTo(host?.querySelector(".match-badge"), from, "--panel-time");
+        countTo(summary.querySelector(".match-badge"), from, "--panel-time");
       }
     })
     .catch(() => {});
@@ -194,7 +200,7 @@ function toolbar() {
       .join("");
   return `<div class="discover-bar"><div class="disc-tabs">${chips(tabs, mode, "discovery")}</div>
  <div class="disc-options"><select aria-label="Media type" id="disc-kind"><option value="both">Both</option><option value="film">Films</option><option value="tv">TV</option></select>
- ${mode === "personal" ? '<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">Shuffle</button>' : ""}
+ ${mode === "personal" ? '<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3"/></svg>Shuffle</button>' : ""}
  ${mode === "stream" ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}
  <button class="disc-icon" id="disc-prefs" aria-label="Manage Discover feedback" title="Manage Discover feedback"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="btn pri sm" data-new="tonight">Watch Tonight</button></div></div>
  ${mode === "explore" ? '<div class="disc-tabs categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
@@ -202,7 +208,9 @@ function toolbar() {
 }
 function showFeature(box, items) {
   let index = 0;
-  function paint() {
+  function paint(direction = 1) {
+    const old = box.querySelector(".disc-feature[data-key]");
+    const focus = old?.contains(document.activeElement) && document.activeElement.dataset.do;
     if (!items.length) {
       box.replaceChildren();
       return;
@@ -226,6 +234,8 @@ function showFeature(box, items) {
     }
     if (!c.backdrop && !c.po) box.firstElementChild.classList.add("no-feature-art");
     art(c.backdrop || c.po);
+    if (focus) box.querySelector('[data-do="' + focus + '"]')?.focus({ preventScroll: true });
+    featureChange(box, old, direction);
     request((c.kind === "tv" ? "/tv/" : "/movie/") + c.id, {
       append_to_response: "keywords,credits",
     })
@@ -241,7 +251,7 @@ function showFeature(box, items) {
     const action = e.target.closest("button")?.dataset.do;
     if (action === "back" || action === "forward") {
       index += action === "back" ? -1 : 1;
-      paint();
+      paint(action === "back" ? -1 : 1);
     }
   };
   paint();
@@ -253,7 +263,7 @@ function showFeature(box, items) {
 
 let sizeObserver, lazyObserver;
 let retained;
-async function renderDiscover(returning = false) {
+async function renderDiscover(returning = false, outgoing = null) {
   // Reuse the live feed on an unchanged return, including its scroll positions.
   // A different store, changed settings or feedback must still rebuild it.
   const signature = JSON.stringify([
@@ -289,6 +299,9 @@ async function renderDiscover(returning = false) {
   sizeObserver?.disconnect();
   lazyObserver?.disconnect();
   const root = $("#discover");
+  // Keep the first shelves as inert placeholders while a shuffle is pending.
+  // Their scroll positions survive, and only the newest connected request paints.
+  const kept = outgoing ? [...root.querySelectorAll("#discover-feed > section")].slice(0, 3) : [];
   root.innerHTML = toolbar();
   for (const tabs of root.querySelectorAll(".disc-tabs")) {
     const active = tabs.querySelector('[aria-pressed="true"]');
@@ -328,10 +341,15 @@ async function renderDiscover(returning = false) {
   const saved = readPref("discoverShuffle", null);
   const count = saved?.day === day ? Number(saved.count) || 0 : 0;
   const shuffle = $("#disc-shuffle");
+  if (shuffle && outgoing) {
+    shuffle.focus({ preventScroll: true });
+    tween(shuffle.querySelector("svg"), [{ rotate: "0deg" }, { rotate: "360deg" }], "--panel-time");
+  }
   if (shuffle)
     shuffle.onclick = () => {
       writePref("discoverShuffle", { day, count: count + 1 });
-      reset();
+      page = 1;
+      renderDiscover(false, feed.querySelector(".disc-feature[data-key]"));
     };
   if (!appState.config.tmdb.trim()) {
     feed.innerHTML = statNote("Save a TMDB key in Settings to discover titles.");
@@ -361,7 +379,11 @@ async function renderDiscover(returning = false) {
         " · JustWatch via TMDB",
     );
   const banner = document.createElement("div");
-  if (mode === "personal")
+  banner.className = "feature-stage";
+  if (outgoing) {
+    outgoing.inert = true;
+    banner.append(outgoing);
+  } else if (mode === "personal")
     banner.innerHTML = '<div class="disc-feature art-loading" aria-hidden="true"></div>';
   feed.append(banner);
   const cards = new Map(),
@@ -376,6 +398,8 @@ async function renderDiscover(returning = false) {
     for (const { target } of entries) target.onscroll?.();
   });
   function draw(g) {
+    const replacing = g.el.inert;
+    g.el.inert = false;
     const previous = g.el.querySelector(".disc-strip");
     if (previous) sizeObserver.unobserve(previous);
     g.el.innerHTML = `<div class="disc-head"><h2>${esc(g.label)}</h2><div>${icon("refresh", "Refresh " + g.label)}${g.rows.length ? icon("prev", "Scroll left") + icon("next", "Scroll right") : ""}</div></div>
@@ -389,17 +413,29 @@ async function renderDiscover(returning = false) {
         prev.disabled = strip.scrollLeft <= 1;
         next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
       };
+      if (replacing && visible(strip))
+        tween(
+          strip,
+          [
+            { opacity: 0.6, translate: "0 5px" },
+            { opacity: 1, translate: "0 0" },
+          ],
+          "--page-time",
+        );
       strip.onscroll = update;
       sizeObserver.observe(strip);
       update();
     }
   }
   for (const g of groups) {
-    g.el = document.createElement("section");
-    g.el.innerHTML =
-      "<h2>" +
-      esc(g.label) +
-      '</h2><div class="disc-skeleton" role="status" aria-label="Looking for titles"></div>';
+    const old = kept.shift();
+    g.el = old || document.createElement("section");
+    if (old) old.inert = true;
+    else
+      g.el.innerHTML =
+        "<h2>" +
+        esc(g.label) +
+        '</h2><div class="disc-skeleton" role="status" aria-label="Looking for titles"></div>';
     feed.append(g.el);
     g.page = firstPage;
   }
@@ -462,7 +498,7 @@ async function renderDiscover(returning = false) {
     await renderDiscover();
     if (ui.view === "discover") window.scrollTo(0, top);
   }
-  function remove(c, parts) {
+  function remove(c, parts, added = false) {
     if (parts) {
       // Keep the current viewport when a collection spans multiple shelves.
       const top = scrollY;
@@ -475,18 +511,21 @@ async function renderDiscover(returning = false) {
       removeFeature();
       return;
     }
-    const x = g.el.querySelector(".disc-strip").scrollLeft;
+    const current = g.el.querySelector(".disc-strip");
+    const finish = dismiss(current, current.querySelector('[data-key="' + idOf(c) + '"]'), added);
+    const x = current.scrollLeft;
     g.rows = g.rows.filter((item) => item !== c);
     draw(g);
     const strip = g.el.querySelector(".disc-strip");
     if (strip) strip.scrollLeft = x;
+    finish?.(strip);
   }
   async function refresh(g, button) {
     button.disabled = true;
     const n = g.error ? g.page : (g.page % 500) + 1;
     try {
       const rows = fresh(await load(g, n), g);
-      if (!g.el.isConnected) return;
+      if (!feed.isConnected || !g.el.isConnected) return;
       g.page = n;
       if (!rows.length && g.rows.length) {
         toast("No new matches on this page. Try again.");
@@ -514,7 +553,10 @@ async function renderDiscover(returning = false) {
         if (!rememberChoice(c, "hide")) return;
         remove(c);
       }
-      if (a === "add" && unseen([c]).length && addWl(c)) remove(c);
+      if (a === "add" && unseen([c]).length && addWl(c)) {
+        confirmAdd(b);
+        remove(c, null, true);
+      }
       return;
     }
     const g = groups.find((g) => g.el.contains(b));
