@@ -37,18 +37,6 @@
   height: 46px;
   background-color: rgba(255, 255, 255, 0.05);
 }
-.lquick {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin: 0 0 14px;
-}
-.lquick > span {
-  color: var(--mute);
-  font-size: 13px;
-  margin-right: 2px;
-}
 .ladd {
   padding: 14px;
   border: 1px solid var(--line);
@@ -410,7 +398,7 @@ html[data-motion="full"] .smart-cover img {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 .smart-progress-top strong {
   font: 700 16px/1.2 var(--body);
@@ -421,8 +409,6 @@ html[data-motion="full"] .smart-cover img {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-#smart-progress-bar { height: 6px; }
-#smart-progress-bar i { background: linear-gradient(90deg, var(--accent), var(--tv)); }
 .smart-status-filters {
   display: flex;
   flex-wrap: wrap;
@@ -775,16 +761,6 @@ html[data-motion="full"] .smart-cover img {
 }
 
 /* Custom collections use the same artwork and layout as Smart Lists. */
-.custom-card-progress {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  color: var(--mute);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.custom-card-bar { display: block; height: 5px; }
-.custom-card-bar i { background: linear-gradient(90deg, var(--accent), var(--tv)); }
 .custom-detail-desc { font-size: 15px; line-height: 1.5; margin: 0; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .custom-detail .smart-detail-rules[hidden] + .smart-progress { margin-top: 0; }
 .custom-rank {
@@ -809,12 +785,22 @@ html[data-motion="full"] .smart-cover img {
   #smart-detail.custom-detail .smart-controls .search { grid-column: 1; min-width: 0; padding-inline: 10px; }
   #smart-detail.custom-detail .smart-controls select { width: 100%; }
   #smart-detail.custom-detail .smart-controls .vt { grid-column: 2; justify-self: end; }
-  #lquick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; }
-  #lquick > * { flex: 0 0 auto; }
-  #lquick::-webkit-scrollbar { display: none; }
 }
 
 @container (max-width: 340px) {
   #smart-detail .smart-status-row .chip { font-size: 12px; padding-inline: 7px; min-height: 38px; }
   #smart-detail.custom-detail .smart-controls { gap: 7px; }
 }
+
+/* Both list types use the shared creation dialog and its action footer. */
+.custom-create-rank { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.custom-create-titles { min-width: 0; }
+#custom-selected-items:not(:empty) { max-height: 184px; overflow: auto; margin-bottom: 10px; }
+#custom-title-results:not(:empty) { max-height: 212px; overflow: auto; margin-top: 6px; }
+#custom-selected-items .custom-pick, #custom-title-results .custom-pick { padding: 7px 2px; }
+.custom-pick .tiny { width: 32px; height: 46px; flex: 0 0 32px; }
+.custom-pick-placeholder { display: grid; place-items: center; background: var(--surf-2); color: var(--mute); }
+.custom-pick .custom-pick-action { flex: 0 0 auto; color: var(--accent); font-size: 13px; font-weight: 600; }
+#custom-selected-items .custom-pick-action { color: var(--mute); }
+.custom-add-hint { margin: 8px 0 0; font-size: 12px; }
+#custom-save { margin-left: auto; }

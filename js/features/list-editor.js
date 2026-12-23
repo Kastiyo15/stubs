@@ -1,18 +1,18 @@
 import { reflow } from "../core/reflow.js";
+import { popup, tool } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
 import { closeSheet, sBody, showNotice, showSheet } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { uid } from "../core/format.js";
+import { cleanName, uid } from "../core/format.js";
 import { keyer, norm, raw } from "../core/library.js";
 import { normItem, normList, rawLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
-import { appState, editor, ui, viewState } from "../core/state.js";
+import { appState, editor, viewState } from "../core/state.js";
 import { drawAddResults, listPick, loadSrc, pasteAdd } from "./list-search.js";
 import { openSheet } from "./review-editor.js";
-import { openCustomDetail } from "../pages/smart-list-detail.js";
-import { listPct, listStats, revealListType } from "../pages/lists.js";
+import { listStats, revealListType } from "../pages/lists.js";
 import { observeScores, tileScore } from "../services/scores.js";
 import { removeList, saveList } from "../services/writes.js";
 
@@ -27,18 +27,77 @@ function addToList(id, item) {
 }
 
 function newList(item) {
-  const l = {
-    id: "l" + uid().slice(1),
-    name: "New list",
-    desc: "",
-    ranked: false,
-    items: item ? [normItem(item)] : [],
+  // Like Smart Lists, creation is a draft in the shared modal. Nothing is
+  // persisted until Create is pressed, including quick actions from a title.
+  const selected = item ? [normItem(item)] : [];
+  const pool = raw(), key = keyer(pool.concat(selected)), library = new Map();
+  for (const e of pool) {
+    const k = key(e);
+    if (!library.has(k) || (!library.get(k).po && e.po)) library.set(k, normItem(e));
+  }
+  popup("New Custom List",
+    '<form class="smart-builder custom-create-builder">' +
+    '<div class="f"><label for="custom-name">Name</label><input id="custom-name" type="text" required maxlength="80" placeholder="e.g. Weekend watchlist"></div>' +
+    '<div class="f"><label for="custom-desc">Description</label><textarea id="custom-desc" rows="2" maxlength="500" placeholder="Optional"></textarea></div>' +
+    '<label class="custom-create-rank"><input type="checkbox" id="custom-ranked"> Ranked list</label>' +
+    '<section class="custom-create-titles" aria-labelledby="custom-titles-heading">' +
+    '<div class="smart-builder-heading"><h3 id="custom-titles-heading">Titles</h3><span id="custom-selected-count" role="status"></span></div>' +
+    '<div id="custom-selected-items"></div>' +
+    '<input type="search" id="custom-title-search" aria-label="Search your library" autocomplete="off" placeholder="Search diary or watchlist">' +
+    '<div id="custom-title-results"></div><p class="hint custom-add-hint">Add more titles anytime through Edit list.</p></section>' +
+    '<div class="smart-builder-actions"><button type="submit" class="btn pri" id="custom-save">Create Custom List</button></div></form>'
+  );
+  const form = $(".custom-create-builder"), search = $("#custom-title-search");
+  const picks = $("#custom-selected-items"), results = $("#custom-title-results");
+  const row = (e, action, i, label) => '<button type="button" class="tool-row custom-pick" data-custom-' + action + '="' + i + '"' +
+    ' aria-label="' + esc(label + " " + e.title) + '">' +
+    (e.po ? '<img class="tiny" alt="" loading="lazy" src="' + IMG + "w92" + esc(e.po) + '">' : '<span class="tiny custom-pick-placeholder" aria-hidden="true">▤</span>') +
+    '<span><b>' + esc(e.title) + '</b><small>' + esc([e.year || "", e.kind === "tv" ? "TV" : "Film"].filter(Boolean).join(" · ")) +
+    '</small></span><span class="custom-pick-action">' + label + '</span></button>';
+  let matches = [];
+  function drawSearch() {
+    const q = search.value.trim().toLowerCase(), have = new Set(selected.map(key));
+    matches = q ? [...library.values()].filter((e) => e.title.toLowerCase().includes(q) && !have.has(key(e))).slice(0, 8) : [];
+    results.innerHTML = selected.length >= 500 ? '<p class="hint">A list can hold up to 500 titles.</p>' :
+      matches.length ? matches.map((e, i) => row(e, "add", i, "Add")).join("") :
+      q ? '<p class="hint">No more matching titles in your library.</p>' : "";
+  }
+  function drawSelected() {
+    $("#custom-selected-count").textContent = selected.length + (selected.length === 1 ? " title" : " titles") + " selected";
+    picks.innerHTML = selected.map((e, i) => row(e, "remove", i, "Remove")).join("");
+    drawSearch();
+  }
+  search.oninput = drawSearch;
+  results.onclick = (event) => {
+    const button = event.target.closest("[data-custom-add]");
+    const e = button && matches[+button.dataset.customAdd];
+    if (!e || selected.length >= 500 || selected.some((x) => key(x) === key(e))) return;
+    selected.push(e);
+    drawSelected();
+    search.focus({ preventScroll: true });
   };
-  if (!saveList(l)) return;
-  revealListType("custom");
-  render();
-  if (ui.view === "lists" && !viewState.smartDetail && !editor.sheetKind) openCustomDetail(l.id);
-  openList(l.id, { focusName: true });
+  picks.onclick = (event) => {
+    const button = event.target.closest("[data-custom-remove]");
+    if (!button || !selected[+button.dataset.customRemove]) return;
+    selected.splice(+button.dataset.customRemove, 1);
+    drawSelected();
+    search.focus({ preventScroll: true });
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const name = cleanName($("#custom-name").value);
+    if (!name) return $("#custom-name").focus();
+    const l = normList({ id: "l" + uid().slice(1), name, desc: $("#custom-desc").value,
+      ranked: $("#custom-ranked").checked, items: selected });
+    if (!saveList(l)) return;
+    revealListType("custom");
+    tool.close();
+    render();
+    toast("Created “" + l.name + "”.");
+  };
+  // Enter while searching should not accidentally submit the creation form.
+  search.onkeydown = (event) => { if (event.key === "Enter") event.preventDefault(); };
+  drawSelected();
 }
 
 const LSRC = [
@@ -127,24 +186,9 @@ function drawBody() {
   if (!viewState.list) return;
   const l = rawLists().find((x) => x.id === viewState.list.id);
   if (!l) return;
-  const S = listStats(l),
-    pct = listPct(l, S),
-    n = l.items.length;
+  const S = listStats(l), n = l.items.length;
   const p = $("#l-prog");
-  if (p)
-    p.innerHTML = n
-      ? '<div class="bar" role="img" aria-label="' +
-        pct +
-        '% watched"><i style="width:' +
-        pct +
-        '%"></i></div><p class="dmeta" style="margin-top:6px">' +
-        S.watched +
-        " of " +
-        n +
-        " watched · " +
-        pct +
-        "%</p>"
-      : "";
+  if (p) p.innerHTML = n ? '<p class="dmeta">' + S.watched + " of " + n + " watched</p>" : "";
   const fb = $("#l-fbar");
   if (fb) {
     fb.hidden = n < 4;

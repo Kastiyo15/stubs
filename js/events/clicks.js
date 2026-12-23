@@ -37,7 +37,7 @@ import { handleCalendar } from "../pages/calendar.js";
 import { latestTvIds, renderDiary } from "../pages/diary.js";
 import { customHome, homeNames } from "../pages/home.js";
 import { handleSmartDetail } from "../pages/smart-list-detail.js";
-import { createList, quickList, renderLists, selectListTab } from "../pages/lists.js";
+import { createList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings } from "../pages/settings.js";
 import { handleStatistics } from "../pages/stats.js";
 import { wlView } from "../pages/watchlist.js";
@@ -103,7 +103,6 @@ function initClicks() {
       $("#lsq").focus();
       return renderLists();
     }
-    if (a === "l-quick") return quickList(t.dataset.k);
     if (t.id === "fab") {
       if (ui.view === "lists") return createList();
       return ui.view === "watch" ? openSheet(null, { wl: true }) : openSheet();

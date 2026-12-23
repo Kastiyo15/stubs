@@ -41,8 +41,7 @@ function collectionCard(l, rows) {
   const custom = !l.rule, covers = listArtwork(rows);
   const summary = custom ? l.desc || (l.ranked ? "Ranked list" : "Handpicked titles") : ruleSummary(l.rule);
   const kind = custom ? "list" : ruleIcon(l.rule);
-  const watched = rows.filter((e) => e.seen).length;
-  const pct = rows.length ? Math.round(watched / rows.length * 100) : 0;
+  const watched = custom ? rows.filter((e) => e.seen).length : 0;
   const artwork = covers.map((a) =>
     '<span class="smart-cover' + (a.backdrop ? " backdrop" : "") + '"><img alt="" loading="lazy" decoding="async" src="' +
     IMG + (a.backdrop ? "w780" : "w342") + esc(a.path) + '"></span>'
@@ -54,9 +53,7 @@ function collectionCard(l, rows) {
     '<span class="smart-body"><span class="smart-title">' + icon(kind, "smart-icon " + kind) + '<span class="title">' +
     esc(l.name) + '</span></span><span class="smart-rules" title="' + esc(summary) + '">' + esc(summary) +
     '</span><span class="smart-count">' + rows.length + (rows.length === 1 ? " title" : " titles") +
-    '</span>' + (custom ? '<span class="custom-card-progress"><span>' + watched + ' watched</span><span>' + pct + '%</span></span>' +
-    '<span class="bar custom-card-bar" aria-label="' + pct + '% watched"><i style="width:' + pct + '%"></i></span>' : "") +
-    '</span></button>' + smartQaBtn(l) + '</article>';
+    (custom ? ' · ' + watched + ' watched' : '') + '</span></span></button>' + smartQaBtn(l) + '</article>';
 }
 
 function smartShelf(rows, createTile = false) {

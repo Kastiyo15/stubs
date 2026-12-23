@@ -130,7 +130,6 @@ function paintDetail(l) {
   const custom = state.custom;
   const titles = custom ? customTitles(l, smartIndex(raw(), l.items)) : smartRows(l.rule);
   const seen = titles.filter((e) => e.seen).length;
-  const pct = titles.length ? Math.round(seen / titles.length * 100) : 0;
   const head = $("#ptitle");
   head.textContent = l.name;
   head.title = l.name;
@@ -157,8 +156,6 @@ function paintDetail(l) {
   $("#smart-detail .vt").setAttribute("aria-label", custom ? "Custom List layout" : "Smart List layout");
   $("#smart-total").textContent = titles.length + (titles.length === 1 ? " title" : " titles");
   $("#smart-progress-text").textContent = seen + " watched · " + (titles.length - seen) + " unwatched";
-  $("#smart-progress-bar").setAttribute("aria-valuenow", String(pct));
-  $("#smart-progress-bar i").style.width = pct + "%";
   $("#smart-q").value = state.query;
   $("#smart-sort").value = state.sort;
   document.querySelectorAll("[data-smart-filter]").forEach((b) =>
