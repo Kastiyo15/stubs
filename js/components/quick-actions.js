@@ -1,3 +1,4 @@
+import { markCard } from "./review-motion.js";
 import { popMenu, exitMenu } from "../core/motion.js";
 import { toast } from "./toast.js";
 import { $, esc } from "../core/dom.js";
@@ -203,6 +204,7 @@ function qAction(a, t) {
     closeQM(false);
     if (setFav(e, on)) {
       render();
+      markCard(id,"fav",on);
       toast(on ? "Added to favourites." : "Removed from favourites.");
     }
     return refocusQA(id);
@@ -211,6 +213,7 @@ function qAction(a, t) {
     closeQM(false);
     if (saveEntry(Object.assign({}, e, { liked: !e.liked }))) {
       render();
+      markCard(id,"liked",!e.liked);
       toast(e.liked ? "Removed the like." : "Marked as liked.");
     }
     return refocusQA(id);

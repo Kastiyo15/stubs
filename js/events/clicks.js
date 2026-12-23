@@ -141,7 +141,7 @@ function initClicks() {
     }
     if (t.dataset.detail) {
       if (editor.sheetKind === "person") saveTrail();
-      return openDetail(t.dataset.detail);
+      return openDetail(t.dataset.detail, {source:t});
     }
     if (t.dataset.fx) {
       const f = t.dataset.fx,
@@ -190,7 +190,7 @@ function initClicks() {
       const it = wlAll().find((x) => x.id === t.dataset.id);
       return it && openSheet(null, { fromWl: it });
     }
-    if (t.classList.contains("cmain")) return openDetail(t.dataset.id);
+    if (t.classList.contains("cmain")) return openDetail(t.dataset.id, {source:t});
     if (a === "save-cfg") return saveSettings();
     if (a === "goto-settings") {
       if (editor.sheetKind) {

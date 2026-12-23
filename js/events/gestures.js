@@ -1,3 +1,5 @@
+import { interruptPanel } from "../components/detail-motion.js";
+import { RM } from "../core/motion.js";
 import { initDragScroll } from "./drag-scroll.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { requestClose, sBody } from "../components/sheets.js";
@@ -16,7 +18,8 @@ function initGestures() {
     sh.addEventListener(
       "touchstart",
       (ev) => {
-        if (!mq.matches || !sh.classList.contains("on") || sh.inert || ev.touches.length !== 1) return;
+        if (!mq.matches || !sh.classList.contains("on") || sh.inert || ev.touches.length !== 1)
+          return;
         const t = ev.touches[0],
           b = sBody(sh);
         g = {
@@ -46,6 +49,7 @@ function initGestures() {
             return;
           }
           if (dy > 8 && (g.handle || (g.top && sBody(sh).scrollTop <= 0))) {
+            interruptPanel();
             g.drag = true;
             sh.classList.add("dragging");
           } else {
@@ -76,25 +80,36 @@ function initGestures() {
     sh.addEventListener("touchcancel", end);
   })();
 
+  let ratingPointer;
+  function follow(ev) {
+    if (!editor.draft || !editor.rateDrag || ratingPointer !== ev.pointerId) return;
+    const raw = rateFromX(ev.clientX);
+    const step = Math.max(0.5, Math.ceil(raw * 2) / 2);
+    setRate(step, RM.matches ? step : raw);
+  }
+  function release(ev) {
+    if (!editor.rateDrag || (ev.pointerId != null && ev.pointerId !== ratingPointer)) return;
+    editor.rateDrag = false;
+    ratingPointer = null;
+    const slider = $("#rate");
+    slider?.classList.remove("rating-drag");
+    if (editor.draft && slider) setRate(editor.draft.rating);
+  }
   document.addEventListener("pointerdown", (ev) => {
-    const r = ev.target.closest && ev.target.closest("#rate");
-    if (!r || !editor.draft) return;
+    const r = ev.target.closest?.("#rate");
+    if (!r || !editor.draft || !ev.isPrimary || ev.button !== 0) return;
     editor.rateDrag = true;
+    ratingPointer = ev.pointerId;
+    r.classList.add("rating-drag");
     try {
       r.setPointerCapture(ev.pointerId);
-    } catch (e) {}
-    setRate(rateFromX(ev.clientX));
+    } catch {}
+    follow(ev);
   });
-
-  document.addEventListener("pointermove", (ev) => {
-    if (editor.rateDrag && editor.draft) setRate(rateFromX(ev.clientX));
-  });
-
-  ["pointerup", "pointercancel"].forEach((n) =>
-    document.addEventListener(n, () => {
-      editor.rateDrag = false;
-    }),
-  );
+  document.addEventListener("pointermove", follow);
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+    document.addEventListener(event, release);
+  window.addEventListener("blur", release);
 
   addEventListener(
     "scroll",

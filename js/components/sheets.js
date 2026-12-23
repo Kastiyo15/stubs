@@ -1,3 +1,5 @@
+import { preparePanel, returnDetail } from "./detail-motion.js";
+import { clearConfirmation } from "./review-motion.js";
 import { trail } from "./dialog.js";
 import { $ } from "../core/dom.js";
 import { render } from "../core/navigation.js";
@@ -50,6 +52,8 @@ function lockScroll(on) {
 function showSheet(focusSel, keepScroll) {
   if (editor.sheetKind === "list") queueMicrotask(observeScores);
   const sh = $("#sheet");
+  clearConfirmation();
+  preparePanel(editor.sheetKind === "detail");
   structureSheet(sh);
   if (!keepScroll) sBody().scrollTop = 0;
   lockScroll(true);
@@ -57,13 +61,17 @@ function showSheet(focusSel, keepScroll) {
   sh.classList.add("on");
   $("#app").inert = true;
   $("#fab").inert = true;
+  const body = sBody();
   setTimeout(() => {
+    if (!body.isConnected || !sh.classList.contains("on") || sh.inert) return;
     const t = focusSel && $(focusSel);
     (t || sh).focus();
   }, 30);
 }
 
 function closeSheet() {
+  if (editor.sheetKind === "detail") returnDetail(editor.detail?.id);
+  editor.rateDrag = false;
   relatedObserver?.disconnect();
   if (editor.sheetKind === "entry") clearDraft();
   trail.length = 0;

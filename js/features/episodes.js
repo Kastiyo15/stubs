@@ -1,3 +1,5 @@
+import { animate, RM } from "../core/motion.js";
+import { accent } from "../components/review-motion.js";
 import { ratingOpts } from "../components/ratings.js";
 import { showNotice, structureSheet } from "../components/sheets.js";
 import { $, esc } from "../core/dom.js";
@@ -20,7 +22,8 @@ import { openDetail } from "./title-details.js";
 import { loadEps } from "../services/omdb.js";
 import { saveEntry } from "../services/writes.js";
 
-const epCol = (r) => "hsl(" + Math.round(Math.max(0, Math.min(1, (r - 5.5) / 4)) * 125) + " 70% 68%)";
+const epCol = (r) =>
+  "hsl(" + Math.round(Math.max(0, Math.min(1, (r - 5.5) / 4)) * 125) + " 70% 68%)";
 
 const myCol = (r) => "hsl(" + Math.round(Math.max(0, Math.min(1, (r - 1) / 4)) * 125) + " 70% 68%)";
 
@@ -115,7 +118,9 @@ function epsHtml(data, t, open) {
     '">Spoiler-free</button></div>';
   h +=
     '<p class="hint" style="margin:0 0 8px">' +
+    '<span id="ep-total">' +
     pr.w +
+    "</span>" +
     " of " +
     pr.t +
     " aired episodes watched" +
@@ -129,6 +134,11 @@ function epsHtml(data, t, open) {
         ? " · Caught up"
         : "") +
     "</p>";
+  if (pr.t)
+    h +=
+      '<div class="bar ep-progress" aria-hidden="true"><i style="width:' +
+      (100 * pr.w) / pr.t +
+      '%"></i></div>';
   h +=
     '<div class="escroll"><div class="egrid" style="grid-template-columns:34px repeat(' +
     S.length +
@@ -253,14 +263,44 @@ function epsHtml(data, t, open) {
   return h;
 }
 
-function paintEps() {
+function paintEps(changed) {
   if (!editor.epsData || !epsT || !editor.epsOpen) return;
   const sc = document.querySelector("#eps .escroll"),
     sl = sc ? sc.scrollLeft : 0,
-    open = new Set([...document.querySelectorAll("#eps details.ssec[open]")].map((d) => d.dataset.s));
+    open = new Set(
+      [...document.querySelectorAll("#eps details.ssec[open]")].map((d) => d.dataset.s),
+    );
+  const oldBar = $("#eps-body .ep-progress i");
+  const start =
+    oldBar && oldBar.parentElement.clientWidth
+      ? (oldBar.getBoundingClientRect().width / oldBar.parentElement.clientWidth) * 100
+      : 0;
+  const previous = Number($("#ep-total")?.textContent);
   $("#eps-body").innerHTML = epsHtml(editor.epsData, epsT, open);
   const n = document.querySelector("#eps .escroll");
   if (n) n.scrollLeft = sl;
+  const bar = $("#eps-body .ep-progress i"),
+    total = $("#ep-total");
+  if (!changed || RM.matches || !bar || !total) return;
+  const target = Number(total.textContent);
+  const move = animate(
+    bar,
+    [{ width: start + "%" }, { width: bar.style.width }],
+    "--fold-time",
+    "--ease",
+  );
+  if (move && Number.isFinite(previous) && previous !== target) {
+    function step() {
+      if (!total.isConnected) return;
+      const progress = move.effect.getComputedTiming().progress;
+      total.textContent = Math.round(previous + (target - previous) * (progress ?? 1));
+      if (move.playState === "running") requestAnimationFrame(step);
+      else total.textContent = target;
+    }
+    step();
+  }
+  const cell = document.querySelector(changed);
+  if (cell) accent(cell);
 }
 
 function epsCommit() {
@@ -293,15 +333,16 @@ async function openEps(force) {
     return;
   }
   if (!editor.draft)
-    (editor.episodeDraft = JSON.parse(JSON.stringify(editor.detail))),
-      (editor.episodeDraft.sel = parseSeasons(editor.episodeDraft.seasons));
+    ((editor.episodeDraft = JSON.parse(JSON.stringify(editor.detail))),
+      (editor.episodeDraft.sel = parseSeasons(editor.episodeDraft.seasons)));
   epsT = editor.draft || editor.episodeDraft;
   if (force !== true) epsSel = null;
   const el = $("#eps"),
     imdb = src.imdb,
     ns = src.ns,
     name =
-      (editor.draft && $("#f-title") ? cleanName($("#f-title").value) : src.title) || "Episode ratings";
+      (editor.draft && $("#f-title") ? cleanName($("#f-title").value) : src.title) ||
+      "Episode ratings";
   editor.epsOpen = true;
   const my = ++epsSeq;
   el.innerHTML =
@@ -380,7 +421,7 @@ function handleEpisodes(t, a) {
     if (S) {
       epToggle(epsT, S, epsSel.e);
       epsCommit();
-      paintEps();
+      paintEps('[data-act="ep"][data-sn="' + S.n + '"][data-en="' + epsSel.e + '"]');
     }
     return;
   }
@@ -389,7 +430,7 @@ function handleEpisodes(t, a) {
     if (S) {
       seasonToggle(epsT, S);
       epsCommit();
-      paintEps();
+      paintEps('[data-act="ep-season"][data-sn="' + S.n + '"]');
     }
     return;
   }

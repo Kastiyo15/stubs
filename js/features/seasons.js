@@ -42,7 +42,9 @@ function paintSeasons() {
   const known = knownSeasons(editor.draft),
     manual = !known.length;
   const ids = manual
-    ? countedSeasons(Math.max(1, editor.draft.manualCount || 0, ...seasonIds([...editor.draft.sel])))
+    ? countedSeasons(
+        Math.max(1, editor.draft.manualCount || 0, ...seasonIds([...editor.draft.sel])),
+      )
     : known;
   let h = ids
     .map(
@@ -57,8 +59,19 @@ function paintSeasons() {
     )
     .join("");
   if (manual && ids.length < 60)
-    h += '<button type="button" class="c" data-s-more="1" aria-label="Add another season">+</button>';
-  box.innerHTML = h;
+    h +=
+      '<button type="button" class="c" data-s-more="1" aria-label="Add another season">+</button>';
+  // Preserve focus, pressed feedback and check transitions on unchanged buttons.
+  const chips = [...box.querySelectorAll("[data-s]")];
+  if (
+    chips.length === ids.length &&
+    chips.every((b, i) => Number(b.dataset.s) === ids[i]) &&
+    !!box.querySelector("[data-s-more]") === (manual && ids.length < 60)
+  ) {
+    chips.forEach((b) =>
+      b.setAttribute("aria-pressed", String(editor.draft.sel.has(+b.dataset.s))),
+    );
+  } else box.innerHTML = h;
   const note = $("#season-note"),
     extra = [...editor.draft.sel].filter((n) => !ids.includes(n));
   note.hidden = !extra.length;

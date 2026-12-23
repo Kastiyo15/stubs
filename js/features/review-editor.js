@@ -1,3 +1,4 @@
+import { fieldVisible, accent, saving, markCard } from "../components/review-motion.js";
 import { stars } from "../components/ratings.js";
 import { closeSheet, showNotice, showSheet } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
@@ -225,7 +226,7 @@ function openSheet(id, opts) {
         esc(editor.draft.watched) +
         '"></div></div>' +
         '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5"><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span></div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
-        '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false">♥ Liked</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
+        '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false"><span class="heart-icon" aria-hidden="true">♥</span> Liked</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
         FAVI +
         " Favourite</button></div></div>" +
         '<div class="f" id="f-status-w"><span class="lab">Status</span><div class="toggles">' +
@@ -274,8 +275,12 @@ function openSheet(id, opts) {
       ? '<button class="btn dng" data-act="delete" id="del" type="button">Delete</button>'
       : "<span></span>") +
     '<div class="grp">' +
-    (found && !wl ? '<button class="btn" data-act="again" type="button">Watched again</button>' : "") +
-    (found && wl ? '<button class="btn" data-act="login-sheet" type="button">Log it</button>' : "") +
+    (found && !wl
+      ? '<button class="btn" data-act="again" type="button">Watched again</button>'
+      : "") +
+    (found && wl
+      ? '<button class="btn" data-act="login-sheet" type="button">Log it</button>'
+      : "") +
     (!found && !wl
       ? '<button class="btn" data-act="save-wl" type="button">Save to watchlist</button>'
       : "") +
@@ -347,18 +352,22 @@ function paintKind() {
   paintHero();
   document
     .querySelectorAll("[data-kind-set]")
-    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kindSet === editor.draft.kind)));
-  $("#f-seasons-w").hidden = editor.draft.kind !== "tv";
-  $("#f-run-w").hidden = editor.draft.kind !== "film";
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.kindSet === editor.draft.kind)),
+    );
+  fieldVisible($("#f-seasons-w"), editor.draft.kind === "tv");
+  fieldVisible($("#f-run-w"), editor.draft.kind === "film");
   const sw = $("#f-status-w");
-  if (sw) sw.hidden = editor.draft.kind !== "tv";
+  if (sw) fieldVisible(sw, editor.draft.kind === "tv");
   paintStatus();
 }
 
 function paintStatus() {
   document
     .querySelectorAll("[data-status]")
-    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === editor.draft.status)));
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.status === editor.draft.status)),
+    );
 }
 
 function paintFlags() {
@@ -367,17 +376,23 @@ function paintFlags() {
     .forEach((b) => b.setAttribute("aria-pressed", String(!!editor.draft[b.dataset.flag])));
 }
 
-function paintRate() {
+function paintRate(preview = editor.draft.rating) {
   const r = $("#rate");
   if (!r) return;
   const prev = editor.draft._pr;
   r.querySelectorAll(".st").forEach((s, i) => {
-    const n = i + 1,
-      st = editor.draft.rating >= n ? "full" : editor.draft.rating >= n - 0.5 ? "half" : "";
-    if (s.dataset.st === st && prev !== undefined) return;
-    s.dataset.st = st;
-    s.className = "st" + (st ? " " + st : "") + (st && prev !== undefined ? " pop" : "");
+    const fill = Math.max(0, Math.min(1, preview - i));
+    s.style.setProperty("--star-clip", 100 - fill * 100 + "%");
+    s.classList.toggle("tracking", editor.rateDrag && fill > 0 && fill < 1);
+    if (
+      !editor.rateDrag &&
+      prev !== undefined &&
+      prev !== editor.draft.rating &&
+      i === Math.ceil(editor.draft.rating) - 1
+    )
+      accent(s);
   });
+  if (prev === editor.draft.rating && r.hasAttribute("aria-valuenow")) return;
   editor.draft._pr = editor.draft.rating;
   $("#rv").textContent = editor.draft.rating ? stars(editor.draft.rating) : "Not rated";
   r.setAttribute("aria-valuenow", editor.draft.rating);
@@ -387,15 +402,15 @@ function paintRate() {
   );
 }
 
-function setRate(v) {
+function setRate(v, preview) {
   editor.draft.rating = Math.min(5, Math.max(0, v));
-  paintRate();
+  paintRate(preview);
 }
 
 function rateFromX(x) {
   const b = $("#rate").getBoundingClientRect(),
     f = Math.min(1, Math.max(0, (x - b.left) / b.width));
-  return Math.max(0.5, Math.ceil(f * 10) / 2);
+  return f * 5;
 }
 
 function paintGenres() {
@@ -551,26 +566,29 @@ async function doSave(asWl) {
       return;
     }
   }
-  const btn = document.querySelector('[data-act="save"]');
-  if (btn) btn.disabled = true;
+  const btn = document.querySelector(asWl ? '[data-act="save-wl"]' : '[data-act="save"]');
   const before = structuredClone(appState.store);
   if (
     editor.draft.recovered &&
     editor.draft.u &&
     appState.store.entries.find((e) => e.id === editor.draft.id)?.u !== editor.draft.u
   ) {
-    if (btn) btn.disabled = false;
-    return showNotice("<p>This entry changed since recovery. Copy your review before reopening it.</p>");
+    return showNotice(
+      "<p>This entry changed since recovery. Copy your review before reopening it.</p>",
+    );
   }
+  const complete = saving(btn);
   if (saveEntry(out)) {
+    complete(true);
     if (!out.wl && !!out.fav !== !!editor.draft._fav0) setFav(out, !!out.fav);
     offerUndo(before, "Entry saved");
     closeSheet();
     render();
+    markCard(out.id);
     toast(out.wl ? "Added to your watchlist." : "Saved.");
   } else {
     render();
-    if (btn) btn.disabled = false;
+    complete(false);
   }
 }
 
@@ -671,7 +689,8 @@ function handleEditor(t, a) {
   if (t.dataset.flag) {
     editor.draft[t.dataset.flag] = !editor.draft[t.dataset.flag];
     paintFlags();
-    return bump(t);
+    if (t.dataset.flag === "rewatch") return bump(t);
+    return accent(t, editor.draft[t.dataset.flag]);
   }
   if (t.dataset.s) {
     const n = +t.dataset.s;
@@ -683,7 +702,8 @@ function handleEditor(t, a) {
       delete editor.draft.eps[String(n)];
       delete editor.draft.sn[String(n)];
     }
-    return paintSeasons();
+    paintSeasons();
+    return accent(t, editor.draft.sel.has(n));
   }
   if (t.dataset.sMore) {
     editor.draft.manualCount = $("#s-chips").querySelectorAll("[data-s]").length + 1;

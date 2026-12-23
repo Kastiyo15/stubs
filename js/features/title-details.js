@@ -1,3 +1,5 @@
+import { revealDetail } from "../components/detail-motion.js";
+import { accent } from "../components/review-motion.js";
 import { trail } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
 import {
@@ -307,7 +309,12 @@ function openDetail(id, opts) {
     sBody().append($("#detail-tail"));
   }
   if (re) sBody().scrollTop = keep;
-  if (opts.refocus) bump($(opts.refocus));
+  revealDetail(id,opts.source,re);
+  if (opts.refocus) {
+    const focus = $(opts.refocus);
+    if (focus?.dataset.act === "d-fav") accent(focus,fv);
+    else bump(focus);
+  }
   if ($("#detail-extra")) enhanceDetail(e);
   if (e.wl && e.tmdb && appState.config.tmdb.trim()) showProviders(e);
 }
