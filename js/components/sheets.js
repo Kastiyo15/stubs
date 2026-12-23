@@ -2,15 +2,12 @@ import { preparePanel } from "./detail-motion.js";
 import { clearConfirmation } from "./review-motion.js";
 import { trail } from "./dialog.js";
 import { $ } from "../core/dom.js";
-import { render } from "../core/navigation.js";
-import { editor, viewState } from "../core/state.js";
+import { editor } from "../core/state.js";
 import { clearDraft } from "../features/drafts.js";
-import { flushList } from "../features/list-editor.js";
 import { openPerson } from "../features/people.js";
 import { readForm } from "../features/review-editor.js";
 import { relatedObserver } from "../features/similar-titles.js";
 import { openDetail } from "../features/title-details.js";
-import { observeScores } from "../services/scores.js";
 
 const XSVG =
   '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -50,7 +47,6 @@ function lockScroll(on) {
 }
 
 function showSheet(focusSel, keepScroll) {
-  if (editor.sheetKind === "list") queueMicrotask(observeScores);
   const sh = $("#sheet");
   clearConfirmation();
   preparePanel(editor.sheetKind === "detail");
@@ -74,22 +70,18 @@ function closeSheet() {
   relatedObserver?.disconnect();
   if (editor.sheetKind === "entry") clearDraft();
   trail.length = 0;
-  if (editor.sheetKind === "list") flushList();
   $("#scrim").classList.remove("on");
   $("#sheet").classList.remove("on");
   lockScroll(false);
   $("#app").inert = false;
   $("#fab").inert = false;
-  const wasList = editor.sheetKind === "list";
   editor.draft = null;
   editor.detail = null;
   editor.episodeDraft = null;
   editor.person = null;
-  viewState.list = null;
   editor.sheetKind = null;
   if (editor.lastFocus && editor.lastFocus.focus && document.contains(editor.lastFocus))
     editor.lastFocus.focus({ preventScroll: true });
-  if (wasList) render();
 }
 
 function showNotice(html) {

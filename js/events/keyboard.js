@@ -2,10 +2,8 @@ import { tool } from "../components/dialog.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { requestClose } from "../components/sheets.js";
 import { $ } from "../core/dom.js";
-import { editor, viewState } from "../core/state.js";
+import { editor } from "../core/state.js";
 import { closeEps } from "../features/episodes.js";
-import { listHas } from "../features/list-editor.js";
-import { listPick } from "../features/list-search.js";
 import { commitInput, setRate } from "../features/review-editor.js";
 import { globalFind } from "../features/search.js";
 import { doSearch } from "../features/title-search.js";
@@ -41,12 +39,6 @@ function initKeyboard() {
                   : i - 1;
         return it[n].focus({ preventScroll: true });
       }
-    }
-    if (ev.key === "Enter" && ev.target.id === "l-q" && viewState.list) {
-      ev.preventDefault();
-      const i = viewState.lres.findIndex((c) => !listHas(c));
-      if (i >= 0) listPick(i);
-      return;
     }
     if (ev.key === "Escape") {
       if (editor.epsOpen) return closeEps();

@@ -41,7 +41,6 @@ function collectionCard(l, rows) {
   const custom = !l.rule, covers = listArtwork(rows);
   const summary = custom ? l.desc || (l.ranked ? "Ranked list" : "Handpicked titles") : ruleSummary(l.rule);
   const kind = custom ? "list" : ruleIcon(l.rule);
-  const watched = custom ? rows.filter((e) => e.seen).length : 0;
   const artwork = covers.map((a) =>
     '<span class="smart-cover' + (a.backdrop ? " backdrop" : "") + '"><img alt="" loading="lazy" decoding="async" src="' +
     IMG + (a.backdrop ? "w780" : "w342") + esc(a.path) + '"></span>'
@@ -53,7 +52,7 @@ function collectionCard(l, rows) {
     '<span class="smart-body"><span class="smart-title">' + icon(kind, "smart-icon " + kind) + '<span class="title">' +
     esc(l.name) + '</span></span><span class="smart-rules" title="' + esc(summary) + '">' + esc(summary) +
     '</span><span class="smart-count">' + rows.length + (rows.length === 1 ? " title" : " titles") +
-    (custom ? ' · ' + watched + ' watched' : '') + '</span></span></button>' + smartQaBtn(l) + '</article>';
+    '</span></span></button>' + smartQaBtn(l) + '</article>';
 }
 
 function smartShelf(rows, createTile = false) {

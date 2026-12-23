@@ -804,3 +804,25 @@ html[data-motion="full"] .smart-cover img {
 #custom-selected-items .custom-pick-action { color: var(--mute); }
 .custom-add-hint { margin: 8px 0 0; font-size: 12px; }
 #custom-save { margin-left: auto; }
+
+/* Existing advanced list controls, now hosted in the shared modal. */
+.custom-edit-builder #custom-edit-notice .notice { margin: 0; }
+.custom-edit-builder .ladd { margin: 0; }
+.custom-edit-builder #l-items { min-width: 0; margin: 0; }
+.custom-edit-builder .li { min-width: 0; }
+.custom-edit-builder .li .lt { overflow-wrap: anywhere; }
+.custom-edit-builder .li .lb { max-width: 100%; }
+.custom-edit-builder .smart-builder-actions .pri { margin-left: auto; }
+@media (max-width: 600px) {
+  .custom-edit-builder { gap: 15px; }
+  .custom-edit-builder .ladd { padding: 11px; }
+  .custom-edit-builder .lsrc { gap: 6px; }
+  .custom-edit-builder .lsrc .c { font-size: 12px; padding-inline: 10px; min-height: 36px; }
+  .custom-edit-builder .li .lb .btn { min-height: 36px; }
+}
+
+.custom-edit-add { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); }
+.custom-edit-add > summary { padding: 0 13px; min-height: 44px; font-size: 14px; }
+.custom-edit-add .ladd { border: 0; padding-top: 0; background: transparent; }
+.custom-edit-builder .custom-edit-items-heading { margin-bottom: -12px; }
+.custom-edit-builder #l-desc { min-height: 66px; }

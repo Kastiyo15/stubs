@@ -108,7 +108,7 @@ const scoreObserver =
 
 function observeScores() {
   scoreObserver?.disconnect();
-  document.querySelectorAll("#" + ui.view + " [data-score],#sheet.on [data-score]").forEach((n) => {
+  document.querySelectorAll("#" + ui.view + " [data-score],#sheet.on [data-score],#tools[open] [data-score]").forEach((n) => {
     if (n.textContent !== "…") return;
     if (scoreObserver) scoreObserver.observe(n);
     else fillScore(n);

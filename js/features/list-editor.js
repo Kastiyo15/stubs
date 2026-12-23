@@ -1,7 +1,6 @@
 import { reflow } from "../core/reflow.js";
 import { popup, tool } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
-import { closeSheet, sBody, showNotice, showSheet } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -9,9 +8,10 @@ import { cleanName, uid } from "../core/format.js";
 import { keyer, norm, raw } from "../core/library.js";
 import { normItem, normList, rawLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
-import { appState, editor, viewState } from "../core/state.js";
+import { appState, viewState } from "../core/state.js";
 import { drawAddResults, listPick, loadSrc, pasteAdd } from "./list-search.js";
 import { openSheet } from "./review-editor.js";
+import { openDetail } from "./title-details.js";
 import { listStats, revealListType } from "../pages/lists.js";
 import { observeScores, tileScore } from "../services/scores.js";
 import { removeList, saveList } from "../services/writes.js";
@@ -188,16 +188,18 @@ function drawBody() {
   if (!l) return;
   const S = listStats(l), n = l.items.length;
   const p = $("#l-prog");
-  if (p) p.innerHTML = n ? '<p class="dmeta">' + S.watched + " of " + n + " watched</p>" : "";
+  if (p) p.textContent = n ? S.watched + " of " + n + " watched" : "0 titles";
   const fb = $("#l-fbar");
   if (fb) {
-    fb.hidden = n < 4;
+    fb.hidden = n < 4 && viewState.list.filt === "all" && viewState.list.sort === "manual";
     fb.querySelectorAll("[data-lfilt]").forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.lfilt === viewState.list.filt)),
     );
     const so = $("#l-sort");
     if (so) so.value = viewState.list.sort;
   }
+  const rank = $("#l-ranked");
+  if (rank) rank.checked = l.ranked;
   const box = $("#l-items");
   if (box) {
     const rows = lfilterItems(l, S),
@@ -223,48 +225,25 @@ function paintAddArea(msg) {
   drawAddResults(msg || "");
 }
 
-function openList(id, opts) {
-  if (editor.sheetKind === "list" && viewState.list?.id === id)
-    return reflow("l-items", () => drawList(id, opts));
-  return drawList(id, opts);
-}
-
-function drawList(id, opts) {
-  opts = opts || {};
+function openList(id) {
   const l = rawLists().find((x) => x.id === id);
   if (!l) return;
-  if (!editor.sheetKind) editor.lastFocus = document.activeElement;
-  const same = editor.sheetKind === "list" && viewState.list && viewState.list.id === id,
-    old = same ? viewState.list : null,
-    keep = same ? sBody().scrollTop : 0;
-  if (same) {
-    const qi = $("#l-q");
-    if (qi) viewState.listQuery = qi.value;
-  } else {
-    viewState.lres = [];
-    viewState.listQuery = "";
-  }
-  viewState.list = {
-    id: id,
-    src: old ? old.src : "",
-    filt: old ? old.filt : "all",
-    sort: old ? old.sort : "manual",
-  };
-  editor.sheetKind = "list";
-  const pasteKeep = same && $("#l-paste-t") ? $("#l-paste-t").value : "";
+  // The shared modal owns this editing session (not the review side sheet).
+  const ctx = { id, src: "", filt: "all", sort: "manual", trigger: document.activeElement, listeners: new AbortController() };
+  viewState.list = ctx;
+  viewState.lres = [];
+  viewState.listQuery = "";
   const h =
-    '<h2><span id="sh-title">Edit list</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
+    '<div class="smart-builder custom-edit-builder"><div id="custom-edit-notice" hidden></div>' +
     '<div class="f"><label for="l-name">Name</label><input type="text" id="l-name" data-lf="name" maxlength="80" value="' +
     esc(l.name) +
     '"></div>' +
     '<div class="f"><label for="l-desc">Description</label><textarea id="l-desc" data-lf="desc" rows="2" maxlength="500" placeholder="Optional">' +
     esc(l.desc) +
     "</textarea></div>" +
-    '<div class="f"><div class="toggles"><button type="button" class="tg" data-act="l-rank" aria-pressed="' +
-    l.ranked +
-    '">Ranked list</button></div></div>' +
-    '<div id="l-prog"></div>' +
-    '<div class="f ladd"><label for="l-q">Add titles</label><input type="text" id="l-q" autocomplete="off" enterkeyhint="search" placeholder="Search titles, then press Enter" value="' +
+    '<label class="custom-create-rank"><input type="checkbox" id="l-ranked"' + (l.ranked ? " checked" : "") + '> Ranked list</label>' +
+    '<details class="custom-edit-add"' + (l.items.length ? "" : " open") + '><summary>Add titles</summary>' +
+    '<div class="f ladd"><input type="text" id="l-q" aria-label="Search titles" autocomplete="off" enterkeyhint="search" placeholder="Search titles, then press Enter" value="' +
     esc(viewState.listQuery) +
     '">' +
     '<div class="chips lsrc" id="l-src" role="group" aria-label="Quick add from">' +
@@ -278,34 +257,93 @@ function drawList(id, opts) {
     ).join("") +
     "</div>" +
     '<div id="l-paste" hidden><textarea id="l-paste-t" rows="5" placeholder="One title per line. Add a year to be exact:&#10;Heat (1995)&#10;Severance">' +
-    esc(pasteKeep) +
+    "" +
     '</textarea><div class="eprow"><button type="button" class="btn pri sm" data-act="l-paste-go">Find and add</button><span class="hint" style="margin:0">Checks your own titles first, then TMDB.</span></div></div>' +
-    '<div id="l-res" class="rows"></div></div>' +
+    '<div id="l-res" class="rows"></div></div></details>' +
+    '<div class="smart-builder-heading custom-edit-items-heading"><h3>Titles</h3><span id="l-prog" role="status"></span></div>' +
     '<div class="lfbar" id="l-fbar" hidden><div class="chips" style="margin:0"><button type="button" class="c" data-lfilt="all" aria-pressed="true">All</button><button type="button" class="c" data-lfilt="film" aria-pressed="false">Films</button><button type="button" class="c" data-lfilt="tv" aria-pressed="false">TV</button><button type="button" class="c" data-lfilt="todo" aria-pressed="false">Unwatched</button><button type="button" class="c" data-lfilt="done" aria-pressed="false">Watched</button></div><select id="l-sort" aria-label="Sort this list"><option value="manual">Your order</option><option value="title">Title A–Z</option><option value="year">Newest first</option><option value="rating">My rating</option></select></div>' +
     '<div class="f" id="l-items"></div>' +
-    '<div class="actions"><button class="btn dng" data-act="l-del" id="l-del" type="button">Delete list</button><div class="grp"><button type="button" class="btn pri" data-act="close">Done</button></div></div>';
-  $("#sheet").innerHTML = h;
+    '<div class="smart-builder-actions"><button class="btn dng" data-act="l-del" id="l-del" type="button">Delete list</button><button type="button" class="btn pri" data-act="l-done">Done</button></div></div>';
+  popup("Edit Custom List", h);
+  ctx.form = $(".custom-edit-builder");
+  const signal = ctx.listeners.signal;
+  tool.querySelector("[data-exit]").onclick = () => closeList(ctx);
+  tool.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeList(ctx);
+  }, { signal });
+  // Fallback for any programmatic close. Keep the captured form available
+  // even if the dialog's generic close handler has cleared its contents.
+  tool.addEventListener("close", () => {
+    if (viewState.list !== ctx) return;
+    flushList(ctx);
+    releaseList(ctx);
+    render();
+  }, { signal });
+  ctx.form.addEventListener("click", (event) => {
+    const t = event.target.closest("button");
+    if (!t) return;
+    if (t.dataset.detail) {
+      if (closeList(ctx)) openDetail(t.dataset.detail);
+      return;
+    }
+    if (t.dataset.act === "l-done") return closeList(ctx);
+    if (t.dataset.act === "l-keep") return clearListNotice();
+    handleList(t, t.dataset.act);
+  });
+  $("#l-ranked").onchange = () => handleList($("#l-ranked"), "l-rank");
+  $("#l-q").onkeydown = (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const i = viewState.lres.findIndex((c) => !listHas(c));
+    if (i >= 0) listPick(i);
+  };
   paintListBody();
   paintAddArea();
-  showSheet(opts.focusName ? "#l-name" : null);
-  if (keep) sBody().scrollTop = keep;
-  if (opts.focusName)
-    setTimeout(() => {
-      const n = $("#l-name");
-      if (n) n.select();
-    }, 40);
 }
 
-function flushList() {
-  const n = $("#l-name"),
-    d = $("#l-desc");
-  if (!viewState.list || !n || !d) return;
-  const l = rawLists().find((x) => x.id === viewState.list.id);
-  if (!l) return;
-  if (n.value === l.name && d.value.trim() === l.desc) return;
-  l.name = n.value;
-  l.desc = d.value;
-  saveList(normList(l));
+function flushList(ctx = viewState.list) {
+  const n = ctx?.form?.querySelector("#l-name"), d = ctx?.form?.querySelector("#l-desc");
+  if (!n || !d) return true;
+  const l = rawLists().find((x) => x.id === ctx.id);
+  if (!l) return true;
+  const next = normList({ ...l, name: n.value, desc: d.value });
+  if (next.name === l.name && next.desc === l.desc) return true;
+  return saveList(next);
+}
+
+function releaseList(ctx) {
+  ctx.listeners.abort();
+  clearTimeout(viewState.listTimer);
+  viewState.list = null;
+  viewState.lres = [];
+  viewState.listQuery = "";
+}
+
+function closeList(ctx = viewState.list) {
+  if (!ctx || viewState.list !== ctx || !flushList(ctx)) return false;
+  releaseList(ctx);
+  tool.close();
+  render();
+  // Restore focus to the new collection card/menu after the overview redraw.
+  const original = ctx.trigger;
+  const replacement = original?.matches(".qa[data-qa-list]")
+    ? document.querySelector('#llist .qa[data-qa="' + CSS.escape(ctx.id) + '"]') : original;
+  if (replacement?.isConnected && replacement.getClientRects().length) replacement.focus({ preventScroll: true });
+  else if ($("#fab").getClientRects().length) $("#fab").focus({ preventScroll: true });
+  return true;
+}
+
+function showListNotice(html) {
+  const el = viewState.list?.form?.querySelector("#custom-edit-notice");
+  if (!el) return;
+  el.hidden = false;
+  el.innerHTML = '<div class="notice" role="alert">' + html + '</div>';
+  tool.scrollTop = 0;
+}
+function clearListNotice() {
+  const el = viewState.list?.form?.querySelector("#custom-edit-notice");
+  if (el) { el.hidden = true; el.replaceChildren(); }
 }
 
 function handleList(t, a) {
@@ -335,21 +373,21 @@ function handleList(t, a) {
       }
       if (a === "l-paste-go") return pasteAdd();
       if (a === "l-rank") {
-        l.ranked = !l.ranked;
-        if (!saveList(l)) return;
-        return openList(l.id);
+        l.ranked = t.checked;
+        if (!saveList(l)) { t.checked = !l.ranked; return; }
+        return paintListBody();
       }
       if (a === "l-up" && i > 0) {
         const x = l.items.splice(i, 1)[0];
         l.items.splice(i - 1, 0, x);
         if (!saveList(l)) return;
-        return openList(l.id);
+        return paintListBody();
       }
       if (a === "l-down" && i < l.items.length - 1) {
         const x = l.items.splice(i, 1)[0];
         l.items.splice(i + 1, 0, x);
         if (!saveList(l)) return;
-        return openList(l.id);
+        return paintListBody();
       }
       if (a === "l-rm") {
         const go = () => {
@@ -359,14 +397,14 @@ function handleList(t, a) {
           l.items.splice(i, 1);
           if (!saveList(l)) return;
           const version = appState.store.lists.find((x) => x.id === l.id).u;
-          openList(l.id);
-          showNotice(
+          paintListBody();
+          showListNotice(
             '<p>Removed from list.</p><button class="btn sm" id="restore-item">Undo</button>',
           );
           $("#restore-item").onclick = () => {
             if (appState.store.lists.find((x) => x.id === l.id)?.u !== version)
-              return showNotice("<p>The list changed. Undo cancelled.</p>");
-            if (saveList(original)) openList(l.id);
+              return showListNotice("<p>The list changed. Undo cancelled.</p>");
+            if (saveList(original)) { clearListNotice(); paintListBody(); }
           };
         };
         return go();
@@ -384,29 +422,28 @@ function handleList(t, a) {
           po: it.po,
           wl: true,
         });
-        editor.lastFocus = null;
-        closeSheet();
-        return openSheet(null, { fromWl: obj });
+        if (closeList()) return openSheet(null, { fromWl: obj });
+        return;
       }
       if (a === "l-del") {
         const n = l.items.length;
-        showNotice(
+        showListNotice(
           "<p>Delete <b>" +
             esc(l.name) +
             "</b>" +
             (n ? " and its " + n + (n === 1 ? " title" : " titles") : "") +
             "?</p>" +
-            '<div class="nbtns"><button class="btn sm" data-act="keep" type="button">Cancel</button><button class="btn sm dng" data-act="l-del-yes" type="button">Delete list</button></div>',
+            '<div class="nbtns"><button class="btn sm" data-act="l-keep" type="button">Cancel</button><button class="btn sm dng" data-act="l-del-yes" type="button">Delete list</button></div>',
         );
         setTimeout(() => {
-          const b = document.querySelector('#notice [data-act="keep"]');
+          const b = document.querySelector('#custom-edit-notice [data-act="l-keep"]');
           if (b) b.focus({ preventScroll: true });
         }, 0);
         return;
       }
       if (a === "l-del-yes") {
         if (!removeList(l.id)) return;
-        closeSheet();
+        closeList();
         return toast("List deleted.");
       }
     }
@@ -416,8 +453,7 @@ function handleList(t, a) {
 
 export {
   addToList,
-  flushList,
-  handleList,
+  showListNotice,
   listHas,
   newList,
   openList,

@@ -25,7 +25,7 @@ import { draftPanel } from "../features/drafts.js";
 import { handleEpisodes } from "../features/episodes.js";
 import { doExport } from "../features/import-export.js";
 import { library } from "../features/library-manager.js";
-import { handleList, newList } from "../features/list-editor.js";
+import { newList } from "../features/list-editor.js";
 import { addWl, castBusy, enrichAll, fillCast } from "../features/metadata.js";
 import { handlePerson, openPerson } from "../features/people.js";
 import { loadRecs } from "../features/recommendations.js";
@@ -140,8 +140,6 @@ function initClicks() {
       return toast("Added to your watchlist.");
     }
     if (handleDetails(t, a) !== false) return;
-
-    if (handleList(t, a) !== false) return;
 
     if (t.dataset.cd) {
       ui.cd = t.dataset.cd;

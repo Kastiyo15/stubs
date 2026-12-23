@@ -39,8 +39,7 @@ function initInputs() {
       if (dd.lf === "name") l.name = ev.target.value;
       else l.desc = ev.target.value;
       const n = normList(l);
-      saveList(n);
-      if (dd.lf === "name") ev.target.value = n.name;
+      if (saveList(n)) ev.target.value = dd.lf === "name" ? n.name : n.desc;
       return;
     }
     if (epsT && (dd.eprate || dd.sr || dd.srev !== undefined)) {

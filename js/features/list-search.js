@@ -1,4 +1,3 @@
-import { showNotice } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -7,7 +6,7 @@ import { all, keyer, raw, titleKey, uniq, wlAll } from "../core/library.js";
 import { normItem, rawLists } from "../core/lists.js";
 import { appState, viewState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
-import { addToList, paintAddArea, paintListBody } from "./list-editor.js";
+import { addToList, paintAddArea, paintListBody, showListNotice } from "./list-editor.js";
 import { recSeeds } from "./recommendations.js";
 import { tmdb } from "../services/tmdb.js";
 
@@ -275,6 +274,7 @@ async function pasteAdd() {
       }
       await new Promise((r) => setTimeout(r, 120));
     }
+    if (viewState.list !== ctx) return;
     if (!c) {
       miss.push(lines[n]);
       continue;
@@ -297,7 +297,7 @@ async function pasteAdd() {
     b2.textContent = "Find and add";
   }
   paintListBody();
-  showNotice(
+  showListNotice(
     "<p>Added <b>" +
       added +
       "</b>" +
