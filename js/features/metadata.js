@@ -18,7 +18,7 @@ import { saveEntry, transaction } from "../services/writes.js";
 
 const enriching = new Set();
 
-async function enrichEntry(id, quiet) {
+async function enrichEntry(id, quiet, watchlistAddition = false) {
   if (!appState.config.tmdb.trim() || enriching.has(id)) return false;
   const e0 = raw().find((x) => x.id === id);
   if (!e0 || !e0.tmdb) return false;
@@ -51,7 +51,9 @@ async function enrichEntry(id, quiet) {
       }
     if (!ch || !saveEntry(m)) return false;
     if (!quiet) {
-      render();
+      // Watchlist enrichment does not affect the Discover taste profile. The
+      // newly added title has already been removed from the live feed.
+      if (!watchlistAddition || ui.view !== "discover") render();
       if (editor.sheetKind === "detail" && editor.detail && editor.detail.id === id) openDetail(id);
     }
     return true;
@@ -98,14 +100,14 @@ function addWl(c) {
         toast("Addition undone.");
       }
     };
-    enrichEntry(e.id).then((ok) => {
+    enrichEntry(e.id, false, true).then((ok) => {
       if (ok) {
         const cur = appState.store.entries.find((x) => x.id === e.id);
         if (cur?.wl && cur.title === saved.title && !cur.note && !cur.tags?.length)
           expected = cur.u;
       }
     });
-  } else enrichEntry(e.id);
+  } else enrichEntry(e.id, false, true);
   return true;
 }
 

@@ -1,5 +1,4 @@
 import { reviewActions } from "../components/finishing.js";
-import { revealDetail } from "../components/detail-motion.js";
 import { accent } from "../components/review-motion.js";
 import { trail } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
@@ -325,7 +324,6 @@ function openDetail(id, opts) {
   reviewActions($("#entry-review"), e.wl ? "note" : "review");
   reviewActions($("#entry-note"), "note");
   if (re) sBody().scrollTop = keep;
-  revealDetail(id, opts.source, re);
   if (opts.refocus) {
     const focus = $(opts.refocus);
     if (focus?.dataset.act === "d-fav") accent(focus, fv);
@@ -359,7 +357,9 @@ async function enhanceDetail(e) {
       if (current && Number(current.u || 0) === e.u) {
         const next = norm(current);
         if (updateCast(next, creditsFor(d, e.kind === "tv")) && saveEntry(next)) {
-          Object.assign(e, next, { u: appState.store.entries.find((x) => x.id === e.id).u });
+          Object.assign(e, next, {
+            u: appState.store.entries.find((x) => x.id === e.id).u,
+          });
           render();
         }
       }
@@ -473,11 +473,18 @@ function handleDetails(t, a) {
     const e = raw().find((x) => x.id === t.dataset.id);
     if (!e || !STATUS[t.dataset.v]) return;
     if (
-      !saveEntry(Object.assign({}, e, { status: t.dataset.v, ongoing: t.dataset.v === "watching" }))
+      !saveEntry(
+        Object.assign({}, e, {
+          status: t.dataset.v,
+          ongoing: t.dataset.v === "watching",
+        }),
+      )
     )
       return;
     render();
-    return openDetail(e.id, { refocus: '[data-act="d-status"][data-v="' + t.dataset.v + '"]' });
+    return openDetail(e.id, {
+      refocus: '[data-act="d-status"][data-v="' + t.dataset.v + '"]',
+    });
   }
   if (a === "d-hist") {
     if (t.dataset.id !== editor.detail.id) saveTrail();

@@ -596,7 +596,7 @@ html body .disc-skeleton {
   }
 }
 
-/* M9 • Keep shell geometry stable while the selected cover travels. */
+/* Detail panel: a single, restrained entrance and exit. */
 :root {
   --panel-time: 380ms;
   --confirm-time: 760ms;
@@ -617,6 +617,7 @@ html[data-motion="full"] #scrim.on {
   transition-delay: 0s;
 }
 html[data-motion="full"] #sheet.detail-motion {
+  transform-origin: bottom center;
   transition:
     transform var(--panel-time) var(--ease-out),
     opacity 250ms var(--ease),
@@ -626,25 +627,15 @@ html[data-motion="full"] #sheet.detail-motion.on {
   transition-delay: 0s;
 }
 html[data-motion="full"] #sheet.detail-motion:not(.on) {
-  transform: var(--panel-out, translateY(40px) scale(0.97));
+  transform: translateY(32px) scale(0.97);
 }
-#sheet.measuring-panel {
-  transition: none !important;
-}
-.shared-art,
-.shared-art > div {
-  position: fixed;
-  inset: 0 auto auto 0;
-  z-index: 43;
-  border-radius: 10px;
-  pointer-events: none;
-  background-size: cover;
-  background-position: center;
-  overflow: hidden;
-}
-.shared-art > div {
-  position: absolute;
-  inset: 0;
+@media (min-width: 900px) {
+  html[data-motion="full"] #sheet.detail-motion {
+    transform-origin: right center;
+  }
+  html[data-motion="full"] #sheet.detail-motion:not(.on) {
+    transform: translateX(24px) scale(0.97);
+  }
 }
 .changing-field {
   overflow: clip;
@@ -793,6 +784,8 @@ html[data-motion="full"] #s-chips [data-s] {
 
 :root {
   --chart-time: 600ms;
+  --stats-time: 950ms;
+  --stats-ease: cubic-bezier(0.25, 0.55, 0.25, 1);
   --tip-time: 160ms;
 }
 /* Discover: the outgoing feature never participates in layout or focus. */
@@ -861,7 +854,9 @@ html[data-motion="full"] #s-chips [data-s] {
   initial-value: 0%;
 }
 .stat-ring {
-  mask-image: conic-gradient(black var(--sweep, 360deg), transparent 0);
+  background:
+    conic-gradient(transparent var(--sweep), var(--surf) 0),
+    conic-gradient(var(--film) var(--share), var(--tv) 0);
 }
 #stats .chart-active :is(.bar i, i),
 #stats .chart-active[data-country] {

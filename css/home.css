@@ -370,3 +370,79 @@
     font-size: 16px;
   }
 }
+
+/* Compact anniversary preview, separate from the full memories browser. */
+#home .memory-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "heading entries link";
+  align-items: center;
+  gap: 6px 20px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+}
+#home .memory-panel > h2 {
+  grid-area: heading;
+  font-size: 15px;
+  margin: 0;
+  white-space: nowrap;
+}
+.memory-panel > .plink {
+  grid-area: link;
+  font-size: 13px;
+  white-space: nowrap;
+  justify-self: end;
+}
+.memory-items {
+  grid-area: entries;
+  display: flex;
+  gap: 18px;
+  min-width: 0;
+}
+.memory-items .tool-row {
+  width: auto;
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.memory-items .tiny {
+  flex: none;
+  width: 28px;
+  height: 40px;
+}
+.memory-items .tool-row > span:first-of-type {
+  flex: 1 1 auto;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.memory-items .tool-row small {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.memory-items .tool-row > .stars {
+  flex: none;
+  font-size: 12px;
+  white-space: nowrap;
+}
+@container home (max-width: 760px) {
+  #home .memory-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "heading link" "entries entries";
+    width: 100%;
+    row-gap: 4px;
+  }
+  .memory-items {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .memory-items .tool-row > span:first-of-type {
+    max-width: none;
+  }
+}

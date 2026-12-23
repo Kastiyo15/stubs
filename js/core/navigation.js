@@ -91,7 +91,7 @@ function paint() {
   else if (v === "discover") renderDiscover(switching);
   else if (v === "home") renderHome();
   else if (v === "lists") renderLists(switching);
-  else if (v === "stats") renderStats();
+  else if (v === "stats") renderStats(switching);
   paintFoot();
   if (v !== lastView) {
     lastView = v;

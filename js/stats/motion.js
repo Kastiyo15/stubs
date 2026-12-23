@@ -1,5 +1,5 @@
 import { RM } from "../core/motion.js";
-import { countTo, tween, visible } from "../core/feedback.js";
+import { countTo, numericLabel, tween, visible } from "../core/feedback.js";
 
 const history = new Map();
 const ranked = ".rank-line,.person-line";
@@ -18,11 +18,13 @@ function describe(group, index) {
 
 // Capture only visible rankings before a same-section change. A tab switch
 // must never fly rows in from an unrelated chart.
-export function beforeStats(root, section) {
+export function beforeStats(root, section, entering = false) {
   observer?.disconnect();
+  observer = null;
+  if (entering || activeSection !== section) history.delete(section);
   hideTip();
   const positions = new Map();
-  if (activeSection === section && !RM.matches) {
+  if (!entering && activeSection === section && !RM.matches) {
     for (const row of root.querySelectorAll(ranked)) {
       if (visible(row))
         positions.set(
@@ -35,121 +37,138 @@ export function beforeStats(root, section) {
   return positions;
 }
 
-function draw(group, last, positions, key) {
-  const values = new Map();
-  const num = group.querySelector(":scope > b,.stat-ring b");
-  if (num) {
-    const n = parseFloat(num.textContent);
-    values.set("count", n);
-    countTo(num, last?.get("count") ?? 0);
-  }
-  const rows = [...group.querySelectorAll(ranked)];
-  for (const row of rows) {
-    const y = positions.get(key + rowKey(row));
-    if (y == null || !visible(row)) continue;
-    const dy = y - row.getBoundingClientRect().top;
-    if (Math.abs(dy) > 1 && Math.abs(dy) < innerHeight)
-      tween(row, [{ translate: "0 " + dy + "px" }, { translate: "0 0" }], "--card-time");
-  }
-  group.querySelectorAll(bars).forEach((bar, i) => {
-    const rank = bar.closest(".rank-line");
-    const id = rank ? "rank:" + rowKey(rank) : "bar:" + i;
-    const axis = bar.style.height ? "height" : "width";
-    const size = bar.style[axis];
-    values.set(id, size);
-    if (!size || last?.get(id) === size || !visible(bar) || bar.classList.contains("z")) return;
-    const delay = bar.closest(".stat-bins") ? Math.min(i * 17, 150) : 0;
-    const start = last?.get(id);
-    if (start) tween(bar, [{ [axis]: start }, { [axis]: size }], "--chart-time", delay);
-    else
-      tween(
-        bar,
-        [
-          { clipPath: axis === "height" ? "inset(100% 0 0 0)" : "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0 0 0)" },
-        ],
-        "--chart-time",
-        delay,
-      );
-  });
-  const ring = group.querySelector(".stat-ring");
-  if (ring) {
-    const share = ring.style.getPropertyValue("--share");
-    values.set("ring", share);
-    if (!last) tween(ring, [{ "--sweep": "0deg" }, { "--sweep": "360deg" }], "--chart-time");
-    else if (last.get("ring") !== share)
-      tween(ring, [{ "--share": last.get("ring") || "0%" }, { "--share": share }], "--chart-time");
-  }
-  const line = group.querySelector(".stat-line polyline");
-  if (line) {
-    const points = line.getAttribute("points");
-    values.set("path", points);
-    if (last?.get("path") !== points) {
-      const matrix = line.getScreenCTM();
-      let length = 0;
-      if (matrix)
-        for (let i = 1; i < line.points.numberOfItems; i++) {
-          const a = line.points.getItem(i - 1).matrixTransform(matrix),
-            b = line.points.getItem(i).matrixTransform(matrix);
-          length += Math.hypot(a.x - b.x, a.y - b.y);
-        }
-      if (length)
-        tween(
-          line,
-          [
-            { strokeDasharray: String(length), strokeDashoffset: String(length) },
-            { strokeDasharray: String(length), strokeDashoffset: "0" },
-          ],
-          "--chart-time",
-        );
-      tween(
-        group.querySelector(".stat-line polygon"),
-        [{ opacity: 0 }, { opacity: 1 }],
-        "--chart-time",
-        80,
-      );
-    }
-  }
-  for (const map of group.querySelectorAll(".stat-heat,.world-map")) {
-    const signature = [...map.querySelectorAll("[data-country],button:not(:disabled)")]
-      .map((n) => n.getAttribute("title") || n.textContent)
-      .join("|");
-    values.set("map", signature);
-    if (last?.get("map") !== signature)
-      tween(
-        map,
-        [
-          { opacity: 0.35, translate: "0 4px" },
-          { opacity: 1, translate: "0 0" },
-        ],
-        "--chart-time",
-      );
-  }
-  return values;
-}
+const play = (node, frames, delay = 0) =>
+  tween(node, frames, "--stats-time", delay, "--stats-ease");
 
 export function afterStats(root, section, positions) {
   const cache = history.get(section) || new Map();
   history.set(section, cache);
-  const groups = [...root.querySelectorAll(".stat-kpi,.stat-grid > .panel")];
-  function reveal(group) {
-    const key = describe(group, groups.indexOf(group));
-    cache.set(key, draw(group, cache.get(key), positions, key));
-  }
-  if (typeof IntersectionObserver !== "undefined") {
-    const current = new IntersectionObserver((entries) => {
+  const tasks = new Map();
+  const groups = [...root.querySelectorAll(".stat-kpi,.panel")];
+  const current = new IntersectionObserver(
+    (entries) => {
       if (observer !== current) return;
-      for (const e of entries)
-        if (e.isIntersecting && e.target.isConnected) {
-          current.unobserve(e.target);
-          reveal(e.target);
-        }
-    });
-    observer = current;
+      for (const entry of entries) {
+        if (!entry.isIntersecting || !entry.target.isConnected) continue;
+        current.unobserve(entry.target);
+        const callbacks = tasks.get(entry.target);
+        tasks.delete(entry.target);
+        callbacks?.forEach((fn) => fn());
+      }
+    },
+    { threshold: 0.05 },
+  );
+  observer = current;
+  // Observe the actual chart or bar, so an early glimpse of its heading
+  // cannot consume a reveal for content further down the page.
+  function watch(node, fn) {
+    if (!node) return;
+    if (!tasks.has(node)) {
+      tasks.set(node, []);
+      current.observe(node);
+    }
+    tasks.get(node).push(fn);
   }
-  for (const group of groups) {
-    if (visible(group) || !observer) reveal(group);
-    else observer.observe(group);
+  for (const [index, group] of groups.entries()) {
+    const key = describe(group, index);
+    const values = cache.get(key) || new Map();
+    cache.set(key, values);
+    const owned = (selector) =>
+      [...group.querySelectorAll(selector)].filter(
+        (node) => node.closest(".stat-kpi,.panel") === group,
+      );
+    function change(node, id, value, fn) {
+      if (values.has(id) && values.get(id) === value) return;
+      watch(node, () => {
+        const previous = values.get(id);
+        values.set(id, value);
+        if (!RM.matches) fn(previous);
+      });
+    }
+    function counter(node, id, target = node) {
+      if (!node) return;
+      const n = numericLabel(node.textContent);
+      if (Number.isFinite(n))
+        change(target, id, n, (from) => countTo(node, from ?? 0, "--stats-time", "--stats-ease"));
+    }
+
+    counter(group.querySelector(":scope > b"), "count", group);
+    const ring = owned(".stat-ring")[0];
+    if (ring) {
+      counter(ring.querySelector("b"), "ring-count", ring);
+      const share = ring.style.getPropertyValue("--share");
+      change(ring, "ring", share, (last) => {
+        if (last == null) play(ring, [{ "--sweep": "0deg" }, { "--sweep": "360deg" }]);
+        else play(ring, [{ "--share": last }, { "--share": share }]);
+      });
+    }
+
+    for (const row of owned(ranked)) {
+      const y = positions.get(key + rowKey(row));
+      if (y == null || !visible(row)) continue;
+      const dy = y - row.getBoundingClientRect().top;
+      if (Math.abs(dy) > 1 && Math.abs(dy) < innerHeight)
+        tween(row, [{ translate: "0 " + dy + "px" }, { translate: "0 0" }], "--card-time");
+    }
+    owned(bars).forEach((bar, i) => {
+      const rank = bar.closest(".rank-line");
+      const id = rank ? "rank:" + rowKey(rank) : "bar:" + i;
+      const axis = bar.style.height ? "height" : "width";
+      const size = bar.style[axis];
+      if (!size) return;
+      const host = bar.closest(".col,.era,.bar,.split");
+      const chart = host.closest(".cols,.eras") || host;
+      const delay = chart.matches(".cols,.eras")
+        ? Math.min([...chart.children].indexOf(host) * 28, 210)
+        : 0;
+      change(chart, id, size, (start) => {
+        if (bar.classList.contains("z")) return;
+        play(
+          bar,
+          [{ [axis]: start || "0" + (size.endsWith("%") ? "%" : "px") }, { [axis]: size }],
+          delay,
+        );
+      });
+      if (host.matches(".col,.era")) counter(host.querySelector("em,b"), "label:" + i, chart);
+      if (rank) counter(rank.querySelector("b"), "rank-count:" + rowKey(rank), host);
+    });
+
+    for (const line of owned(".stat-line")) {
+      const points = line.querySelector("polyline")?.getAttribute("points");
+      if (!points) continue;
+      change(line, "path", points, () => {
+        play(line.querySelector("svg"), [
+          { clipPath: "inset(0 100% 0 0)" },
+          { clipPath: "inset(0 0 0 0)" },
+        ]);
+        const buttons = [...line.querySelectorAll("button")];
+        for (const [i, dot] of buttons.entries())
+          play(dot, [{ opacity: 0 }, { opacity: 1 }], Math.min(i * 70, 350));
+      });
+    }
+
+    for (const [i, map] of owned(".stat-heat,.world-map,.stat-plot").entries()) {
+      const signature = [...map.querySelectorAll("[data-country],button:not(:disabled)")]
+        .map(
+          (n) =>
+            (n.getAttribute("title") || n.querySelector("title")?.textContent || n.textContent) +
+            "|" +
+            n.getAttribute("class") +
+            "|" +
+            n.getAttribute("style"),
+        )
+        .join("|");
+      change(map, "map:" + i, signature, () => {
+        if (map.matches(".world-map")) play(map, [{ opacity: 0.45 }, { opacity: 1 }]);
+        else
+          play(map, [
+            {
+              clipPath: map.matches(".stat-heat") ? "inset(0 100% 0 0)" : "inset(100% 0 0 0)",
+            },
+            { clipPath: "inset(0 0 0 0)" },
+          ]);
+      });
+    }
   }
   bindTips(root);
 }

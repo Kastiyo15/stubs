@@ -1,4 +1,3 @@
-import { interruptPanel } from "../components/detail-motion.js";
 import { RM } from "../core/motion.js";
 import { initDragScroll } from "./drag-scroll.js";
 import { closeQM, qm } from "../components/quick-actions.js";
@@ -49,7 +48,6 @@ function initGestures() {
             return;
           }
           if (dy > 8 && (g.handle || (g.top && sBody(sh).scrollTop <= 0))) {
-            interruptPanel();
             g.drag = true;
             sh.classList.add("dragging");
           } else {

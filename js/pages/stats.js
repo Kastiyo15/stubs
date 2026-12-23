@@ -44,10 +44,10 @@ function bindAdvanced(el, ctx) {
   };
 }
 
-function renderStats() {
+function renderStats(entering = false) {
   const el = $("#stats"),
     base = all();
-  const positions = beforeStats(el, statSection);
+  const positions = beforeStats(el, statSection, entering);
   if (!base.length) {
     el.innerHTML =
       '<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p></div>';
@@ -121,7 +121,9 @@ function renderStats() {
   if (focus?.id === "stat-year" || focus?.id === "stat-type")
     $("#" + focus.id).focus({ preventScroll: true });
   if (focus?.dataset.stat)
-    el.querySelector('[data-stat="' + statSection + '"]').focus({ preventScroll: true });
+    el.querySelector('[data-stat="' + statSection + '"]').focus({
+      preventScroll: true,
+    });
   if (statSection === "Overview") {
     bindShelves(el);
     if (diaryArt) {
@@ -143,7 +145,9 @@ function handleStatistics(t, a) {
   if (t.dataset.genreSort) {
     viewState.genreOrder = t.dataset.genreSort;
     renderStats();
-    $("#stats [data-genre-sort=" + viewState.genreOrder + "]").focus({ preventScroll: true });
+    $("#stats [data-genre-sort=" + viewState.genreOrder + "]").focus({
+      preventScroll: true,
+    });
     return;
   }
   if (t.dataset.stat) {

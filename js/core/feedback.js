@@ -5,8 +5,9 @@ export function visible(node) {
   return !!r?.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 }
 
-export function tween(node, frames, time = "--menu-time", delay = 0) {
-  const a = animate(node, frames, time);
+export function tween(node, frames, time = "--menu-time", delay = 0, ease = "--ease-out") {
+  if (!node) return;
+  const a = animate(node, frames, time, ease);
   if (a && delay) a.effect.updateTiming({ delay, fill: "backwards" });
   return a;
 }
@@ -18,13 +19,23 @@ export function retire(node, frames, time, delay) {
   else clear();
 }
 
+// Read both regular numeric labels and the combined hours/minutes KPI.
+export function numericLabel(label) {
+  const runtime = label.match(/^(\d+)h (\d+)m$/);
+  if (runtime) return +runtime[1] * 60 + +runtime[2];
+  const match = label.match(/^(\d+(?:\.(\d+))?)(% match|%| ★|d| days?| titles?)?$/);
+  return match ? +match[1] : NaN;
+}
+
 // The final text remains the source of truth, including on interruption.
-export function countTo(node, from, time = "--chart-time") {
+export function countTo(node, from, time = "--chart-time", ease = "--ease-out") {
   if (!node || RM.matches || node.childElementCount) return;
   const label = node.textContent;
+  const runtime = label.match(/^(\d+)h (\d+)m$/);
   const match = label.match(/^(\d+(?:\.(\d+))?)(% match|%| ★|d| days?| titles?)?$/);
-  if (!match || !Number.isFinite(from) || from === +match[1]) return;
-  const a = animate(node, [{ opacity: 0.94 }, { opacity: 1 }], time);
+  const end = numericLabel(label);
+  if (!Number.isFinite(end) || !Number.isFinite(from) || from === end) return;
+  const a = animate(node, [{ opacity: 0.94 }, { opacity: 1 }], time, ease);
   if (!a) return;
   node.dataset.finalValue = label;
   function frame() {
@@ -35,7 +46,11 @@ export function countTo(node, from, time = "--chart-time") {
       delete node.dataset.finalValue;
       return;
     }
-    const value = (from + (+match[1] - from) * p).toFixed(match[2]?.length || 0) + (match[3] || "");
+    const n = from + (end - from) * p;
+    const rounded = Math.round(n);
+    const value = runtime
+      ? Math.floor(rounded / 60) + "h " + (rounded % 60) + "m"
+      : n.toFixed(match[2]?.length || 0) + (match[3] || "");
     if (node.textContent !== value) node.textContent = value;
     requestAnimationFrame(frame);
   }

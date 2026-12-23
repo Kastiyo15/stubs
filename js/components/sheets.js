@@ -1,4 +1,4 @@
-import { preparePanel, returnDetail } from "./detail-motion.js";
+import { preparePanel } from "./detail-motion.js";
 import { clearConfirmation } from "./review-motion.js";
 import { trail } from "./dialog.js";
 import { $ } from "../core/dom.js";
@@ -65,12 +65,11 @@ function showSheet(focusSel, keepScroll) {
   setTimeout(() => {
     if (!body.isConnected || !sh.classList.contains("on") || sh.inert) return;
     const t = focusSel && $(focusSel);
-    (t || sh).focus();
+    (t || sh).focus({ preventScroll: true });
   }, 30);
 }
 
 function closeSheet() {
-  if (editor.sheetKind === "detail") returnDetail(editor.detail?.id);
   editor.rateDrag = false;
   relatedObserver?.disconnect();
   if (editor.sheetKind === "entry") clearDraft();
@@ -89,7 +88,7 @@ function closeSheet() {
   viewState.list = null;
   editor.sheetKind = null;
   if (editor.lastFocus && editor.lastFocus.focus && document.contains(editor.lastFocus))
-    editor.lastFocus.focus();
+    editor.lastFocus.focus({ preventScroll: true });
   if (wasList) render();
 }
 
@@ -136,7 +135,8 @@ function trailBack() {
   if (prev.kind === "person") openPerson(prev.name, prev.field, prev);
   else openDetail(prev.id);
   sBody().scrollTop = prev.scroll;
-  if (prev.kind === "detail" && $("#detail-extra")) $("#detail-extra").dataset.restore = prev.scroll;
+  if (prev.kind === "detail" && $("#detail-extra"))
+    $("#detail-extra").dataset.restore = prev.scroll;
 }
 
 export {

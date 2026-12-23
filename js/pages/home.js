@@ -95,7 +95,11 @@ function miniCard(e, showDate = true) {
     ">" +
     tileScore(e) +
     (showDate && d
-      ? '<span class="cdate"><b>' + d.getDate() + "</b> " + MONTHS[d.getMonth()].slice(0, 3) + "</span>"
+      ? '<span class="cdate"><b>' +
+        d.getDate() +
+        "</b> " +
+        MONTHS[d.getMonth()].slice(0, 3) +
+        "</span>"
       : "") +
     '</div><div class="cbody"><div class="t"><span class="title">' +
     esc(e.title) +
@@ -152,7 +156,9 @@ function renderHome() {
       '<div class="card"><button type="button" class="cmain" data-detail="' +
       esc(e.id) +
       '">' +
-      (cover ? '<img alt="" loading="lazy" src="' + cover + '">' : '<span class="blank-cover"></span>') +
+      (cover
+        ? '<img alt="" loading="lazy" src="' + cover + '">'
+        : '<span class="blank-cover"></span>') +
       '<span class="resume-copy"><span class="resume-title"><b title="' +
       esc(e.title) +
       '">' +
@@ -164,7 +170,9 @@ function renderHome() {
       (pr && pr.t ? "<b>" + pr.w + " / " + pr.t + "</b>" : "") +
       "</small>" +
       (pr && pr.t
-        ? '<span class="bar mini"><i style="width:' + Math.round((pr.w / pr.t) * 100) + '%"></i></span>'
+        ? '<span class="bar mini"><i style="width:' +
+          Math.round((pr.w / pr.t) * 100) +
+          '%"></i></span>'
         : "") +
       "</span></button>" +
       nextAction(e, pr) +
@@ -289,10 +297,11 @@ function arrangeHome(el, list) {
   };
   if (mem.length) {
     const m = document.createElement("div");
-    m.className = "panel";
+    m.className = "panel memory-panel";
     m.innerHTML =
-      '<div class="pair-head"><h2>On this day</h2><button class="plink" data-all="memories">View all</button></div>' +
-      titleRows(mem, 2);
+      '<h2>On this day</h2><div class="memory-items">' +
+      titleRows(mem, 2) +
+      '</div><button class="plink" data-all="memories">View all</button>';
     nodes.memories.push(m);
   }
   el.innerHTML =

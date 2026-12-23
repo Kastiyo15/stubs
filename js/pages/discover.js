@@ -76,7 +76,7 @@ function suggestionInfo(c, repeat, remove) {
     if (addWl(c)) {
       confirmAdd($("#disc-add"));
       tool.close();
-      if (remove) remove(c);
+      if (remove) remove(c, null, true);
       else render();
       toast("Added to Watchlist.");
     }
@@ -93,7 +93,9 @@ function suggestionInfo(c, repeat, remove) {
   }
   explain(c.match);
   let collection;
-  const details = request(path(c.kind, c.id), { append_to_response: "keywords,credits" });
+  const details = request(path(c.kind, c.id), {
+    append_to_response: "keywords,credits",
+  });
   details
     .then((d) => {
       if (!summary.isConnected) return;
@@ -455,7 +457,10 @@ async function renderDiscover(returning = false, outgoing = null) {
     for (const c of g.rows) cards.set(idOf(c), c);
     if (mode === "personal" && g.rows.length > 1 && featured.length < 5) {
       const at = g.rows.findIndex((c) => c.backdrop);
-      featured.push({ c: g.rows.splice(Math.max(at, 0), 1)[0], label: g.label });
+      featured.push({
+        c: g.rows.splice(Math.max(at, 0), 1)[0],
+        label: g.label,
+      });
     }
   });
   // Fill the carousel from loaded shelves without fetching off-screen rows.
@@ -464,7 +469,10 @@ async function renderDiscover(returning = false, outgoing = null) {
       if (featured.length >= 5) break;
       if (g.rows.length < 4) continue;
       const at = g.rows.findIndex((c) => c.backdrop);
-      featured.push({ c: g.rows.splice(Math.max(at, 0), 1)[0], label: g.label });
+      featured.push({
+        c: g.rows.splice(Math.max(at, 0), 1)[0],
+        label: g.label,
+      });
     }
   }
   initial.forEach(draw);
@@ -511,14 +519,24 @@ async function renderDiscover(returning = false, outgoing = null) {
       removeFeature();
       return;
     }
+    const top = window.scrollY;
     const current = g.el.querySelector(".disc-strip");
-    const finish = dismiss(current, current.querySelector('[data-key="' + idOf(c) + '"]'), added);
+    const item = current.querySelector('[data-key="' + idOf(c) + '"]');
+    const focused = item?.contains(document.activeElement);
+    const at = [...current.children].indexOf(item);
+    const finish = dismiss(current, item, added);
     const x = current.scrollLeft;
     g.rows = g.rows.filter((item) => item !== c);
     draw(g);
     const strip = g.el.querySelector(".disc-strip");
     if (strip) strip.scrollLeft = x;
     finish?.(strip);
+    if (focused && !finish)
+      (
+        strip?.children[Math.min(at, strip.children.length - 1)]?.querySelector(".poster-choice") ||
+        g.el.querySelector('[data-do="refresh"]')
+      )?.focus({ preventScroll: true });
+    if (window.scrollY !== top) window.scrollTo({ top, behavior: "instant" });
   }
   async function refresh(g, button) {
     button.disabled = true;
