@@ -1,14 +1,17 @@
 import { reflow } from "../core/reflow.js";
+import { popup, tool } from "../components/dialog.js";
+import { closeQM, qm } from "../components/quick-actions.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { today, uid } from "../core/format.js";
-import { all, keyer, uniq, wlAll } from "../core/library.js";
+import { all, keyer, raw, uniq, wlAll } from "../core/library.js";
 import { normItem, rawLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, ui } from "../core/state.js";
-import { openList } from "../features/list-editor.js";
-import { smartLists, smartShelf } from "../features/smart-lists.js";
+import { newList, openList } from "../features/list-editor.js";
+import { smartEdit, smartLists, smartRows, smartShelf } from "../features/smart-lists.js";
+import { compareLists, matchesSearch } from "../core/smart-list-model.js";
 import { saveList } from "../services/writes.js";
 
 function listStats(l) {
@@ -46,6 +49,7 @@ function quickList(k) {
   if (ex) return openList(ex.id);
   const l = { id: "l" + uid().slice(1), name: sc.name, desc: "", ranked: false, items: sc.items };
   if (!saveList(l)) return;
+  revealListType("custom");
   render();
   toast(
     "Created “" +
@@ -57,65 +61,91 @@ function quickList(k) {
   openList(l.id);
 }
 
+function revealListType(type) {
+  if (ui.view !== "lists") return;
+  if (ui.ltab !== "all") ui.ltab = type;
+  ui.lq = "";
+  $("#lsq").value = "";
+}
+
+function createList() {
+  if (ui.ltab === "smart") return smartEdit();
+  if (ui.ltab === "custom") return newList();
+  popup("Create a list", `<div class="list-create-choices">
+    <button type="button" id="create-custom" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span><strong>Custom list</strong><small>Choose titles and track your progress.</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" id="create-smart" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v6l-3 1.5v-7.5z"/></svg><span><strong>Smart List</strong><small>Automatically collect titles that match your rules.</small></span><span aria-hidden="true">›</span></button>
+  </div>`);
+  $("#create-custom").onclick = () => { tool.close(); newList(); };
+  $("#create-smart").onclick = () => smartEdit();
+}
+
+function selectListTab(tab) {
+  if (!["all", "custom", "smart"].includes(tab) || tab === ui.ltab) return;
+  ui.ltab = tab;
+  renderLists(true);
+}
+
 function renderLists(switching = false) {
   if (switching === true) return drawBody();
-  return reflow("llist", drawBody);
+  return reflow("smart-grid", () => reflow("llist", drawBody));
 }
 
 function drawBody() {
-  smartShelf();
-  const el = $("#llist"),
-    ls = rawLists(),
-    qs = quickSources().filter((x) => !ls.some((l) => l.name.toLowerCase() === x.name.toLowerCase()));
-  $("#ltools").hidden = !appState.store.lists.length;
-  $("#lsort").value = ui.lsort;
+  if (qm?.smart) closeQM(false);
+  const el = $("#llist"), ls = rawLists(), smart = smartLists(),
+    q = ui.lq.trim().toLowerCase(), tab = ui.ltab, so = ui.lsort;
+  for (const b of document.querySelectorAll("[data-list-tab]"))
+    b.setAttribute("aria-pressed", String(b.dataset.listTab === tab));
+  $("#fab").textContent = "+ Create";
+  const count = tab === "smart" ? smart.length : tab === "custom" ? ls.length : smart.length + ls.length;
+  $("#count").textContent = count + (tab === "smart" ? " smart" : tab === "custom" ? " custom" : "") +
+    (count === 1 ? " list" : " lists");
+  $("#ltools").hidden = !appState.store.lists.length && !ui.lq;
+  $("#lsort").value = so;
+  const includeCustom = tab !== "smart", includeSmart = tab !== "custom";
+  const rows = includeCustom ? ls.filter((l) => !q ||
+    (l.name + " " + l.desc + " " + l.items.map((x) => x.title).join(" ")).toLowerCase().includes(q)
+  ).map((l) => {
+    const S = listStats(l);
+    return { l, S, size: l.items.length, progress: listPct(l, S) };
+  }).sort((a, b) => compareLists(a, b, so)) : [];
+
+  const data = includeSmart ? raw() : [], diary = data.filter((e) => !e.wl), key = keyer(data),
+    watched = new Set(diary.map(key));
+  const smartRowsView = includeSmart ? smart.map((l) => {
+    const matches = smartRows(l.rule, data);
+    const size = matches.length, done = matches.filter((e) => watched.has(key(e))).length;
+    return { l, matches, size, progress: size ? Math.round(done / size * 100) : 0 };
+  }).filter(({ l, matches }) => matchesSearch(l, matches, q))
+    .sort((a, b) => compareLists(a, b, so)) : [];
+
+  const showCustom = includeCustom && (!q || rows.length > 0);
+  const showSmart = includeSmart && (!q || smartRowsView.length > 0);
+  $("#smart").hidden = !showSmart;
+  $("#custom-lists").hidden = !showCustom;
+  const noResults = $("#lists-empty");
+  noResults.hidden = showCustom || showSmart;
+  noResults.innerHTML = noResults.hidden ? "" :
+    '<div class="empty"><h2>No matching lists</h2><p>Try another list name, rule or title.</p><button type="button" class="btn" data-act="lists-clear">Clear search</button></div>';
+
+  if (showSmart) smartShelf(smartRowsView, tab === "smart" && !q);
+  else $("#smart-grid").replaceChildren();
+
+  const qs = showCustom && !q ? quickSources().filter((x) => !ls.some((l) => l.name.toLowerCase() === x.name.toLowerCase())) : [];
   const qk = $("#lquick");
   qk.hidden = !qs.length;
   qk.innerHTML = qs.length
     ? "<span>Quick start</span>" +
-      qs
-        .map(
-          (x) =>
-            '<button type="button" class="chip" data-act="l-quick" data-k="' +
-            x.k +
-            '">' +
-            esc(x.name) +
-            " · " +
-            x.items.length +
-            "</button>",
-        )
-        .join("")
+      qs.map((x) => '<button type="button" class="chip" data-act="l-quick" data-k="' +
+        esc(x.k) + '">' + esc(x.name) + " · " + x.items.length + "</button>").join("")
     : "";
-  if (!ls.length && smartLists().length) {
-    el.innerHTML = "";
+  if (!showCustom) {
+    el.replaceChildren();
     return;
   }
-  if (!ls.length) {
-    el.innerHTML =
-      '<div class="empty"><h2>No lists yet</h2><p>Make a list of favourites, a marathon, or a director’s films, and track how many you’ve watched.</p><button class="btn pri" data-act="new-list">Create a list</button></div>';
-    return;
-  }
-  let rows = ls.map((l) => ({ l: l, S: listStats(l) }));
-  const q = ui.lq.trim().toLowerCase();
-  if (q)
-    rows = rows.filter((r) =>
-      (r.l.name + " " + r.l.desc + " " + r.l.items.map((x) => x.title).join(" "))
-        .toLowerCase()
-        .includes(q),
-    );
-  const so = ui.lsort;
-  rows.sort(
-    so === "name"
-      ? (a, b) => a.l.name.localeCompare(b.l.name)
-      : so === "size"
-        ? (a, b) => b.l.items.length - a.l.items.length || b.l.u - a.l.u
-        : so === "progress"
-          ? (a, b) => listPct(b.l, b.S) - listPct(a.l, a.S) || b.l.u - a.l.u
-          : (a, b) => b.l.u - a.l.u,
-  );
   if (!rows.length) {
     el.innerHTML =
-      '<div class="empty"><h2>No matches</h2><p>No list or title matches that search.</p></div>';
+      '<div class="smart-empty"><div><strong>No custom lists yet</strong><p>Handpick titles and track how many you’ve watched.</p></div><button type="button" class="btn" data-act="new-list">Create a list</button></div>';
     return;
   }
   el.innerHTML = rows
@@ -156,4 +186,4 @@ function drawBody() {
     .join("");
 }
 
-export { listPct, listStats, quickList, renderLists };
+export { createList, listPct, listStats, quickList, renderLists, revealListType, selectListTab };

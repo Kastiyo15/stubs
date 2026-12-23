@@ -4,11 +4,15 @@ import { toast } from "./toast.js";
 import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { rawLists } from "../core/lists.js";
+import { uid } from "../core/format.js";
+import { copyName } from "../core/smart-list-model.js";
+import { smartEdit, smartLists } from "../features/smart-lists.js";
+import { revealListType } from "../pages/lists.js";
 import { render } from "../core/navigation.js";
 import { isFav, setFav } from "../features/favourites.js";
 import { addToList, newList } from "../features/list-editor.js";
 import { openSheet } from "../features/review-editor.js";
-import { removeEntry, saveEntry } from "../services/writes.js";
+import { removeEntry, saveEntry, removeList, saveList } from "../services/writes.js";
 
 /* ---------- quick actions menu (the ⋯ on cards) ---------- */
 let qm = null;
@@ -26,6 +30,8 @@ const QIC = {
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+  pin: '<path d="m9 3 9 9-3 1-2 5-3-3-6 6 6-6-3-3 5-2z"/>',
 };
 
 function qaBtn(e) {
@@ -38,6 +44,12 @@ function qaBtn(e) {
     ic(QIC.dots) +
     "</button>"
   );
+}
+
+function smartQaBtn(l) {
+  return '<button type="button" class="qa smart-menu" data-qa="' + esc(l.id) +
+    '" data-qa-list aria-label="Actions for ' + esc(l.name) + '" aria-haspopup="menu" aria-expanded="false">' +
+    ic(QIC.dots) + '</button>';
 }
 
 function qItem(act, icon, label, cls) {
@@ -54,7 +66,21 @@ function qItem(act, icon, label, cls) {
   );
 }
 
+function smartBody() {
+  const l = smartLists().find((x) => x.id === qm.id);
+  if (!l) return "";
+  if (qm.mode === "confirm")
+    return '<p class="qt">Delete <b>' + esc(l.name) + '</b>? Your matching titles will stay in your library.</p>' +
+      '<div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button>' +
+      '<button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">Delete</button></div>';
+  return qItem("edit", QIC.edit, "Edit rules") +
+    qItem("duplicate", QIC.copy, "Duplicate list") +
+    qItem("pin", QIC.pin, l.pinned ? "Unpin list" : "Pin list", l.pinned ? " on" : "") +
+    '<div class="qsep"></div>' + qItem("confirm", QIC.trash, "Delete…", " dng");
+}
+
 function qBody() {
+  if (qm.smart) return smartBody();
   const e = raw().find((x) => x.id === qm.id);
   if (!e) return "";
   const nm = esc(e.title);
@@ -143,7 +169,7 @@ function paintQM() {
 function openQM(btn) {
   if (qm && qm.btn === btn) return closeQM(true);
   if (qm) closeQM(false);
-  qm = { id: btn.dataset.qa, btn: btn, mode: "main", sy: scrollY };
+  qm = { id: btn.dataset.qa, btn: btn, smart: btn.hasAttribute("data-qa-list"), mode: "main", sy: scrollY };
   btn.setAttribute("aria-expanded", "true");
   paintQM();
 }
@@ -170,8 +196,42 @@ function refocusQA(id) {
   }, 0);
 }
 
+function smartAction(a) {
+  const l = smartLists().find((x) => x.id === qm.id);
+  if (!l) return closeQM(false);
+  if (a === "back" || a === "confirm") {
+    qm.mode = a === "back" ? "main" : "confirm";
+    return paintQM();
+  }
+  if (a === "edit") {
+    closeQM(true);
+    return smartEdit(l);
+  }
+  closeQM(false);
+  let focusId = l.id;
+  if (a === "pin") {
+    if (!saveList({ ...l, pinned: !l.pinned })) return refocusQA(l.id);
+    render();
+    toast(l.pinned ? "Smart List unpinned." : "Smart List pinned.");
+  } else if (a === "duplicate") {
+    const copy = { ...l, id: uid(), name: copyName(l.name, smartLists()), pinned: false, items: [] };
+    if (!saveList(copy)) return refocusQA(l.id);
+    focusId = copy.id;
+    revealListType("smart");
+    render();
+    toast("Smart List duplicated.");
+  } else if (a === "delete-yes") {
+    if (!removeList(l.id)) return refocusQA(l.id);
+    render();
+    $("#fab").focus({ preventScroll: true });
+    return;
+  }
+  refocusQA(focusId);
+}
+
 function qAction(a, t) {
   if (!qm) return;
+  if (qm.smart) return smartAction(a);
   const e = raw().find((x) => x.id === qm.id);
   if (!e) return closeQM(false);
   if (a === "back") {
@@ -252,4 +312,4 @@ function qAction(a, t) {
   }
 }
 
-export { closeQM, openQM, qAction, qaBtn, qm };
+export { closeQM, openQM, qAction, qaBtn, smartQaBtn, qm };

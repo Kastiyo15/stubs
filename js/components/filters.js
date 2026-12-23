@@ -259,14 +259,15 @@ function initFilters() {
     } catch {}
     function update() {
       const n = +menu.value;
-      $("#" + target).style.setProperty(
+      $("#" + (target === "llist" ? "lists" : target)).style.setProperty(
         "--diary-width",
         n ? "max(228px, calc((100% + 14px) / " + n + " - 14px))" : "232px",
       );
     }
     update();
     menu.onchange = () => {
-      reflow(target, update);
+      if (target === "llist") reflow("smart-grid", () => reflow(target, update));
+      else reflow(target, update);
       try {
         localStorage.setItem("stubs:" + key, menu.value);
       } catch {}

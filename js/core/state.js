@@ -6,6 +6,7 @@ const ui = {
   facet: null,
   fav: false,
   lq: "",
+  ltab: "all",
   lsort: "recent",
   cm: "",
   cd: "",

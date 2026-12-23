@@ -11,7 +11,7 @@ import { render } from "../core/navigation.js";
 import { appState, editor, viewState } from "../core/state.js";
 import { drawAddResults, listPick, loadSrc, pasteAdd } from "./list-search.js";
 import { openSheet } from "./review-editor.js";
-import { listPct, listStats } from "../pages/lists.js";
+import { listPct, listStats, revealListType } from "../pages/lists.js";
 import { observeScores, tileScore } from "../services/scores.js";
 import { removeList, saveList } from "../services/writes.js";
 
@@ -34,6 +34,7 @@ function newList(item) {
     items: item ? [normItem(item)] : [],
   };
   if (!saveList(l)) return;
+  revealListType("custom");
   render();
   openList(l.id, { focusName: true });
 }

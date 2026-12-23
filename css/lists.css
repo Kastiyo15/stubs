@@ -108,3 +108,259 @@ button.res {
 button.res:disabled {
   cursor: default;
 }
+
+/* Lists navigation and Smart List collection cards. */
+#lists .list-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 420px);
+  margin: 0 0 18px;
+  padding: 4px;
+  border-color: var(--line);
+}
+#lists .list-tabs button {
+  width: auto;
+  min-width: 0;
+  padding: 0 8px;
+  font: 600 15px/1.2 var(--body);
+}
+#lists .list-heading {
+  font: 800 21px/1.2 var(--display);
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+#lists #smart {
+  margin: 20px 0 26px;
+}
+#lists #custom-lists {
+  margin-top: 20px;
+}
+#lists-empty {
+  margin-top: 20px;
+}
+#smart-grid {
+  position: relative;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(232px, var(--diary-width, 232px))), 1fr));
+  gap: 14px;
+}
+.smart-card {
+  min-width: 0;
+  background: var(--surf);
+}
+.smart-card .smart-art {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 16/8;
+  background: linear-gradient(140deg, var(--surf-2), var(--bg));
+}
+.smart-art-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  opacity: .65;
+  z-index: -1;
+}
+.smart-art-fallback .i {
+  width: 36px;
+  height: 36px;
+}
+.smart-cover {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.smart-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  object-position: center 32%;
+}
+.smart-art.single-poster .smart-cover img {
+  object-fit: contain;
+}
+.smart-cover img.broken {
+  opacity: 0;
+}
+.smart-art::after {
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 70%, rgba(14, 7, 25, .3));
+}
+.smart-card .smart-menu {
+  opacity: 1;
+  transform: none;
+  top: 8px;
+  right: 8px;
+}
+.smart-pin {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(14, 7, 25, .86);
+  color: var(--accent);
+}
+.smart-pin .i {
+  width: 16px;
+  height: 16px;
+}
+.smart-body {
+  width: 100%;
+  padding: 13px 14px 14px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.smart-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.smart-title .title {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.smart-icon {
+  color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 1px;
+}
+.smart-icon.star { color: var(--star); }
+.smart-icon.heart { color: var(--heart); }
+.smart-icon.clock, .smart-icon.tv, .smart-icon.bookmark { color: var(--tv); }
+.smart-rules {
+  color: var(--mute);
+  font: 400 13px/1.4 var(--body);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.smart-count {
+  color: var(--accent);
+  font: 600 13px/1.4 var(--body);
+  font-variant-numeric: tabular-nums;
+  margin-top: auto;
+}
+html[data-motion="full"] .smart-cover img {
+  transition: transform var(--card-time) var(--ease-out);
+}
+@media (hover:hover) {
+  html[data-motion="full"] .smart-card:hover .smart-cover img {
+    transform: scale(1.025);
+  }
+  html[data-motion="full"] .smart-card:hover {
+    transform: none;
+  }
+}
+.smart-create {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 166px;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line-hi);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, .025);
+  color: var(--mute);
+  text-align: center;
+  padding: 18px;
+  font: 600 14px/1.3 var(--body);
+}
+.smart-create .i {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+.smart-create:is(:hover,:focus-visible) {
+  color: var(--ink);
+  background: var(--surf);
+}
+.smart-empty {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, .025);
+}
+.smart-empty > .i {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.smart-empty > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.smart-empty p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.list-create-choices {
+  display: grid;
+  gap: 10px;
+}
+.list-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  border-radius: var(--r-lg);
+  padding: 16px;
+  background: var(--surf);
+  border: 1px solid var(--line);
+}
+.list-choice:hover { border-color: var(--accent); }
+.list-choice > .i { color: var(--accent); flex-shrink: 0; }
+.list-choice > span:nth-child(2) { flex: 1; min-width: 0; }
+.list-choice strong, .list-choice small { display: block; }
+.list-choice small { color: var(--mute); margin-top: 4px; font-size: 14px; }
+.list-choice > span:last-child { color: var(--accent); font-size: 24px; }
+@container (max-width: 640px) {
+  #lists .list-tabs { margin-bottom: 12px; }
+  #lists #smart, #lists #custom-lists { margin-top: 16px; }
+  #smart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .smart-body { padding: 11px 10px; gap: 6px; }
+  .smart-title { gap: 5px; }
+  .smart-title .title { font-size: 15px; }
+  .smart-icon { width: 15px; height: 15px; flex-basis: 15px; }
+  .smart-rules, .smart-count { font-size: 12px; }
+  .smart-card .smart-menu { top: 6px; right: 6px; }
+  .smart-create { min-height: 160px; }
+  #lists .ltools .search { flex-basis: 100%; }
+}
+@container (max-width: 310px) {
+  #smart-grid { grid-template-columns: minmax(0, 1fr); }
+  .smart-empty .btn { width: 100%; }
+}

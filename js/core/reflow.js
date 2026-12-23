@@ -10,7 +10,7 @@ function measure(box) {
   const entries = new Map();
   for (const node of box.children) {
     const button = node.firstElementChild;
-    const key = node.dataset.k ?? button?.dataset.id ?? button?.dataset.lid;
+    const key = node.dataset.k ?? button?.dataset.id ?? button?.dataset.lid ?? button?.dataset.smart;
     if (!key || !node.matches(".card,.li")) continue;
     const rect = node.getBoundingClientRect();
     if (rect.top > innerHeight && entries.size) break;

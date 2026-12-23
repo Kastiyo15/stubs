@@ -291,7 +291,11 @@
         <section id="stats" hidden></section>
         <section id="home" hidden></section>
         <section id="lists" hidden>
-          <div id="smart"></div>
+          <nav class="list-tabs vt" aria-label="List type">
+            <button type="button" data-list-tab="all" aria-pressed="true">All lists</button>
+            <button type="button" data-list-tab="custom" aria-pressed="false">Custom</button>
+            <button type="button" data-list-tab="smart" aria-pressed="false">Smart</button>
+          </nav>
           <div class="ltools" id="ltools">
             <label class="search"
               ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -315,8 +319,16 @@
               <option value="6">Up to 6 columns</option>
             </select>
           </div>
-          <div class="lquick" id="lquick" hidden></div>
-          <div id="llist" class="grid"></div>
+          <section id="smart" aria-labelledby="smart-heading">
+            <h2 id="smart-heading" class="list-heading">Smart Lists</h2>
+            <div id="smart-grid" class="grid"></div>
+          </section>
+          <section id="custom-lists" aria-labelledby="custom-heading">
+            <h2 id="custom-heading" class="list-heading">Custom lists</h2>
+            <div class="lquick" id="lquick" hidden></div>
+            <div id="llist" class="grid"></div>
+          </section>
+          <div id="lists-empty" role="status" hidden></div>
         </section>
         <section id="settings" hidden></section>
         <p class="foot" id="foot"></p>
