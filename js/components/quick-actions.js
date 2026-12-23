@@ -10,7 +10,7 @@ import { smartEdit, smartLists } from "../features/smart-lists.js";
 import { revealListType } from "../pages/lists.js";
 import { render } from "../core/navigation.js";
 import { isFav, setFav } from "../features/favourites.js";
-import { addToList, newList } from "../features/list-editor.js";
+import { addToList, newList, openList } from "../features/list-editor.js";
 import { openSheet } from "../features/review-editor.js";
 import { removeEntry, saveEntry, removeList, saveList } from "../services/writes.js";
 
@@ -66,14 +66,16 @@ function qItem(act, icon, label, cls) {
   );
 }
 
+function collectionLists() { return [...smartLists(), ...rawLists()]; }
+
 function smartBody() {
-  const l = smartLists().find((x) => x.id === qm.id);
+  const l = collectionLists().find((x) => x.id === qm.id);
   if (!l) return "";
   if (qm.mode === "confirm")
-    return '<p class="qt">Delete <b>' + esc(l.name) + '</b>? Your matching titles will stay in your library.</p>' +
+    return '<p class="qt">Delete <b>' + esc(l.name) + '</b>? Your titles will stay in your library.</p>' +
       '<div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button>' +
       '<button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">Delete</button></div>';
-  return qItem("edit", QIC.edit, "Edit rules") +
+  return qItem("edit", QIC.edit, l.rule ? "Edit rules" : "Edit list") +
     qItem("duplicate", QIC.copy, "Duplicate list") +
     qItem("pin", QIC.pin, l.pinned ? "Unpin list" : "Pin list", l.pinned ? " on" : "") +
     '<div class="qsep"></div>' + qItem("confirm", QIC.trash, "Delete…", " dng");
@@ -197,7 +199,7 @@ function refocusQA(id) {
 }
 
 function smartAction(a) {
-  const l = smartLists().find((x) => x.id === qm.id);
+  const l = collectionLists().find((x) => x.id === qm.id);
   if (!l) return closeQM(false);
   if (a === "back" || a === "confirm") {
     qm.mode = a === "back" ? "main" : "confirm";
@@ -205,21 +207,21 @@ function smartAction(a) {
   }
   if (a === "edit") {
     closeQM(true);
-    return smartEdit(l);
+    return l.rule ? smartEdit(l) : openList(l.id);
   }
   closeQM(false);
   let focusId = l.id;
   if (a === "pin") {
     if (!saveList({ ...l, pinned: !l.pinned })) return refocusQA(l.id);
     render();
-    toast(l.pinned ? "Smart List unpinned." : "Smart List pinned.");
+    toast(l.pinned ? "List unpinned." : "List pinned.");
   } else if (a === "duplicate") {
-    const copy = { ...l, id: uid(), name: copyName(l.name, smartLists()), pinned: false, items: [] };
+    const copy = { ...l, id: uid(), name: copyName(l.name, collectionLists()), pinned: false, items: l.rule ? [] : structuredClone(l.items) };
     if (!saveList(copy)) return refocusQA(l.id);
     focusId = copy.id;
-    revealListType("smart");
+    revealListType(l.rule ? "smart" : "custom");
     render();
-    toast("Smart List duplicated.");
+    toast("List duplicated.");
   } else if (a === "delete-yes") {
     if (!removeList(l.id)) return refocusQA(l.id);
     render();

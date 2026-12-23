@@ -2,24 +2,22 @@ import { reflow } from "../core/reflow.js";
 import { popup, tool } from "../components/dialog.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { toast } from "../components/toast.js";
-import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { today, uid } from "../core/format.js";
-import { all, keyer, raw, uniq, wlAll } from "../core/library.js";
+import { all, raw, uniq, wlAll } from "../core/library.js";
 import { normItem, rawLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, ui, viewState } from "../core/state.js";
-import { newList, openList } from "../features/list-editor.js";
-import { smartEdit, smartLists, smartRows, smartShelf } from "../features/smart-lists.js";
-import { compareLists, matchesSearch, smartIndex } from "../core/smart-list-model.js";
-import { editSmartDetail, renderSmartDetail } from "./smart-list-detail.js";
+import { newList } from "../features/list-editor.js";
+import { smartEdit, smartLists, smartRows, smartShelf, customShelf } from "../features/smart-lists.js";
+import { compareLists, customTitles, matchesSearch, smartIndex } from "../core/smart-list-model.js";
+import { editSmartDetail, openCustomDetail, renderSmartDetail } from "./smart-list-detail.js";
 import { saveList } from "../services/writes.js";
 
 function listStats(l) {
-  const diary = all(),
-    kf = keyer(diary.concat(l.items)),
-    reps = new Map(uniq(diary).map((r) => [kf(r), r]));
-  return { kf: kf, reps: reps, watched: l.items.filter((i) => reps.has(kf(i))).length };
+  const index = smartIndex(raw(), l.items), titles = customTitles(l, index);
+  const reps = new Map(titles.filter((e) => e.seen).map((e) => [e.identity, e]));
+  return { kf: index.key, reps, watched: titles.filter((e) => e.seen).length };
 }
 
 function listPct(l, S) {
@@ -47,7 +45,7 @@ function quickList(k) {
   const sc = quickSources().find((x) => x.k === k);
   if (!sc) return;
   const ex = rawLists().find((l) => l.name.toLowerCase() === sc.name.toLowerCase());
-  if (ex) return openList(ex.id);
+  if (ex) return openCustomDetail(ex.id);
   const l = { id: "l" + uid().slice(1), name: sc.name, desc: "", ranked: false, items: sc.items };
   if (!saveList(l)) return;
   revealListType("custom");
@@ -59,7 +57,7 @@ function quickList(k) {
       sc.items.length +
       (sc.items.length === 1 ? " title." : " titles."),
   );
-  openList(l.id);
+  openCustomDetail(l.id);
 }
 
 function revealListType(type) {
@@ -89,7 +87,7 @@ function selectListTab(tab) {
 
 function renderLists(switching = false) {
   if (viewState.smartDetail) {
-    const l = smartLists().find((x) => x.id === viewState.smartDetail.id);
+    const l = (viewState.smartDetail.custom ? rawLists() : smartLists()).find((x) => x.id === viewState.smartDetail.id);
     if (l) return renderSmartDetail(l, switching);
     viewState.smartDetail = null;
   }
@@ -117,14 +115,16 @@ function drawBody() {
   $("#ltools").hidden = !appState.store.lists.length && !ui.lq;
   $("#lsort").value = so;
   const includeCustom = tab !== "smart", includeSmart = tab !== "custom";
+  const data = raw();
   const rows = includeCustom ? ls.filter((l) => !q ||
     (l.name + " " + l.desc + " " + l.items.map((x) => x.title).join(" ")).toLowerCase().includes(q)
   ).map((l) => {
-    const S = listStats(l);
-    return { l, S, size: l.items.length, progress: listPct(l, S) };
+    const matches = customTitles(l, smartIndex(data, l.items));
+    const watched = matches.filter((e) => e.seen).length;
+    return { l, matches, size: matches.length, progress: matches.length ? Math.round(watched / matches.length * 100) : 0 };
   }).sort((a, b) => compareLists(a, b, so)) : [];
 
-  const index = smartIndex(includeSmart ? raw() : []);
+  const index = smartIndex(includeSmart ? data : []);
   const smartRowsView = includeSmart ? smart.map((l) => {
     const matches = smartRows(l.rule, index);
     const size = matches.length, done = matches.filter((e) => e.seen).length;
@@ -156,47 +156,7 @@ function drawBody() {
     el.replaceChildren();
     return;
   }
-  if (!rows.length) {
-    el.innerHTML =
-      '<div class="smart-empty"><div><strong>No custom lists yet</strong><p>Handpick titles and track how many you’ve watched.</p></div><button type="button" class="btn" data-act="new-list">Create a list</button></div>';
-    return;
-  }
-  el.innerHTML = rows
-    .map((r) => {
-      const l = r.l,
-        S = r.S,
-        pct = listPct(l, S),
-        covers = l.items.filter((x) => x.po).slice(0, 3);
-      return (
-        '<div class="card"><button class="cmain" data-lid="' +
-        esc(l.id) +
-        '"><div class="cimg">' +
-        covers
-          .map(
-            (x) =>
-              '<span class="cover"><img alt="" loading="lazy" src="' + IMG + "w342" + x.po + '"></span>',
-          )
-          .join("") +
-        '<span class="cdate"><b>' +
-        l.items.length +
-        "</b> " +
-        (l.items.length === 1 ? "title" : "titles") +
-        '</span></div><div class="cbody"><div class="t"><span class="title">' +
-        esc(l.name) +
-        "</span></div>" +
-        (l.desc ? '<p class="rev">' + esc(l.desc) + "</p>" : "") +
-        '<div class="bar" style="margin-top:10px"><i style="width:' +
-        pct +
-        '%"></i></div><p class="hint" style="margin:6px 0 0">' +
-        S.watched +
-        " of " +
-        l.items.length +
-        " watched · " +
-        pct +
-        "%</p></div></button></div>"
-      );
-    })
-    .join("");
+  customShelf(rows, tab === "custom" && !q);
 }
 
 export { createList, listPct, listStats, quickList, renderLists, revealListType, selectListTab };

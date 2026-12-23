@@ -57,13 +57,14 @@ test("Pinned Smart Lists sort first; remaining lists honor sort choice", () => {
   assert.deepEqual([...rows].sort((a,b) => compareLists(a,b,"recent")).map(r => r.l.name), ["Z","A","B"]);
 });
 
-test("Pin survives list normalization, while unpinned and custom lists preserve their format", () => {
+test("Pin survives normalization for both Smart and Custom Lists", () => {
   const l = { id: "s", name: "Smart", rule: { year: "1970" }, pinned: true };
   const normalized = normList(l);
   assert.equal(normalized.pinned, true);
   assert.deepEqual(normalized.rule, l.rule);
   assert.equal(Object.hasOwn(normList({ ...l, pinned: false }), "pinned"), false);
-  assert.equal(Object.hasOwn(normList({ id: "c", name: "Custom", pinned: true }), "pinned"), false);
+  assert.equal(normList({ id: "c", name: "Custom", pinned: true }).pinned, true);
+  assert.equal(Object.hasOwn(normList({ id: "c", name: "Custom" }), "rule"), false);
 });
 
 test("Duplicate names are unique, case insensitive and bounded to 80 characters", () => {
@@ -164,4 +165,63 @@ test("Dynamic rules prevent duplicate categories and incomplete rows do not affe
   assert.equal(smartTitles(buildRule(fields, rows), smartIndex(entries)).length, 2);
   pending.value = "film";
   assert.equal(smartTitles(buildRule(fields, rows), smartIndex(entries)).length, 1);
+});
+
+test("Custom titles retain order, rank, missing titles and history without changing membership", async () => {
+  const { smartIndex, customTitles, filterSmartTitles } = await import("../js/core/smart-list-model.js");
+  const data = [
+    entry("new", { title: "Arrival", tmdb: 1, watched: "2026-12-20", rating: 5, po: "/arrival.jpg" }),
+    entry("old", { title: "Arrival", tmdb: 1, watched: "2020-01-01", rating: 3 }),
+    entry("watch", { title: "Severance", kind: "tv", tmdb: 2, wl: true, watched: "", rating: 0 }),
+  ];
+  const list = { ranked: true, items: [
+    { title: "Unlogged", kind: "film", year: 2000, tmdb: 3, po: "" },
+    { title: "Arrival", kind: "film", year: 2025, tmdb: 0, po: "" },
+    { title: "Severance", kind: "tv", year: 2025, tmdb: 2, po: "" },
+    { title: "Arrival", kind: "film", year: 2025, tmdb: 1, po: "" },
+  ] };
+  const before = structuredClone(list);
+  const rows = customTitles(list, smartIndex(data, list.items));
+  assert.deepEqual(rows.map(e => [e.title, e.id, e.rank, e.views]), [
+    ["Unlogged", "", 1, 0], ["Arrival", "new", 2, 2], ["Severance", "watch", 3, 0], ["Arrival", "new", 4, 2],
+  ]);
+  assert.equal(rows[1].firstSeen, "2020-01-01");
+  assert.equal(rows[1].po, "/arrival.jpg");
+  assert.equal(new Set(rows.map(e => e.key)).size, rows.length);
+  assert.deepEqual(filterSmartTitles(rows, "", "all", "manual").map(e => e.rank), [1,2,3,4]);
+  assert.deepEqual(filterSmartTitles(rows, "", "watched", "manual").map(e => e.rank), [2,4]);
+  assert.deepEqual(list, before);
+});
+
+test("Additional rules distinguish entry filters from lifetime history", async () => {
+  const { smartIndex, smartTitles, ruleSummary } = await import("../js/core/smart-list-model.js");
+  const data = [
+    entry("new", { title: "Film", tmdb: 1, year: 1998, liked: false, watched: "2026-03-01" }),
+    entry("old", { title: "Film", tmdb: 1, year: 1998, liked: true, watched: "2024-03-01" }),
+    entry("wl", { title: "Film", tmdb: 1, year: 1998, wl: true, watched: "", rating: 0 }),
+    entry("unseen", { title: "Unseen", tmdb: 2, wl: true, watched: "", rating: 0 }),
+    entry("tv", { title: "TV", tmdb: 3, kind: "tv", status: "watching", watched: "2026-05-01" }),
+    entry("tv-old", { title: "TV", tmdb: 3, kind: "tv", status: "hold", watched: "2025-05-01" }),
+  ];
+  const index = smartIndex(data);
+  const ids = (rule) => smartTitles(rule, index).map(e => e.id);
+  assert.deepEqual(ids({ source: "watch", seen: "no" }), ["unseen"]);
+  assert.deepEqual(ids({ source: "watch", seen: "yes", viewCount: "2" }), ["wl"]);
+  assert.deepEqual(ids({ liked: "yes", decade: "1990", watchedYear: "2024" }), ["old"]);
+  assert.deepEqual(ids({ liked: "yes", watchedYear: "2026" }), []);
+  assert.deepEqual(ids({ tvStatus: "watching" }), ["tv"]);
+  assert.deepEqual(ids({ tvStatus: "hold" }), []);
+  assert.match(ruleSummary({ decade: "1990", viewCount: "2" }), /1990s releases.*2\+ diary logs/);
+});
+
+test("Each template can populate the dynamic editor even with an empty library", async () => {
+  const { smartTemplates, ruleFields, activeRules, completeRule, buildRule } = await import("../js/core/smart-rule-builder.js");
+  const fields = ruleFields([]);
+  for (const template of smartTemplates()) {
+    const rows = activeRules(fields, template.rule);
+    assert.equal(rows.length, Object.keys(template.rule).length);
+    assert.ok(rows.every(r => completeRule(fields, r)), template.name);
+    const saved = buildRule(fields, rows);
+    for (const [key, value] of Object.entries(template.rule)) assert.equal(saved[key], value);
+  }
 });

@@ -4,7 +4,7 @@ import { fmtDate } from "../core/format.js";
 import { keyer, raw, tally } from "../core/library.js";
 import { rawLists } from "../core/lists.js";
 import { editor } from "../core/state.js";
-import { openList } from "./list-editor.js";
+import { openCustomDetail } from "../pages/smart-list-detail.js";
 import { openPerson } from "./people.js";
 import { openDetail } from "./title-details.js";
 import { statNote } from "../stats/charts.js";
@@ -114,7 +114,7 @@ function globalFind() {
           [l.name, l.desc, ...l.items.map((x) => x.title)].join(" ").toLowerCase().includes(v),
         ),
         (l) => esc(l.name),
-        (l) => openList(l.id),
+        (l) => openCustomDetail(l.id),
       );
     }
     out.innerHTML = h || statNote("No matches.");

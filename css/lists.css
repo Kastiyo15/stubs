@@ -138,7 +138,7 @@ button.res:disabled {
 #lists-empty {
   margin-top: 20px;
 }
-#smart-grid {
+#smart-grid, #llist {
   position: relative;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(232px, var(--diary-width, 232px))), 1fr));
   gap: 14px;
@@ -347,7 +347,7 @@ html[data-motion="full"] .smart-cover img {
 @container (max-width: 640px) {
   #lists .list-tabs { margin-bottom: 12px; }
   #lists #smart, #lists #custom-lists { margin-top: 16px; }
-  #smart-grid {
+  #smart-grid, #llist {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
@@ -361,7 +361,7 @@ html[data-motion="full"] .smart-cover img {
   #lists .ltools .search { flex-basis: 100%; }
 }
 @container (max-width: 310px) {
-  #smart-grid { grid-template-columns: minmax(0, 1fr); }
+  #smart-grid, #llist { grid-template-columns: minmax(0, 1fr); }
   .smart-empty .btn { width: 100%; }
 }
 
@@ -772,4 +772,49 @@ html[data-motion="full"] .smart-cover img {
   .smart-rule-type { grid-column: 1; }
   .smart-rule-value { grid-column: 1; grid-row: 2; }
   .smart-remove-rule { grid-column: 2; grid-row: 1 / 3; }
+}
+
+/* Custom collections use the same artwork and layout as Smart Lists. */
+.custom-card-progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--mute);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.custom-card-bar { display: block; height: 5px; }
+.custom-card-bar i { background: linear-gradient(90deg, var(--accent), var(--tv)); }
+.custom-detail-desc { font-size: 15px; line-height: 1.5; margin: 0; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.custom-detail .smart-detail-rules[hidden] + .smart-progress { margin-top: 0; }
+.custom-rank {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+  z-index: 1;
+  padding: 3px 7px;
+  min-width: 26px;
+  border-radius: 6px;
+  background: rgba(14, 7, 25, .9);
+  border: 1px solid var(--line-hi);
+  color: var(--ink);
+  font: 700 13px/1.4 var(--body);
+  text-align: center;
+}
+#smart-titles.list .custom-rank { left: 2px; top: 2px; padding: 1px 4px; min-width: 18px; font-size: 11px; }
+.custom-log-label { color: var(--accent); font-size: 12px; }
+.smart-template-field select { width: 100%; }
+@container (max-width: 640px) {
+  #smart-detail.custom-detail .smart-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #smart-detail.custom-detail .smart-controls .search { grid-column: 1; min-width: 0; padding-inline: 10px; }
+  #smart-detail.custom-detail .smart-controls select { width: 100%; }
+  #smart-detail.custom-detail .smart-controls .vt { grid-column: 2; justify-self: end; }
+  #lquick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; }
+  #lquick > * { flex: 0 0 auto; }
+  #lquick::-webkit-scrollbar { display: none; }
+}
+
+@container (max-width: 340px) {
+  #smart-detail .smart-status-row .chip { font-size: 12px; padding-inline: 7px; min-height: 38px; }
+  #smart-detail.custom-detail .smart-controls { gap: 7px; }
 }

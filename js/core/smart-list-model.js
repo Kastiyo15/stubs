@@ -1,4 +1,5 @@
 import { keyer } from "./library.js";
+import { STATUS } from "./validation.js";
 
 function matchingRows(rule, data) {
   return data
@@ -11,15 +12,18 @@ function matchingRows(rule, data) {
         (!rule.rating || e.rating >= +rule.rating) &&
         (!rule.length || (e.runtime > 0 && e.runtime <= +rule.length)) &&
         (!rule.fav || e.fav) &&
-        (!rule.year || e.year === +rule.year),
+        (!rule.year || e.year === +rule.year) &&
+        (!rule.decade || (e.year >= +rule.decade && e.year < +rule.decade + 10)) &&
+        (!rule.liked || e.liked) &&
+        (!rule.watchedYear || (!e.wl && e.watched.startsWith(String(rule.watchedYear) + "-"))),
     )
     .sort((a, b) => b.watched.localeCompare(a.watched));
 }
 
 // Use the same identity rules as the diary, including TMDB IDs, and build
 // history once for all Smart Lists. No stored entry is changed.
-function smartIndex(data) {
-  const key = keyer(data), groups = new Map();
+function smartIndex(data, items = []) {
+  const key = keyer(data.concat(items)), groups = new Map();
   for (const e of data) {
     const k = key(e);
     if (!groups.has(k)) groups.set(k, { all: [], diary: [] });
@@ -34,9 +38,33 @@ function smartIndex(data) {
   return { data, key, groups };
 }
 
+// Summarise the entire diary history, whether the title belongs to a smart
+// or handpicked list. The representative remains an actual library record.
+function titleHistory(rep, group, matchedDiary = group.diary) {
+  const { all, diary } = group;
+  const rated = matchedDiary.find((e) => e.rating > 0) || diary.find((e) => e.rating > 0);
+  const fallback = (field) => rep[field] || all.find((e) => e[field])?.[field] || "";
+  return {
+    ...rep,
+    po: fallback("po"),
+    bd: fallback("bd"),
+    runtime: Number(fallback("runtime")) || 0,
+    year: Number(fallback("year")) || 0,
+    rating: rated?.rating || rep.rating || 0,
+    views: diary.length,
+    seen: diary.length > 0,
+    firstSeen: diary.reduce((first, e) => e.watched || first, ""),
+    status: diary[0]?.status || "",
+    fav: diary.some((e) => e.fav),
+    liked: diary.some((e) => e.liked),
+    genres: [...new Set(all.flatMap((e) => e.genres))],
+    tags: [...new Set(all.flatMap((e) => e.tags))],
+  };
+}
+
 function smartTitles(rule, index) {
-  // Rules must all match the same underlying entry, as before. Collapse
-  // those matches to titles, then calculate lifetime stats from the diary.
+  // The original rules still all match one underlying entry. History-based
+  // rules apply to the whole title, never just the matching log.
   const hits = new Map();
   for (const e of matchingRows(rule, index.data)) {
     const k = index.key(e);
@@ -44,28 +72,30 @@ function smartTitles(rule, index) {
     hits.get(k).push(e);
   }
   return [...hits].map(([key, matches]) => {
-    const { all, diary } = index.groups.get(key);
     const matchedDiary = matches.filter((e) => !e.wl);
-    const rep = matchedDiary[0] || matches[0];
-    const rated = matchedDiary.find((e) => e.rating > 0) || diary.find((e) => e.rating > 0);
-    const earliest = diary.reduce((first, e) => e.watched || first, "");
-    const fallback = (field) => rep[field] || all.find((e) => e[field])?.[field] || "";
+    return { ...titleHistory(matchedDiary[0] || matches[0], index.groups.get(key), matchedDiary), key };
+  }).filter((e) =>
+    (!rule.seen || e.seen === (rule.seen === "yes")) &&
+    (!rule.viewCount || e.views >= +rule.viewCount) &&
+    (!rule.tvStatus || (e.kind === "tv" && e.status === rule.tvStatus))
+  );
+}
+
+function customTitles(list, index) {
+  const occurrences = new Map();
+  return list.items.map((item, i) => {
+    const identity = index.key(item);
+    const group = index.groups.get(identity) || { all: [], diary: [] };
+    const rep = group.diary[0] || group.all[0];
+    const history = titleHistory(rep || item, group);
+    // Preserve handpicked membership and rank, even for imported duplicates
+    // or titles that have never existed in the diary/watchlist.
+    const occurrence = occurrences.get(identity) || 0;
+    occurrences.set(identity, occurrence + 1);
     return {
-      ...rep,
-      key,
-      po: fallback("po"),
-      bd: fallback("bd"),
-      runtime: Number(fallback("runtime")) || 0,
-      year: Number(fallback("year")) || 0,
-      rating: rated?.rating || rep.rating || 0,
-      views: diary.length,
-      seen: diary.length > 0,
-      firstSeen: earliest,
-      status: diary[0]?.status || "",
-      fav: diary.some((e) => e.fav),
-      liked: diary.some((e) => e.liked),
-      genres: [...new Set(all.flatMap((e) => e.genres))],
-      tags: [...new Set(all.flatMap((e) => e.tags))],
+      ...history, id: rep?.id || "", key: identity + "|item:" + occurrence,
+      identity, itemIndex: i, rank: list.ranked ? i + 1 : 0,
+      title: item.title, kind: item.kind, po: item.po || history.po,
     };
   });
 }
@@ -76,6 +106,7 @@ function filterSmartTitles(rows, query, filter, sort) {
     if ((filter === "watched" && !e.seen) || (filter === "unwatched" && e.seen)) return false;
     return !q || [e.title, e.year, ...e.genres, ...e.tags].join(" ").toLowerCase().includes(q);
   });
+  if (sort === "manual") return list;
   const title = (a, b) => a.title.localeCompare(b.title) || a.year - b.year || a.key.localeCompare(b.key);
   const nonzero = (n) => n || Infinity;
   return list.sort((a, b) => {
@@ -99,6 +130,12 @@ function ruleParts(r) {
     r.length ? "Up to " + r.length + " min" : "",
     r.year ? "Released " + r.year : "",
     r.fav ? "Favourites only" : "",
+    r.liked ? "Liked titles" : "",
+    r.decade ? r.decade + "s releases" : "",
+    r.watchedYear ? "Logged in " + r.watchedYear : "",
+    r.seen === "yes" ? "Watched" : r.seen === "no" ? "Unwatched" : "",
+    r.viewCount ? r.viewCount + "+ diary logs" : "",
+    r.tvStatus ? STATUS[r.tvStatus] || r.tvStatus : "",
   ].filter(Boolean);
 }
 
@@ -107,11 +144,11 @@ function ruleSummary(r) {
 }
 
 function ruleIcon(r) {
-  if (r.fav) return "heart";
+  if (r.fav || r.liked) return "heart";
   if (r.rating) return "star";
   if (r.length) return "clock";
   if (r.kind === "film") return "film";
-  if (r.kind === "tv") return "tv";
+  if (r.kind === "tv" || r.tvStatus) return "tv";
   if (r.tag) return "tag";
   if (r.source === "watch") return "bookmark";
   return "filter";
@@ -160,4 +197,4 @@ function copyName(name, lists) {
   return candidate;
 }
 
-export { matchingRows, smartIndex, smartTitles, filterSmartTitles, ruleParts, ruleSummary, ruleIcon, listArtwork, matchesSearch, compareLists, copyName };
+export { matchingRows, smartIndex, smartTitles, customTitles, filterSmartTitles, ruleParts, ruleSummary, ruleIcon, listArtwork, matchesSearch, compareLists, copyName };

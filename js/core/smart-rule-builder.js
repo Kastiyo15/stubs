@@ -1,3 +1,6 @@
+import { STATUS } from "./validation.js";
+import { today } from "./format.js";
+
 // Keep the saved flat rule schema and AND semantics used by existing Smart Lists.
 const distinct = (values) => [...new Set(values.filter(Boolean).map(String))].sort((a, b) => a.localeCompare(b));
 const pairs = (values, label = String) => values.map((v) => [String(v), label(v)]);
@@ -8,10 +11,16 @@ function ruleFields(data, saved = {}) {
     kind: { label: "Type", choices: [["film", "Film"], ["tv", "TV"]] },
     genre: { label: "Genre", choices: pairs(distinct(data.flatMap((e) => e.genres))) },
     tag: { label: "Tag", choices: pairs(distinct(data.flatMap((e) => e.tags))) },
-    rating: { label: "Rating", choices: pairs([3, 3.5, 4, 4.5, 5], (v) => v + " ★ or higher") },
+    rating: { label: "Rating", choices: pairs([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5], (v) => v + " ★ or higher") },
     length: { label: "Runtime", choices: pairs([90, 120, 150, 180], (v) => v + " min or less") },
     year: { label: "Release year", choices: pairs(distinct(data.map((e) => e.year)).sort((a, b) => +b - +a)) },
     fav: { label: "Favourites", choices: [["yes", "Favourites only"]] },
+    liked: { label: "Liked", choices: [["yes", "Liked titles only"]] },
+    decade: { label: "Release decade", choices: pairs(distinct(data.map((e) => Math.floor(e.year / 10) * 10)).sort((a, b) => +b - +a), (v) => v + "s") },
+    watchedYear: { label: "Year logged", choices: pairs(distinct([today().slice(0, 4), ...data.filter((e) => !e.wl && e.watched).map((e) => e.watched.slice(0, 4))]).sort().reverse()) },
+    seen: { label: "Viewing status", choices: [["yes", "Watched"], ["no", "Unwatched"]] },
+    viewCount: { label: "Diary logs", choices: pairs([2, 3, 5, 10], (v) => v + " or more") },
+    tvStatus: { label: "TV status", choices: Object.entries(STATUS) },
   };
   // Retain imported or older filter values, even if not currently in the library.
   for (const [key, field] of Object.entries(fields)) {
@@ -43,4 +52,17 @@ function buildRule(fields, rows, saved = {}) {
   return rule;
 }
 
-export { ruleFields, activeRules, availableFields, completeRule, buildRule };
+function smartTemplates() {
+  const year = today().slice(0, 4);
+  return [
+    { id: "favourites", name: "Favourite films", rule: { kind: "film", fav: "yes" } },
+    { id: "top", name: "Top rated", rule: { rating: "4.5" } },
+    { id: "short", name: "Short films to watch", rule: { source: "watch", kind: "film", length: "90", seen: "no" } },
+    { id: "unwatched", name: "Unwatched watchlist", rule: { source: "watch", seen: "no" } },
+    { id: "rewatches", name: "Most rewatched films", rule: { kind: "film", viewCount: "2" } },
+    { id: "year", name: "Logged in " + year, rule: { watchedYear: year } },
+    { id: "tv", name: "Currently watching", rule: { kind: "tv", tvStatus: "watching" } },
+  ];
+}
+
+export { smartTemplates, ruleFields, activeRules, availableFields, completeRule, buildRule };

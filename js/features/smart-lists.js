@@ -2,7 +2,7 @@ import { opts, popup, tool } from "../components/dialog.js";
 import { smartQaBtn } from "../components/quick-actions.js";
 import { IMG } from "../core/constants.js";
 import { smartIndex, smartTitles, ruleSummary, ruleIcon, listArtwork } from "../core/smart-list-model.js";
-import { ruleFields, activeRules, availableFields, completeRule, buildRule } from "../core/smart-rule-builder.js";
+import { smartTemplates, ruleFields, activeRules, availableFields, completeRule, buildRule } from "../core/smart-rule-builder.js";
 import { animate } from "../core/motion.js";
 import { revealListType } from "../pages/lists.js";
 import { $, esc } from "../core/dom.js";
@@ -32,24 +32,31 @@ const icons = {
   bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
   filter: '<path d="M4 5h16l-6.5 7.5v6l-3 1.5v-7.5z"/>',
   pin: '<path d="m9 3 9 9-3 1-2 5-3-3-6 6 6-6-3-3 5-2z"/>',
+  list: '<path d="M7 6h13M7 12h13M7 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
 };
 const icon = (name, cls = "") => '<svg class="i ' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + icons[name] + '</svg>';
 
-function smartCard(l, rows) {
-  const covers = listArtwork(rows), summary = ruleSummary(l.rule), kind = ruleIcon(l.rule);
+function collectionCard(l, rows) {
+  const custom = !l.rule, covers = listArtwork(rows);
+  const summary = custom ? l.desc || (l.ranked ? "Ranked list" : "Handpicked titles") : ruleSummary(l.rule);
+  const kind = custom ? "list" : ruleIcon(l.rule);
+  const watched = rows.filter((e) => e.seen).length;
+  const pct = rows.length ? Math.round(watched / rows.length * 100) : 0;
   const artwork = covers.map((a) =>
     '<span class="smart-cover' + (a.backdrop ? " backdrop" : "") + '"><img alt="" loading="lazy" decoding="async" src="' +
     IMG + (a.backdrop ? "w780" : "w342") + esc(a.path) + '"></span>'
   ).join("");
-  return '<article class="card smart-card"><button type="button" class="cmain" data-smart="' + esc(l.id) + '">' +
+  return '<article class="card smart-card"><button type="button" class="cmain" data-' + (custom ? "lid" : "smart") + '="' + esc(l.id) + '">' +
     '<span class="cimg smart-art' + (covers.length === 1 && !covers[0].backdrop ? " single-poster" : "") + '">' +
     '<span class="smart-art-fallback" aria-hidden="true">' + icon(kind) + '</span>' + artwork +
     (l.pinned ? '<span class="smart-pin" title="Pinned" aria-label="Pinned">' + icon("pin") + '</span>' : "") + '</span>' +
     '<span class="smart-body"><span class="smart-title">' + icon(kind, "smart-icon " + kind) + '<span class="title">' +
     esc(l.name) + '</span></span><span class="smart-rules" title="' + esc(summary) + '">' + esc(summary) +
     '</span><span class="smart-count">' + rows.length + (rows.length === 1 ? " title" : " titles") +
-    '</span></span></button>' + smartQaBtn(l) + '</article>';
+    '</span>' + (custom ? '<span class="custom-card-progress"><span>' + watched + ' watched</span><span>' + pct + '%</span></span>' +
+    '<span class="bar custom-card-bar" aria-label="' + pct + '% watched"><i style="width:' + pct + '%"></i></span>' : "") +
+    '</span></button>' + smartQaBtn(l) + '</article>';
 }
 
 function smartShelf(rows, createTile = false) {
@@ -60,19 +67,34 @@ function smartShelf(rows, createTile = false) {
       '<button type="button" class="btn" data-act="smart-add">Create Smart List</button></div>';
     return;
   }
-  grid.innerHTML = rows.map(({ l, matches }) => smartCard(l, matches)).join("") +
+  grid.innerHTML = rows.map(({ l, matches }) => collectionCard(l, matches)).join("") +
     (createTile ? '<button type="button" class="smart-create" data-act="smart-add">' +
       icon("plus") + '<strong>Create Smart List</strong></button>' : "");
+}
+
+function customShelf(rows, createTile = false) {
+  const grid = $("#llist");
+  if (!rows.length) {
+    grid.innerHTML = '<div class="smart-empty">' + icon("list") +
+      '<div><strong>No custom lists yet</strong><p>Handpick titles and track how many you’ve watched.</p></div>' +
+      '<button type="button" class="btn" data-act="new-list">Create a list</button></div>';
+    return;
+  }
+  grid.innerHTML = rows.map(({ l, matches }) => collectionCard(l, matches)).join("") +
+    (createTile ? '<button type="button" class="smart-create" data-act="new-list">' +
+      icon("plus") + '<strong>Create Custom List</strong></button>' : "");
 }
 
 function smartEdit(l) {
   const data = raw(), saved = l?.rule || {}, fields = ruleFields(data, saved);
   // A snapshot makes repeated preview calculations inexpensive and consistent.
-  const index = smartIndex(data), rows = [];
+  const index = smartIndex(data), rows = [], templates = smartTemplates();
   popup(
     l ? "Edit Smart List" : "New Smart List",
     '<form class="smart-builder"><div class="f"><label for="smart-name">Name</label><input type="text" id="smart-name" ' +
     'required maxlength="80" placeholder="e.g. Favourite films" value="' + esc(l?.name || "") + '"></div>' +
+    (!l ? '<div class="f smart-template-field"><label for="smart-template">Start from a template</label><select id="smart-template">' +
+      opts([["", "Choose a template (optional)"], ...templates.map((t) => [t.id, t.name])]) + '</select></div>' : "") +
     '<section class="smart-builder-rules" aria-labelledby="smart-rules-heading">' +
     '<div class="smart-builder-heading"><h3 id="smart-rules-heading">Rules</h3><span>Match all rules</span></div>' +
     '<div id="smart-rule-rows"></div><p id="smart-no-rules">No rules — includes all diary and watchlist titles.</p>' +
@@ -202,6 +224,25 @@ function smartEdit(l) {
   }
   for (const row of activeRules(fields, saved)) appendRow(row);
   add.onclick = () => { if (!add.disabled) appendRow(undefined, true); };
+  if (!l) {
+    const select = $("#smart-template"), name = $("#smart-name");
+    let templateName = "";
+    select.onchange = () => {
+      const template = templates.find((t) => t.id === select.value);
+      select.value = "";
+      if (!template) return;
+      if (rows.length && !confirm("Replace the current rules with this template?")) return;
+      const height = box.getBoundingClientRect().height;
+      box.getAnimations().forEach((a) => a.cancel());
+      box.replaceChildren();
+      rows.length = 0;
+      for (const row of activeRules(fields, template.rule)) appendRow(row);
+      if (!cleanName(name.value) || name.value === templateName) name.value = template.name;
+      templateName = template.name;
+      refresh();
+      animate(box, [{ height: height + "px", opacity: .65 }, { height: box.getBoundingClientRect().height + "px", opacity: 1 }], "--fold-time");
+    };
+  }
   refresh();
   const safe = () => !l || smartLists().some((x) => x.id === l.id && x.u === l.u);
   editor.onsubmit = (event) => {
@@ -226,4 +267,4 @@ function smartEdit(l) {
     };
 }
 
-export { smartEdit, smartLists, smartRows, smartShelf };
+export { smartEdit, smartLists, smartRows, smartShelf, customShelf };

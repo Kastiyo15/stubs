@@ -16,8 +16,9 @@ function normItem(x) {
 function normList(l) {
   return {
     ...(l.rule && typeof l.rule === "object"
-      ? { rule: l.rule, ...(l.pinned ? { pinned: true } : {}) }
+      ? { rule: l.rule }
       : {}),
+    ...(l.pinned ? { pinned: true } : {}),
     id: String(l.id),
     name: cleanName(l.name).slice(0, 80) || "Untitled list",
     desc: String(l.desc || "")

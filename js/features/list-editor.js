@@ -8,9 +8,10 @@ import { uid } from "../core/format.js";
 import { keyer, norm, raw } from "../core/library.js";
 import { normItem, normList, rawLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
-import { appState, editor, viewState } from "../core/state.js";
+import { appState, editor, ui, viewState } from "../core/state.js";
 import { drawAddResults, listPick, loadSrc, pasteAdd } from "./list-search.js";
 import { openSheet } from "./review-editor.js";
+import { openCustomDetail } from "../pages/smart-list-detail.js";
 import { listPct, listStats, revealListType } from "../pages/lists.js";
 import { observeScores, tileScore } from "../services/scores.js";
 import { removeList, saveList } from "../services/writes.js";
@@ -36,6 +37,7 @@ function newList(item) {
   if (!saveList(l)) return;
   revealListType("custom");
   render();
+  if (ui.view === "lists" && !viewState.smartDetail && !editor.sheetKind) openCustomDetail(l.id);
   openList(l.id, { focusName: true });
 }
 
@@ -207,7 +209,7 @@ function drawList(id, opts) {
   editor.sheetKind = "list";
   const pasteKeep = same && $("#l-paste-t") ? $("#l-paste-t").value : "";
   const h =
-    '<h2><span id="sh-title">List</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
+    '<h2><span id="sh-title">Edit list</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
     '<div class="f"><label for="l-name">Name</label><input type="text" id="l-name" data-lf="name" maxlength="80" value="' +
     esc(l.name) +
     '"></div>' +

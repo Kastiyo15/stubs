@@ -66,36 +66,14 @@
 #watch-count {
   margin-right: auto;
 }
-#llist,
 #wlist:not(.list, .poster) {
   gap: 14px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--diary-width, 232px)), 1fr));
 }
-#llist .cbody,
 #wlist .cbody {
   padding: 12px 14px;
   min-width: 0;
   width: 100%;
-}
-#llist .cimg {
-  display: flex;
-  gap: 2px;
-  overflow: hidden;
-}
-#llist .cimg img {
-  object-fit: cover;
-  object-position: center 30%;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-#llist .cover {
-  position: relative;
-  flex: 1;
-}
-#llist .bar {
-  height: 6px;
 }
 #wlist .card {
   flex-direction: column;
@@ -274,12 +252,6 @@
 }
 #watch .filters > .search {
   min-width: 0;
-}
-#llist .cimg {
-  isolation: isolate;
-}
-#llist .cimg::after {
-  pointer-events: none;
 }
 #l-items .tile-score {
   display: flex;

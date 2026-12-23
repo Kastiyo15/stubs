@@ -128,6 +128,7 @@ function initInputs() {
   });
 
   $("#smart-q").addEventListener("input", (ev) => updateSmartDetail({ query: ev.target.value }));
+  $("#smart-kind").addEventListener("change", (ev) => updateSmartDetail({ kind: ev.target.value }));
   $("#smart-sort").addEventListener("change", (ev) => updateSmartDetail({ sort: ev.target.value }));
 
   $("#lsq").addEventListener("input", (ev) => {
