@@ -1,3 +1,4 @@
+import { updateEdges } from "../events/drag-scroll.js";
 import { rememberChoice, profile, match, badge, manageFeedback } from "../features/discovery-taste.js";
 import { filtersHtml, bindFilters, applied } from "../features/explore.js";
 import { readPref, writePref } from "../core/preferences.js";
@@ -314,6 +315,8 @@ async function renderDiscover() {
         " · JustWatch via TMDB",
     );
   const banner = document.createElement("div");
+  if (mode === "personal")
+    banner.innerHTML = '<div class="disc-feature art-loading" aria-hidden="true"></div>';
   feed.append(banner);
   const cards = new Map(),
     featured = [];
@@ -336,6 +339,7 @@ async function renderDiscover() {
       const prev = g.el.querySelector('[data-do="prev"]'),
         next = g.el.querySelector('[data-do="next"]');
       const update = () => {
+        updateEdges(strip);
         prev.disabled = strip.scrollLeft <= 1;
         next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
       };

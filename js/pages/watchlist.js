@@ -1,3 +1,4 @@
+import { reflow } from "../core/reflow.js";
 import { cardAttr, cardImage } from "../components/artwork.js";
 import { cardPage, diaryArt, watchLayout } from "../components/pagination.js";
 import { qaBtn } from "../components/quick-actions.js";
@@ -30,6 +31,10 @@ function renderWatch() {
 }
 
 function renderWatchList() {
+  return reflow("wlist", drawBody);
+}
+
+function drawBody() {
   const el = $("#wlist"),
     total = wlAll().length,
     w = wlView();

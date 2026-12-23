@@ -1,3 +1,4 @@
+import { RM } from "../core/motion.js";
 // Resolve the closest scrollable ancestor per axis so a vertical drag on a
 // poster can still move the page or the containing detail sheet.
 function scrollTargets(event) {
@@ -21,20 +22,65 @@ export function initDragScroll() {
   let pending = null;
   let suppressClick = false;
 
-  function finish() {
-    if (!pending) return;
-    const { target, id } = pending;
+  let frame, coasting;
+  function release(d) {
+    if (!d?.target) return;
+    d.target.classList.remove("drag-scroll-active", "rubber-x", "rubber-y");
+    d.target.style.removeProperty("--pull");
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    release(coasting);
+    coasting = null;
+  }
+  function pull(d, pixels) {
+    if (d.pull === pixels) return;
+    d.pull = pixels;
+    d.target.classList.toggle(d.horizontal ? "rubber-x" : "rubber-y", !!pixels);
+    d.target.style.setProperty("--pull", pixels + "px");
+  }
+  function finish(event) {
+    const d = pending;
     pending = null;
-    if (!target) return;
-    target.classList.remove("drag-scroll-active");
+    if (!d?.target) return;
+    const { target, id, prop, max } = d;
     document.documentElement.classList.remove("drag-scrolling");
     if (target.hasPointerCapture(id)) target.releasePointerCapture(id);
+    if (event?.type !== "pointerup" || RM.matches) return release(d);
+    const initial = target[prop],
+      stretch = d.pull;
+    const velocity = event.timeStamp - d.time > 85 ? 0 : d.velocity;
+    let end = Math.max(0, Math.min(max, initial + velocity * 165));
+    if (!stretch && d.horizontal && target.matches(".disc-strip,.hscroll")) {
+      const first = target.firstElementChild;
+      if (first) {
+        const stride = first.offsetWidth + (parseFloat(getComputedStyle(target).columnGap) || 0);
+        const snap = Math.round(end / stride) * stride;
+        if (stride && end > 0 && end < max && Math.abs(snap - end) < stride * 0.45)
+          end = Math.min(max, snap);
+      }
+    }
+    const start = performance.now();
+    const duration = stretch ? 360 : Math.min(640, 230 + Math.abs(end - initial) * 0.65);
+    coasting = d;
+    function tick(now) {
+      if (!target.isConnected || RM.matches || !target.clientHeight) return stop();
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      if (stretch) pull(d, stretch * (1 - t) ** 3 * (1 - 1.6 * t));
+      else target[prop] = initial + (end - initial) * (1 - (1 - t) ** 3);
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else stop();
+    }
+    frame = requestAnimationFrame(tick);
   }
+  for (const event of ["wheel", "keydown", "blur", "resize"])
+    window.addEventListener(event, stop, { capture: true, passive: true });
 
   window.addEventListener(
     "pointerdown",
     (event) => {
       if (!event.isPrimary) return;
+      stop();
       finish();
       suppressClick = false;
       if (
@@ -51,7 +97,6 @@ export function initDragScroll() {
         return;
 
       const { x, y } = scrollTargets(event);
-      if (!x && !y) return;
       // Leave native scrollbar tracks and thumbs alone.
       for (const element of new Set([x, y])) {
         if (!element) continue;
@@ -63,7 +108,17 @@ export function initDragScroll() {
         )
           return;
       }
-      pending = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x, y };
+      pending = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        time: event.timeStamp,
+        velocity: 0,
+        pull: 0,
+        last: 0,
+        x,
+        y,
+      };
     },
     true,
   );
@@ -78,18 +133,31 @@ export function initDragScroll() {
       const dy = event.clientY - drag.startY;
       if (!drag.target) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
-        const target = Math.abs(dx) > Math.abs(dy) ? drag.x : drag.y;
+        drag.horizontal = Math.abs(dx) > Math.abs(dy);
+        const target = drag.horizontal ? drag.x : drag.y;
+        suppressClick = true;
         if (!target || !target.isConnected) return finish();
         drag.target = target;
-        drag.left = target.scrollLeft;
-        drag.top = target.scrollTop;
+        drag.prop = drag.horizontal ? "scrollLeft" : "scrollTop";
+        drag.initial = target[drag.prop];
+        drag.max = drag.horizontal
+          ? target.scrollWidth - target.clientWidth
+          : target.scrollHeight - target.clientHeight;
         target.setPointerCapture(drag.id);
         target.classList.add("drag-scroll-active");
         document.documentElement.classList.add("drag-scrolling");
-        suppressClick = true;
       }
-      if (drag.target === drag.x) drag.target.scrollLeft = drag.left - dx;
-      if (drag.target === drag.y) drag.target.scrollTop = drag.top - dy;
+      const distance = drag.horizontal ? -dx : -dy;
+      const dt = Math.max(4, event.timeStamp - drag.time);
+      const speed = Math.max(-3.5, Math.min(3.5, (distance - drag.last) / dt));
+      drag.velocity = (dt > 90 ? 0 : drag.velocity * 0.4) + speed * 0.6;
+      drag.last = distance;
+      drag.time = event.timeStamp;
+      const raw = drag.initial + distance;
+      const bounded = Math.min(drag.max, Math.max(0, raw));
+      drag.target[drag.prop] = bounded;
+      const extra = bounded - raw;
+      pull(drag, RM.matches ? 0 : (40 * extra) / (Math.abs(extra) + 72));
     },
     true,
   );
@@ -98,7 +166,7 @@ export function initDragScroll() {
     window.addEventListener(
       type,
       (event) => {
-        if (pending?.id === event.pointerId) finish();
+        if (pending?.id === event.pointerId) finish(event);
       },
       true,
     );
@@ -124,4 +192,9 @@ export function initDragScroll() {
     },
     true,
   );
+}
+
+export function updateEdges(row) {
+  row.classList.toggle("more-left", row.scrollLeft > 2);
+  row.classList.toggle("more-right", row.scrollWidth - row.clientWidth - row.scrollLeft > 2);
 }

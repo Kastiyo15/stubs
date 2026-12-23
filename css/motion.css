@@ -30,7 +30,9 @@
   opacity: 0.16;
 }
 @media (hover: hover) {
-  :is(.btn, .logbtn, .iconbtn, .x, .chip, .tg, .nav button, .vt button):not(:disabled):hover::after {
+  :is(.btn, .logbtn, .iconbtn, .x, .chip, .tg, .nav button, .vt button):not(
+      :disabled
+    ):hover::after {
     opacity: 0.1;
   }
   .chips .c:not([aria-pressed="true"]):not(.on):hover {
@@ -164,36 +166,11 @@ summary::after {
     clip-path: inset(100% 0 0 0);
   }
 }
-/* view change: fade the section, then rise cards in order */
-.vin {
-  animation: vfade var(--d3) var(--ease-out);
-}
-.vin :is(.card, .panel, .nums, .empty, .fbar) {
-  animation: rise var(--d3) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 28ms);
-}
-@keyframes vfade {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes rise {
   from {
     opacity: 0;
     transform: translateY(10px);
   }
-}
-/* list rows */
-.li-new {
-  animation: rise var(--d3) var(--ease-out);
-}
-.li-out {
-  opacity: 0;
-  transform: translateX(14px);
-  transition:
-    opacity var(--d2) var(--ease),
-    transform var(--d2) var(--ease);
-  pointer-events: none;
 }
 /* loading */
 .hint.loading::before {
@@ -497,4 +474,142 @@ html[data-motion="reduced"] :is(button, .switch input, .toast, .scrim, .sheet) {
   transition:
     opacity 90ms linear,
     background-color 90ms linear !important;
+}
+
+:root {
+  --page-time: 280ms;
+  --card-time: 350ms;
+  --handoff-time: 400ms;
+}
+.main > section.leaving-page[hidden] {
+  display: block !important;
+  position: fixed;
+  pointer-events: none;
+  top: var(--old-top);
+  left: var(--old-left);
+  width: var(--old-width);
+  overflow: clip;
+}
+:is(#list, #wlist, #llist, #l-items) {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 5px;
+}
+.card-exit {
+  position: absolute;
+  pointer-events: none;
+  display: grid;
+  overflow: clip;
+  border-radius: 14px;
+  z-index: 2;
+}
+
+html[data-motion="full"] .rubber-x > * {
+  translate: var(--pull) 0;
+}
+html[data-motion="full"] .rubber-y > *,
+html[data-motion="full"].rubber-y .main {
+  translate: 0 var(--pull);
+}
+:is(.hscroll, .disc-strip):is(.more-left, .more-right) {
+  mask-image: linear-gradient(
+    to right,
+    var(--left-edge, black),
+    black 19px,
+    black calc(100% - 19px),
+    var(--right-edge, black)
+  );
+}
+.more-left {
+  --left-edge: transparent;
+}
+.more-right {
+  --right-edge: transparent;
+}
+:is(.home-actions, .disc-head) button:is([data-step], [data-do="next"], [data-do="prev"]) {
+  transition: opacity var(--release-time) var(--ease-out);
+}
+:is(.home-actions, .disc-head) button:disabled {
+  opacity: 0.2;
+}
+
+.art-cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: #302348;
+}
+html
+  body
+  :is(.art-loading, .disc-skeleton, .skel, .tile-score[aria-label^="Loading"], .hint.loading) {
+  background-image: linear-gradient(108deg, #2b2042 32%, #47365f 48%, #2b2042 64%);
+  background-size: 280% 100%;
+  border-radius: 8px;
+}
+html[data-motion="full"]
+  body
+  :is(.art-loading, .disc-skeleton, .skel, .tile-score[aria-label^="Loading"], .hint.loading) {
+  animation: art-shimmer 1.65s linear infinite;
+}
+html[data-motion="full"] :is(.art-ready, .art-unveil) {
+  mask-image: linear-gradient(105deg, black 38%, transparent 62%);
+  mask-size: 300% 100%;
+  animation: art-reveal var(--handoff-time) ease-in-out;
+}
+html[data-motion="full"] .art-unveil {
+  animation-direction: reverse;
+}
+html[data-motion="full"] :is(#d-prov > :not(.loading), .tile-score.score-ready, .caststrip > button) {
+  animation: handoff-copy var(--page-time) var(--ease-out);
+}
+@keyframes art-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes art-reveal {
+  from {
+    mask-position: 100% 0;
+    opacity: 0.15;
+  }
+  to {
+    mask-position: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes handoff-copy {
+  from {
+    opacity: 0.45;
+    translate: 0 3px;
+  }
+}
+
+.disc-strip {
+  scroll-padding-inline: 3px;
+}
+.flying-cover {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  border-radius: 12px;
+  background-size: cover;
+  z-index: 3;
+}
+html[data-motion="full"] .skel::after {
+  animation: none;
+}
+html body .disc-skeleton {
+  height: clamp(265px, 21vw, 367px);
+  mask: repeating-linear-gradient(to right, black 0 clamp(138px, 12vw, 188px),
+    transparent clamp(138px, 12vw, 188px) calc(clamp(138px, 12vw, 188px) + 14px));
+}
+@media (max-width: 680px) {
+  html body .disc-skeleton {
+    height: 306px;
+    mask: repeating-linear-gradient(to right, black 0 122px, transparent 122px 134px);
+  }
 }

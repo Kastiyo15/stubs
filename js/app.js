@@ -1,3 +1,4 @@
+import { initHandoff } from "./components/handoff.js";
 import { initMotion } from "./events/motion.js";
 import { initDialog } from "./components/dialog.js";
 import { initFilters } from "./components/filters.js";
@@ -49,6 +50,7 @@ initPagination();
 initFilters();
 initTaste();
 initMotion();
+initHandoff();
 initClicks();
 initGestures();
 initKeyboard();

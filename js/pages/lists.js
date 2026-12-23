@@ -1,3 +1,4 @@
+import { reflow } from "../core/reflow.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -57,6 +58,10 @@ function quickList(k) {
 }
 
 function renderLists() {
+  return reflow("llist", drawBody);
+}
+
+function drawBody() {
   smartShelf();
   const el = $("#llist"),
     ls = rawLists(),

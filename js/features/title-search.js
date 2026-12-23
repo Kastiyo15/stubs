@@ -29,7 +29,7 @@ async function doSearch() {
     btn = document.querySelector('[data-act="search"]');
   btn.disabled = true;
   note.textContent = "Searching…";
-  box.innerHTML = "";
+  box.innerHTML = '<div class="skel" aria-hidden="true"></div>';
   try {
     const yr = parseInt($("#f-year").value, 10),
       j = await tmdb("/search/multi", { query: title, include_adult: "false" });
@@ -61,7 +61,10 @@ async function doSearch() {
       )
       .join("");
   } catch (e) {
-    if (editor.draft === d0 && my === searchSeq) note.textContent = (e && e.message) || "Search failed.";
+    if (editor.draft === d0 && my === searchSeq) {
+      box.replaceChildren();
+      note.textContent = (e && e.message) || "Search failed.";
+    }
   }
   if (editor.draft === d0 && my === searchSeq) btn.disabled = false;
 }

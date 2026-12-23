@@ -79,6 +79,7 @@ function tileScore(e) {
 }
 
 async function fillScore(node) {
+  const started = performance.now();
   const v = await requestScore(node.dataset.score, node);
   if (!node.isConnected) return;
   const score =
@@ -88,6 +89,7 @@ async function fillScore(node) {
   node.textContent = score || "–";
   node.title = score ? "TMDB " + score + "/10" : v ? "Not yet rated on TMDB" : "TMDB unavailable";
   node.setAttribute("aria-label", node.title);
+  if (performance.now() - started > 80) node.classList.add("score-ready");
 }
 
 const scoreObserver =

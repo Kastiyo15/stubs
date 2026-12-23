@@ -1,3 +1,4 @@
+import { updateEdges } from "../events/drag-scroll.js";
 import { imgOf } from "../components/artwork.js";
 import { popup, titleRows, tool } from "../components/dialog.js";
 import { diaryArt } from "../components/pagination.js";
@@ -55,6 +56,7 @@ function bindShelves(el) {
   function sync(row) {
     const controls = row.previousElementSibling.lastElementChild,
       max = row.scrollWidth - row.clientWidth;
+    updateEdges(row);
     controls.hidden = max < 2;
     controls.firstElementChild.disabled = row.scrollLeft < 2;
     controls.lastElementChild.disabled = row.scrollLeft >= max - 2;

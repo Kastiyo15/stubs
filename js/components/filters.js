@@ -1,3 +1,4 @@
+import { reflow } from "../core/reflow.js";
 import { option } from "./dialog.js";
 import { diaryNav } from "./pagination.js";
 import { stars } from "./ratings.js";
@@ -265,7 +266,7 @@ function initFilters() {
     }
     update();
     menu.onchange = () => {
-      update();
+      reflow(target, update);
       try {
         localStorage.setItem("stubs:" + key, menu.value);
       } catch {}

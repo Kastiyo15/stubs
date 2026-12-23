@@ -155,7 +155,7 @@ async function paintRelated(e, d, tail) {
   const live = () => tail.isConnected && editor.sheetKind === "detail" && editor.detail?.id === e.id;
   if (!live()) return;
   tail.innerHTML =
-    '<section class="dsec"><span class="lab">Similar titles</span><small class="hint">Checking cast and theme matches…</small></section>';
+    '<section class="dsec"><span class="lab">Similar titles</span><small class="hint loading">Checking cast and theme matches…</small></section>';
   const allRows = await relatedTitles(e, d, live);
   if (!live()) return;
   const hidden = nopeSet(),

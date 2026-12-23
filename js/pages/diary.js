@@ -1,3 +1,4 @@
+import { reflow } from "../core/reflow.js";
 import { cardAttr, cardImage } from "../components/artwork.js";
 import {
   FACETS,
@@ -76,6 +77,10 @@ function diaryItems() {
 }
 
 function renderDiary() {
+  return reflow("list", drawBody);
+}
+
+function drawBody() {
   const list = all(),
     cal = ui.layout === "calendar";
   columns.hidden = ui.layout !== "grid";

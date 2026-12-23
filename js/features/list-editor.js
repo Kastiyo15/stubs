@@ -1,8 +1,9 @@
+import { reflow } from "../core/reflow.js";
 import { stars } from "../components/ratings.js";
 import { closeSheet, sBody, showNotice, showSheet } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
-import { $, RM, esc } from "../core/dom.js";
+import { $, esc } from "../core/dom.js";
 import { uid } from "../core/format.js";
 import { keyer, norm, raw } from "../core/library.js";
 import { normItem, normList, rawLists } from "../core/lists.js";
@@ -69,7 +70,9 @@ function listRow(l, i, S, mv) {
     '<div class="lb">' +
     (rep
       ? '<button type="button" class="btn sm" data-detail="' + esc(rep.id) + '">View</button>'
-      : '<button type="button" class="btn sm" data-act="l-log" data-i="' + i + '">Log it</button>') +
+      : '<button type="button" class="btn sm" data-act="l-log" data-i="' +
+        i +
+        '">Log it</button>') +
     (mv
       ? '<button type="button" class="btn sm" data-act="l-up" data-i="' +
         i +
@@ -114,6 +117,10 @@ function listHas(c) {
 }
 
 function paintListBody() {
+  return reflow("l-items", drawBody);
+}
+
+function drawBody() {
   if (!viewState.list) return;
   const l = rawLists().find((x) => x.id === viewState.list.id);
   if (!l) return;
@@ -170,6 +177,12 @@ function paintAddArea(msg) {
 }
 
 function openList(id, opts) {
+  if (editor.sheetKind === "list" && viewState.list?.id === id)
+    return reflow("l-items", () => drawList(id, opts));
+  return drawList(id, opts);
+}
+
+function drawList(id, opts) {
   opts = opts || {};
   const l = rawLists().find((x) => x.id === id);
   if (!l) return;
@@ -177,14 +190,6 @@ function openList(id, opts) {
   const same = editor.sheetKind === "list" && viewState.list && viewState.list.id === id,
     old = same ? viewState.list : null,
     keep = same ? sBody().scrollTop : 0;
-  const prevPos = same
-    ? new Map(
-        [...document.querySelectorAll("#sheet .li")].map((r) => [
-          r.dataset.k,
-          r.getBoundingClientRect().top,
-        ]),
-      )
-    : null;
   if (same) {
     const qi = $("#l-q");
     if (qi) viewState.listQuery = qi.value;
@@ -237,20 +242,6 @@ function openList(id, opts) {
   paintAddArea();
   showSheet(opts.focusName ? "#l-name" : null);
   if (keep) sBody().scrollTop = keep;
-  if (prevPos && !RM.matches)
-    document.querySelectorAll("#sheet .li").forEach((r) => {
-      const was = prevPos.get(r.dataset.k);
-      if (was === undefined) {
-        r.classList.add("li-new");
-        return;
-      }
-      const d = was - r.getBoundingClientRect().top;
-      if (d)
-        r.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], {
-          duration: 200,
-          easing: "cubic-bezier(.16,1,.3,1)",
-        });
-    });
   if (opts.focusName)
     setTimeout(() => {
       const n = $("#l-name");
@@ -315,28 +306,22 @@ function handleList(t, a) {
       }
       if (a === "l-rm") {
         const go = () => {
-            if (viewState.list?.id !== l.id || rawLists().find((x) => x.id === l.id)?.u !== l.u) return;
-            const original = structuredClone(l);
-            l.items.splice(i, 1);
-            if (!saveList(l)) return;
-            const version = appState.store.lists.find((x) => x.id === l.id).u;
-            openList(l.id);
-            showNotice(
-              '<p>Removed from list.</p><button class="btn sm" id="restore-item">Undo</button>',
-            );
-            $("#restore-item").onclick = () => {
-              if (appState.store.lists.find((x) => x.id === l.id)?.u !== version)
-                return showNotice("<p>The list changed. Undo cancelled.</p>");
-              if (saveList(original)) openList(l.id);
-            };
-          },
-          row = t.closest(".li");
-        if (row && !RM.matches) {
-          row.classList.add("li-out");
-          t.disabled = true;
-          setTimeout(go, 170);
-          return;
-        }
+          if (viewState.list?.id !== l.id || rawLists().find((x) => x.id === l.id)?.u !== l.u)
+            return;
+          const original = structuredClone(l);
+          l.items.splice(i, 1);
+          if (!saveList(l)) return;
+          const version = appState.store.lists.find((x) => x.id === l.id).u;
+          openList(l.id);
+          showNotice(
+            '<p>Removed from list.</p><button class="btn sm" id="restore-item">Undo</button>',
+          );
+          $("#restore-item").onclick = () => {
+            if (appState.store.lists.find((x) => x.id === l.id)?.u !== version)
+              return showNotice("<p>The list changed. Undo cancelled.</p>");
+            if (saveList(original)) openList(l.id);
+          };
+        };
         return go();
       }
       if (a === "l-pick") return listPick(i);
@@ -382,4 +367,13 @@ function handleList(t, a) {
   return false;
 }
 
-export { addToList, flushList, handleList, listHas, newList, openList, paintAddArea, paintListBody };
+export {
+  addToList,
+  flushList,
+  handleList,
+  listHas,
+  newList,
+  openList,
+  paintAddArea,
+  paintListBody,
+};

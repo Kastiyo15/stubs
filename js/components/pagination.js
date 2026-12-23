@@ -1,3 +1,4 @@
+import { background } from "./handoff.js";
 import { MONTHS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
 import { ui } from "../core/state.js";
@@ -24,7 +25,7 @@ const diaryArt =
             if (!entry.isIntersecting) continue;
             const node = entry.target;
             observer.unobserve(node);
-            if (node.isConnected) node.style.setProperty("--img", 'url("' + node.dataset.art + '")');
+            if (node.isConnected) background(node, node.dataset.art);
           }
         },
         { rootMargin: "400px 0px" },
