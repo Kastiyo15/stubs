@@ -1,7 +1,9 @@
 import { tween } from "../core/feedback.js";
-import { opts, popup, thumb, titleRows } from "../components/dialog.js";
+import { opts, popup, thumb } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { GM, GT } from "../core/genres.js";
+import { candidateFromItem } from "../core/title-candidates.js";
+import { nopeSet } from "../core/discovery-feedback.js";
 import { wlAll } from "../core/library.js";
 import { appState } from "../core/state.js";
 import { discoveryQuery, streamQuery, suggestionInfo, unseen } from "../pages/discover.js";
@@ -79,9 +81,11 @@ function tonight() {
           .map((x) => x.c);
       const local = async () => {
         if (source === "new") return [];
+        const hidden = nopeSet();
         const pool = rank(
           wlAll().filter(
             (c) =>
+              !hidden.has(c.kind + c.tmdb) &&
               (!genre || c.genres.includes(genre)) &&
               (!time || (c.kind === "film" && c.runtime > 0 && c.runtime <= time)),
           ),
@@ -134,9 +138,7 @@ function tonight() {
         result.innerHTML =
           choices
             .map((c, i) =>
-              c.wl
-                ? titleRows([c])
-                : `<button class="tool-row" data-pick="${i}">${thumb(c)}<span>${esc(c.title)}<small>Discover · ${c.kind === "tv" ? "TV" : "Film"} · ${esc(c.year || "")}</small></span></button>`,
+              `<button class="tool-row" data-pick="${i}">${thumb(c)}<span>${esc(c.title)}<small>${c.wl ? "Watchlist" : "Discover"} · ${c.kind === "tv" ? "TV" : "Film"} · ${esc(c.year || "")}</small></span></button>`,
             )
             .join("") +
           (choices.length > 1 ? '<button class="btn pri sm" id="decide">Pick for me</button>' : "");
@@ -158,7 +160,7 @@ function tonight() {
         });
         result
           .querySelectorAll("[data-pick]")
-          .forEach((b) => (b.onclick = () => suggestionInfo(choices[b.dataset.pick], tonight)));
+          .forEach((b) => (b.onclick = () => suggestionInfo(choices[b.dataset.pick].wl ? candidateFromItem(choices[b.dataset.pick]) : choices[b.dataset.pick], { repeat: tonight, redraw: tonight })));
         if ($("#decide"))
           $("#decide").onclick = () => {
             const winner = Math.floor(Math.random() * choices.length);

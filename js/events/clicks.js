@@ -28,7 +28,9 @@ import { library } from "../features/library-manager.js";
 import { newList } from "../features/list-editor.js";
 import { addWl, castBusy, enrichAll, fillCast } from "../features/metadata.js";
 import { handlePerson, openPerson } from "../features/people.js";
-import { loadRecs } from "../features/recommendations.js";
+import { manageFeedback, rememberChoice } from "../features/discovery-taste.js";
+import { suggestionInfo } from "../features/suggestion-details.js";
+import { loadRecs, paintRecsCached } from "../features/recommendations.js";
 import { handleEditor, openSheet, paintTags, readForm } from "../features/review-editor.js";
 import { smartEdit } from "../features/smart-lists.js";
 import { handleDetails, openDetail } from "../features/title-details.js";
@@ -40,7 +42,7 @@ import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings } from "../pages/settings.js";
 import { handleStatistics } from "../pages/stats.js";
-import { wlView } from "../pages/watchlist.js";
+import { renderWatchList, wlView } from "../pages/watchlist.js";
 import { loadScores } from "../services/scores.js";
 import { chooseServices } from "../services/streaming.js";
 import { openYearReview } from "../stats/year-review.js";
@@ -130,14 +132,17 @@ function initClicks() {
       return paintTags("cast");
     }
     if (a === "enrich-all") return enrichAll();
-    if (a === "rec-wl") {
+    if (a === "rec-feedback") return manageFeedback(paintRecsCached);
+    if (["rec-info", "rec-wl", "rec-hide"].includes(a)) {
       const c = viewState.recommendations[+t.dataset.i];
       if (!c) return;
-      if (!addWl(c)) return;
-      t.disabled = true;
-      t.textContent = "Added";
-      render();
-      return toast("Added to your watchlist.");
+      if (a === "rec-info") return suggestionInfo(c, { redraw: paintRecsCached });
+      if (a === "rec-hide") {
+        if (rememberChoice(c, "hide")) paintRecsCached();
+        return;
+      }
+      if (addWl(c)) { render(); toast("Added to Watchlist."); }
+      return;
     }
     if (handleDetails(t, a) !== false) return;
 
@@ -218,6 +223,11 @@ function initClicks() {
       return i && i.click();
     }
 
+    if (a === "watch-clear") {
+      ui.wkind = "all"; ui.wgenre = ""; ui.wq = "";
+      $("#wq").value = "";
+      return renderWatchList();
+    }
     if (a === "wl-random") {
       const w = wlView();
       if (!w.length) return toast("Nothing to pick from.");

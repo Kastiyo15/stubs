@@ -13,6 +13,7 @@ const ui = {
   watching: false,
   wq: "",
   wkind: "all",
+  wgenre: "",
   wsort: "added",
   q: "",
   kind: "all",

@@ -4,6 +4,7 @@ import { TAGS } from "../core/constants.js";
 import { castKey, creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $ } from "../core/dom.js";
 import { uid } from "../core/format.js";
+import { candidateTitle, libraryMatch } from "../core/title-candidates.js";
 import { norm, raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { seasonInfo } from "../core/season-data.js";
@@ -65,15 +66,12 @@ async function enrichEntry(id, quiet, watchlistAddition = false) {
 }
 
 function addWl(c) {
+  if (libraryMatch(c, raw())) { toast("Already in your library."); return false; }
   const e = {
+    ...candidateTitle(c),
     id: uid(),
-    title: c.title,
-    kind: c.kind,
-    year: c.year,
     wl: true,
     added: Date.now(),
-    tmdb: c.id,
-    po: c.po,
   };
   if (!saveEntry(e)) return false;
   const saved = appState.store.entries.find((x) => x.id === e.id);

@@ -14,13 +14,16 @@ function wlView() {
   let w = wlAll();
   const q = ui.wq.trim().toLowerCase();
   if (ui.wkind !== "all") w = w.filter((e) => e.kind === ui.wkind);
+  if (ui.wgenre) w = w.filter(e => e.genres.includes(ui.wgenre));
   if (q) w = w.filter(makeSearch(q));
   w.sort(
     ui.wsort === "title"
       ? (a, b) => a.title.localeCompare(b.title)
       : ui.wsort === "year"
         ? (a, b) => b.year - a.year || a.title.localeCompare(b.title)
-        : (a, b) => b.added - a.added,
+        : ui.wsort === "runtime"
+          ? (a, b) => (a.runtime || Infinity) - (b.runtime || Infinity) || a.title.localeCompare(b.title)
+          : (a, b) => b.added - a.added,
   );
   return w;
 }
@@ -37,8 +40,13 @@ function renderWatchList(switching = false) {
 
 function drawBody() {
   const el = $("#wlist"),
-    total = wlAll().length,
-    w = wlView();
+    pool = wlAll(),
+    total = pool.length;
+  const genres = [...new Set(pool.flatMap(e => e.genres))].sort((a,b) => a.localeCompare(b));
+  if (!genres.includes(ui.wgenre)) ui.wgenre = "";
+  $("#wgenre").innerHTML = '<option value="">All genres</option>' + genres.map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join("");
+  $("#wgenre").value = ui.wgenre;
+  const w = wlView();
   $("#wkind").value = ui.wkind;
   $("#watch-cols").hidden = watchLayout() !== "grid" || !w.length;
   $("#watch-size").hidden = !w.length;
@@ -48,12 +56,12 @@ function drawBody() {
   $("#wsort").value = ui.wsort;
   if (!total) {
     el.innerHTML =
-      '<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log it” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';
+      '<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log title” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';
     return;
   }
   if (!w.length) {
     el.innerHTML =
-      '<div class="empty"><h2>No matches</h2><p>Try a different search or filter.</p></div>';
+      '<div class="empty"><h2>No matches</h2><p>Try a different search or filter.</p><button class="btn" data-act="watch-clear">Clear filters</button></div>';
     return;
   }
   el.innerHTML = visible
@@ -96,9 +104,9 @@ function drawBody() {
           : "") +
         '</div></button><button type="button" class="btn pri sm wl-act" data-act="login" data-id="' +
         esc(e.id) +
-        '" aria-label="Log it · ' +
+        '" aria-label="Log title · ' +
         esc(e.title) +
-        '">Log it</button>' +
+        '">Log title</button>' +
         qaBtn(e) +
         "</div>"
       );

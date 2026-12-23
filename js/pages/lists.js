@@ -72,13 +72,11 @@ function drawBody() {
   $("#lsort").value = so;
   const includeCustom = tab !== "smart", includeSmart = tab !== "custom";
   const data = raw();
-  const rows = includeCustom ? ls.filter((l) => !q ||
-    (l.name + " " + l.desc + " " + l.items.map((x) => x.title).join(" ")).toLowerCase().includes(q)
-  ).map((l) => {
+  const rows = includeCustom ? ls.map((l) => {
     const matches = customTitles(l, smartIndex(data, l.items));
     const watched = matches.filter((e) => e.seen).length;
     return { l, matches, size: matches.length, progress: matches.length ? Math.round(watched / matches.length * 100) : 0 };
-  }).sort((a, b) => compareLists(a, b, so)) : [];
+  }).filter(({l, matches}) => matchesSearch(l, matches, q)).sort((a, b) => compareLists(a, b, so)) : [];
 
   const index = smartIndex(includeSmart ? data : []);
   const smartRowsView = includeSmart ? smart.map((l) => {

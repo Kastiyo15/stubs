@@ -421,3 +421,15 @@
   border-top: 1px dashed var(--line);
   margin: 16px 0;
 }
+
+/* Shared recommendation rows on Home and Watchlist. */
+.suggestion-row { gap: 8px; }
+.suggestion-main { display:flex; align-items:center; gap:10px; flex:1; min-width:0; text-align:left; color:inherit; background:none; border:0; padding:0; }
+.suggestion-main .sinfo { flex:1; min-width:0; overflow-wrap:anywhere; }
+.suggestion-main .match-badge { display:inline-block; margin-top:4px; }
+.suggestion-actions { display:flex; gap:6px; flex:0 0 auto; align-items:center; }
+@media(max-width:640px) {
+  .suggestion-row { flex-wrap:wrap; }
+  .suggestion-main { flex:1 1 100%; }
+  .suggestion-actions { margin-left:50px; }
+}

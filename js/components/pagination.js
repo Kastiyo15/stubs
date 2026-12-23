@@ -43,7 +43,7 @@ function cardPage(items, watch = false) {
     pages = Math.ceil(total / size);
   const key = JSON.stringify(
     watch
-      ? [ui.wq, ui.wsort, ui.wkind, layout, size]
+      ? [ui.wq, ui.wsort, ui.wkind, ui.wgenre, layout, size]
       : [
           ui.q,
           ui.kind,
@@ -79,12 +79,17 @@ function cardPage(items, watch = false) {
     : "";
   control("size").value = size;
   const nav = control("pages");
+  renderPageControls(nav, page, pages);
+  return items.slice(start, start + size);
+}
+
+function renderPageControls(nav, page, pages, attr = "data-page") {
   const previous = nav.querySelector("[aria-current=page]")?.getBoundingClientRect();
   nav.hidden = pages < 2;
   nav.replaceChildren();
   if (pages > 1) {
     const step = (n, label, icon) =>
-      '<button type="button" class="btn sm" data-page="' +
+      '<button type="button" class="btn sm" ' + attr + '="' +
       n +
       '" aria-label="' +
       label +
@@ -119,7 +124,7 @@ function cardPage(items, watch = false) {
         numbers +=
           '<button type="button" class="wide btn sm' +
           (i === page ? ' pri" aria-current="page"' : '"') +
-          ' data-page="' +
+          ' ' + attr + '="' +
           i +
           '" aria-label="Page ' +
           i +
@@ -137,7 +142,6 @@ function cardPage(items, watch = false) {
       step(page + 1, "Next", "›");
     if (previous?.width) pageIndicator(nav, previous);
   }
-  return items.slice(start, start + size);
 }
 
 function goDiaryPage(n) {
@@ -178,6 +182,8 @@ function initPagination() {
 
 export {
   cardPage,
+  diarySizes,
+  renderPageControls,
   diaryArt,
   diaryNav,
   goDiaryPage,

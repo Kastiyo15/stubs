@@ -446,3 +446,7 @@
     max-width: none;
   }
 }
+
+/* Reserve room on compact resume rows for their shared quick-action menu. */
+#home .resume .cmain { padding-right: 47px; }
+#home .hscroll .qa { top: 6px; right: 6px; width: 32px; height: 32px; }

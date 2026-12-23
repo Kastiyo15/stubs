@@ -1,4 +1,5 @@
 import { isCompleted, keyer, latestRated, newestFirst } from "./library.js";
+import { titleSearchText, matchesTitle } from "./title-search-text.js";
 import { STATUS } from "./validation.js";
 
 function matchingRows(rule, data, key = keyer(data)) {
@@ -47,6 +48,8 @@ function titleHistory(rep, group) {
   const fallback = (field) => rep[field] || all.find((e) => e[field])?.[field] || "";
   return {
     ...rep,
+    searchText: all.map(titleSearchText).join(" "),
+    last: diary[0]?.watched || "",
     po: fallback("po"),
     bd: fallback("bd"),
     runtime: Number(fallback("runtime")) || 0,
@@ -108,7 +111,7 @@ function filterSmartTitles(rows, query, filter, sort) {
   const list = rows.filter((e) => {
     if ((filter === "watched" && !e.seen) || (filter === "unwatched" && e.seen) ||
       (filter === "completed" && !e.completed) || (filter === "unfinished" && (!e.seen || e.completed))) return false;
-    return !q || [e.title, e.year, ...e.genres, ...e.tags].join(" ").toLowerCase().includes(q);
+    return !q || matchesTitle(e, q);
   });
   if (sort === "manual") return list;
   const title = (a, b) => a.title.localeCompare(b.title) || a.year - b.year || a.key.localeCompare(b.key);
@@ -119,6 +122,7 @@ function filterSmartTitles(rows, query, filter, sort) {
     if (sort === "views") cmp = b.views - a.views;
     if (sort === "year") cmp = b.year - a.year;
     if (sort === "runtime") cmp = nonzero(a.runtime) - nonzero(b.runtime);
+    if (sort === "recent") cmp = (b.last || "").localeCompare(a.last || "");
     if (sort === "first") cmp = (a.firstSeen || "9999").localeCompare(b.firstSeen || "9999");
     return cmp || title(a, b);
   });
@@ -177,8 +181,9 @@ function listArtwork(rows) {
 
 function matchesSearch(l, rows, query) {
   if (!query) return true;
-  return [l.name, ruleSummary(l.rule), ...rows.map((e) => e.title)]
-    .some((v) => v.toLowerCase().includes(query));
+  const q = query.toLowerCase();
+  return [l.name, l.rule ? ruleSummary(l.rule) : l.desc || ""]
+    .some((v) => v.toLowerCase().includes(q)) || rows.some((e) => matchesTitle(e, q));
 }
 
 function compareLists(a, b, sort) {

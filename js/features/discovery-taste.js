@@ -1,8 +1,8 @@
-import { feedback, excluded } from "../core/discovery-feedback.js";
+import { feedback, excluded, savedDismissals, NOPE } from "../core/discovery-feedback.js";
 export { feedback, excluded };
 import { writePref } from "../core/preferences.js";
 import { all, uniq } from "../core/library.js";
-import { esc } from "../core/dom.js";
+import { $, esc } from "../core/dom.js";
 import { popup, tool } from "../components/dialog.js";
 
 export const keyFor = (c) => c.kind + c.id;
@@ -14,6 +14,7 @@ export function rememberChoice(c, action, extra = {}) {
 }
 export function manageFeedback(redraw) {
   const rows = feedback();
+  const legacy = [...savedDismissals()];
   const labels = {
     more: "More like this",
     watched: "Already watched",
@@ -22,15 +23,19 @@ export function manageFeedback(redraw) {
     hide: "Not interested",
   };
   popup(
-    "Discover preferences",
+    "Recommendation feedback",
     '<p class="hint">Saved on this device. Remove a choice to undo it. These choices leave your diary unchanged.</p>' +
       (rows
         .map(
           (r, i) =>
             `<button class="tool-row" data-undo-choice="${i}"><span>${esc(r.title)}<small>${labels[r.action] || ""}${r.until ? " until " + new Date(r.until).toLocaleDateString("en-GB") : ""}</small></span>Remove</button>`,
         )
-        .join("") || "<p>No saved choices yet.</p>"),
+        .join("") || (!legacy.length ? "<p>No saved choices yet.</p>" : "")) +
+      (legacy.length ? '<h3>Earlier dismissals</h3><p class="hint">These old Watchlist dismissals have no saved title names.</p><button class="btn" id="clear-legacy">Clear earlier dismissals (' + legacy.length + ')</button>' : ""),
   );
+  $("#clear-legacy")?.addEventListener("click", () => {
+    try { localStorage.setItem(NOPE, "[]"); tool.close(); redraw(); } catch {}
+  });
   tool.querySelectorAll("[data-undo-choice]").forEach(
     (b) =>
       (b.onclick = () => {

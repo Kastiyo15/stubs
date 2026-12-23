@@ -10,7 +10,7 @@ import {
 } from "../components/filters.js";
 import { cardPage, diaryArt } from "../components/pagination.js";
 import { qaBtn } from "../components/quick-actions.js";
-import { stars } from "../components/ratings.js";
+import { personalStars } from "../components/ratings.js";
 import { MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, parseDate } from "../core/format.js";
@@ -205,9 +205,7 @@ function drawBody() {
         ? '<span class="st-' + e.status + '">' + STATUS[e.status] + cardProg(e) + "</span>"
         : "") +
       '</span><span class="rating-group">' +
-      (e.rating
-        ? '<span class="stars" aria-label="' + e.rating + ' out of 5">' + stars(e.rating) + "</span>"
-        : "") +
+      personalStars(e.rating) +
       (e.liked ? '<span class="heart" aria-label="Liked">♥</span>' : "") +
       (fvi.set.has(fvi.kf(e))
         ? '<span class="favi" aria-label="Favourite" title="Favourite">' + FAVI + "</span>"

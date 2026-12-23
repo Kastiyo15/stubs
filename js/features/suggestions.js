@@ -3,11 +3,14 @@ import { XSVG } from "../components/sheets.js";
 import { GENRES, IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, today, yearOf } from "../core/format.js";
-import { GM, GNAME, GT, NOPE, SUGK } from "../core/genres.js";
+import { GM, GT, NOPE, SUGK } from "../core/genre-ids.js";
 import { raw, titleKey } from "../core/library.js";
 import { appState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
-import { recSeeds } from "./recommendations.js";
+import { candidateKey, fromResult } from "../core/title-candidates.js";
+import { suggestionRows } from "../components/suggestion-rows.js";
+import { profile, match } from "./discovery-taste.js";
+import { freshSuggestions, recSeeds, seedRecommendations } from "../services/recommendation-source.js";
 import { sugKinds, sugParams } from "./suggestion-query.js";
 import { tmdb } from "../services/tmdb.js";
 
@@ -130,7 +133,7 @@ function sugHtml() {
     '<p class="hint" style="margin:0 0 14px">Pick some filters and get suggestions from TMDB. Anything you’ve logged or saved is left out.</p>' +
     '<div class="f"><span class="lab">Based on</span><div class="toggles">' +
     tg("sm", "disc", "Filters only") +
-    tg("sm", "rec", "Titles I rated highly") +
+    tg("sm", "rec", "My ratings & feedback") +
     "</div></div>" +
     '<div class="f"><span class="lab">Type</span><div class="toggles">' +
     tg("sk", "all", "Film or TV") +
@@ -161,7 +164,7 @@ function sugHtml() {
     "</div>" +
     '<p class="hint" id="sug-note" style="margin:0 0 12px"></p>' +
     '<div class="eprow" style="margin:0 0 4px"><button type="button" class="btn pri" data-act="sug-go">Get suggestions</button><button type="button" class="btn" data-act="sug-clear">Reset</button></div>' +
-    '<div id="sug-res"></div></details>'
+    '<button class="plink" data-act="sug-feedback">Recommendation feedback</button><div id="sug-res"></div></details>'
   );
 }
 
@@ -169,7 +172,7 @@ function sugNote() {
   const b = [];
   if (sug.mode === "rec")
     b.push(
-      "Uses TMDB’s recommendations for your highest-rated titles, then applies the filters. Film length isn’t available here.",
+      "Uses your highly rated titles and More like this feedback, then applies the filters. Film length isn’t available here.",
     );
   if (sug.genres.length) {
     const noT = sug.genres.filter((g) => !GT[g]),
@@ -237,45 +240,10 @@ function drawSug() {
     return;
   }
   let h = sug.msg ? '<p class="hint' + (sug.err ? " err" : "") + '">' + esc(sug.msg) + "</p>" : "";
-  if (sug.items.length)
-    h +=
-      '<div class="rows" style="margin-top:12px">' +
-      sug.items
-        .map(
-          (c, i) =>
-            '<div class="res">' +
-            (c.po
-              ? '<img alt="" loading="lazy" src="' + IMG + "w92" + c.po + '">'
-              : '<span class="nopost"></span>') +
-            '<span class="sinfo"><b>' +
-            esc(c.title) +
-            "</b><small>" +
-            (c.year || "Year unknown") +
-            " · " +
-            (c.kind === "tv" ? "TV" : "Film") +
-            (c.va ? " · TMDB " + c.va.toFixed(1) : "") +
-            (c.genres.length ? " · " + esc(c.genres.slice(0, 2).join(", ")) : "") +
-            (c.why && c.why.length
-              ? " · because you liked " + esc(c.why.slice(0, 2).join(" and "))
-              : "") +
-            "</small>" +
-            (c.ov ? '<p class="sov">' + esc(c.ov) + "</p>" : "") +
-            "</span>" +
-            (c.added
-              ? '<button type="button" class="btn sm" disabled>Added</button>'
-              : '<button type="button" class="btn sm" data-act="sug-add" data-i="' +
-                i +
-                '">+ Watchlist</button>') +
-            '<button type="button" class="btn sm" data-act="sug-no" data-i="' +
-            i +
-            '" aria-label="Not interested in ' +
-            esc(c.title) +
-            '" title="Not interested">' +
-            XSVG +
-            "</button></div>",
-        )
-        .join("") +
-      "</div>";
+  const taste = profile();
+  sug.visible = freshSuggestions(sug.items).map(c => ({ ...c, match: match(c, taste, c.reason || "") }));
+  if (sug.visible.length) h += suggestionRows(sug.visible, "sug", true);
+  else if (sug.items.length && !sug.msg) h += '<p class="hint">No remaining matches. Try finding more.</p>';
   if (sug.more && sug.items.length)
     h +=
       '<div class="eprow"><button type="button" class="btn sm" data-act="sug-more"' +
@@ -286,23 +254,7 @@ function drawSug() {
   box.innerHTML = h;
 }
 
-function sugItem(r, kind) {
-  return {
-    id: r.id,
-    kind: kind,
-    title: cleanName(r.title || r.name),
-    year: yearOf(r),
-    po: safeImg(r.poster_path),
-    va: r.vote_average || 0,
-    vc: r.vote_count || 0,
-    pop: r.popularity || 0,
-    gids: r.genre_ids || [],
-    genres: (r.genre_ids || []).map((i) => GNAME[i]).filter(Boolean),
-    ov: String(r.overview || "").slice(0, 220),
-    lang: r.original_language || "",
-    date: r.release_date || r.first_air_date || "",
-  };
-}
+const sugItem = fromResult;
 
 function sugSort(a) {
   const so = sug.sort;
@@ -349,34 +301,10 @@ async function sugDisc(page) {
 
 async function sugRec() {
   const seeds = recSeeds();
-  if (!seeds.length)
-    return {
-      items: [],
-      msg: "Rate a few titles 4★ or higher (looked up from TMDB) and this mode will build on them.",
-    };
-  const res = await Promise.all(
-    seeds.map((x) =>
-      tmdb("/" + (x.kind === "tv" ? "tv" : "movie") + "/" + x.tmdb + "/recommendations", {})
-        .then((j) => ({ x: x, j: j }))
-        .catch(() => null),
-    ),
-  );
-  if (!res.some(Boolean)) throw new Error("Couldn’t reach TMDB. Check your API key in Settings.");
-  const m = new Map();
-  for (const r of res) {
-    if (!r) continue;
-    for (const it of (r.j.results || []).slice(0, 20)) {
-      const c = sugItem(it, r.x.kind),
-        k = c.kind + c.id,
-        o = m.get(k) || Object.assign(c, { why: [] });
-      if (!o.why.includes(r.x.title)) o.why.push(r.x.title);
-      m.set(k, o);
-    }
-  }
-  const items = [...m.values()].filter(sugLocal);
-  if (sug.sort === "pop") items.sort((a, b) => b.why.length - a.why.length || b.pop - a.pop);
-  else sugSort(items);
-  return { items: items };
+  if (!seeds.length) return { items: [], msg: "Rate a few TMDB titles 4★ or higher, or choose More like this." };
+  const items = (await seedRecommendations(seeds)).filter(sugLocal);
+  if (sug.sort !== "pop") sugSort(items);
+  return { items };
 }
 
 async function sugRun(more) {
@@ -395,20 +323,7 @@ async function sugRun(more) {
   try {
     const r = sug.mode === "rec" ? await sugRec() : await sugDisc(sug.page);
     if (my !== sug.seq) return;
-    const pool = raw(),
-      ids = new Set(pool.filter((e) => e.tmdb).map((e) => e.kind + e.tmdb)),
-      tk = new Set(pool.map(titleKey)),
-      no = nopeSet(),
-      have = new Set(sug.items.map((c) => c.kind + c.id));
-    const fresh = r.items
-      .filter(
-        (c) =>
-          c.title &&
-          !ids.has(c.kind + c.id) &&
-          !no.has(c.kind + c.id) &&
-          !have.has(c.kind + c.id) &&
-          !tk.has(c.kind + "|" + c.title.toLowerCase() + "|" + c.year),
-      )
+    const fresh = freshSuggestions(r.items, { seen: sug.items.map(candidateKey) })
       .slice(0, sug.mode === "rec" ? 30 : 20);
     sug.items = sug.items.concat(fresh);
     sug.more = sug.mode === "disc" && r.items.length > 0;

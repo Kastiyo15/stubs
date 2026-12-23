@@ -1,6 +1,6 @@
 import { RM } from "../core/motion.js";
 import { initDragScroll } from "./drag-scroll.js";
-import { closeQM, qm } from "../components/quick-actions.js";
+import { qm, syncQMPosition } from "../components/quick-actions.js";
 import { requestClose, sBody } from "../components/sheets.js";
 import { $ } from "../core/dom.js";
 import { editor } from "../core/state.js";
@@ -115,14 +115,13 @@ function initGestures() {
       if (!qm) return;
       const t = ev.target;
       if (t && t.nodeType === 1 && t.closest("#qmenu")) return;
-      if ((!t || t.nodeType === 9) && Math.abs(scrollY - qm.sy) < 4) return;
-      closeQM(false);
+      syncQMPosition();
     },
     { passive: true, capture: true },
   );
 
   addEventListener("resize", () => {
-    if (qm) closeQM(false);
+    if (qm) syncQMPosition();
   });
 }
 

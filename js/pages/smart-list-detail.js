@@ -1,9 +1,13 @@
 import { qaBtn, closeQM, qm } from "../components/quick-actions.js";
+import { personalStars } from "../components/ratings.js";
+import { diarySizes, renderPageControls } from "../components/pagination.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { norm, raw } from "../core/library.js";
+import { candidateFromItem } from "../core/title-candidates.js";
+import { suggestionInfo } from "../features/suggestion-details.js";
+import { raw } from "../core/library.js";
 import { rawLists } from "../core/lists.js";
-import { fmtDate, uid } from "../core/format.js";
+import { fmtDate } from "../core/format.js";
 import { render } from "../core/navigation.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { reflow } from "../core/reflow.js";
@@ -12,7 +16,6 @@ import { editor, ui, viewState } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
 import { smartEdit, smartLists, smartRows } from "../features/smart-lists.js";
 import { openList } from "../features/list-editor.js";
-import { openSheet } from "../features/review-editor.js";
 import { openDetail } from "../features/title-details.js";
 
 const layouts = ["grid", "poster", "list"];
@@ -28,6 +31,7 @@ function openCollectionDetail(id, custom = false) {
     sort: custom ? "manual" : smartLists().find((l) => l.id === id)?.rule?.viewCount ? "views" : "title",
     filter: "all",
     kind: "all",
+    genre: "",
     page: 1,
     overviewScroll: window.scrollY,
     results: [],
@@ -84,8 +88,7 @@ function titleCard(e, layout, custom = false, list) {
   const meta = (layout === "poster" ? [e.year || kind] : [kind, e.year, e.runtime ? e.runtime + " min" : ""])
     .filter(Boolean).join(" · ");
   const rating = e.rating ? '<span class="smart-personal-rating" title="' +
-    esc("Rating from " + (fmtDate(e.watched) || "an undated viewing")) + '" aria-label="My rating: ' +
-    e.rating + ' out of 5"><span aria-hidden="true">★</span> ' + e.rating.toFixed(1) + '</span>' : "";
+    esc("Rating from " + (fmtDate(e.watched) || "an undated viewing")) + '">' + personalStars(e.rating) + '</span>' : "";
   const first = e.firstSeen
     ? '<span class="smart-first"><span>First logged</span> <b>' + esc(fmtDate(e.firstSeen)) + '</b></span>'
     : "";
@@ -97,31 +100,31 @@ function titleCard(e, layout, custom = false, list) {
       '<span class="smart-title-meta">' + esc(meta) + '</span></span>' +
       '<span class="smart-title-stats"><span class="smart-view-status' + (e.seen ? " seen" : "") + '" title="' + esc(e.kind === "tv" && e.seen ? "Latest diary status: " + viewStatus(e) : viewStatus(e)) + '">' +
       (e.seen ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : "") +
-      esc(viewStatus(e, layout === "poster")) + '</span>' + (custom && !e.id ? '<span class="custom-log-label">Log it</span>' : "") + rating + '</span>' + first +
+      esc(viewStatus(e, layout === "poster")) + '</span>' + (custom && !e.id ? '<span class="custom-log-label">View title</span>' : "") + rating + '</span>' + first +
     '</span></button>' + (e.id || custom ? qaBtn(e, { custom, id: list.id, item: custom ? list.items[e.itemIndex] : null }) : '') + '</article>';
 }
 
 function resultPage(state, results) {
-  const size = state.layout === "poster" ? 48 : 24;
+  const defaults = { grid: 24, list: 20, poster: 48 };
+  const saved = readPref("listPageSize:" + state.layout, defaults[state.layout]);
+  const size = diarySizes.includes(saved) ? saved : defaults[state.layout];
   const pages = Math.max(1, Math.ceil(results.length / size));
   state.page = Math.max(1, Math.min(state.page, pages));
-  const start = (state.page - 1) * size;
-  const end = Math.min(start + size, results.length);
-  const nav = $("#smart-pages");
-  nav.hidden = pages < 2;
-  nav.innerHTML = pages > 1
-    ? '<button type="button" class="btn sm" data-smart-page="' + (state.page - 1) + '"' +
-      (state.page === 1 ? " disabled" : "") + '>‹ Previous</button>' +
-      '<span>Page ' + state.page + ' of ' + pages + '</span>' +
-      '<button type="button" class="btn sm" data-smart-page="' + (state.page + 1) + '"' +
-      (state.page === pages ? " disabled" : "") + '>Next ›</button>'
-    : "";
-  $("#smart-result-bar").hidden = pages === 1 && !state.query.trim() && state.filter === "all" && state.kind === "all";
-  $("#smart-result-count").textContent = !results.length
-    ? "0 titles"
-    : (pages > 1 ? "Showing " + (start + 1) + "–" + end + " of " : "") + results.length +
-      (results.length === 1 ? " title" : " titles");
+  const start = (state.page - 1) * size, end = Math.min(start + size, results.length);
+  renderPageControls($("#smart-pages"), state.page, pages, "data-smart-page");
+  const select = $("#smart-size");
+  if (!select.options.length) select.innerHTML = diarySizes.map(n => '<option value="' + n + '">' + n + ' per page</option>').join("");
+  select.value = size;
+  $("#smart-result-bar").hidden = false;
+  $("#smart-result-count").textContent = !results.length ? "0 titles" :
+    "Showing " + (start + 1) + "–" + end + " of " + results.length + (results.length === 1 ? " title" : " titles");
   return results.slice(start, end);
+}
+
+function setListPageSize(size) {
+  const state = viewState.smartDetail;
+  if (state && diarySizes.includes(size) && writePref("listPageSize:" + state.layout, size))
+    updateSmartDetail({ page: 1 });
 }
 
 function paintDetail(l) {
@@ -151,7 +154,11 @@ function paintDetail(l) {
   $("#smart-q").setAttribute("aria-label", custom ? "Search this Custom List" : "Search this Smart List");
   $("#smart-sort option[value=manual]").hidden = !custom;
   $("#smart-sort option[value=manual]").disabled = !custom;
-  $("#smart-kind").hidden = !custom;
+  $("#smart-kind").hidden = false;
+  const genres = [...new Set(titles.flatMap(e => e.genres || []))].sort((a,b) => a.localeCompare(b));
+  if (state.genre && !genres.includes(state.genre)) state.genre = "";
+  $("#smart-genre").innerHTML = '<option value="">All genres</option>' + genres.map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join("");
+  $("#smart-genre").value = state.genre;
   $("#smart-kind").value = state.kind;
   $("#smart-pages").setAttribute("aria-label", custom ? "Custom List pages" : "Smart List pages");
   $("#smart-detail .vt").setAttribute("aria-label", custom ? "Custom List layout" : "Smart List layout");
@@ -164,7 +171,7 @@ function paintDetail(l) {
   document.querySelectorAll("[data-smart-layout]").forEach((b) =>
     b.setAttribute("aria-pressed", String(b.dataset.smartLayout === state.layout)));
 
-  const results = filterSmartTitles(titles.filter((e) => state.kind === "all" || e.kind === state.kind), state.query, state.filter, state.sort);
+  const results = filterSmartTitles(titles.filter((e) => (state.kind === "all" || e.kind === state.kind) && (!state.genre || e.genres.includes(state.genre))), state.query, state.filter, state.sort);
   state.results = results;
   $("#smart-random").disabled = !results.length;
   const visible = resultPage(state, results), grid = $("#smart-titles");
@@ -216,7 +223,7 @@ function handleSmartDetail(t, a) {
   if (a === "smart-back") return closeSmartDetail();
   if (a === "smart-edit") return editSmartDetail();
   if (a === "smart-clear") {
-    updateSmartDetail({ query: "", filter: "all", kind: "all" });
+    updateSmartDetail({ query: "", filter: "all", kind: "all", genre: "" });
     return $("#smart-q").focus({ preventScroll: true });
   }
   if (a === "smart-random") {
@@ -246,10 +253,7 @@ function handleSmartDetail(t, a) {
 
 function openCollectionTitle(e, trigger) {
   if (e.id) return openDetail(e.id, { source: trigger });
-  // A handpicked item need not exist in the library yet. Open the existing
-  // prefilled log editor, never fabricate a stored watchlist or diary entry.
-  return openSheet(null, { fromWl: norm({ id: uid(), title: e.title, kind: e.kind,
-    year: e.year, tmdb: e.tmdb, po: e.po, wl: true }) });
+  return suggestionInfo(candidateFromItem(e), { feedback: false });
 }
 
-export { openSmartDetail, openCustomDetail, closeSmartDetail, editSmartDetail, handleSmartDetail, renderSmartDetail, updateSmartDetail };
+export { openSmartDetail, openCustomDetail, closeSmartDetail, editSmartDetail, handleSmartDetail, renderSmartDetail, updateSmartDetail, setListPageSize };

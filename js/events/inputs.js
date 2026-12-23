@@ -13,7 +13,7 @@ import { commitInput } from "../features/review-editor.js";
 import { sugRead } from "../features/suggestions.js";
 import { doSearch } from "../features/title-search.js";
 import { renderDiary } from "../pages/diary.js";
-import { updateSmartDetail } from "../pages/smart-list-detail.js";
+import { setListPageSize, updateSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
 import { setNote } from "../pages/settings.js";
 import { renderWatch, renderWatchList } from "../pages/watchlist.js";
@@ -85,6 +85,18 @@ function initInputs() {
   $("#wkind").onchange = (ev) => {
     ui.wkind = ev.target.value;
     renderWatchList();
+  };
+
+  $("#wgenre").onchange = (ev) => {
+    ui.wgenre = ev.target.value;
+    renderWatchList();
+  };
+  $("#smart-genre").onchange = (ev) => updateSmartDetail({ genre: ev.target.value });
+  $("#smart-size").onchange = (ev) => setListPageSize(+ev.target.value);
+  $("#smart-pages").onchange = (ev) => {
+    updateSmartDetail({ page: +ev.target.value });
+    $("#smart-result-count").focus({ preventScroll: true });
+    $("#smart-result-count").scrollIntoView({ block: "start" });
   };
 
   $("#watch-pages").onchange = (ev) => goDiaryPage(+ev.target.value);

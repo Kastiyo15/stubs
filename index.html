@@ -248,10 +248,11 @@
               <option value="all">All types</option>
               <option value="film">Films</option>
               <option value="tv">TV</option></select
+            ><select id="wgenre" aria-label="Watchlist genre"><option value="">All genres</option></select
             ><select id="wsort" aria-label="Sort watchlist">
               <option value="added">Recently added</option>
               <option value="title">Title A–Z</option>
-              <option value="year">Release year</option></select
+              <option value="year">Newest release</option><option value="runtime">Shortest runtime</option></select
             ><button type="button" class="btn" data-new="tonight">Watch Tonight</button>
             <div class="vt" role="group" aria-label="Layout">
               <button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view">
@@ -356,12 +357,13 @@
               </div>
               <div class="smart-controls ltools">
                 <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="smart-q" placeholder="Search this list" aria-label="Search this Smart List"/></label>
-                <select id="smart-kind" aria-label="Title type" hidden><option value="all">All types</option><option value="film">Films</option><option value="tv">TV</option></select>
+                <select id="smart-kind" aria-label="Title type"><option value="all">All types</option><option value="film">Films</option><option value="tv">TV</option></select>
+                <select id="smart-genre" aria-label="Genre"><option value="">All genres</option></select>
                 <select id="smart-sort" aria-label="Sort titles">
                   <option value="manual" hidden disabled>Your order</option>
                   <option value="title">Title A–Z</option><option value="rating">Highest rated</option>
                   <option value="views">Most logged</option><option value="year">Newest release</option>
-                  <option value="runtime">Shortest runtime</option><option value="first">First logged</option>
+                  <option value="runtime">Shortest runtime</option><option value="first">First logged</option><option value="recent">Recently logged</option>
                 </select>
                 <div class="vt" role="group" aria-label="Smart List layout">
                   <button type="button" data-smart-layout="grid" aria-label="Card view" title="Card view" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>
@@ -370,7 +372,7 @@
                 </div>
               </div>
               <div class="smart-result-bar" id="smart-result-bar" hidden>
-                <span id="smart-result-count" role="status" tabindex="-1"></span>
+                <span id="smart-result-count" role="status" tabindex="-1"></span><select id="smart-size" aria-label="Titles per page"></select>
               </div>
             </div>
             <div id="smart-titles" class="grid"></div>

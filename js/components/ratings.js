@@ -13,4 +13,9 @@ function stars(r) {
   return "★".repeat(f) + (r % 1 ? "½" : "");
 }
 
-export { ratingOpts, stars };
+// Personal ratings use the same accessible stars everywhere; public scores remain numeric.
+function personalStars(rating) {
+  return rating ? '<span class="stars" aria-label="' + Number(rating) + ' out of 5">' + stars(rating) + '</span>' : "";
+}
+
+export { ratingOpts, stars, personalStars };

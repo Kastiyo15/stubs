@@ -9,7 +9,9 @@ import { render } from "../core/navigation.js";
 import { editor } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { addWl } from "./metadata.js";
-import { nopeSet } from "./suggestions.js";
+import { fromResult, libraryMatch } from "../core/title-candidates.js";
+import { freshSuggestions } from "../services/recommendation-source.js";
+import { suggestionInfo } from "./suggestion-details.js";
 import { openDetail } from "./title-details.js";
 import { scorePath } from "../services/scores.js";
 import { tmdb } from "../services/tmdb.js";
@@ -158,8 +160,8 @@ async function paintRelated(e, d, tail) {
     '<section class="dsec"><span class="lab">Similar titles</span><small class="hint loading">Checking cast and theme matches…</small></section>';
   const allRows = await relatedTitles(e, d, live);
   if (!live()) return;
-  const hidden = nopeSet(),
-    similar = allRows.filter((x) => !hidden.has(e.kind + x.id)).slice(0, 10);
+  const candidates = freshSuggestions(allRows.map(x => ({ ...fromResult(x, e.kind), reason: x.reason })), { allowLibrary: true });
+  const similar = candidates.slice(0, 10);
   if (!similar.length) {
     tail.replaceChildren();
     return;
@@ -172,11 +174,11 @@ async function paintRelated(e, d, tail) {
           '<button data-related="' +
           i +
           '">' +
-          (safeImg(x.poster_path)
-            ? '<img alt="" loading="lazy" src="' + IMG + "w185" + safeImg(x.poster_path) + '">'
+          (safeImg(x.po)
+            ? '<img alt="" loading="lazy" src="' + IMG + "w185" + safeImg(x.po) + '">'
             : '<span class="no-art">Stubs</span>') +
           "<b>" +
-          esc(x.title || x.name) +
+          esc(x.title) +
           "</b><small>" +
           esc(x.reason) +
           "</small></button>",
@@ -186,41 +188,9 @@ async function paintRelated(e, d, tail) {
   tail.onclick = (ev) => {
     const b = ev.target.closest("[data-related]");
     if (!b) return;
-    const x = similar[+b.dataset.related],
-      match = raw().find((r) => r.tmdb === x.id && r.kind === e.kind);
-    if (match) {
-      saveTrail();
-      return openDetail(match.id);
-    }
-    popup(
-      x.title || x.name,
-      '<p class="hint">' +
-        esc(x.reason) +
-        "</p>" +
-        thumb({ po: safeImg(x.poster_path) }) +
-        "<p>" +
-        esc(x.overview || "No synopsis available.") +
-        '</p><button id="related-add" class="btn pri">Add to watchlist</button>',
-    );
-    $("#related-add").onclick = () => {
-      if (raw().some((r) => r.tmdb === x.id && r.kind === e.kind)) {
-        tool.close();
-        return toast("Already in your library.");
-      }
-      if (
-        addWl({
-          kind: e.kind,
-          id: x.id,
-          title: x.title || x.name,
-          year: yearOf(x),
-          po: safeImg(x.poster_path),
-        })
-      ) {
-        tool.close();
-        render();
-        toast("Added to watchlist.");
-      }
-    };
+    const x = similar[+b.dataset.related], known = libraryMatch(x, raw());
+    if (known) { saveTrail(); return openDetail(known.id); }
+    suggestionInfo(x, { redraw: () => { render(); paintRelated(e, d, tail); } });
   };
 }
 

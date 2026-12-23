@@ -1,8 +1,9 @@
 import { updateEdges } from "../events/drag-scroll.js";
 import { imgOf } from "../components/artwork.js";
 import { popup, titleRows, tool } from "../components/dialog.js";
+import { qaBtn } from "../components/quick-actions.js";
 import { diaryArt } from "../components/pagination.js";
-import { stars } from "../components/ratings.js";
+import { personalStars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { $, RM, esc } from "../core/dom.js";
 import { parseDate, today } from "../core/format.js";
@@ -104,8 +105,9 @@ function miniCard(e, showDate = true) {
     '</div><div class="cbody"><div class="t"><span class="title">' +
     esc(e.title) +
     "</span></div>" +
-    (e.rating ? '<div class="meta"><span class="stars">' + stars(e.rating) + "</span></div>" : "") +
-    "</div></button></div>"
+    '<div class="meta"><span class="kind ' + e.kind + '">' + (e.kind === "tv" ? "TV" : "Film") +
+    "</span>" + personalStars(e.rating) + "</div>" +
+    "</div></button>" + qaBtn(e, { scope: "summary" }) + "</div>"
   );
 }
 
@@ -172,7 +174,7 @@ function renderHome() {
           '%"></i></span>'
         : "") +
       "</span></button>" +
-      nextAction(e, pr) +
+      nextAction(e, pr) + qaBtn(e, { scope: "summary" }) +
       "</div>"
     );
   });

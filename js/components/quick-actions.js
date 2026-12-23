@@ -1,3 +1,8 @@
+import { candidateFromItem, candidateTitle } from "../core/title-candidates.js";
+import { addWl } from "../features/metadata.js";
+import { openCandidateLog } from "../features/candidate-actions.js";
+import { suggestionInfo } from "../features/suggestion-details.js";
+import { openDetail } from "../features/title-details.js";
 import { markCard } from "./review-motion.js";
 import { popMenu, exitMenu } from "../core/motion.js";
 import { toast } from "./toast.js";
@@ -38,7 +43,7 @@ function qaBtn(e, collection) {
   return (
     '<button type="button" class="qa" data-qa="' +
     esc(e.id || "") +
-    '"' + (collection ? ' data-qa-context="' + (collection.custom ? "custom" : "smart") + '"' +
+    '"' + (collection ? ' data-qa-context="' + (collection.scope || (collection.custom ? "custom" : "smart")) + '"' +
       (collection.custom ? ' data-qa-collection="' + esc(collection.id) + '" data-qa-index="' +
         e.itemIndex + '" data-qa-membership="' + esc(JSON.stringify(collection.item)) + '"' : "") : "") +
     ' aria-label="Quick actions for ' +
@@ -98,9 +103,8 @@ function qBody() {
       '<button type="button" role="menuitem" class="btn sm dng" data-qact="remove-membership">Remove</button></div>';
   const destructive = custom
     ? '<div class="qsep"></div>' + qItem("confirm", QIC.trash, "Remove from this list…", " dng")
-    : qm.context === "smart" ? "" : '<div class="qsep"></div>' +
+    : qm.context ? "" : '<div class="qsep"></div>' +
         qItem("confirm", QIC.trash, e.wl ? "Remove from watchlist…" : "Delete viewing…", " dng");
-  if (!e) return qItem("confirm", QIC.trash, "Remove from this list…", " dng");
   if (qm.mode === "confirm") {
     const w = e.wl ? "Remove" : "Delete";
     return (
@@ -116,7 +120,7 @@ function qBody() {
     );
   }
   if (qm.mode === "lists") {
-    const ls = rawLists().sort((a, b) => b.u - a.u);
+    const ls = rawLists().filter(l => l.id !== qm.collection).sort((a, b) => b.u - a.u);
     return (
       qItem("back", QIC.back, "Back") +
       '<div class="qsep"></div>' +
@@ -135,19 +139,24 @@ function qBody() {
       qItem("list-new", QIC.plus, "New list…")
     );
   }
+  if (!e) return qItem("view", QIC.check, "View title") +
+    qItem("log", QIC.check, "Log title") + qItem("watchlist", QIC.plus, "Add to watchlist") +
+    qItem("lists", QIC.list, "Add to list…") + destructive;
   if (e.wl)
     return (
-      qItem("log", QIC.check, "Log it") +
-      qItem("edit", QIC.edit, "Edit") +
+      qItem("view", QIC.check, "View title") +
+      qItem("log", QIC.check, "Log title") +
+      qItem("edit", QIC.edit, "Edit watchlist item") +
       qItem("lists", QIC.list, "Add to list…") +
       destructive
     );
   const fv = isFav(e);
   return (
-    qItem("edit", QIC.edit, "Edit") +
+    qItem("view", QIC.check, "View title") +
+    qItem("edit", QIC.edit, "Edit viewing") +
     qItem("fav", QIC.crown, fv ? "Remove from favourites" : "Add to favourites", fv ? " on" : "") +
     qItem("like", QIC.heart, e.liked ? "Unlike viewing" : "Like viewing", e.liked ? " on" : "") +
-    qItem("again", QIC.again, "Watched again") +
+    qItem("again", QIC.again, "Log another viewing") +
     qItem("lists", QIC.list, "Add to list…") +
     destructive
   );
@@ -164,8 +173,19 @@ function placeQM() {
   if (x + w > innerWidth - 8) x = innerWidth - w - 8;
   if (x < 8) x = 8;
   if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  y = Math.max(8, Math.min(y, innerHeight - h - 8));
   m.style.left = x + "px";
   m.style.top = y + "px";
+}
+
+// Keep the menu anchored through scroll anchoring or responsive reflow.
+// If the originating card leaves the viewport, dismiss it instead of floating.
+function syncQMPosition() {
+  if (!qm) return;
+  const r = qm.btn.getBoundingClientRect();
+  if (!qm.btn.isConnected || !r.width || r.bottom <= 0 || r.top >= innerHeight ||
+      r.right <= 0 || r.left >= innerWidth) return closeQM(false);
+  placeQM();
 }
 
 function paintQM() {
@@ -213,7 +233,8 @@ function closeQM(refocus) {
 
 function refocusQA(id) {
   setTimeout(() => {
-    const b = document.querySelector('.qa[data-qa="' + CSS.escape(id) + '"]');
+    const b = [...document.querySelectorAll('.qa[data-qa="' + CSS.escape(id) + '"]')]
+      .find(n => n.getClientRects().length);
     if (b) b.focus({ preventScroll: true });
   }, 0);
 }
@@ -273,8 +294,8 @@ function qAction(a, t) {
     }
     if (a === "delete-yes") return closeQM(false);
   }
-  if (qm.context === "smart" && (a === "delete-yes" || a === "confirm")) return closeQM(false);
-  if (!e && !(qm.context === "custom" && ["back", "confirm"].includes(a))) return closeQM(false);
+  if (qm.context && qm.context !== "custom" && (a === "delete-yes" || a === "confirm")) return closeQM(false);
+  if (!e && qm.context !== "custom") return closeQM(false);
   if (a === "back") {
     qm.mode = "main";
     return paintQM();
@@ -287,20 +308,30 @@ function qAction(a, t) {
     qm.mode = "confirm";
     return paintQM();
   }
-  const id = e.id;
-  if (a === "edit") {
+  const item = e ? { title: e.title, kind: e.kind, year: e.year, tmdb: e.tmdb, po: e.po } : qm.membership;
+  const id = e?.id;
+  if (a === "view") {
+    closeQM(true);
+    return e ? openDetail(id) : suggestionInfo(candidateFromItem(item), { feedback: false });
+  }
+  if (a === "watchlist" && !e) {
+    closeQM(true);
+    if (addWl(candidateFromItem(item))) { render(); toast("Added to Watchlist."); }
+    return;
+  }
+  if (a === "edit" && e) {
     closeQM(true);
     return openSheet(id);
   }
   if (a === "log") {
     closeQM(true);
-    return openSheet(null, { fromWl: e });
+    return e ? openSheet(null, { fromWl: e }) : openCandidateLog(candidateFromItem(item));
   }
-  if (a === "again") {
+  if (a === "again" && e && !e.wl) {
     closeQM(true);
     return openSheet(null, { again: e });
   }
-  if (a === "fav") {
+  if (a === "fav" && e && !e.wl) {
     const on = !isFav(e);
     closeQM(false);
     if (setFav(e, on)) {
@@ -310,7 +341,7 @@ function qAction(a, t) {
     }
     return refocusQA(id);
   }
-  if (a === "like") {
+  if (a === "like" && e && !e.wl) {
     closeQM(false);
     if (saveEntry(Object.assign({}, e, { liked: !e.liked }))) {
       render();
@@ -320,13 +351,7 @@ function qAction(a, t) {
     return refocusQA(id);
   }
   if (a === "list-add") {
-    const r = addToList(t.dataset.l, {
-        title: e.title,
-        kind: e.kind,
-        year: e.year,
-        tmdb: e.tmdb,
-        po: e.po,
-      }),
+    const r = addToList(t.dataset.l, item),
       nm = (rawLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
     closeQM(true);
     if (r === "failed") return;
@@ -339,11 +364,10 @@ function qAction(a, t) {
     );
   }
   if (a === "list-new") {
-    const it = { title: e.title, kind: e.kind, year: e.year, tmdb: e.tmdb, po: e.po };
     closeQM(false);
-    return newList(it);
+    return newList(item);
   }
-  if (a === "delete-yes") {
+  if (a === "delete-yes" && e && !qm.context) {
     closeQM(false);
     if (removeEntry(id)) {
       render();
@@ -353,4 +377,4 @@ function qAction(a, t) {
   }
 }
 
-export { closeQM, openQM, qAction, qaBtn, smartQaBtn, qm };
+export { closeQM, openQM, qAction, qaBtn, smartQaBtn, qm, syncQMPosition };

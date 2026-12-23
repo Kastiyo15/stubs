@@ -4,46 +4,30 @@ import { fmtDate } from "../core/format.js";
 import { keyer, raw, tally } from "../core/library.js";
 import { rawLists } from "../core/lists.js";
 import { editor } from "../core/state.js";
-import { smartIndex, smartTitles, matchesSearch } from "../core/smart-list-model.js";
+import { titleSearchText } from "../core/title-search-text.js";
+import { customTitles, smartIndex, smartTitles, matchesSearch } from "../core/smart-list-model.js";
 import { smartLists } from "./smart-lists.js";
 import { openSmartDetail, openCustomDetail } from "../pages/smart-list-detail.js";
 import { openPerson } from "./people.js";
 import { openDetail } from "./title-details.js";
 import { statNote } from "../stats/charts.js";
 
-function listIndex() {
-  const lists = rawLists(),
-    key = keyer(raw().concat(lists.flatMap((l) => l.items))),
-    index = new Map();
-  for (const l of lists)
-    for (const x of l.items) {
-      const id = key(x);
-      index.set(id, (index.get(id) || "") + " " + l.name);
-    }
-  return (e) => index.get(key(e)) || "";
+function listIndex(rows = raw()) {
+  const lists = rawLists(), smart = smartLists(),
+    idx = smartIndex(rows, lists.flatMap((l) => l.items)), index = new Map();
+  const add = (e, name) => {
+    const id = idx.key(e);
+    index.set(id, (index.get(id) || "") + " " + name);
+  };
+  for (const l of lists) for (const x of l.items) add(x, l.name);
+  const smartIdx = smartIndex(rows);
+  for (const l of smart) for (const x of smartTitles(l.rule, smartIdx)) add(x, l.name);
+  return (e) => index.get(idx.key(e)) || "";
 }
 
-function makeSearch(q) {
-  const index = listIndex();
-  return (e) =>
-    [
-      e.title,
-      e.year,
-      e.review,
-      e.note,
-      ...e.tags,
-      ...e.genres,
-      ...e.cast,
-      ...e.directors,
-      ...e.languages,
-      ...e.countries,
-      ...Object.values(e.srev),
-      ...Object.values(e.gp),
-      index(e),
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(q);
+function makeSearch(q, rows = raw()) {
+  const index = listIndex(rows), query = q.trim().toLowerCase();
+  return (e) => (titleSearchText(e) + index(e).toLowerCase()).includes(query);
 }
 
 function globalFind() {
@@ -55,7 +39,9 @@ function globalFind() {
   const q = $("#global-q"),
     out = $("#global-results"),
     rows = raw(),
-    ls = rawLists(), smart = smartLists(), index = smartIndex(rows);
+    ls = rawLists(), smart = smartLists(), index = smartIndex(rows, ls.flatMap((l) => l.items)),
+    custom = ls.map(l => ({ l, rows: customTitles(l, index) })),
+    smartMatches = smart.map(l => ({ l, rows: smartTitles(l.rule, smartIndex(rows)) }));
   q.focus();
   function find() {
     const v = q.value.trim().toLowerCase(),
@@ -80,7 +66,7 @@ function globalFind() {
     let h = "";
     const hits = v
       ? rows
-          .filter(makeSearch(v))
+          .filter(makeSearch(v, rows))
           .sort(
             (a, b) =>
               Number(b.title.toLowerCase().includes(v)) - Number(a.title.toLowerCase().includes(v)),
@@ -112,14 +98,12 @@ function globalFind() {
         );
       h += group(
         "Lists",
-        ls.filter((l) =>
-          [l.name, l.desc, ...l.items.map((x) => x.title)].join(" ").toLowerCase().includes(v),
-        ),
+        custom.filter(({l, rows}) => matchesSearch(l, rows, v)).map(({l}) => l),
         (l) => esc(l.name),
         (l) => openCustomDetail(l.id),
       );
       h += group(
-        "Smart Lists", smart.filter((l) => matchesSearch(l, smartTitles(l.rule, index), v)),
+        "Smart Lists", smartMatches.filter(({l, rows}) => matchesSearch(l, rows, v)).map(({l}) => l),
         (l) => esc(l.name), (l) => openSmartDetail(l.id),
       );
     }

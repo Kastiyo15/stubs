@@ -13,6 +13,8 @@ import {
 import { filtersHtml, bindFilters, applied } from "../features/explore.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { buildGroups, discoveryQuery, streamQuery, request } from "../features/discovery-feed.js";
+import { suggestionInfo } from "../features/suggestion-details.js";
+import { freshSuggestions } from "../services/recommendation-source.js";
 import { safeImg } from "../core/validation.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
@@ -28,135 +30,7 @@ import { loadProviders, provHtml, regionCode, services } from "../services/strea
 import { statNote } from "../stats/charts.js";
 
 function unseen(rows) {
-  const mine = raw(),
-    ids = new Set(mine.map((x) => x.kind + x.tmdb)),
-    titles = new Set(mine.map(titleKey)),
-    no = nopeSet();
-  return rows.filter((c) => {
-    const key = c.kind + c.id;
-    if (
-      !Number.isSafeInteger(c.id) ||
-      !c.title ||
-      ids.has(key) ||
-      titles.has(titleKey(c)) ||
-      no.has(key) ||
-      c.date > today()
-    )
-      return false;
-    ids.add(key);
-    return true;
-  });
-}
-
-function suggestionInfo(c, repeat, remove) {
-  const taste = profile();
-  const path = (kind, id) => (kind === "tv" ? "/tv/" : "/movie/") + id;
-  popup(
-    c.title,
-    '<div class="tool-row">' +
-      thumb(c) +
-      "<span>" +
-      esc([c.year, c.kind === "tv" ? "TV" : "Film", ...c.genres].filter(Boolean).join(" · ")) +
-      "<small>TMDB " +
-      (c.va ? Number(c.va).toFixed(1) : "–") +
-      "</small></span></div><p>" +
-      esc(c.ov) +
-      '</p><div id="match-info"></div><div class="frow"><button class="btn pri" id="disc-add">+ Watchlist</button><button class="btn" id="disc-hide">Not interested</button>' +
-      (repeat ? '<button class="btn" id="reroll">Another pick</button>' : "") +
-      '</div><details class="disc-feedback"><summary>Fine-tune recommendations</summary><div class="frow"><button class="chip" data-feedback="more">More like this</button><button class="chip" data-feedback="watched">Already watched</button><button class="chip" data-feedback="later">Remind me in 7 days</button><button class="chip" data-feedback="series" hidden>Hide this collection</button></div><p class="hint">Already watched hides this title without logging it. Snoozed titles can return after a week.</p></details><div class="dsec" id="availability">Checking availability…</div>',
-  );
-  const box = $("#availability");
-  loadProviders(c.kind, c.id)
-    .then((d) => {
-      box.innerHTML = provHtml(d);
-    })
-    .catch(() => (box.textContent = "Availability unavailable."));
-  $("#disc-add").onclick = () => {
-    if (!unseen([c]).length) return toast("Already in your library.");
-    if (addWl(c)) {
-      confirmAdd($("#disc-add"));
-      tool.close();
-      if (remove) remove(c, null, true);
-      else render();
-      toast("Added to Watchlist.");
-    }
-  };
-  const summary = $("#match-info"),
-    series = tool.querySelector('[data-feedback="series"]');
-  function explain(value) {
-    summary.innerHTML = value
-      ? badge(value) +
-        " " +
-        esc(value.reasons.join(" · ")) +
-        '<p class="hint">Estimated from your diary and feedback. Scores refine as credits and themes load. They aren’t predictions of your star rating.</p>'
-      : "";
-  }
-  explain(c.match);
-  let collection;
-  const details = request(path(c.kind, c.id), {
-    append_to_response: "keywords,credits",
-  });
-  details
-    .then((d) => {
-      if (!summary.isConnected) return;
-      collection = d.belongs_to_collection;
-      if (collection?.id) series.hidden = false;
-    })
-    .catch(() => {});
-  Promise.all([
-    details,
-    ...taste.seeds.map((e) =>
-      request(path(e.kind, e.tmdb), { append_to_response: "keywords" }).catch(() => ({})),
-    ),
-  ])
-    .then(([d, ...seeds]) => {
-      if (!summary.isConnected) return;
-      const value = match(c, taste, c.reason, d, seeds);
-      if (value) {
-        const from = c.match?.score;
-        c.match = value;
-        explain(value);
-        const host = document.querySelector(
-          '#discover [data-key="' + c.kind + c.id + '"] .score-slot',
-        );
-        if (host) host.innerHTML = badge(value);
-        countTo(host?.querySelector(".match-badge"), from, "--panel-time");
-        countTo(summary.querySelector(".match-badge"), from, "--panel-time");
-      }
-    })
-    .catch(() => {});
-  async function choose(action, button) {
-    const extra = {};
-    if (action === "later") extra.until = Date.now() + 7 * 86400000;
-    if (action === "series") {
-      button.disabled = true;
-      try {
-        const d = await request("/collection/" + collection.id);
-        if (!d.parts?.length) throw Error();
-        extra.parts = d.parts.map((x) => "film" + x.id);
-        extra.title = collection.name || c.title;
-      } catch {
-        toast("Couldn’t load the collection. Try again.");
-        return;
-      } finally {
-        button.disabled = false;
-      }
-      if (!button.isConnected || !tool.open) return;
-    }
-    if (!rememberChoice(c, action, extra)) return;
-    tool.close();
-    if (action === "more") {
-      toast("More like this in your next For You mix.");
-      return;
-    }
-    if (remove) remove(c, extra.parts);
-    else if (ui.view === "discover") renderDiscover();
-  }
-  $("#disc-hide").onclick = (e) => choose("hide", e.currentTarget);
-  tool
-    .querySelectorAll("[data-feedback]")
-    .forEach((b) => (b.onclick = () => choose(b.dataset.feedback, b)));
-  if (repeat) $("#reroll").onclick = repeat;
+  return freshSuggestions(rows);
 }
 
 const tabs = {
@@ -566,7 +440,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     const a = b.dataset.do;
     const c = cards.get(b.closest("[data-key]")?.dataset.key);
     if (c) {
-      if (a === "info") suggestionInfo(c, null, remove);
+      if (a === "info") suggestionInfo(c, { remove });
       if (a === "hide") {
         if (!rememberChoice(c, "hide")) return;
         remove(c);
