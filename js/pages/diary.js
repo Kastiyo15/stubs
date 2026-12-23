@@ -76,7 +76,8 @@ function diaryItems() {
   return items;
 }
 
-function renderDiary() {
+function renderDiary(switching = false) {
+  if (switching === true) return drawBody();
   return reflow("list", drawBody);
 }
 

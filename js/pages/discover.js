@@ -1,5 +1,13 @@
+import { featureArtwork } from "../components/handoff.js";
 import { updateEdges } from "../events/drag-scroll.js";
-import { rememberChoice, profile, match, badge, manageFeedback } from "../features/discovery-taste.js";
+import {
+  feedback,
+  rememberChoice,
+  profile,
+  match,
+  badge,
+  manageFeedback,
+} from "../features/discovery-taste.js";
 import { filtersHtml, bindFilters, applied } from "../features/explore.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { buildGroups, discoveryQuery, streamQuery, request } from "../features/discovery-feed.js";
@@ -102,7 +110,9 @@ function suggestionInfo(c, repeat, remove) {
       if (value) {
         c.match = value;
         explain(value);
-        const host = document.querySelector('#discover [data-key="' + c.kind + c.id + '"] .score-slot');
+        const host = document.querySelector(
+          '#discover [data-key="' + c.kind + c.id + '"] .score-slot',
+        );
         if (host) host.innerHTML = badge(value);
       }
     })
@@ -210,13 +220,15 @@ function showFeature(box, items) {
       extra = box.querySelector(".feature-meta > span:last-child");
     function art(path) {
       if (!path) return;
-      img.src = IMG + (path === c.po ? "w780" : "w1280") + path;
+      featureArtwork(img, IMG + (path === c.po ? "w780" : "w1280") + path);
       img.hidden = false;
       box.firstElementChild.classList.remove("no-feature-art");
     }
     if (!c.backdrop && !c.po) box.firstElementChild.classList.add("no-feature-art");
     art(c.backdrop || c.po);
-    request((c.kind === "tv" ? "/tv/" : "/movie/") + c.id, { append_to_response: "keywords,credits" })
+    request((c.kind === "tv" ? "/tv/" : "/movie/") + c.id, {
+      append_to_response: "keywords,credits",
+    })
       .then((d) => {
         if (!img.isConnected) return;
         const mins = Number(d.runtime || d.episode_run_time?.[0]);
@@ -240,7 +252,40 @@ function showFeature(box, items) {
 }
 
 let sizeObserver, lazyObserver;
-async function renderDiscover() {
+let retained;
+async function renderDiscover(returning = false) {
+  // Reuse the live feed on an unchanged return, including its scroll positions.
+  // A different store, changed settings or feedback must still rebuild it.
+  const signature = JSON.stringify([
+    today(),
+    mode,
+    filter,
+    category,
+    page,
+    applied,
+    regionCode(),
+    services(),
+    feedback(),
+    [...nopeSet()],
+    readPref("discoverShuffle", null),
+  ]);
+  const entries = appState.store.entries;
+  if (
+    returning === true &&
+    retained?.signature === signature &&
+    retained.until > Date.now() &&
+    retained.key === appState.config.tmdb &&
+    retained.entries.length === entries.length &&
+    retained.entries.every((entry, i) => entry === entries[i]) &&
+    $("#discover-feed .disc-card")
+  )
+    return;
+  retained = {
+    signature,
+    entries: entries.slice(),
+    key: appState.config.tmdb,
+    until: Date.now() + 900000,
+  };
   sizeObserver?.disconnect();
   lazyObserver?.disconnect();
   const root = $("#discover");
@@ -273,6 +318,7 @@ async function renderDiscover() {
   root.querySelectorAll("[data-discovery],[data-category]").forEach(
     (b) =>
       (b.onclick = () => {
+        if (b.getAttribute("aria-pressed") === "true" && page === 1) return;
         if (b.dataset.discovery) mode = b.dataset.discovery;
         else category = b.dataset.category;
         reset();

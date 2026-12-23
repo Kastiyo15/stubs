@@ -25,12 +25,13 @@ function wlView() {
   return w;
 }
 
-function renderWatch() {
-  renderWatchList();
+function renderWatch(switching = false) {
+  renderWatchList(switching);
   paintSug();
 }
 
-function renderWatchList() {
+function renderWatchList(switching = false) {
+  if (switching === true) return drawBody();
   return reflow("wlist", drawBody);
 }
 

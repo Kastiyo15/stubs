@@ -50,7 +50,8 @@ async function sync() {
       const pulled = await ghPull();
       if (config !== appState.config) return;
       const merged = merge(appState.store, pulled.data),
-        same = sig(merged) === sig(pulled.data);
+        mergedSig = sig(merged),
+        same = mergedSig === sig(pulled.data);
       const old = appState.store;
       snapshot(old);
       appState.store = merged;
@@ -61,7 +62,9 @@ async function sync() {
         );
       }
       const version = revision;
-      render();
+      // Returning to a browser tab still syncs. Leave the current DOM and focus
+      // intact when the merge brings in no changed records or deletions.
+      if (sig(old) !== mergedSig) render();
       if (!same) {
         const result = await ghPush(merged, pulled.sha);
         if (config !== appState.config) return;

@@ -65,6 +65,18 @@ function tagField(key) {
   );
 }
 
+// Fixed geometry avoids font substitution and clipped generated text in
+// the editor. The fill wrapper crops a full-size second star at any fraction.
+const starIcon =
+  '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 25.6 13.7 38.5 15.5 29 24.6 31.4 37.5 20 31.2 8.6 37.5 11 24.6 1.5 15.5 14.4 13.7Z"/></svg>';
+const starRow = (
+  '<span class="st" aria-hidden="true">' +
+  starIcon +
+  '<span class="star-fill">' +
+  starIcon +
+  "</span></span>"
+).repeat(5);
+
 function openSheet(id, opts) {
   opts = opts || {};
   const found = id ? raw().find((x) => x.id === id) : null;
@@ -225,7 +237,9 @@ function openSheet(id, opts) {
         '"></div><div><label for="f-date">Date watched</label><input type="date" id="f-date" value="' +
         esc(editor.draft.watched) +
         '"></div></div>' +
-        '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5"><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span></div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
+        '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5">' +
+        starRow +
+        '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
         '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false"><span class="heart-icon" aria-hidden="true">♥</span> Liked</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
         FAVI +
         " Favourite</button></div></div>" +
@@ -379,10 +393,12 @@ function paintFlags() {
 function paintRate(preview = editor.draft.rating) {
   const r = $("#rate");
   if (!r) return;
-  const prev = editor.draft._pr;
+  const prev = r.hasAttribute("aria-valuenow")
+    ? Number(r.getAttribute("aria-valuenow"))
+    : undefined;
   r.querySelectorAll(".st").forEach((s, i) => {
     const fill = Math.max(0, Math.min(1, preview - i));
-    s.style.setProperty("--star-clip", 100 - fill * 100 + "%");
+    s.querySelector(".star-fill").style.width = fill * 100 + "%";
     s.classList.toggle("tracking", editor.rateDrag && fill > 0 && fill < 1);
     if (
       !editor.rateDrag &&
@@ -392,8 +408,7 @@ function paintRate(preview = editor.draft.rating) {
     )
       accent(s);
   });
-  if (prev === editor.draft.rating && r.hasAttribute("aria-valuenow")) return;
-  editor.draft._pr = editor.draft.rating;
+  if (prev === editor.draft.rating) return;
   $("#rv").textContent = editor.draft.rating ? stars(editor.draft.rating) : "Not rated";
   r.setAttribute("aria-valuenow", editor.draft.rating);
   r.setAttribute(

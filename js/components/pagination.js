@@ -1,4 +1,4 @@
-import { background } from "./handoff.js";
+import { background, observeArtwork } from "./handoff.js";
 import { MONTHS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
 import { ui } from "../core/state.js";
@@ -19,16 +19,18 @@ const watchLayout = () => ui.wlayout;
 const diaryArt =
   typeof IntersectionObserver === "undefined"
     ? null
-    : new IntersectionObserver(
-        (entries, observer) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            const node = entry.target;
-            observer.unobserve(node);
-            if (node.isConnected) background(node, node.dataset.art);
-          }
-        },
-        { rootMargin: "400px 0px" },
+    : observeArtwork(
+        new IntersectionObserver(
+          (entries, observer) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const node = entry.target;
+              observer.unobserve(node);
+              if (node.isConnected) background(node, node.dataset.art);
+            }
+          },
+          { rootMargin: "400px 0px" },
+        ),
       );
 
 function cardPage(items, watch = false) {

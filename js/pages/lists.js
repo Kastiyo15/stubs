@@ -57,7 +57,8 @@ function quickList(k) {
   openList(l.id);
 }
 
-function renderLists() {
+function renderLists(switching = false) {
+  if (switching === true) return drawBody();
   return reflow("llist", drawBody);
 }
 

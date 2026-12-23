@@ -479,16 +479,7 @@ html[data-motion="reduced"] :is(button, .switch input, .toast, .scrim, .sheet) {
 :root {
   --page-time: 280ms;
   --card-time: 350ms;
-  --handoff-time: 400ms;
-}
-.main > section.leaving-page[hidden] {
-  display: block !important;
-  position: fixed;
-  pointer-events: none;
-  top: var(--old-top);
-  left: var(--old-left);
-  width: var(--old-width);
-  overflow: clip;
+  --handoff-time: 180ms;
 }
 :is(#list, #wlist, #llist, #l-items) {
   position: relative;
@@ -533,13 +524,6 @@ html[data-motion="full"].rubber-y .main {
   opacity: 0.2;
 }
 
-.art-cover {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: #302348;
-}
 html
   body
   :is(.art-loading, .disc-skeleton, .skel, .tile-score[aria-label^="Loading"], .hint.loading) {
@@ -552,16 +536,13 @@ html[data-motion="full"]
   :is(.art-loading, .disc-skeleton, .skel, .tile-score[aria-label^="Loading"], .hint.loading) {
   animation: art-shimmer 1.65s linear infinite;
 }
-html[data-motion="full"] :is(.art-ready, .art-unveil) {
+html[data-motion="full"] .disc-feature > img.art-ready {
   mask-image: linear-gradient(105deg, black 38%, transparent 62%);
   mask-size: 300% 100%;
   animation: art-reveal var(--handoff-time) ease-in-out;
 }
-html[data-motion="full"] .art-unveil {
-  animation-direction: reverse;
-}
 html[data-motion="full"]
-  :is(#d-prov > :not(.loading), .tile-score.score-ready, .caststrip > button) {
+  :is(#d-prov > :not(.loading), .tile-score.score-ready) {
   animation: handoff-copy var(--page-time) var(--ease-out);
 }
 @keyframes art-shimmer {
@@ -678,21 +659,37 @@ html[data-motion="full"] #sheet.detail-motion:not(.on) {
 
 /* M10 • Continuous pointer preview, half-star settled value. */
 #rate .st {
+  --icon-size: 38px;
   position: relative;
-  color: var(--line-hi);
+  display: grid;
+  place-items: center;
+  color: #887ba9;
 }
-#rate .st::before {
-  content: "★";
+#rate .st svg {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}
+#rate .star-fill {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
   color: var(--star);
-  clip-path: inset(0 var(--star-clip, 100%) 0 0);
+}
+#rate .star-fill svg {
+  flex: none;
+  margin-left: 6px;
 }
 html[data-motion="full"] #rate .st {
   transition: scale var(--release-time) var(--ease-out);
 }
-html[data-motion="full"] #rate:not(.rating-drag) .st::before {
-  transition: clip-path var(--release-time) var(--ease-out);
+html[data-motion="full"] #rate:not(.rating-drag) .star-fill {
+  transition: width var(--release-time) var(--ease-out);
 }
 html[data-motion="full"] #rate .st.tracking {
   scale: 0.97;

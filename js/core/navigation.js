@@ -36,7 +36,11 @@ function render() {
 
 function paint() {
   const previous = lastView;
-  if (previous !== ui.view) leaveView(previous);
+  const switching = previous !== ui.view;
+  if (switching) {
+    pageMoves.forEach((a) => a.cancel());
+    pageMoves.length = 0;
+  }
   const n = uniq(all()).length;
   applyLayout();
   const wn = wlAll().length,
@@ -82,11 +86,11 @@ function paint() {
   } else viewState.settingsBuilt = false;
   if (v === "diary") {
     renderFilters();
-    renderDiary();
-  } else if (v === "watch") renderWatch();
-  else if (v === "discover") renderDiscover();
+    renderDiary(switching);
+  } else if (v === "watch") renderWatch(switching);
+  else if (v === "discover") renderDiscover(switching);
   else if (v === "home") renderHome();
-  else if (v === "lists") renderLists();
+  else if (v === "lists") renderLists(switching);
   else if (v === "stats") renderStats();
   paintFoot();
   if (v !== lastView) {
@@ -99,62 +103,19 @@ let lastView = null;
 
 const order = ["home", "diary", "watch", "discover", "lists", "stats", "settings"];
 let pageMoves = [];
-let clearPrevious;
-function leaveView(id) {
-  pageMoves.forEach((a) => a.cancel());
-  pageMoves = [];
-  clearPrevious?.();
-  if (!id || RM.matches) return;
-  const section = $("#" + id);
-  const r = section.getBoundingClientRect();
-  section.inert = true;
-  section.classList.add("leaving-page");
-  section.style.setProperty("--old-top", r.top + "px");
-  section.style.setProperty("--old-left", r.left + "px");
-  section.style.setProperty("--old-width", r.width + "px");
-  const clean = () => {
-    if (clearPrevious !== clean) return;
-    section.classList.remove("leaving-page");
-    section.inert = false;
-    clearPrevious = null;
-  };
-  clearPrevious = clean;
-  const a = animate(section, [{ opacity: 1 }, { opacity: 0 }], "--release-time");
-  if (a) a.finished.then(clean, clean);
-  else clean();
-}
-
+// Keep the content visible throughout navigation. Individual card movement
+// belongs to changes inside a view, never to entering or restoring one.
 function enterView(id, previous) {
-  if (RM.matches) return;
-  const section = $("#" + id);
-  const dy = order.indexOf(id) > order.indexOf(previous) ? 8 : -8;
-  function enter(node, distance, delay = 0) {
+  if (!previous || RM.matches) return;
+  const dy = order.indexOf(id) > order.indexOf(previous) ? 4 : -4;
+  for (const node of [$("#" + id), $("#ptitle"), $("#count")]) {
     const a = animate(
       node,
-      [
-        { opacity: 0, translate: "0 " + distance + "px" },
-        { opacity: 1, translate: "0 0" },
-      ],
-      "--page-time",
+      [{ translate: "0 " + dy + "px" }, { translate: "0 0" }],
+      "--release-time",
     );
-    if (!a) return;
-    a.effect.updateTiming({ delay, fill: "backwards" });
-    pageMoves.push(a);
+    if (a) pageMoves.push(a);
   }
-  enter(section, dy);
-  enter($("#ptitle"), dy);
-  enter($("#count"), dy, 40);
-  // Navigation restores scroll synchronously after render.
-  requestAnimationFrame(() => {
-    if (ui.view !== id || RM.matches) return;
-    let i = 0;
-    for (const node of section.querySelectorAll(".card,.disc-card,.nums,.panel:not(:has(.card))")) {
-      const r = node.getBoundingClientRect();
-      if (r.width && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && r.right > 0)
-        enter(node, Math.sign(dy) * 6, Math.min(150, 20 * i++));
-      if (i >= 32) break;
-    }
-  });
 }
 
 function handleNavigation(t, a) {
@@ -169,6 +130,7 @@ function handleNavigation(t, a) {
       "v-stats": "stats",
     };
     if (NAV[t.id]) {
+      if (NAV[t.id] === ui.view) return;
       if (ui.view === "diary") diaryNav.scroll = window.scrollY;
       else if (ui.view === "watch") watchNav.scroll = window.scrollY;
       ui.view = NAV[t.id];
