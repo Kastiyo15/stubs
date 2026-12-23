@@ -132,3 +132,36 @@ test("Viewing statistics use recorded data only and filters/sorts operate on tit
   assert.equal(filterSmartTitles(rows, "", "all", "first")[0].firstSeen, "2024-01-01");
   assert.equal(filterSmartTitles(rows, "comfort", "all", "title").length, 3);
 });
+
+test("Dynamic rule builder restores active filters and supports legacy values", async () => {
+  const { ruleFields, activeRules, buildRule, completeRule } = await import("../js/core/smart-rule-builder.js");
+  const saved = { kind: "film", rating: 2.5, length: "100", genre: "Missing", year: "1970", fav: "", future: "keep" };
+  const fields = ruleFields(entries, saved);
+  const rows = activeRules(fields, saved);
+  assert.equal(rows.length, 5);
+  assert.ok(rows.every((r) => completeRule(fields, r)));
+  const rule = buildRule(fields, rows, saved);
+  assert.equal(rule.rating, "2.5");
+  assert.equal(rule.length, "100");
+  assert.equal(rule.genre, "Missing");
+  assert.equal(rule.year, "1970");
+  assert.equal(rule.future, "keep");
+  assert.equal(buildRule(fields, rows.filter((r) => r.field !== "genre"), saved).genre, "");
+  assert.equal(saved.genre, "Missing");
+});
+
+test("Dynamic rules prevent duplicate categories and incomplete rows do not affect previews", async () => {
+  const { ruleFields, availableFields, completeRule, buildRule } = await import("../js/core/smart-rule-builder.js");
+  const { smartIndex, smartTitles } = await import("../js/core/smart-list-model.js");
+  const fields = ruleFields(entries);
+  const selected = { field: "fav", value: "yes" }, pending = { field: "kind", value: "" };
+  const rows = [selected, pending];
+  assert.ok(!availableFields(fields, rows, pending).includes("fav"));
+  assert.ok(availableFields(fields, rows, pending).includes("kind"));
+  assert.equal(completeRule(fields, pending), false);
+  assert.ok(!availableFields(ruleFields([]), []).includes("genre"));
+  assert.ok(availableFields(ruleFields([], { genre: "Saved" }), []).includes("genre"));
+  assert.equal(smartTitles(buildRule(fields, rows), smartIndex(entries)).length, 2);
+  pending.value = "film";
+  assert.equal(smartTitles(buildRule(fields, rows), smartIndex(entries)).length, 1);
+});
