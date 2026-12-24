@@ -6,7 +6,8 @@ import { popup } from "../components/dialog.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { $ } from "../core/dom.js";
 import { raw } from "../core/library.js";
-import { rawLists, rawFranchises, handpickedLists } from "../core/lists.js";
+import { rawLists, handpickedLists } from "../core/lists.js";
+import { availableFranchises, franchiseLibrary } from "../core/franchise-library.js";
 import { appState, ui, viewState } from "../core/state.js";
 import { newList } from "../features/list-editor.js";
 import { smartEdit, smartLists, smartRows, smartShelf, customShelf } from "../features/smart-lists.js";
@@ -35,7 +36,7 @@ function createList() {
   popup("Create a list", `<div class="list-create-choices">
     <button type="button" id="create-custom" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span><strong>Custom list</strong><small>Choose the films and TV shows you want to include.</small></span><span aria-hidden="true">›</span></button>
     <button type="button" id="create-smart" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v6l-3 1.5v-7.5z"/></svg><span><strong>Smart List</strong><small>Automatically collect titles that match your rules.</small></span><span aria-hidden="true">›</span></button>
-    <button type="button" id="create-franchise" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="13" rx="1.5"/><rect x="13" y="7" width="8" height="13" rx="1.5"/></svg><span><strong>Franchise</strong><small>Track connected films and TV shows in your preferred watch order.</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" id="create-franchise" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="13" rx="1.5"/><rect x="13" y="7" width="8" height="13" rx="1.5"/></svg><span><strong>Custom franchise</strong><small>Create a custom franchise with your own films, TV shows and order.</small></span><span aria-hidden="true">›</span></button>
   </div>`);
   $("#create-custom").onclick = () => newList();
   $("#create-smart").onclick = () => smartEdit();
@@ -51,7 +52,7 @@ function selectListTab(tab) {
 
 function renderLists(switching = false) {
   if (viewState.smartDetail) {
-    const l = (viewState.smartDetail.custom ? handpickedLists() : smartLists()).find((x) => x.id === viewState.smartDetail.id);
+    const l = (viewState.smartDetail.franchise ? availableFranchises() : viewState.smartDetail.custom ? handpickedLists() : smartLists()).find((x) => x.id === viewState.smartDetail.id);
     if (l) return renderSmartDetail(l, switching);
     viewState.smartDetail = null;
   }
@@ -68,7 +69,7 @@ function renderLists(switching = false) {
 
 function drawBody() {
   if (qm?.smart) closeQM(false);
-  const el = $("#llist"), ls = rawLists(), smart = smartLists(), franchises = rawFranchises(),
+  const el = $("#llist"), ls = rawLists(), smart = smartLists(), data = raw(), library = franchiseLibrary(data), franchises = library.tracked,
     q = ui.lq.trim().toLowerCase(), tab = ui.ltab, so = ui.lsort;
   for (const b of document.querySelectorAll("[data-list-tab]"))
     b.setAttribute("aria-pressed", String(b.dataset.listTab === tab));
@@ -80,16 +81,18 @@ function drawBody() {
     return renderCollectionOverview(true);
   }
   const franchiseTab = tab === "franchises";
-  $("#fab").textContent = franchiseTab ? "+ Create franchise" : "+ Create";
+  $("#fab").textContent = franchiseTab ? "+ Custom franchise" : "+ Create";
   $("#lsort option[value=progress]").textContent=franchiseTab?"Completion":"Progress";
-  const frRows = (tab === "all" || franchiseTab) ? filterFranchises(franchises, raw(), {query:ui.lq,sort:so,filter:franchiseTab ? ui.franchiseFilter : "all"}) : [];
+  const opts = {query:ui.lq,sort:so,filter:franchiseTab ? ui.franchiseFilter : "all"};
+  const frRows = (tab === "all" || franchiseTab) ? filterFranchises(franchises, data, opts) : [];
+  const browseRows = franchiseTab ? filterFranchises(library.browse, data, opts) : [];
   const showFranchises = franchiseTab || (tab === "all" && frRows.length > 0);
   $("#franchises").hidden = !showFranchises;
-  if (showFranchises) franchiseShelf(frRows,{dedicated:franchiseTab,hasFranchises:!!franchises.length});
-  else $("#franchise-grid").replaceChildren();
+  if (showFranchises) franchiseShelf(frRows,{dedicated:franchiseTab,browseRows});
+  else { $("#franchise-grid").replaceChildren(); $("#franchise-catalogue").hidden = true; $("#franchise-catalogue-grid").replaceChildren(); }
   if (franchiseTab) {
     $("#count").textContent = franchises.length + (franchises.length === 1 ? " franchise" : " franchises");
-    $("#ltools").hidden = !franchises.length && !ui.lq;
+    $("#ltools").hidden = false;
     $("#lsort").value = so;
     for (const id of ["smart", "custom-lists", "lists-empty"]) $("#" + id).hidden = true;
     return;
@@ -97,10 +100,9 @@ function drawBody() {
   const count = tab === "smart" ? smart.length : tab === "custom" ? ls.length : smart.length + ls.length + franchises.length;
   $("#count").textContent = count + (tab === "smart" ? " smart" : tab === "custom" ? " custom" : "") +
     (count === 1 ? " list" : " lists");
-  $("#ltools").hidden = !appState.store.lists.length && !ui.lq;
+  $("#ltools").hidden = !appState.store.lists.length && !franchises.length && !ui.lq;
   $("#lsort").value = so;
   const includeCustom = tab !== "smart", includeSmart = tab !== "custom";
-  const data = raw();
   const rows = includeCustom ? ls.map((l) => {
     const matches = customTitles(l, smartIndex(data, l.items));
     const watched = matches.filter((e) => e.seen).length;

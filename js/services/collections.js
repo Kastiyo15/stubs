@@ -20,17 +20,22 @@ export function collectionSnapshot(rows = raw(), cache = collectionCache) {
       refs.set(ref.id, { ...ref, watchlistedSeed });
     }
   }
-  let freshCollections = 0;
+  let freshCollections = 0, excluded = 0, staleExcluded = 0;
   const collections = [...refs.values()].map(ref => {
     const detail = cache.collection(ref.id);
+    if (detail && detail.value.parts.length < 2) {
+      excluded++;
+      if (!detail.fresh) staleExcluded++;
+      return null;
+    }
     if (detail?.fresh) freshCollections++;
     return detail ? { ...collectionProgress(detail.value, index), fresh: detail.fresh }
       : { ...ref, parts: null, fresh: false };
-  });
+  }).filter(Boolean);
   return {
     linked: ids.length, checked, known,
     unlinked: rows.filter(e => e.kind === "film" && !collectionId(e.tmdb)).length,
-    found: refs.size, ready: collections.filter(c => c.parts !== null).length,
+    found: collections.length, excluded, staleExcluded, ready: collections.filter(c => c.parts !== null).length,
     freshCollections, collections,
     pending: ids.length - checked,
     persistent: cache.persistent,
@@ -52,7 +57,8 @@ export function collectionDetail(id, rows = raw(), cache = collectionCache, fall
 export function collectionForMovie(id, rows = raw(), cache = collectionCache) {
   id = collectionId(id);
   const ref = id && cache.membership(id)?.value;
-  return ref ? collectionDetail(ref.id, rows, cache, ref) : null;
+  const detail = ref ? collectionDetail(ref.id, rows, cache, ref) : null;
+  return detail?.parts && detail.parts.length < 2 ? null : detail;
 }
 
 // Build once, lazily, when a Smart List actually uses the collection rule.

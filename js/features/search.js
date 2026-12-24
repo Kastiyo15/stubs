@@ -8,7 +8,8 @@ import { popup, thumb, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
 import { keyer, raw, tally } from "../core/library.js";
-import { rawLists, rawFranchises } from "../core/lists.js";
+import { rawLists, handpickedLists } from "../core/lists.js";
+import { availableFranchises } from "../core/franchise-library.js";
 import { editor } from "../core/state.js";
 import { titleSearchText } from "../core/title-search-text.js";
 import { customTitles, smartIndex, smartTitles, matchesSearch } from "../core/smart-list-model.js";
@@ -49,7 +50,7 @@ function globalFind() {
     ls = rawLists(), smart = smartLists(), index = smartIndex(rows, ls.flatMap((l) => l.items)),
     custom = ls.map(l => ({ l, rows: customTitles(l, index) })),
     smartMatches = smart.map(l => ({ l, rows: smartTitles(l.rule, smartIndex(rows)) })),
-    collections = collectionSnapshot(rows).collections, franchises = rawFranchises();
+    collections = collectionSnapshot(rows).collections, franchises = availableFranchises(rows);
   q.focus();
   function find() {
     const v = q.value.trim().toLowerCase(),

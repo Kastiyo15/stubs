@@ -1,3 +1,4 @@
+import { catalogueParent } from "../core/franchise-catalogue.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -61,9 +62,25 @@ function collectionCard(c, hidden) {
     '<span class="collection-media">' + artwork(c) +
     '<span class="collection-status ' + status + '">' + statusLabels[status] + '</span></span>' +
     '<span class="collection-body"><span class="collection-title" title="' + esc(name) + '">' + esc(name) + '</span>' +
-    '<span class="collection-metadata">' + metadata + '</span></span></button>' +
+    '<span class="collection-metadata">' + (!pending ? '<span class="franchise-source">' + c.parts.length + ' films · Collection</span>' : '') + metadata + '</span></span></button>' +
     '<button type="button" class="collection-visibility" data-collection-toggle="' + c.id + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + (hidden ? eye : eyeOff) + '</button></article>';
 
+}
+
+export function groupCollectionCards(rows, hidden) {
+  const groups = new Map();
+  for (const c of rows) {
+    const parent = catalogueParent(c);
+    const key = parent?.id || "";
+    if (!groups.has(key)) groups.set(key, { parent, collections: [] });
+    groups.get(key).collections.push(c);
+  }
+  return [...groups.values()].map(({parent,collections}) => {
+    const head = parent
+      ? '<div class="collection-group-heading"><div><h3>' + esc(parent.name) + '</h3><small>' + collections.length + (collections.length === 1 ? " film collection" : " film collections") + ' in this franchise</small></div><button type="button" class="btn sm" data-open-franchise="' + esc(parent.id) + '">View franchise ›</button></div>'
+      : (groups.size > 1 ? '<div class="collection-group-heading"><h3>Other collections</h3></div>' : "");
+    return head + collections.map(c=>collectionCard(c,hidden.has(c.id))).join("");
+  }).join("");
 }
 
 function emptyHtml(s, total, hiddenCount) {
@@ -76,7 +93,7 @@ function emptyHtml(s, total, hiddenCount) {
   if (!s.linked) return '<div class="empty"><h2>No linked films yet</h2><p>Log or watchlist films linked to TMDB to discover their collections.</p><button type="button" class="btn" data-act="collections-log">Log a film</button></div>';
   if (!key) return '<div class="empty"><h2>Connect TMDB to find collections</h2><p>Save a TMDB API key in Settings to discover the collections in your library.</p></div>';
   if (s.pending) return '<div class="empty"><h2>Find your collections</h2><p>Check your library for related films and see how much of each collection you’ve watched.</p></div>';
-  return '<div class="empty"><h2>No collections found</h2><p>None of your checked films belongs to a TMDB collection yet. New films may reveal more collections.</p></div>';
+  return '<div class="empty"><h2>No collections found</h2><p>No checked film belongs to a collection with at least two known films yet. New films may reveal more collections.</p></div>';
 }
 
 function paintOverview() {
@@ -105,7 +122,7 @@ function paintOverview() {
   $("#collections-controls").hidden = !snapshot.found && !ui.collectionQuery && ui.collectionFilter === "all";
   paintCollectionScanControls(snapshot);
   const origin = editor.sheetKind && editor.lastFocus?.dataset.collectionOpen;
-  grid.innerHTML = result.length ? result.map(c => collectionCard(c, hidden.has(c.id))).join("") : emptyHtml(snapshot, total, hiddenCount);
+  grid.innerHTML = result.length ? groupCollectionCards(result, hidden) : emptyHtml(snapshot, total, hiddenCount);
   if (origin) editor.lastFocus = grid.querySelector('[data-collection-open="' + collectionId(origin) + '"]') || $("#collections-query");
 }
 

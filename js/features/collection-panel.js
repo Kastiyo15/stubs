@@ -1,3 +1,4 @@
+import { catalogueParent } from "../core/franchise-catalogue.js";
 // Collection detail uses the same responsive sheet and trail navigation as
 // the rest of Stubs. Progress is always derived from current diary records.
 import { chooseFranchiseForCollection } from "./franchise-actions.js";
@@ -108,6 +109,7 @@ function undoAvailable(state) {
   return !!state.undo && !msg?.hidden && button?.onclick === state.undo;
 }
 function actionHtml(state, c) {
+  if (c.parts && c.parts.length < 2) return "";
   const hasAddable = !!c.parts && c.addable.length > 0;
   const label = c.parts
     ? hasAddable ? "Add " + c.addable.length + " " + plural(c.addable.length) + " to watchlist"
@@ -123,8 +125,11 @@ function bodyHtml(state, c) {
   if (!c.parts) return body +
     '<div class="empty collection-panel-empty"><h2>' + (state.loading ? "Loading films" : "Film details unavailable") + '</h2><p>' +
     (state.loading ? "Retrieving the collection from TMDB." : "Load collection details to see release order and progress.") + '</p></div>';
+  if (c.parts.length < 2) return body + '<div class="empty collection-panel-empty"><h2>Not a multi-film collection</h2><p>TMDB currently lists fewer than two films. This collection is excluded from your overview.</p></div>';
   body += stats(c);
-  if (c.parts.length) body += '<div class="collection-franchise-action"><button type="button" class="btn sm" data-act="cf-franchise">+ Add collection to franchise</button></div>';
+  const parent = catalogueParent(c);
+  if (parent) body += '<div class="collection-franchise-action"><button class="btn sm" type="button" data-open-franchise="' + esc(parent.id) + '">View ' + esc(parent.name) + ' franchise ›</button></div>';
+  if (c.parts.length) body += '<div class="collection-franchise-action"><button type="button" class="btn sm" data-act="cf-franchise">+ Add to custom franchise</button></div>';
   if (c.next) body += nextFilm(c.next);
   if (c.overview) body += '<details class="collection-description"' + (state.aboutOpen ? " open" : "") + '><summary>About this collection</summary><p>' + esc(c.overview) + '</p></details>';
   const films = filterCollectionFilms(c.parts, state.filter, state.sort);

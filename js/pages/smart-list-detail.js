@@ -1,3 +1,5 @@
+import { catalogueKey } from "../core/franchise-catalogue.js";
+import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { franchiseProgressFor, franchiseReleaseOrder } from "../core/franchise-model.js";
 import { toast } from "../components/toast.js";
 import { norm } from "../core/library.js";
@@ -12,7 +14,9 @@ import { $, esc } from "../core/dom.js";
 import { candidateFromItem } from "../core/title-candidates.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
 import { raw } from "../core/library.js";
-import { rawLists, rawFranchises } from "../core/lists.js";
+import { rawLists } from "../core/lists.js";
+import { availableFranchises } from "../core/franchise-library.js";
+import { toggleFranchiseFollow } from "./franchises.js";
 import { fmtDate } from "../core/format.js";
 import { render } from "../core/navigation.js";
 import { readPref, writePref } from "../core/preferences.js";
@@ -21,16 +25,17 @@ import { customTitles, filterSmartTitles, ruleParts, smartIndex } from "../core/
 import { editor, ui, viewState } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
 import { smartEdit, smartLists, smartRows } from "../features/smart-lists.js";
-import { openList } from "../features/list-editor.js";
+import { openList, newList } from "../features/list-editor.js";
 import { openDetail } from "../features/title-details.js";
 
 const layouts = ["grid", "poster", "list"];
 const filters = ["all", "watched", "unwatched", "completed", "unfinished"];
 const franchiseFilters = ["remaining","watchlist","upcoming"];
-const detailLists = state => state?.franchise ? rawFranchises() : state?.custom ? rawLists() : smartLists();
+const detailLists = state => state?.franchise ? availableFranchises() : state?.custom ? rawLists() : smartLists();
 
 function openCollectionDetail(id, custom = false, franchise = false) {
-  if (!detailLists({custom,franchise}).some(l => l.id === id)) return;
+  const list = detailLists({custom,franchise}).find(l => l.id === id);
+  if (!list) return;
   const saved = readPref(franchise ? "franchiseLayout" : custom ? "customLayout" : "smartLayout", franchise ? "list" : "grid");
   viewState.smartDetail = {
     id, custom, franchise,
@@ -45,7 +50,7 @@ function openCollectionDetail(id, custom = false, franchise = false) {
     results: [],
   };
   const tab = franchise ? "franchises" : custom ? "custom" : "smart";
-  if (ui.view !== "lists" || (ui.ltab !== "all" && ui.ltab !== tab)) {
+  if (ui.view !== "lists" || (ui.ltab !== "all" && ui.ltab !== tab) || list.catalogue && !list.tracked && ui.ltab === "all") {
     ui.view = "lists";
     ui.ltab = tab;
     ui.lq = "";
@@ -72,6 +77,7 @@ function closeSmartDetail() {
 function editSmartDetail() {
   const state = viewState.smartDetail;
   const l = detailLists(state).find((x) => x.id === state?.id);
+  if (l?.catalogue) return newList(l.items,{franchise:true,name:l.name + " (custom)"});
   if (l) state.custom ? openList(l.id) : smartEdit(l);
 }
 
@@ -111,14 +117,14 @@ function titleCard(e, layout, custom = false, list) {
     : "";
   return '<article class="card smart-title-card" data-k="' + esc(e.key) + '">' +
     '<button type="button" class="cmain" ' + (e.id ? 'data-id="' + esc(e.id) + '"' : 'data-custom-item="' + e.itemIndex + '"') + '>' +
-    '<span class="cimg smart-title-art">' + art + (e.rank ? '<span class="custom-rank" aria-label="' + (franchise ? "Watch position " : "Rank ") + e.rank + '">' + e.rank + '</span>' : "") + '</span>' +
+    '<span class="cimg smart-title-art"' + (list.catalogue && !path ? ' data-catalogue-art="' + esc(catalogueKey(e)) + '" data-art-layout="' + layout + '"' : "") + '>' + art + (e.rank ? '<span class="custom-rank" aria-label="' + (franchise ? "Watch position " : "Rank ") + e.rank + '">' + e.rank + '</span>' : "") + '</span>' +
     '<span class="smart-title-body">' +
       '<span class="smart-title-info"><span class="title">' + esc(e.title) + '</span>' +
       '<span class="smart-title-meta">' + esc(meta) + '</span>' + (location ? '<span class="smart-title-meta smart-title-location" title="' + esc(locationText(e)) + '">' + esc(location) + '</span>' : "") + "</span>" +
       '<span class="smart-title-stats"><span class="smart-view-status' + ((franchise ? e.completed : e.seen) ? " seen" : franchise && e.seen ? " watching" : franchise && e.watchlisted ? " saved" : "") + '" title="' + esc(e.kind === "tv" && e.seen ? "Latest diary status: " + viewStatus(e,false,franchise) : viewStatus(e,false,franchise)) + '">' +
       ((franchise ? e.completed : e.seen) ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : "") +
       esc(viewStatus(e, layout === "poster", franchise)) + '</span>' + (custom && !e.id ? '<span class="custom-log-label">View title</span>' : "") + rating + '</span>' + first +
-    '</span></button>' + (e.id || custom ? qaBtn(e, { custom, id: list.id, item: custom ? list.items[e.itemIndex] : null }) : '') + '</article>';
+    '</span></button>' + (e.id || custom && !list.catalogue ? qaBtn(e, { custom: custom && !list.catalogue, id: list.id, item: custom ? list.items[e.itemIndex] : null }) : '') + '</article>';
 }
 
 function resultPage(state, results) {
@@ -144,23 +150,23 @@ function setListPageSize(size) {
     updateSmartDetail({ page: 1 });
 }
 
-function franchiseHeader(p) {
+function franchiseHeader(p, l) {
   const next = p.next;
   const art = next?.po ? '<img loading="lazy" alt="" src="' + IMG + 'w185' + esc(next.po) + '">' : "";
   return (p.total ? '<progress class="collection-progress franchise-progress' + (p.status === "completed" ? " complete" : "") + '" value="' + p.completed + '" max="' + p.total + '" aria-label="' + p.percent + '% complete"></progress>' : '') +
     '<div class="franchise-summary"><span>' + (p.total ? p.percent + '% complete' : "No released titles") + (p.upcoming ? " · " + p.upcoming + " upcoming" : "") + '</span>' +
     (p.averageRating != null ? '<span class="collection-rating">★ ' + p.averageRating.toFixed(1) + ' average</span>' : '') + '</div>' +
     (next ? '<button type="button" class="collection-link franchise-next" data-act="franchise-next"><span class="collection-link-art">' + art + '</span>' +
-      '<span class="collection-link-copy"><small>Up next in your watch order · ' + (next.kind === "tv" ? "TV" : "Film") + '</small><strong>' + esc(next.title) + '</strong><small>' + esc(viewStatus(next,false,true)) + '</small></span><span class="collection-link-arrow" aria-hidden="true">›</span></button>' : "") +
+      '<span class="collection-link-copy"><small>Up next in ' + (l.catalogue ? "release order" : "your watch order") + ' · ' + (next.kind === "tv" ? "TV" : "Film") + '</small><strong>' + esc(next.title) + '</strong><small>' + esc(viewStatus(next,false,true)) + '</small></span><span class="collection-link-arrow" aria-hidden="true">›</span></button>' : "") +
     '<div class="franchise-detail-actions"><button type="button" class="btn pri" data-act="franchise-bulk"' + (p.addable.length ? "" : " disabled") + '>' +
-    (p.addable.length ? "Add " + p.addable.length + (p.addable.length === 1 ? " title" : " titles") + " to watchlist" : "No new titles to add") + '</button><button type="button" class="btn" data-act="smart-edit">Edit watch order</button></div>';
+    (p.addable.length ? "Add " + p.addable.length + (p.addable.length === 1 ? " title" : " titles") + " to watchlist" : "No new titles to add") + '</button>' + (l.catalogue ? '<button type="button" class="btn" data-act="catalogue-follow" aria-pressed="' + !!l.followed + '">' + (l.followed ? '✓ Following' : '+ Follow franchise') + '</button><button type="button" class="btn" data-act="smart-edit">Create custom copy</button>' : '<button type="button" class="btn" data-act="smart-edit">Edit watch order</button>') + '</div>';
 }
 function bulkFranchiseWatchlist(state) {
-  const l = rawFranchises().find(x => x.id === state.id);
+  const l = availableFranchises().find(x => x.id === state.id);
   if (!l) return;
   const p = franchiseProgressFor(l,raw()), add = p.addable;
   if (!add.length) return;
-  const records = add.map(e => norm({...l.items[e.itemIndex], id:uid(), added:Date.now(), wl:true, watched:"", rating:0}));
+  const records = add.map(e => norm({...l.items[e.itemIndex], po:e.po, bd:e.bd, id:uid(), added:Date.now(), wl:true, watched:"", rating:0}));
   if (transaction(() => records.forEach(e => saveEntry(e,true)), records.length + (records.length === 1 ? " title added to watchlist" : " titles added to watchlist"))) {
     render();
     ($("#franchise-detail-extra [data-act=franchise-next]") || $("#ptitle")).focus({preventScroll:true});
@@ -184,8 +190,8 @@ function paintDetail(l) {
   const pagehead = head.closest(".pagehead");
   pagehead.classList.add("smart-pagehead");
   pagehead.classList.toggle("smart-pagehead-long", l.name.length > 25);
-  $("#count").textContent = franchise ? "Franchise" : custom ? (l.ranked ? "Ranked Custom List" : "Custom List") : "Smart List";
-  $("#fab").hidden = false;
+  $("#count").textContent = franchise ? (l.catalogue ? "Catalogue franchise · Release order" : "Custom franchise") : custom ? (l.ranked ? "Ranked Custom List" : "Custom List") : "Smart List";
+  $("#fab").hidden = !!l.catalogue;
   $("#fab").textContent = franchise ? "Edit franchise" : custom ? "Edit list" : "Edit rules";
   const rules = custom ? [] : ruleParts(l.rule);
   const info = $("#smart-detail-rules");
@@ -201,9 +207,9 @@ function paintDetail(l) {
   $("#smart-q").setAttribute("aria-label", franchise ? "Search this franchise" : custom ? "Search this Custom List" : "Search this Smart List");
   $("#smart-sort option[value=manual]").hidden = !custom;
   $("#smart-sort option[value=manual]").disabled = !custom;
-  $("#smart-sort option[value=manual]").textContent = franchise ? "Watch order" : "Your order";
-  $("#smart-sort option[value=release]").hidden = !franchise;
-  $("#smart-sort option[value=release]").disabled = !franchise;
+  $("#smart-sort option[value=manual]").textContent = franchise ? (l.catalogue ? "Release order" : "Watch order") : "Your order";
+  $("#smart-sort option[value=release]").hidden = !franchise || !!l.catalogue;
+  $("#smart-sort option[value=release]").disabled = !franchise || !!l.catalogue;
   $("#smart-kind").hidden = false;
   const genres = [...new Set(titles.flatMap(e => e.genres || []))].sort((a,b) => a.localeCompare(b));
   if (state.genre && !genres.includes(state.genre)) state.genre = "";
@@ -216,7 +222,7 @@ function paintDetail(l) {
   $("#smart-progress-text").textContent = franchise ? progress.completed + " of " + progress.total + " completed" : seen + " logged · " + titles.filter((e) => e.completed).length + " completed";
   const extra = $("#franchise-detail-extra");
   extra.hidden = !franchise;
-  extra.innerHTML = franchise ? franchiseHeader(progress) : "";
+  extra.innerHTML = franchise ? franchiseHeader(progress,l) : "";
   $("#smart-q").value = state.query;
   $("#smart-sort").value = state.sort;
   document.querySelectorAll("[data-smart-filter]").forEach((b) => {
@@ -247,6 +253,7 @@ function paintDetail(l) {
   } else {
     grid.innerHTML = visible.map((e) => titleCard(e, state.layout, custom, l)).join("");
   }
+  if (l.catalogue) observeCatalogueArtwork(grid);
   // Refresh a sheet's return target if its card was replaced by a live update.
   if (wasNext && editor.sheetKind) editor.lastFocus = $("#franchise-detail-extra [data-act=franchise-next]") || $("[data-act=smart-back]");
   else if (lastKey && editor.sheetKind)
@@ -286,9 +293,13 @@ function handleSmartDetail(t, a) {
   }
   if (a === "smart-back") return closeSmartDetail();
   if (state.franchise && a === "franchise-next") {
-    const list = rawFranchises().find(l=>l.id===state.id);
+    const list = availableFranchises().find(l=>l.id===state.id);
     const next = list && franchiseProgressFor(list,raw()).next;
     if (next) return openCollectionTitle(next,t);
+    return;
+  }
+  if (state.franchise && a === "catalogue-follow") {
+    if (toggleFranchiseFollow(state.id)) { updateSmartDetail(); $("#franchise-detail-extra [data-act=catalogue-follow]")?.focus({preventScroll:true}); }
     return;
   }
   if (state.franchise && a === "franchise-bulk") return bulkFranchiseWatchlist(state);

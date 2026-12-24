@@ -333,6 +333,7 @@
           </section>
           <section id="franchises" aria-labelledby="franchise-heading" hidden>
             <h2 id="franchise-heading" class="list-heading">Franchises</h2>
+            <p id="franchise-overview-note" class="franchise-overview-note note" hidden>Franchises connect films and TV shows across collections. Matches from your diary and watchlist appear automatically.</p>
             <div class="franchise-overview-filters" role="group" aria-label="Franchise status" hidden>
               <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
               <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
@@ -340,9 +341,14 @@
               <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
             </div>
             <div id="franchise-grid" class="grid"></div>
+            <section id="franchise-catalogue" aria-labelledby="franchise-catalogue-heading" hidden>
+              <h3 id="franchise-catalogue-heading" class="list-heading">Explore franchises</h3>
+              <div id="franchise-catalogue-grid" class="grid"></div>
+            </section>
           </section>
           <div id="lists-empty" role="status" hidden></div>
           <section id="collections-overview" aria-label="Film collections" hidden>
+            <p class="franchise-overview-note note">Collections are film series supplied by TMDB. Related series are grouped under their shared franchise when known.</p>
             <div class="collection-scan-row">
               <div><b>Collection metadata</b><p class="note" id="collections-note" role="status" aria-live="polite"></p></div>
               <button type="button" class="btn" data-act="check-collections" id="collections-check">Check collections</button>

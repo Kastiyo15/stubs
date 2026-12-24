@@ -7,7 +7,7 @@ let active = null, lastMessage = "";
 
 function scanSummary(s) {
   const count = s.checked + " of " + s.linked + " linked films checked · " + s.ready + " / " + s.found + " collections loaded.";
-  const pending = s.pending || s.freshCollections < s.found;
+  const pending = s.pending || s.freshCollections < s.found || s.staleExcluded;
   return count + (pending ? " Check or refresh missing metadata (up to 200 requests per run)." : " Up to date.")
     + (s.unlinked ? " " + s.unlinked + " unlinked film " + (s.unlinked === 1 ? "entry" : "entries") + " skipped." : "")
     + (!s.persistent ? " Browser storage unavailable; new results may only last this session." : "");
@@ -19,7 +19,7 @@ function overviewSummary(s) {
     s.ready + " of " + s.found + " collections loaded",
   ] : ["No linked films to check"];
   if (s.unlinked) parts.push(s.unlinked + " unlinked skipped");
-  if (s.linked && !s.pending && s.freshCollections === s.found) parts.push("Up to date");
+  if (s.linked && !s.pending && s.freshCollections === s.found && !s.staleExcluded) parts.push("Up to date");
   if (!s.persistent) parts.push("Session cache only");
   return parts.join(" · ");
 }

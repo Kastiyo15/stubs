@@ -1,3 +1,4 @@
+import { availableFranchises } from "../core/franchise-library.js";
 import { franchiseLinks, franchiseContinuationSection, franchiseStatsSection } from "../components/franchise-links.js";
 import { closeSheet } from "../components/sheets.js";
 import { tool } from "../components/dialog.js";
@@ -86,7 +87,7 @@ export function refreshTitleFranchises() {
 }
 export function franchiseStatistics() { return franchiseStatsSection(franchiseStats(rawFranchises(),raw())); }
 export function openLinkedFranchise(id) {
-  if (!rawFranchises().some(l=>l.id===id)) return;
+  if (!availableFranchises().some(l=>l.id===id)) return;
   if (tool.open) tool.close();
   if (editor.sheetKind) closeSheet();
   if (ui.view==="lists" && viewState.smartDetail?.franchise && viewState.smartDetail.id===id) return;

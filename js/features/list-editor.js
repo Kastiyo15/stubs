@@ -60,7 +60,7 @@ function bindCollectionPicker(picker, add) {
   };
 }
 
-function newList(item, { franchise = false } = {}) {
+function newList(item, { franchise = false, name = "" } = {}) {
   // Like Smart Lists, creation is a draft in the shared modal. Nothing is
   // persisted until Create is pressed, including quick actions from a title.
   const selected = item ? (Array.isArray(item) ? item : [item]).map(normItem) : [];
@@ -84,6 +84,7 @@ function newList(item, { franchise = false } = {}) {
     '<div class="smart-builder-actions"><button type="submit" class="btn pri" id="custom-save">' + (franchise ? "Create Franchise" : "Create Custom List") + '</button></div></form>'
   );
   const form = $(".custom-create-builder"), search = $("#custom-title-search");
+  $("#custom-name").value = name.slice(0,80);
   const picks = $("#custom-selected-items"), results = $("#custom-title-results");
   const row = (e, action, i, label) => '<button type="button" class="tool-row custom-pick" data-custom-' + action + '="' + i + '"' +
     ' aria-label="' + esc(label + " " + e.title) + '">' +

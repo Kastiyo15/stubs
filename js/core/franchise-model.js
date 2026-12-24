@@ -1,3 +1,5 @@
+import { catalogueArtwork } from "../services/franchise-artwork.js";
+import { catalogueLibraryMatches } from "./franchise-catalogue.js";
 import { matchesTitle } from "./title-search-text.js";
 import { GNAME } from "./genre-ids.js";
 import { today } from "./format.js";
@@ -10,13 +12,14 @@ import { customTitles, smartIndex } from "./smart-list-model.js";
 // by adding a member. Existing library identity rules distinguish media types
 // and link legacy titles only where the title/year match is unambiguous.
 export function franchiseProgress(list, rows, asOf = today(), identityPool = []) {
-  const index = smartIndex(rows, [...list.items,...identityPool]);
+  const index = list.catalogue ? smartIndex(catalogueLibraryMatches(list, rows), list.items) : smartIndex(rows, [...list.items,...identityPool]);
   const seen = new Set();
   const titles = customTitles(list, index).filter(e => !seen.has(e.identity) && seen.add(e.identity)).map((e,i) => {
     const item = list.items[e.itemIndex];
     const upcoming = !e.seen && (item.releaseDate ? item.releaseDate > asOf : item.year > Number(asOf.slice(0,4)));
     const group = index.groups.get(e.identity);
-    return { ...e, tmdb:item.tmdb || e.tmdb || 0, year:item.year || e.year, genres:e.genres.length ? e.genres : (item.gids || []).map(id=>GNAME[id]).filter(Boolean), ...(!e.originalLanguage && item.originalLanguage ? {originalLanguage:item.originalLanguage} : {}), ...(item.gids ? {gids:item.gids} : {}), ...(typeof item.adult === "boolean" ? {adult:item.adult} : {}), rank:i+1, ...(e.kind === "tv" && group?.diary.length ? {id:group.diary[0].id} : {}), upcoming, releaseDate: item.releaseDate || "", watchlisted: !!group?.all.some(x => x.wl) };
+    const art = list.catalogue ? catalogueArtwork(item) : {};
+    return { ...e, ...(list.catalogue ? {po:e.po || art.po || "", bd:e.bd || art.bd || ""} : {}), tmdb:item.tmdb || e.tmdb || 0, year:item.year || e.year, genres:e.genres.length ? e.genres : (item.gids || []).map(id=>GNAME[id]).filter(Boolean), ...(!e.originalLanguage && item.originalLanguage ? {originalLanguage:item.originalLanguage} : {}), ...(item.gids ? {gids:item.gids} : {}), ...(typeof item.adult === "boolean" ? {adult:item.adult} : {}), rank:i+1, ...(e.kind === "tv" && group?.diary.length ? {id:group.diary[0].id} : {}), upcoming, releaseDate: item.releaseDate || "", watchlisted: !!group?.all.some(x => x.wl) };
   });
   const released = titles.filter(e => !e.upcoming);
   const complete = released.filter(e => e.completed);

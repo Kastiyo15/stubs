@@ -1,3 +1,4 @@
+import { catalogueParent } from "./franchise-catalogue.js";
 import { collectionId } from "./collection-model.js";
 
 export const collectionFilters = ["all", "in-progress", "completed", "not-started", "watchlisted", "hidden"];
@@ -28,7 +29,7 @@ export function filterCollections(collections, { query = "", filter = "all", sor
     if (filter === "hidden" ? !isHidden : isHidden) return false;
     if (filter === "watchlisted" && !hasCollectionWatchlist(c)) return false;
     if (["in-progress", "completed", "not-started"].includes(filter) && collectionDisplayStatus(c) !== filter) return false;
-    if (q && ![c.name, ...(c.parts || []).map(p => p.title)].some(v => searchText(v).includes(q))) return false;
+    if (q && ![c.name, catalogueParent(c)?.name, ...(c.parts || []).map(p => p.title)].some(v => searchText(v).includes(q))) return false;
     return true;
   });
   const compareName = (a, b) => (a.name || "").localeCompare(b.name || "", "en-GB", { sensitivity: "base", numeric: true }) || a.id - b.id;

@@ -1157,3 +1157,30 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
   .fr-order-controls { gap:2px; }
   .fr-order-handle { width:25px; min-width:25px; }
 }
+
+/* CF8–CF9: film-series grouping and separate read-only catalogue. */
+.franchise-overview-note { margin: -2px 0 12px; line-height: 1.5; }
+#franchise-catalogue { margin-top: 24px; }
+#franchise-catalogue-grid {
+  position: relative; display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,max(232px,var(--diary-width,232px))),1fr)); gap: 14px;
+}
+.franchise-source { font: 500 11px/1.4 var(--body); color: var(--mute); }
+.franchise-card .franchise-source { margin-top: -5px; }
+.franchise-follow { margin: 0 12px 12px; align-self: start; }
+.franchise-follow[aria-pressed="true"] { color: var(--accent); }
+.franchise-card:has(.franchise-follow) { display: flex; flex-direction: column; }
+.franchise-card:has(.franchise-follow) .cmain { flex: 1; }
+.collection-group-heading {
+  grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; align-items: center;
+  padding: 6px 0; margin-top: 6px; border-bottom: 1px solid var(--line);
+}
+.collection-group-heading h3 { margin: 0; font: 700 16px/1.4 var(--body); }
+.collection-group-heading small { color: var(--mute); font-size: 12px; }
+.collection-group-heading .btn { flex-shrink: 0; }
+@container (max-width: 640px) {
+  #franchise-catalogue-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .franchise-follow { margin: 0 10px 10px; }
+  .collection-group-heading h3 { font-size: 14px; }
+}
+@container (max-width: 310px) { #franchise-catalogue-grid { grid-template-columns: 1fr; } }
