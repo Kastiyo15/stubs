@@ -1,3 +1,5 @@
+import { discoverPreferences } from "../core/discover-preferences-store.js";
+import { discoverPolicy, discoveryPriority, orderDiscoverCandidates } from "../core/discover-preferences.js";
 import { tween } from "../core/feedback.js";
 import { opts, popup, thumb } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
@@ -74,9 +76,10 @@ function tonight() {
     result.textContent = "Choosing…";
     try {
       if (!connected && (service || source === "new")) throw Error("Add a TMDB key in Settings.");
-      const rank = (rows) =>
+      const policy = discoverPolicy(discoverPreferences());
+      const rank = (rows, fresh = false) =>
         rows
-          .map((c) => ({ c, weight: (match(c, taste)?.score ?? 45) + Math.random() * 35 }))
+          .map((c) => ({ c, weight: (match(c, taste)?.score ?? 45) + Math.random() * 35 + (fresh ? discoveryPriority(c, policy) * 25 : 0) }))
           .sort((a, b) => b.weight - a.weight)
           .map((x) => x.c);
       const local = async () => {
@@ -110,18 +113,18 @@ function tonight() {
         const ids = kind === "film" ? GM : GT;
         if (source === "wl" || !connected || (genre && !ids[genre]) || (time && kind === "tv"))
           return [];
-        return unseen(
+        return orderDiscoverCandidates(unseen(
           await discoveryQuery("popular", kind, {
             ...streamQuery(selected.map((s) => s.id)),
             ...(genre ? { with_genres: ids[genre] } : {}),
             ...(time ? { "with_runtime.gte": 1, "with_runtime.lte": time } : {}),
-          }),
-        );
+          }, 1, policy),
+        ), policy);
       };
       const jobs = await Promise.allSettled([local(), discover("film"), discover("tv")]);
       if (!active()) return;
       const [saved, films, tv] = jobs.map((j) => j.value || []);
-      const fresh = rank([...films, ...tv]);
+      const fresh = rank([...films, ...tv], true);
       const rows = [
         ...saved.slice(0, 1),
         ...fresh.slice(0, 1),
@@ -132,7 +135,7 @@ function tonight() {
         throw Error(
           jobs.some((j) => j.status === "rejected")
             ? "Couldn’t reach TMDB. Try again."
-            : "No matches found. Try another mood, time or service.",
+            : "No matches found. Try another mood, time, service or Discover preference.",
         );
       const paint = (choices, previous) => {
         result.innerHTML =

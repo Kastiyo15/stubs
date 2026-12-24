@@ -13,7 +13,8 @@ const presets = {
   "Something funny": { include: "Comedy" },
   "Modern classics": { from: 1990, to: 2015, rating: 7.5, votes: 1000 },
 };
-const genres = [...new Set([...Object.keys(GM), ...Object.keys(GT)])].sort();
+const TV_GENRES = { ...GT, "Talk shows": 10767, News: 10763, "Soap operas": 10766, Kids: 10762 };
+const genres = [...new Set([...Object.keys(GM), ...Object.keys(TV_GENRES)])].sort();
 export let applied = {};
 export function filtersHtml() {
   const select = (name, label, options) =>
@@ -45,7 +46,7 @@ export function filtersHtml() {
    ["oldest", "Oldest"],
    ["vote_count.desc", "Most votes"],
  ])}</div>
- <p class="hint">Use two-letter country and language codes. Runtime for TV is per episode. Presets approximate moods using genre, release date and ratings.</p>
+ <p class="hint">Use two-letter country and language codes. Explicit origin or language filters allow international titles; a selected hidden genre overrides its exclusion. Runtime for TV is per episode. Presets approximate moods using genre, release date and ratings.</p>
  <p role="alert"></p><div class="frow"><button class="btn pri sm">Apply filters</button><button type="reset" class="btn sm">Clear all</button></div></form></details>`;
 }
 export function bindFilters(run) {
@@ -70,7 +71,7 @@ export function bindFilters(run) {
     e.preventDefault();
     const f = Object.fromEntries([...new FormData(form)].filter(([, v]) => v));
     const error = form.querySelector("[role=alert]");
-    if ((f.include && f.include === f.exclude) || +f.from > +f.to || +f.votes > +f.maxVotes) {
+    if ((f.include && f.include === f.exclude) || (f.from && f.to && +f.from > +f.to) || (f.votes && f.maxVotes && +f.votes > +f.maxVotes)) {
       error.textContent = "Choose different genres and check the minimum and maximum values.";
       return;
     }
@@ -79,7 +80,7 @@ export function bindFilters(run) {
   };
 }
 export function parameters(f, k) {
-  const ids = k === "tv" ? GT : GM,
+  const ids = k === "tv" ? TV_GENRES : GM,
     date = k === "tv" ? "first_air_date" : "primary_release_date";
   if (f.include && !ids[f.include]) return null;
   const p = {};

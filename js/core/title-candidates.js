@@ -15,6 +15,7 @@ export function fromResult(r, kind) {
     pop: Number(r.popularity) || 0, gids, genres: gids.map(i => GNAME[i]).filter(Boolean),
     ov: String(r.overview || ""), lang: r.original_language || "",
     ...locationFromResult(r),
+    originCountries: Array.isArray(r.origin_country) ? r.origin_country.filter(c => /^[A-Z]{2}$/.test(c)) : [],
     date: r.release_date || r.first_air_date || "", adult: !!r.adult,
   };
 }

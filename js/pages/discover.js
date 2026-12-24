@@ -1,3 +1,6 @@
+import { discoverPreferences } from "../core/discover-preferences-store.js";
+import { orderDiscoverCandidates } from "../core/discover-preferences.js";
+import { showDiscoverPreferences } from "../features/discover-preferences-panel.js";
 import { locationFromResult, locationText, knownLocation } from "../core/title-location.js";
 import { countTo, tween, visible } from "../core/feedback.js";
 import { featureChange, dismiss, confirmAdd } from "../features/discover-motion.js";
@@ -9,7 +12,6 @@ import {
   profile,
   match,
   badge,
-  manageFeedback,
 } from "../features/discovery-taste.js";
 import { filtersHtml, bindFilters, applied } from "../features/explore.js";
 import { readPref, writePref } from "../core/preferences.js";
@@ -79,7 +81,7 @@ function toolbar() {
  <div class="disc-options"><select aria-label="Media type" id="disc-kind"><option value="both">Both</option><option value="film">Films</option><option value="tv">TV</option></select>
  ${mode === "personal" ? '<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3"/></svg>Shuffle</button>' : ""}
  ${mode === "stream" ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}
- <button class="disc-icon" id="disc-prefs" aria-label="Manage Discover feedback" title="Manage Discover feedback"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="btn pri sm" data-new="tonight">Watch Tonight</button></div></div>
+ <button class="disc-icon" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="btn pri sm" data-new="tonight">Watch Tonight</button></div></div>
  ${mode === "explore" ? '<div class="disc-tabs categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
  ${mode === "explore" ? filtersHtml() : ""}<div id="discover-feed"></div>`;
 }
@@ -147,6 +149,7 @@ let retained;
 async function renderDiscover(returning = false, outgoing = null) {
   // Reuse the live feed on an unchanged return, including its scroll positions.
   // A different store, changed settings or feedback must still rebuild it.
+  const preferences = discoverPreferences();
   const signature = JSON.stringify([
     today(),
     mode,
@@ -154,6 +157,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     category,
     page,
     applied,
+    preferences,
     regionCode(),
     services(),
     feedback(),
@@ -199,7 +203,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     page = 1;
     renderDiscover();
   };
-  $("#disc-prefs").onclick = () => manageFeedback(reset);
+  $("#disc-prefs").onclick = () => showDiscoverPreferences(reset);
   bindFilters((active) => {
     category = active ? "filtered" : "genre";
     reset();
@@ -241,7 +245,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     return;
   }
   const taste = profile();
-  const groups = buildGroups(mode, filter, category, day + count * 7);
+  const groups = buildGroups(mode, filter, category, day + count * 7, preferences);
   if (!groups.length) {
     feed.innerHTML = statNote(
       mode === "explore"
@@ -284,7 +288,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     const previous = g.el.querySelector(".disc-strip");
     if (previous) sizeObserver.unobserve(previous);
     g.el.innerHTML = `<div class="disc-head"><h2>${esc(g.label)}</h2><div>${icon("refresh", "Refresh " + g.label)}${g.rows.length ? icon("prev", "Scroll left") + icon("next", "Scroll right") : ""}</div></div>
- ${g.rows.length ? '<div class="disc-strip">' + g.rows.map(poster).join("") + "</div>" : statNote(g.error ? "Couldn’t load titles. Try refreshing this row." : "No unseen matches on this page.")}`;
+ ${g.rows.length ? '<div class="disc-strip">' + g.rows.map(poster).join("") + "</div>" : statNote(g.error ? "Couldn’t load titles. Try refreshing this row." : "No unseen matches for your preferences on this page.")}`;
     const strip = g.el.querySelector(".disc-strip");
     if (strip) {
       const prev = g.el.querySelector('[data-do="prev"]'),
@@ -324,11 +328,11 @@ async function renderDiscover(returning = false, outgoing = null) {
   const results = await Promise.allSettled(initial.map((g) => load(g, firstPage)));
   if (!feed.isConnected) return;
   function fresh(rows, g) {
-    return unseen(rows)
+    const available = unseen(rows)
       .filter((c) => !cards.has(idOf(c)))
       .map((c) => ({ ...c, reason: g.label, match: match(c, taste, g.label) }))
-      .sort((a, b) => (mode === "personal" ? (b.match?.score || 0) - (a.match?.score || 0) : 0))
-      .slice(0, 12);
+      .sort((a, b) => (mode === "personal" ? (b.match?.score || 0) - (a.match?.score || 0) : 0));
+    return orderDiscoverCandidates(available, g.policy, 12);
   }
   initial.forEach((g, i) => {
     g.error = results[i].status === "rejected";
