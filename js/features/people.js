@@ -1,17 +1,19 @@
 import { trail } from "../components/dialog.js";
 import { gotoFacet } from "../components/filters.js";
+import { filmographyControls, filmographyResults, insightsMarkup } from "../components/person-filmography.js";
 import { personalStars } from "../components/ratings.js";
 import { closeSheet, showSheet, trailBack } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { cleanName, today } from "../core/format.js";
-import { all, raw, titleKey } from "../core/library.js";
+import { all, raw } from "../core/library.js";
 import { matchPerson, personAge, personSummary, titleCredit } from "../core/person-profile.js";
+import { personFilmography } from "../core/person-filmography.js";
 import { render } from "../core/navigation.js";
 import { appState, editor, ui } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { addWl } from "./metadata.js";
+import { suggestionInfo } from "./suggestion-details.js";
 import { openDetail } from "./title-details.js";
 import { statSection } from "../pages/stats.js";
 import { tmdb } from "../services/tmdb.js";
@@ -37,9 +39,13 @@ function openPerson(name, field, restore) {
       )
     : all();
   const summary = personSummary(pool, name, field, all());
-  const known = personSummary(all(), name, field).titles;
+  const known = personSummary(raw(), name, field).titles;
+  const view = restore?.filmView || {};
+  const filmView = { status: view.status || "all", kind: view.kind || "all", sort: view.sort || "popular", limit: view.limit || 12 };
   if (editor.sheetKind === "detail" && editor.detail) known.push(editor.detail);
-  const ctx = { name, field, back, cred: [], filtered, summary, known };
+  const ctx = { name, field, back, filtered, summary, known, filmView,
+    watchedLimit: restore?.watchedLimit || 5, bioOpen: !!restore?.bioOpen,
+    insightsOpen: !!restore?.insightsOpen, profileState: "loading" };
   editor.person = ctx;
   editor.sheetKind = "person";
   const role = field === "directors" ? "Director or creator" : "Actor";
@@ -55,22 +61,34 @@ function openPerson(name, field, restore) {
     '<div class="person-header"><span class="person-portrait" id="person-portrait" aria-hidden="true">' + esc(initials) +
     '</span><div class="person-identity"><h2 id="sh-title">' + esc(name) +
     '</h2><button class="x" data-act="close" aria-label="Close">×</button><p class="person-role">' + role +
-    '</p><div id="person-facts" class="person-facts" aria-live="polite"></div></div></div><div id="notice"></div>' +
+    '</p><div id="person-facts" class="person-facts" aria-live="polite"></div><button type="button" class="plink person-film-jump" data-act="p-film-jump">Browse filmography <span aria-hidden="true">↓</span></button></div></div><div id="notice"></div>' +
     '<div id="person-bio"></div><section class="person-section"><header class="person-section-head"><h3>Your stats</h3><span>' +
     esc(scope) + '</span></header><div class="person-stats">' +
     stat("Titles logged", titles.length) + stat("Average rating", score(average), true) +
     stat("Highest rating", score(best?.rating), true) + '</div>' +
     (ratedCount ? '<p class="person-rating-note">Based on ' + ratedCount + (ratedCount === 1 ? ' rated title' : ' rated titles') + '</p>' : '') +
     (best ? '<div class="person-best"><span class="person-best-label">Your highest-rated title</span>' + watchedRow(best, ctx) + '</div>' : '') +
-    '</section><section class="person-section"><header class="person-section-head"><h3>Watched</h3><span>' +
+    '<div class="person-insights" id="person-insights"></div></section><section class="person-section"><header class="person-section-head"><h3>Watched</h3><span>' +
     titles.length + (titles.length === 1 ? " title" : " titles") + '</span></header><div id="person-watched">' +
-    (titles.length ? titles.map(e => watchedRow(e, ctx)).join("") : '<p class="hint">Nothing in your diary yet.</p>') +
-    '</div></section><div id="p-tmdb" class="person-section"><button type="button" class="btn" data-act="p-load">Find more from TMDB</button></div>' +
+    '</div><div id="person-watched-more"></div></section>' +
+    '<section class="person-section person-filmography" aria-labelledby="person-filmography-heading"><header class="person-section-head">' +
+    '<h3 id="person-filmography-heading" tabindex="-1">Filmography</h3><span>' + (field === "cast" ? "Acting credits" : "Director & creator credits") + '</span></header>' +
+    '<div id="person-film-notice" aria-live="polite"></div>' + filmographyControls(filmView) +
+    '<div class="person-film-result-head"><span id="person-film-count" role="status"></span><span>All-time library status</span></div>' +
+    '<div id="person-film-results"></div><div id="person-film-more"></div></section>' +
     '<div class="actions"><span></span><div class="grp">' +
     (back || trail.length ? '<button type="button" class="btn" data-act="p-back">Back</button>' : "") +
     (titles.length ? '<button type="button" class="btn pri" data-act="p-diary">View in diary</button>' : "") + '</div></div>';
   showSheet(null);
-  if (appState.config.tmdb.trim()) enrichProfile(ctx);
+  paintWatched(ctx);
+  bindFilmography(ctx);
+  if (restore?.profile?.combined_credits) {
+    paintProfile(ctx, restore.profile);
+  } else {
+    ctx.profileState = appState.config.tmdb.trim() ? "loading" : "no-key";
+    paintFilmography(ctx);
+    if (ctx.profileState === "loading") enrichProfile(ctx);
+  }
 }
 
 function watchedRow(e, ctx) {
@@ -95,156 +113,167 @@ function profileFor(ctx) {
     const pick = matchPerson(data.results || [], ctx.name, ctx.known);
     if (!pick) return null;
     const profile = await tmdb("/person/" + pick.id, { append_to_response: "combined_credits" });
+    if (!profile.combined_credits) {
+      try { profile.combined_credits = await tmdb("/person/" + pick.id + "/combined_credits", {}); } catch {}
+    }
     return { ...profile, profile_path: safeImg(profile.profile_path) || safeImg(pick.profile_path) };
   })();
   if (profileCache.size >= 40) profileCache.delete(profileCache.keys().next().value);
   profileCache.set(key, request);
-  request.then(result => { if (!result && profileCache.get(key) === request) profileCache.delete(key); },
+  request.then(result => { if ((!result || !result.combined_credits) && profileCache.get(key) === request) profileCache.delete(key); },
     () => { if (profileCache.get(key) === request) profileCache.delete(key); });
   return request;
 }
 
-const activePerson = ctx => editor.person === ctx && editor.sheetKind === "person";
+const activePerson = ctx => !!ctx && editor.person === ctx && editor.sheetKind === "person";
+
+function paintWatched(ctx) {
+  const titles = ctx.summary.titles;
+  $("#person-watched").innerHTML = titles.length
+    ? titles.slice(0, ctx.watchedLimit).map(e => watchedRow(e, ctx)).join("")
+    : '<p class="hint">Nothing in your diary yet.</p>';
+  const more = $("#person-watched-more");
+  more.innerHTML = titles.length > ctx.watchedLimit
+    ? '<button type="button" class="btn person-more" data-act="p-watched-more">Show more watched titles (' +
+      (titles.length - ctx.watchedLimit) + ' remaining)</button>' : "";
+}
+
+function paintFilmography(ctx, focusKey) {
+  if (!activePerson(ctx)) return;
+  ctx.filmography = personFilmography(ctx.profile?.combined_credits, raw(), ctx.name, ctx.field);
+  const insight = $("#person-insights");
+  const priorOpen = insight.querySelector("details")?.open ?? ctx.insightsOpen;
+  const active = document.activeElement;
+  focusKey ||= active?.closest("#person-film-results [data-credit-row]")?.dataset.creditRow;
+  const wasRatingFocus = active?.closest(".person-rating-details") && insight.contains(active);
+  insight.innerHTML = insightsMarkup(ctx.summary.titles, ctx.filmography, priorOpen);
+  ctx.insightsOpen = priorOpen;
+  if (wasRatingFocus) insight.querySelector("summary")?.focus({ preventScroll: true });
+  const messages = {
+    loading: '<p class="hint loading">Loading TMDB credits…</p>',
+    "no-key": '<p class="hint">Showing your library only. Add a TMDB API key in <button type="button" class="plink" data-act="goto-settings">Settings</button> to see more.</p>',
+    unmatched: '<p class="hint">No unambiguous TMDB match. Showing your library only.</p><button type="button" class="btn sm" data-act="p-load">Try again</button>',
+    error: '<p class="hint">TMDB credits unavailable. Showing your library only.</p><button type="button" class="btn sm" data-act="p-load">Try again</button>',
+  };
+  $("#person-film-notice").innerHTML = messages[ctx.profileState] || "";
+  paintFilmographyResults(ctx, focusKey);
+}
+
+function paintFilmographyResults(ctx, focusKey) {
+  const { html, count, visible } = filmographyResults(ctx.filmography || [], ctx.filmView);
+  const box = $("#person-film-results");
+  box.innerHTML = html;
+  $("#person-film-count").textContent = count ? "Showing " + visible.length + " of " + count : "0 titles";
+  $("#person-film-more").innerHTML = visible.length < count
+    ? '<button class="btn person-more" data-act="p-film-more" type="button">Show more (' +
+      (count - visible.length) + ' remaining)</button>' : "";
+  if (focusKey) {
+    const row = Array.from(box.children).find(n => n.dataset.creditRow === focusKey);
+    const fallback = $("#person-film-status");
+    (row?.querySelector("button") || fallback)?.focus({ preventScroll: true });
+  }
+}
+
+function bindFilmography(ctx) {
+  for (const [id, key] of [["person-film-status", "status"], ["person-film-kind", "kind"], ["person-film-sort", "sort"]]) {
+    $("#" + id).onchange = (ev) => {
+      if (!activePerson(ctx)) return;
+      ctx.filmView[key] = ev.target.value;
+      ctx.filmView.limit = 12;
+      paintFilmographyResults(ctx);
+    };
+  }
+}
+
+function paintProfile(ctx, profile) {
+  if (!activePerson(ctx) || ctx.profile === profile) return;
+  ctx.profile = profile;
+  ctx.profileState = profile.combined_credits ? "ready" : "error";
+  if (profile.profile_path) {
+    const img = new Image();
+    img.alt = "";
+    img.onload = () => { if (activePerson(ctx)) $("#person-portrait")?.replaceChildren(img); };
+    img.src = IMG + "w342" + profile.profile_path;
+  }
+  const age = personAge(profile.birthday, profile.deathday);
+  $("#person-facts").textContent = [age == null ? "" : profile.deathday ? "Died aged " + age : "Age " + age,
+    profile.place_of_birth ? "Born in " + profile.place_of_birth : ""].filter(Boolean).join(" · ");
+  const bio = String(profile.biography || "").trim();
+  if (bio) {
+    const excerpt = bio.length > 200 ? bio.slice(0, 200).replace(/\s+\S*$/, "") + "…" : bio;
+    $("#person-bio").innerHTML = '<section class="person-bio"><p id="person-bio-text">' + esc(ctx.bioOpen ? bio : excerpt) + '</p>' +
+      (excerpt !== bio ? '<button type="button" class="plink" data-act="p-bio" aria-expanded="' +
+        ctx.bioOpen + '" aria-controls="person-bio-text">' + (ctx.bioOpen ? "Read less" : "Read more") + '</button>' : '') + '</section>';
+    ctx.bio = { full: bio, excerpt };
+  }
+  // Add credit text without replacing existing focused diary buttons.
+  for (const row of $("#sheet").querySelectorAll(".person-title-row[data-detail]")) {
+    const title = ctx.summary.titles.find(e => e.id === row.dataset.detail);
+    if (!title || row.closest("#person-film-results")) continue;
+    const credit = titleCredit(title, profile.combined_credits, ctx.field);
+    const label = row.querySelector(".person-title-info > small");
+    if (credit && label) label.textContent += " · " + credit;
+  }
+  paintFilmography(ctx);
+}
 
 async function enrichProfile(ctx) {
   try {
     const profile = await profileFor(ctx);
-    if (!activePerson(ctx) || !profile || ctx.profile === profile) return;
-    ctx.profile = profile;
-    if (profile.profile_path) {
-      const img = new Image();
-      img.alt = "";
-      img.onload = () => { if (activePerson(ctx)) $("#person-portrait")?.replaceChildren(img); };
-      img.src = IMG + "w342" + profile.profile_path;
-    }
-    const age = personAge(profile.birthday, profile.deathday);
-    $("#person-facts").textContent = [age == null ? "" : profile.deathday ? "Died aged " + age : "Age " + age,
-      profile.place_of_birth ? "Born in " + profile.place_of_birth : ""].filter(Boolean).join(" · ");
-    const bio = String(profile.biography || "").trim();
-    if (bio) {
-      const excerpt = bio.length > 200 ? bio.slice(0, 200).replace(/\s+\S*$/, "") + "…" : bio;
-      $("#person-bio").innerHTML = '<section class="person-bio"><p id="person-bio-text">' + esc(excerpt) + '</p>' +
-        (excerpt !== bio ? '<button type="button" class="plink" data-act="p-bio" aria-expanded="false" aria-controls="person-bio-text">Read more</button>' : '') + '</section>';
-      ctx.bio = { full: bio, excerpt };
-    }
-    // Update credit labels in place so clicking or focusing a diary row is not interrupted.
-    for (const row of $("#sheet").querySelectorAll(".person-title-row")) {
-      const title = ctx.summary.titles.find(e => e.id === row.dataset.detail);
-      if (!title) continue;
-      const credit = titleCredit(title, profile.combined_credits, ctx.field);
-      const label = row.querySelector(".person-title-info > small");
-      if (credit && label) label.textContent += " · " + credit;
-    }
-  } catch {
-    // Personal stats remain useful offline or when the API rejects the key.
-  }
-}
-
-async function loadCredits() {
-  const ctx = editor.person;
-  if (!ctx) return;
-  const box = $("#p-tmdb");
-  if (!appState.config.tmdb.trim()) {
-    box.innerHTML =
-      '<p class="hint">Add a TMDB API key in <button type="button" class="plink" data-act="goto-settings">Settings</button> to see more.</p>';
-    return;
-  }
-  box.innerHTML = '<p class="hint loading">Loading from TMDB…</p>';
-  try {
-    const pick = await profileFor(ctx);
     if (!activePerson(ctx)) return;
-    if (!pick) {
-      box.innerHTML = '<p class="hint">No unambiguous TMDB match for this name.</p><button type="button" class="btn" data-act="p-load">Try again</button>';
-      return;
-    }
-    if (!ctx.profile) enrichProfile(ctx);
-    const pool = raw(),
-      mine = new Set(pool.filter((e) => e.tmdb).map((e) => e.kind + e.tmdb)),
-      tk = new Set(pool.map(titleKey));
-    const cr = pick.combined_credits || {};
-    const rows =
-      ctx.field === "directors"
-        ? (cr.crew || []).filter((c) => ["Director", "Creator", "Series Creator"].includes(c.job))
-        : (cr.cast || []).filter(
-            (c) => !/\b(self|himself|herself|themselves)\b/i.test(c.character || ""),
-          );
-    const seen = new Set(),
-      td = today(),
-      items = [];
-    for (const r of rows) {
-      if (r.media_type !== "movie" && r.media_type !== "tv") continue;
-      const kind = r.media_type === "tv" ? "tv" : "film",
-        id = kind + r.id;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      const title = cleanName(r.title || r.name),
-        date = String(r.release_date || r.first_air_date || ""),
-        year = +date.slice(0, 4) || 0;
-      if (!title || !date || mine.has(id) || tk.has(kind + "|" + title.toLowerCase() + "|" + year))
-        continue;
-      items.push({
-        id: r.id,
-        kind: kind,
-        title: title,
-        year: year,
-        date: date,
-        po: safeImg(r.poster_path),
-        pop: r.popularity || 0,
-      });
-    }
-    const up = items
-        .filter((c) => c.date > td)
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .slice(0, 8),
-      un = items
-        .filter((c) => c.date <= td)
-        .sort((a, b) => b.pop - a.pop)
-        .slice(0, 12);
-    ctx.cred = up.concat(un);
-    const row = (c, i) =>
-      '<div class="res">' +
-      (c.po
-        ? '<img alt="" loading="lazy" src="' + IMG + "w92" + c.po + '">'
-        : '<span class="nopost"></span>') +
-      "<span><b>" +
-      esc(c.title) +
-      "</b><small>" +
-      (c.year || "Year unknown") +
-      " · " +
-      (c.kind === "tv" ? "TV" : "Film") +
-      '</small></span><button type="button" class="btn sm" style="margin-left:auto" data-act="p-wl" data-i="' +
-      i +
-      '">+ Watchlist</button></div>';
-    box.innerHTML =
-      (up.length
-        ? '<div class="f"><span class="lab">Upcoming</span><div class="rows">' +
-          up.map((c, i) => row(c, i)).join("") +
-          "</div></div>"
-        : "") +
-      (un.length
-        ? '<div class="f"><span class="lab">Not watched yet</span><div class="rows">' +
-          un.map((c, i) => row(c, up.length + i)).join("") +
-          "</div></div>"
-        : '<p class="hint">Nothing else found.</p>') +
-      '<p class="hint">Matched by name on TMDB (' +
-      esc(pick.name) +
-      "). Check it’s the right person.</p>";
-  } catch (e) {
-    if (activePerson(ctx))
-      box.innerHTML =
-        '<p class="hint err">' + esc((e && e.message) || "Couldn’t load from TMDB.") + '</p><button type="button" class="btn" data-act="p-load">Try again</button>';
+    if (profile) return paintProfile(ctx, profile);
+    ctx.profileState = "unmatched";
+  } catch {
+    if (!activePerson(ctx)) return;
+    ctx.profileState = "error";
   }
+  paintFilmography(ctx);
 }
 
 function handlePerson(t, a) {
   if (a === "p-bio" && editor.person?.bio) {
     const open = t.getAttribute("aria-expanded") !== "true";
     $("#person-bio-text").textContent = open ? editor.person.bio.full : editor.person.bio.excerpt;
+    editor.person.bioOpen = open;
     t.setAttribute("aria-expanded", String(open));
     t.textContent = open ? "Read less" : "Read more";
     return;
   }
-  if (a === "p-load") return loadCredits();
+  const ctx = editor.person;
+  if (a === "p-load" && activePerson(ctx)) {
+    ctx.profileState = appState.config.tmdb.trim() ? "loading" : "no-key";
+    paintFilmography(ctx);
+    if (ctx.profileState === "loading") return enrichProfile(ctx);
+    return;
+  }
+  if (a === "p-film-jump" && activePerson(ctx)) {
+    const heading = $("#person-filmography-heading");
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (a === "p-watched-more" && activePerson(ctx)) {
+    ctx.watchedLimit += 10;
+    const count = $("#person-watched").children.length;
+    paintWatched(ctx);
+    $("#person-watched").children[count]?.focus();
+    return;
+  }
+  if (a === "p-film-more" && activePerson(ctx)) {
+    const count = $("#person-film-results").children.length;
+    ctx.filmView.limit += 12;
+    paintFilmographyResults(ctx);
+    $("#person-film-results").children[count]?.querySelector("button")?.focus();
+    return;
+  }
+  if (a === "p-info" && activePerson(ctx)) {
+    const item = ctx.filmography.find(c => c.key === t.dataset.credit);
+    if (!item || item.record || item.ambiguous) return;
+    return suggestionInfo(item, { feedback: false, redraw: () => {
+      if (activePerson(ctx)) paintFilmography(ctx, item.key);
+      render();
+    } });
+  }
   if (a === "p-back" && trail.length) return trailBack();
   if (a === "p-back" && editor.person && editor.person.back) {
     const id = editor.person.back;
@@ -258,12 +287,11 @@ function handlePerson(t, a) {
     closeSheet();
     return gotoFacet(f, n, filtered);
   }
-  if (a === "p-wl" && editor.person) {
-    const c = editor.person.cred[+t.dataset.i];
-    if (!c) return;
+  if (a === "p-wl" && activePerson(ctx)) {
+    const c = ctx.filmography.find(row => row.key === t.dataset.credit);
+    if (!c || c.record || c.ambiguous) return;
     if (!addWl(c)) return;
-    t.disabled = true;
-    t.textContent = "Added";
+    paintFilmography(ctx, c.key);
     render();
     return toast("Added to your watchlist.");
   }

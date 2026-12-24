@@ -533,3 +533,116 @@ button.eh.wd {
 }
 .person-title-poster > * { grid-area: 1 / 1; }
 .person-title-poster img { z-index: 1; }
+
+/* Personal insights and the integrated, paginated filmography. */
+.person-insights { margin-top: 16px; }
+.person-insight-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.person-insight-stats > div {
+  display: grid;
+  gap: 4px;
+  background: var(--surf-2);
+  border-radius: var(--r-sm);
+  padding: 10px 6px;
+  text-align: center;
+}
+.person-insight-stats strong {
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.person-insight-stats span { font-size: 12px; color: var(--mute); }
+.person-rating-details { margin-top: 10px; border-bottom: 1px solid var(--line); }
+.person-rating-details summary { font-size: 14px; }
+.person-rating-chart {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: end;
+  gap: 5px;
+  padding: 4px 0 12px;
+}
+.person-rating-bin { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.person-rating-count, .person-rating-bin small { font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.person-rating-track {
+  display: flex;
+  align-items: end;
+  height: 54px;
+  width: min(100%, 22px);
+  border-radius: 4px;
+  background: var(--surf-2);
+  overflow: hidden;
+}
+.person-rating-track i {
+  width: 100%;
+  height: var(--bar);
+  background: var(--star);
+  border-radius: 4px 4px 0 0;
+}
+.person-filmography { border-top: 1px solid var(--line); padding-top: 18px; }
+#person-film-notice:empty { display: none; }
+#person-film-notice:not(:empty) { margin-bottom: 12px; }
+#person-film-notice .hint { margin: 0 0 6px; }
+.person-film-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.person-field { display: grid; gap: 4px; color: var(--mute); font-size: 11px; font-weight: 600; min-width: 0; }
+.person-field select { width: 100%; min-width: 0; font-size: 13px; padding-inline: 9px; color: var(--ink); }
+.person-film-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 10px 0 4px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.person-credit-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.person-credit-row + .person-credit-row { border-top: 1px solid var(--line); }
+.person-credit-row > .person-title-row { flex: 1; min-width: 0; width: auto; }
+.person-credit-row > .person-uncertain { cursor: default; }
+.person-credit-row > .person-uncertain:hover { background: transparent; }
+.person-credit-row .person-title-info { overflow: hidden; }
+.person-credit-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+.person-credit-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mute);
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.person-credit-status::before { content: ""; width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; flex: 0 0 6px; }
+.person-credit-status.logged { color: var(--tv); }
+.person-credit-status.watchlist { color: var(--accent); }
+.person-credit-status.upcoming { color: var(--star); }
+.person-credit-status.logged::before, .person-credit-status.watchlist::before, .person-credit-status.upcoming::before { background: currentColor; }
+.person-credit-status.uncertain { color: var(--star); }
+.person-credit-add { flex: 0 0 auto; white-space: nowrap; font-size: 12px; padding-inline: 9px; min-height: 40px; }
+.person-credit-add span { color: var(--accent); font-size: 15px; }
+.person-more { margin-top: 8px; width: 100%; font-size: 13px; }
+.person-film-empty { margin: 10px 0; }
+@media (max-width: 430px) {
+  .person-film-controls { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .person-film-sort { grid-column: 1 / -1; }
+  .person-credit-row .person-title-poster { width: 40px; flex-basis: 40px; }
+  .person-credit-row .person-title-row { gap: 9px; }
+  .person-credit-row .person-title-info > b { font-size: 14px; }
+}
+/* Give the sheet close control its own rail so it never covers filters or rows. */
+.sheet:has(.person-header) > .grab { height: 52px; }
+.sheet:has(.person-header) > .x { top: 4px; }
+.sheet:has(.person-header) .sbody { scroll-padding-top: 5px; }
+.sheet .person-identity h2 { margin-right: 0; }
+.person-film-jump { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; margin-top: 7px; }
+.person-film-jump span { text-decoration: none; }
+@media (min-width: 900px) {
+  .sheet:has(.person-header) > .sbody { margin-top: 52px; padding-top: 0; }
+}

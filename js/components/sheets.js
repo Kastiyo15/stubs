@@ -116,6 +116,11 @@ function saveTrail() {
     field: editor.person?.field,
     back: editor.person?.back,
     filtered: editor.person?.filtered,
+    profile: editor.sheetKind === "person" ? editor.person?.profile : undefined,
+    filmView: editor.sheetKind === "person" ? { ...editor.person?.filmView } : undefined,
+    watchedLimit: editor.person?.watchedLimit,
+    bioOpen: editor.person?.bioOpen,
+    insightsOpen: $("#person-insights details")?.open,
     scroll: sBody().scrollTop,
   });
   if (trail.length > 20) trail.shift();
