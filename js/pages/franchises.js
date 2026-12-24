@@ -1,3 +1,4 @@
+import { watchOrderDescription } from "../core/franchise-watch-order.js";
 import { catalogueKey } from "../core/franchise-catalogue.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { smartQaBtn } from "../components/quick-actions.js";
@@ -29,7 +30,7 @@ function franchiseCard({l, progress:p}) {
     (p.total ? '<progress class="collection-progress' + (p.status==="completed"?" complete":"") + '" max="' + p.total + '" value="' + p.completed + '" aria-label="' + p.percent + '% completed"></progress>' : "") +
     '<span class="franchise-card-count">' + (l.catalogue ? [p.titles.filter(e=>e.kind==="film").length + " films", ...(p.titles.some(e=>e.kind==="tv") ? [p.titles.filter(e=>e.kind==="tv").length + " TV"] : [])].join(" · ") : p.titles.length + (p.titles.length === 1 ? " title" : " titles")) + (p.upcoming ? " · " + p.upcoming + " upcoming" : "") +
     (p.total ? '<b>' + p.percent + '%</b>' : '') + '</span>' +
-    (p.next ? '<span class="franchise-card-next" title="' + esc(p.next.title) + '">Up next: ' + esc(p.next.title) + '</span>' : "") +
+    (p.next ? '<span class="franchise-card-next" title="' + esc("Up next in "+watchOrderDescription[p.orderMode]+": "+p.next.title) + '">Up next: ' + esc(p.next.title) + '</span>' : "") +
     '</span></button>' + (l.catalogue ? '<button type="button" class="btn sm franchise-follow" data-franchise-follow="' + esc(l.id) + '" aria-pressed="' + !!l.followed + '" aria-label="' + esc((l.followed ? "Unfollow " : "Follow ") + l.name) + '">' + (l.followed ? '✓ Following' : '+ Follow') + '</button>' : smartQaBtn(l)) + '</article>';
 }
 export function franchiseShelf(rows, { dedicated = false, browseRows = [] } = {}) {

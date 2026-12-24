@@ -1184,3 +1184,22 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
   .collection-group-heading h3 { font-size: 14px; }
 }
 @container (max-width: 310px) { #franchise-catalogue-grid { grid-template-columns: 1fr; } }
+
+/* CF10: an explicit watch-order choice, separate from display sorting. */
+.franchise-watch-order { display:grid; gap:8px; margin:0 0 12px; padding:11px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.franchise-watch-order-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; }
+.franchise-watch-order-top strong { font-size:13px; }
+.franchise-watch-options { display:flex; flex-wrap:wrap; gap:5px; }
+.franchise-watch-options .chip { min-height:34px; padding-inline:14px; }
+.franchise-watch-order .hint { margin:0; font-size:12px; line-height:1.5; }
+.franchise-watch-order > .btn { justify-self:start; }
+.catalogue-order-presets { display:flex; flex-wrap:wrap; gap:6px; }
+#catalogue-order-rows { max-height:min(48vh,450px); overflow:auto; position:relative; overscroll-behavior:contain; }
+#catalogue-order-rows .franchise-order-row { grid-template-columns:auto 38px minmax(0,1fr); }
+#catalogue-order-rows .lt b { overflow-wrap:anywhere; }
+@media(max-width:520px) {
+  .franchise-watch-order-top { align-items:stretch; flex-direction:column; }
+  .franchise-watch-options .chip { flex:1 1 0; padding-inline:9px; }
+}
+.franchise-watch-options .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+#catalogue-order-status { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

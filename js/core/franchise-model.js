@@ -1,3 +1,5 @@
+import { franchiseWatchOrder } from "./franchise-watch-order.js";
+export { franchiseReleaseOrder } from "./franchise-watch-order.js";
 import { catalogueArtwork } from "../services/franchise-artwork.js";
 import { catalogueLibraryMatches } from "./franchise-catalogue.js";
 import { matchesTitle } from "./title-search-text.js";
@@ -13,8 +15,10 @@ import { customTitles, smartIndex } from "./smart-list-model.js";
 // and link legacy titles only where the title/year match is unambiguous.
 export function franchiseProgress(list, rows, asOf = today(), identityPool = []) {
   const index = list.catalogue ? smartIndex(catalogueLibraryMatches(list, rows), list.items) : smartIndex(rows, [...list.items,...identityPool]);
+  const order = franchiseWatchOrder(list);
+  const rank = new Map(order.items.map((item,i)=>[item,i]));
   const seen = new Set();
-  const titles = customTitles(list, index).filter(e => !seen.has(e.identity) && seen.add(e.identity)).map((e,i) => {
+  const titles = customTitles(list, index).filter(e => !seen.has(e.identity) && seen.add(e.identity)).sort((a,b)=>rank.get(list.items[a.itemIndex])-rank.get(list.items[b.itemIndex])).map((e,i) => {
     const item = list.items[e.itemIndex];
     const upcoming = !e.seen && (item.releaseDate ? item.releaseDate > asOf : item.year > Number(asOf.slice(0,4)));
     const group = index.groups.get(e.identity);
@@ -26,7 +30,7 @@ export function franchiseProgress(list, rows, asOf = today(), identityPool = [])
   const next = released.find(e => !e.completed) || null;
   const rated = released.filter(e => e.seen && e.rating > 0);
   return {
-    titles, total: released.length, completed: complete.length,
+    titles, orderMode:order.mode, total: released.length, completed: complete.length,
     started: released.filter(e => e.seen).length,
     remaining: released.length - complete.length,
     percent: released.length ? Math.round(100 * complete.length / released.length) : 0,
@@ -63,11 +67,6 @@ export function filterFranchises(lists, rows, { query = "", filter = "all", sort
       (sort === "name" ? 0 : sort === "size" ? b.progress.titles.length-a.progress.titles.length :
         sort === "progress" ? b.progress.percent-a.progress.percent : b.l.u-a.l.u) ||
       a.l.name.localeCompare(b.l.name,"en-GB",{sensitivity:"base",numeric:true}));
-}
-
-export function franchiseReleaseOrder(items) {
-  const stamp = e => e.releaseDate || (e.year ? String(e.year).padStart(4,"0") + "-12-31" : "9999-12-31");
-  return [...items].sort((a,b) => stamp(a).localeCompare(stamp(b)));
 }
 
 export const collectionItems = c => (c.parts || []).map(p => normItem({ ...p, tmdb: p.id, kind: "film", releaseDate: p.date }));

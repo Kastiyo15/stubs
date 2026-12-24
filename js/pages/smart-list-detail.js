@@ -1,6 +1,8 @@
 import { catalogueKey } from "../core/franchise-catalogue.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
-import { franchiseProgressFor, franchiseReleaseOrder } from "../core/franchise-model.js";
+import { franchiseProgressFor } from "../core/franchise-model.js";
+import { availableWatchOrders, setFranchiseWatchMode, timelineFor, watchOrderLabels, watchOrderDescription } from "../core/franchise-watch-order.js";
+import { editCatalogueWatchOrder } from "../features/catalogue-order-editor.js";
 import { toast } from "../components/toast.js";
 import { norm } from "../core/library.js";
 import { uid } from "../core/format.js";
@@ -77,7 +79,7 @@ function closeSmartDetail() {
 function editSmartDetail() {
   const state = viewState.smartDetail;
   const l = detailLists(state).find((x) => x.id === state?.id);
-  if (l?.catalogue) return newList(l.items,{franchise:true,name:l.name + " (custom)"});
+  if (l?.catalogue) return newList(franchiseProgressFor(l,raw()).titles.map(e=>({...l.items[e.itemIndex],po:e.po})),{franchise:true,name:l.name + " (custom)"});
   if (l) state.custom ? openList(l.id) : smartEdit(l);
 }
 
@@ -150,16 +152,28 @@ function setListPageSize(size) {
     updateSmartDetail({ page: 1 });
 }
 
+function watchOrderControl(p,l) {
+  const modes = availableWatchOrders(l);
+  return '<div class="franchise-watch-order"><div class="franchise-watch-order-top"><strong>Watch order</strong>' +
+    '<div class="franchise-watch-options" role="group" aria-label="Watch order">' + modes.map(mode=>
+      '<button type="button" class="chip" data-watch-order="' + mode + '" aria-pressed="' + (p.orderMode===mode) + '">' + watchOrderLabels[mode] + '</button>').join("") +
+    '</div></div>' +
+    (p.orderMode==="timeline" ? '<p class="hint">'+esc(timelineFor(l).note)+'</p>' : "") +
+    (p.orderMode==="custom" && l.catalogue ? '<button type="button" class="btn sm" data-act="catalogue-order-edit">Edit custom order</button>' : "") +
+    '</div>';
+}
+
 function franchiseHeader(p, l) {
   const next = p.next;
   const art = next?.po ? '<img loading="lazy" alt="" src="' + IMG + 'w185' + esc(next.po) + '">' : "";
   return (p.total ? '<progress class="collection-progress franchise-progress' + (p.status === "completed" ? " complete" : "") + '" value="' + p.completed + '" max="' + p.total + '" aria-label="' + p.percent + '% complete"></progress>' : '') +
     '<div class="franchise-summary"><span>' + (p.total ? p.percent + '% complete' : "No released titles") + (p.upcoming ? " · " + p.upcoming + " upcoming" : "") + '</span>' +
     (p.averageRating != null ? '<span class="collection-rating">★ ' + p.averageRating.toFixed(1) + ' average</span>' : '') + '</div>' +
+    watchOrderControl(p,l) +
     (next ? '<button type="button" class="collection-link franchise-next" data-act="franchise-next"><span class="collection-link-art">' + art + '</span>' +
-      '<span class="collection-link-copy"><small>Up next in ' + (l.catalogue ? "release order" : "your watch order") + ' · ' + (next.kind === "tv" ? "TV" : "Film") + '</small><strong>' + esc(next.title) + '</strong><small>' + esc(viewStatus(next,false,true)) + '</small></span><span class="collection-link-arrow" aria-hidden="true">›</span></button>' : "") +
+      '<span class="collection-link-copy"><small>Up next in ' + watchOrderDescription[p.orderMode] + ' · ' + (next.kind === "tv" ? "TV" : "Film") + '</small><strong>' + esc(next.title) + '</strong><small>' + esc(viewStatus(next,false,true)) + '</small></span><span class="collection-link-arrow" aria-hidden="true">›</span></button>' : "") +
     '<div class="franchise-detail-actions"><button type="button" class="btn pri" data-act="franchise-bulk"' + (p.addable.length ? "" : " disabled") + '>' +
-    (p.addable.length ? "Add " + p.addable.length + (p.addable.length === 1 ? " title" : " titles") + " to watchlist" : "No new titles to add") + '</button>' + (l.catalogue ? '<button type="button" class="btn" data-act="catalogue-follow" aria-pressed="' + !!l.followed + '">' + (l.followed ? '✓ Following' : '+ Follow franchise') + '</button><button type="button" class="btn" data-act="smart-edit">Create custom copy</button>' : '<button type="button" class="btn" data-act="smart-edit">Edit watch order</button>') + '</div>';
+    (p.addable.length ? "Add " + p.addable.length + (p.addable.length === 1 ? " title" : " titles") + " to watchlist" : "No new titles to add") + '</button>' + (l.catalogue ? '<button type="button" class="btn" data-act="catalogue-follow" aria-pressed="' + !!l.followed + '">' + (l.followed ? '✓ Following' : '+ Follow franchise') + '</button><button type="button" class="btn" data-act="smart-edit">Create custom copy</button>' : '<button type="button" class="btn" data-act="smart-edit">' + (p.orderMode==="custom" ? "Edit watch order" : "Edit franchise") + '</button>') + '</div>';
 }
 function bulkFranchiseWatchlist(state) {
   const l = availableFranchises().find(x => x.id === state.id);
@@ -190,7 +204,7 @@ function paintDetail(l) {
   const pagehead = head.closest(".pagehead");
   pagehead.classList.add("smart-pagehead");
   pagehead.classList.toggle("smart-pagehead-long", l.name.length > 25);
-  $("#count").textContent = franchise ? (l.catalogue ? "Catalogue franchise · Release order" : "Custom franchise") : custom ? (l.ranked ? "Ranked Custom List" : "Custom List") : "Smart List";
+  $("#count").textContent = franchise ? (l.catalogue ? "Catalogue franchise" : "Custom franchise") : custom ? (l.ranked ? "Ranked Custom List" : "Custom List") : "Smart List";
   $("#fab").hidden = !!l.catalogue;
   $("#fab").textContent = franchise ? "Edit franchise" : custom ? "Edit list" : "Edit rules";
   const rules = custom ? [] : ruleParts(l.rule);
@@ -207,9 +221,7 @@ function paintDetail(l) {
   $("#smart-q").setAttribute("aria-label", franchise ? "Search this franchise" : custom ? "Search this Custom List" : "Search this Smart List");
   $("#smart-sort option[value=manual]").hidden = !custom;
   $("#smart-sort option[value=manual]").disabled = !custom;
-  $("#smart-sort option[value=manual]").textContent = franchise ? (l.catalogue ? "Release order" : "Watch order") : "Your order";
-  $("#smart-sort option[value=release]").hidden = !franchise || !!l.catalogue;
-  $("#smart-sort option[value=release]").disabled = !franchise || !!l.catalogue;
+  $("#smart-sort option[value=manual]").textContent = franchise ? "Watch order" : "Your order";
   $("#smart-kind").hidden = false;
   const genres = [...new Set(titles.flatMap(e => e.genres || []))].sort((a,b) => a.localeCompare(b));
   if (state.genre && !genres.includes(state.genre)) state.genre = "";
@@ -237,9 +249,8 @@ function paintDetail(l) {
     if (state.filter === "remaining") base = base.filter(e => !e.completed && !e.upcoming);
     if (state.filter === "watchlist") base = base.filter(e => e.watchlisted && !e.completed);
     if (state.filter === "upcoming") base = base.filter(e => e.upcoming);
-    if (state.sort === "release") base = franchiseReleaseOrder(base);
   }
-  const results = filterSmartTitles(base, state.query, state.filter, state.sort === "release" ? "manual" : state.sort);
+  const results = filterSmartTitles(base, state.query, state.filter, state.sort);
   state.results = results;
   $("#smart-random").disabled = !results.length;
   const visible = resultPage(state, results), grid = $("#smart-titles");
@@ -292,6 +303,23 @@ function handleSmartDetail(t, a) {
     return;
   }
   if (a === "smart-back") return closeSmartDetail();
+  if (state.franchise && t.dataset.watchOrder) {
+    const l = availableFranchises().find(x=>x.id===state.id);
+    const mode = t.dataset.watchOrder;
+    if (l && setFranchiseWatchMode(l,mode)) {
+      updateSmartDetail({sort:"manual"});
+      $("#franchise-detail-extra [data-watch-order="+mode+"]")?.focus({preventScroll:true});
+    } else if (l) toast("Couldn’t save watch order. Check browser storage.");
+    return;
+  }
+  if (state.franchise && a === "catalogue-order-edit") {
+    const l = availableFranchises().find(x=>x.id===state.id && x.catalogue);
+    if (l) editCatalogueWatchOrder(l,()=>{
+      updateSmartDetail({sort:"manual"});
+      $("#franchise-detail-extra [data-act=catalogue-order-edit]")?.focus({preventScroll:true});
+    });
+    return;
+  }
   if (state.franchise && a === "franchise-next") {
     const list = availableFranchises().find(l=>l.id===state.id);
     const next = list && franchiseProgressFor(list,raw()).next;
