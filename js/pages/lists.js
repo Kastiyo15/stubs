@@ -1,10 +1,12 @@
+import { franchiseShelf, newFranchise } from "./franchises.js";
+import { filterFranchises } from "../core/franchise-model.js";
 import { renderCollectionOverview } from "./collections.js";
 import { reflow } from "../core/reflow.js";
 import { popup } from "../components/dialog.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { $ } from "../core/dom.js";
 import { raw } from "../core/library.js";
-import { rawLists } from "../core/lists.js";
+import { rawLists, rawFranchises, handpickedLists } from "../core/lists.js";
 import { appState, ui, viewState } from "../core/state.js";
 import { newList } from "../features/list-editor.js";
 import { smartEdit, smartLists, smartRows, smartShelf, customShelf } from "../features/smart-lists.js";
@@ -28,23 +30,27 @@ function createList() {
   if (viewState.smartDetail) return editSmartDetail();
   if (ui.ltab === "smart") return smartEdit();
   if (ui.ltab === "custom") return newList();
+  if (ui.ltab === "franchises") return newFranchise();
   popup("Create a list", `<div class="list-create-choices">
     <button type="button" id="create-custom" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span><strong>Custom list</strong><small>Choose the films and TV shows you want to include.</small></span><span aria-hidden="true">›</span></button>
     <button type="button" id="create-smart" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v6l-3 1.5v-7.5z"/></svg><span><strong>Smart List</strong><small>Automatically collect titles that match your rules.</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" id="create-franchise" class="list-choice"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="13" rx="1.5"/><rect x="13" y="7" width="8" height="13" rx="1.5"/></svg><span><strong>Franchise</strong><small>Track connected films and TV shows in your preferred watch order.</small></span><span aria-hidden="true">›</span></button>
   </div>`);
   $("#create-custom").onclick = () => newList();
   $("#create-smart").onclick = () => smartEdit();
+  $("#create-franchise").onclick = newFranchise;
 }
 
 function selectListTab(tab) {
-  if (!["all", "custom", "smart", "collections"].includes(tab) || tab === ui.ltab) return;
+  if (!["all", "custom", "smart", "collections", "franchises"].includes(tab) || tab === ui.ltab) return;
   ui.ltab = tab;
   renderLists(true);
+  if (tab === "franchises") $("#lists .list-tabs [data-list-tab=franchises]")?.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 
 function renderLists(switching = false) {
   if (viewState.smartDetail) {
-    const l = (viewState.smartDetail.custom ? rawLists() : smartLists()).find((x) => x.id === viewState.smartDetail.id);
+    const l = (viewState.smartDetail.custom ? handpickedLists() : smartLists()).find((x) => x.id === viewState.smartDetail.id);
     if (l) return renderSmartDetail(l, switching);
     viewState.smartDetail = null;
   }
@@ -56,12 +62,12 @@ function renderLists(switching = false) {
   $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   $("#smart-titles").replaceChildren();
   if (switching === true) return drawBody();
-  return reflow("smart-grid", () => reflow("llist", drawBody));
+  return reflow("smart-grid", () => reflow("llist", () => reflow("franchise-grid", drawBody)));
 }
 
 function drawBody() {
   if (qm?.smart) closeQM(false);
-  const el = $("#llist"), ls = rawLists(), smart = smartLists(),
+  const el = $("#llist"), ls = rawLists(), smart = smartLists(), franchises = rawFranchises(),
     q = ui.lq.trim().toLowerCase(), tab = ui.ltab, so = ui.lsort;
   for (const b of document.querySelectorAll("[data-list-tab]"))
     b.setAttribute("aria-pressed", String(b.dataset.listTab === tab));
@@ -69,11 +75,24 @@ function drawBody() {
   $("#collections-overview").hidden = !showCollections;
   $("#fab").hidden = showCollections;
   if (showCollections) {
-    for (const id of ["ltools", "smart", "custom-lists", "lists-empty"]) $("#" + id).hidden = true;
+    for (const id of ["ltools", "smart", "custom-lists", "franchises", "lists-empty"]) $("#" + id).hidden = true;
     return renderCollectionOverview(true);
   }
-  $("#fab").textContent = "+ Create";
-  const count = tab === "smart" ? smart.length : tab === "custom" ? ls.length : smart.length + ls.length;
+  const franchiseTab = tab === "franchises";
+  $("#fab").textContent = franchiseTab ? "+ Create franchise" : "+ Create";
+  const frRows = (tab === "all" || franchiseTab) ? filterFranchises(franchises, raw(), {query:ui.lq,sort:so,filter:franchiseTab ? ui.franchiseFilter : "all"}) : [];
+  const showFranchises = franchiseTab || (tab === "all" && frRows.length > 0);
+  $("#franchises").hidden = !showFranchises;
+  if (showFranchises) franchiseShelf(frRows,{dedicated:franchiseTab,hasFranchises:!!franchises.length});
+  else $("#franchise-grid").replaceChildren();
+  if (franchiseTab) {
+    $("#count").textContent = franchises.length + (franchises.length === 1 ? " franchise" : " franchises");
+    $("#ltools").hidden = !franchises.length && !ui.lq;
+    $("#lsort").value = so;
+    for (const id of ["smart", "custom-lists", "lists-empty"]) $("#" + id).hidden = true;
+    return;
+  }
+  const count = tab === "smart" ? smart.length : tab === "custom" ? ls.length : smart.length + ls.length + franchises.length;
   $("#count").textContent = count + (tab === "smart" ? " smart" : tab === "custom" ? " custom" : "") +
     (count === 1 ? " list" : " lists");
   $("#ltools").hidden = !appState.store.lists.length && !ui.lq;
@@ -99,7 +118,7 @@ function drawBody() {
   $("#smart").hidden = !showSmart;
   $("#custom-lists").hidden = !showCustom;
   const noResults = $("#lists-empty");
-  noResults.hidden = showCustom || showSmart;
+  noResults.hidden = showCustom || showSmart || showFranchises;
   noResults.innerHTML = noResults.hidden ? "" :
     '<div class="empty"><h2>No matching lists</h2><p>Try another list name, rule or title.</p><button type="button" class="btn" data-act="lists-clear">Clear search</button></div>';
 

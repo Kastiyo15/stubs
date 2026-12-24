@@ -4,7 +4,7 @@ import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, yearOf } from "../core/format.js";
 import { all, keyer, raw, titleKey, uniq, wlAll } from "../core/library.js";
-import { normItem, rawLists } from "../core/lists.js";
+import { normItem, handpickedLists } from "../core/lists.js";
 import { appState, viewState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { addToList, paintAddArea, paintListBody, showListNotice } from "./list-editor.js";
@@ -15,7 +15,7 @@ let lSeq = 0;
 
 function paintAddResults(q) {
   if (!viewState.list) return;
-  const l = rawLists().find((x) => x.id === viewState.list.id);
+  const l = handpickedLists().find((x) => x.id === viewState.list.id);
   if (!l) return;
   const lc = q.trim().toLowerCase();
   viewState.lres = [];
@@ -37,7 +37,7 @@ function paintAddResults(q) {
 function drawAddResults(extra) {
   const box = $("#l-res");
   if (!box || !viewState.list) return;
-  const l = rawLists().find((x) => x.id === viewState.list.id);
+  const l = handpickedLists().find((x) => x.id === viewState.list.id);
   if (!l) return;
   if (viewState.list.src === "paste") {
     box.innerHTML = "";
@@ -84,7 +84,7 @@ function drawAddResults(extra) {
 }
 
 function listPick(i) {
-  const l = rawLists().find((x) => x.id === (viewState.list && viewState.list.id));
+  const l = handpickedLists().find((x) => x.id === (viewState.list && viewState.list.id));
   if (!l) return;
   const c = viewState.lres[i];
   if (!c) return;
@@ -151,7 +151,7 @@ async function listSuggest(ctx) {
   const my = ++lSeq;
   if (!appState.config.tmdb.trim())
     return drawAddResults("Add a TMDB API key in Settings to get suggestions.");
-  const l = rawLists().find((x) => x.id === ctx.id);
+  const l = handpickedLists().find((x) => x.id === ctx.id);
   if (!l) return;
   let seeds = l.items
     .filter((x) => x.tmdb)
@@ -186,6 +186,7 @@ async function listSuggest(ctx) {
           year: yearOf(it),
           tmdb: it.id,
           po: safeImg(it.poster_path),
+          releaseDate: it.release_date || it.first_air_date,
           ...locationFromResult(it),
         });
       if (!title || (it.vote_average || 0) < 5.5 || have.has(kf0(c))) continue;
@@ -206,11 +207,12 @@ async function tmdbAddSearch(q) {
   if (!ctx || q.trim().length < 2 || !appState.config.tmdb.trim()) return;
   try {
     const j = await tmdb("/search/multi", { query: q.trim(), include_adult: "false" });
-    if (viewState.list !== ctx || my !== lSeq || !$("#l-res")) return;
+    if (viewState.list !== ctx || my !== lSeq || viewState.listQuery !== q || !$("#l-res")) return;
+    const l = handpickedLists().find(x=>x.id === ctx.id);
     const have = new Set(viewState.lres.filter((x) => x.tmdb).map((x) => x.kind + x.tmdb)),
       tk = new Set(viewState.lres.map(titleKey));
     for (const r of (j.results || [])
-      .filter((r) => r.media_type === "movie" || r.media_type === "tv")
+      .filter((r) => !r.adult && (r.media_type === "movie" || r.media_type === "tv"))
       .slice(0, 8)) {
       const kind = r.media_type === "tv" ? "tv" : "film";
       if (have.has(kind + r.id)) continue;
@@ -220,9 +222,15 @@ async function tmdbAddSearch(q) {
         year: yearOf(r),
         tmdb: r.id,
         po: safeImg(r.poster_path),
+        releaseDate: r.release_date || r.first_air_date,
           ...locationFromResult(r),
       });
-      if (tk.has(titleKey(c))) continue;
+      if (!l?.franchise && tk.has(titleKey(c))) continue;
+      if (l?.franchise) {
+        const key = keyer([...raw(), ...l.items, ...viewState.lres, c]);
+        if (viewState.lres.some(e => key(e) === key(c))) continue;
+      }
+      have.add(kind + r.id);
       viewState.lres.push(c);
     }
     drawAddResults(viewState.lres.length ? "" : "No matches.");
@@ -246,7 +254,7 @@ async function pasteAdd() {
     btn.disabled = true;
     btn.textContent = "Adding…";
   }
-  const pool = raw();
+  const pool = raw(), franchise = handpickedLists().find(l=>l.id === ctx.id)?.franchise;
   let added = 0,
     dup = 0,
     miss = [],
@@ -258,13 +266,16 @@ async function pasteAdd() {
       yr = m ? +m[2] : 0,
       lc = title.toLowerCase();
     let c = null;
-    const loc = pool.find((e) => e.title.toLowerCase() === lc && (!yr || e.year === yr));
-    if (loc) c = normItem(loc);
+    const local = pool.filter(e => e.title.toLowerCase() === lc && (!yr || e.year === yr));
+    const identify = keyer(pool), choices = new Set(local.map(identify));
+    if (franchise && choices.size > 1) { miss.push(lines[n]); continue; }
+    if (local.length) c = normItem(local[0]);
     else if (appState.config.tmdb.trim() && !stop) {
       try {
         const j = await tmdb("/search/multi", { query: title, include_adult: "false" }),
-          rs = (j.results || []).filter((r) => r.media_type === "movie" || r.media_type === "tv"),
-          b = (yr && rs.find((r) => yearOf(r) === yr)) || rs[0];
+          rs = (j.results || []).filter((r) => !r.adult && (r.media_type === "movie" || r.media_type === "tv")),
+          exact = rs.filter(r=>cleanName(r.title || r.name).toLowerCase() === lc && (!yr || yearOf(r) === yr)),
+          b = franchise ? (new Set(exact.map(r=>r.media_type+"|"+r.id)).size === 1 ? exact[0] : null) : (yr && rs.find((r) => yearOf(r) === yr)) || rs[0];
         if (b)
           c = normItem({
             title: b.title || b.name,
@@ -272,6 +283,7 @@ async function pasteAdd() {
             year: yearOf(b),
             tmdb: b.id,
             po: safeImg(b.poster_path),
+            releaseDate: b.release_date || b.first_air_date,
           ...locationFromResult(b),
           });
       } catch (e) {

@@ -8,7 +8,7 @@ import { popMenu, exitMenu } from "../core/motion.js";
 import { toast } from "./toast.js";
 import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
-import { rawLists, withoutListItem } from "../core/lists.js";
+import { handpickedLists, withoutListItem } from "../core/lists.js";
 import { uid } from "../core/format.js";
 import { copyName } from "../core/smart-list-model.js";
 import { smartEdit, smartLists } from "../features/smart-lists.js";
@@ -74,7 +74,7 @@ function qItem(act, icon, label, cls) {
   );
 }
 
-function collectionLists() { return [...smartLists(), ...rawLists()]; }
+function collectionLists() { return [...smartLists(), ...handpickedLists()]; }
 
 function smartBody() {
   const l = collectionLists().find((x) => x.id === qm.id);
@@ -83,9 +83,9 @@ function smartBody() {
     return '<p class="qt">Delete <b>' + esc(l.name) + '</b>? Your titles will stay in your library.</p>' +
       '<div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button>' +
       '<button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">Delete</button></div>';
-  return qItem("edit", QIC.edit, l.rule ? "Edit rules" : "Edit list") +
-    qItem("duplicate", QIC.copy, "Duplicate list") +
-    qItem("pin", QIC.pin, l.pinned ? "Unpin list" : "Pin list", l.pinned ? " on" : "") +
+  return qItem("edit", QIC.edit, l.rule ? "Edit rules" : l.franchise ? "Edit franchise" : "Edit list") +
+    qItem("duplicate", QIC.copy, l.franchise ? "Duplicate franchise" : "Duplicate list") +
+    qItem("pin", QIC.pin, l.pinned ? (l.franchise ? "Unpin franchise" : "Unpin list") : (l.franchise ? "Pin franchise" : "Pin list"), l.pinned ? " on" : "") +
     '<div class="qsep"></div>' + qItem("confirm", QIC.trash, "Delete…", " dng");
 }
 
@@ -120,7 +120,7 @@ function qBody() {
     );
   }
   if (qm.mode === "lists") {
-    const ls = rawLists().filter(l => l.id !== qm.collection).sort((a, b) => b.u - a.u);
+    const ls = handpickedLists().filter(l => l.id !== qm.collection).sort((a, b) => b.u - a.u);
     return (
       qItem("back", QIC.back, "Back") +
       '<div class="qsep"></div>' +
@@ -132,11 +132,11 @@ function qBody() {
             '">' +
             ic(QIC.list) +
             "<span>" +
-            esc(l.name) +
+            esc(l.name + (l.franchise ? " · Franchise" : "")) +
             "</span></button>",
         )
         .join("") +
-      qItem("list-new", QIC.plus, "New list…")
+      qItem("list-new", QIC.plus, "New list…") + qItem("franchise-new", QIC.plus, "New franchise…")
     );
   }
   if (!e) return qItem("view", QIC.check, "View title") +
@@ -202,7 +202,7 @@ function paintQM() {
 }
 
 function currentMembership() {
-  const list = rawLists().find((l) => l.id === qm.collection);
+  const list = handpickedLists().find((l) => l.id === qm.collection);
   return withoutListItem(list, qm.index, qm.membership);
 }
 
@@ -260,7 +260,7 @@ function smartAction(a) {
     const copy = { ...l, id: uid(), name: copyName(l.name, collectionLists()), pinned: false, items: l.rule ? [] : structuredClone(l.items) };
     if (!saveList(copy)) return refocusQA(l.id);
     focusId = copy.id;
-    revealListType(l.rule ? "smart" : "custom");
+    revealListType(l.rule ? "smart" : l.franchise ? "franchises" : "custom");
     render();
     toast("List duplicated.");
   } else if (a === "delete-yes") {
@@ -352,7 +352,7 @@ function qAction(a, t) {
   }
   if (a === "list-add") {
     const r = addToList(t.dataset.l, item),
-      nm = (rawLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
+      nm = (handpickedLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
     closeQM(true);
     if (r === "failed") return;
     return toast(
@@ -363,9 +363,9 @@ function qAction(a, t) {
           : "Couldn’t add to that list.",
     );
   }
-  if (a === "list-new") {
+  if (a === "list-new" || a === "franchise-new") {
     closeQM(false);
-    return newList(item);
+    return newList(item,{franchise:a === "franchise-new"});
   }
   if (a === "delete-yes" && e && !qm.context) {
     closeQM(false);

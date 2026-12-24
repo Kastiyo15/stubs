@@ -5,7 +5,7 @@ import { needsCast } from "../core/credits.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, fmtDate } from "../core/format.js";
 import { keyer, raw } from "../core/library.js";
-import { normItem, rawLists } from "../core/lists.js";
+import { normItem, handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, ui } from "../core/state.js";
 import { STATUS, okDate } from "../core/validation.js";
@@ -272,8 +272,8 @@ function library(mode = "bulk") {
                   ? Object.entries(STATUS)
                       .map((x) => option(...x))
                       .join("")
-                  : rawLists()
-                      .map((l) => option(l.id, l.name))
+                  : handpickedLists()
+                      .map((l) => option(l.id, l.name + (l.franchise ? " · Franchise" : "")))
                       .join("")) +
             "</select>";
     };
@@ -318,7 +318,7 @@ function library(mode = "bulk") {
       note.textContent = k === "list" ? "Choose or create a list first." : "Enter a valid value.";
       return;
     }
-    const list = k === "list" ? rawLists().find((l) => l.id === v) : null;
+    const list = k === "list" ? handpickedLists().find((l) => l.id === v) : null;
     const changes = [];
     const listKey = list ? keyer([...list.items, ...chosen]) : null,
       have = new Set(list ? list.items.map(listKey) : []);
@@ -372,7 +372,7 @@ function library(mode = "bulk") {
     );
     $("#back-edit").onclick = () => library();
     $("#commit-many").onclick = () => {
-      if (changed(chosen) || (list && rawLists().find((l) => l.id === v)?.u !== list.u))
+      if (changed(chosen) || (list && handpickedLists().find((l) => l.id === v)?.u !== list.u))
         return toolFailure();
       if (
         !transaction(() => {

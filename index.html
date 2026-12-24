@@ -298,6 +298,7 @@
             <button type="button" data-list-tab="custom" aria-pressed="false">Custom</button>
             <button type="button" data-list-tab="smart" aria-pressed="false">Smart</button>
             <button type="button" data-list-tab="collections" aria-pressed="false">Collections</button>
+            <button type="button" data-list-tab="franchises" aria-pressed="false">Franchises</button>
           </nav>
           <div class="ltools" id="ltools">
             <label class="search"
@@ -329,6 +330,16 @@
           <section id="custom-lists" aria-labelledby="custom-heading">
             <h2 id="custom-heading" class="list-heading">Custom lists</h2>
             <div id="llist" class="grid"></div>
+          </section>
+          <section id="franchises" aria-labelledby="franchise-heading" hidden>
+            <h2 id="franchise-heading" class="list-heading">Franchises</h2>
+            <div class="franchise-overview-filters" role="group" aria-label="Franchise status" hidden>
+              <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
+              <button type="button" class="chip" data-franchise-filter="completed" aria-pressed="false">Completed</button>
+              <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
+            </div>
+            <div id="franchise-grid" class="grid"></div>
           </section>
           <div id="lists-empty" role="status" hidden></div>
           <section id="collections-overview" aria-label="Film collections" hidden>
@@ -369,6 +380,7 @@
                   <span id="smart-progress-text"></span>
                 </div>
               </div>
+              <div id="franchise-detail-extra" hidden></div>
             </header>
             <div class="smart-detail-tools">
               <div class="smart-status-row">
@@ -378,6 +390,9 @@
                 <button type="button" class="chip" data-smart-filter="unwatched" aria-pressed="false">Not logged</button>
                 <button type="button" class="chip" data-smart-filter="completed" aria-pressed="false" title="Films and TV shows whose latest log is completed">Completed</button>
                 <button type="button" class="chip" data-smart-filter="unfinished" aria-pressed="false" title="Logged TV shows that are not completed">Unfinished</button>
+                <button type="button" class="chip" data-smart-filter="remaining" aria-pressed="false" hidden>Remaining</button>
+                <button type="button" class="chip" data-smart-filter="watchlist" aria-pressed="false" hidden>Watchlist</button>
+                <button type="button" class="chip" data-smart-filter="upcoming" aria-pressed="false" hidden>Upcoming</button>
               </div>
               <button type="button" class="btn sm" data-act="smart-random" id="smart-random" aria-label="Pick a random title" title="Pick a random title"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4m-5-4 5 4-5 4M3 17h4l10-10h4m-5-4 5 4-5 4"/></svg><span class="smart-random-label">Random pick</span></button>
               </div>
@@ -387,6 +402,7 @@
                 <select id="smart-genre" aria-label="Genre"><option value="">All genres</option></select>
                 <select id="smart-sort" aria-label="Sort titles">
                   <option value="manual" hidden disabled>Your order</option>
+                  <option value="release" hidden disabled>Release order</option>
                   <option value="title">Title A–Z</option><option value="rating">Highest rated</option>
                   <option value="views">Most logged</option><option value="year">Newest release</option>
                   <option value="runtime">Shortest runtime</option><option value="first">First logged</option><option value="recent">Recently logged</option>

@@ -1085,3 +1085,47 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
   html[data-motion="full"] .collection-open:hover .collection-art img { transform: scale(1.025); }
 }
 .collection-open .collection-progress { margin: 0; }
+
+/* Franchises are manually curated watch orders, alongside automatic collections. */
+#lists .list-tabs { grid-template-columns: repeat(5,minmax(0,1fr)); width: min(100%, 620px); }
+#franchises { margin-top: 20px; }
+#franchise-grid {
+  position: relative; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,245px),1fr)); gap: 14px;
+}
+.franchise-overview-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.franchise-card .smart-art { position: relative; }
+.franchise-card .collection-status { z-index: 2; }
+.franchise-card .smart-body { gap: 8px; }
+.franchise-card .collection-stat-row { font-size: 12px; }
+.franchise-card .franchise-card-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--mute); }
+.franchise-card-count b { color: var(--accent); }
+.franchise-card.collection-complete .franchise-card-count b { color: var(--tv); }
+.franchise-card-next { color: var(--mute); font: 500 12px/1.4 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.franchise-progress { margin: 12px 0 6px; height: 7px; }
+.franchise-progress.complete::-webkit-progress-value { background: var(--tv); }
+.franchise-progress.complete::-moz-progress-bar { background: var(--tv); }
+.franchise-summary { color: var(--mute); font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.franchise-next { margin: 0 0 12px; max-width: 520px; }
+.franchise-next .collection-link-art { width: 46px; }
+.franchise-detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.franchise-detail-actions .btn { white-space: normal; }
+.franchise-detail-actions .btn:disabled { opacity: .55; cursor: default; }
+.franchise-detail .smart-view-status.watching, .franchise-detail .smart-view-status.saved { color: var(--accent); }
+.franchise-edit-order { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 3px 0 11px; }
+.franchise-edit-order span { font-weight: 600; }
+.franchise-collection-picker { padding: 10px; margin: 0 0 10px; background: var(--surf-2); border: 1px solid var(--line); border-radius: 10px; }
+.franchise-collection-picker label { color: var(--mute); display: block; font-size: 12px; margin-bottom: 6px; }
+.franchise-collection-picker .frow { display: flex; flex-wrap: nowrap; gap: 8px; }
+.franchise-collection-picker select { min-width: 0; width: 100%; flex: 1; }
+.franchise-collection-picker button { flex: 0 0 auto; }
+.collection-franchise-action { display: flex; justify-content: flex-start; margin: -8px 0 16px; }
+@container (max-width: 640px) {
+  #lists .list-tabs { display: flex; overflow-x: auto; gap: 1px; scrollbar-width: none; max-width: 100%; }
+  #lists .list-tabs::-webkit-scrollbar { display: none; }
+  #lists .list-tabs button { flex: 1 0 auto; padding-inline: 9px; font-size: 12px; min-height: 37px; }
+  #franchise-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .franchise-card .smart-body { padding: 10px; }
+  .franchise-card .collection-stat-row, .franchise-card .franchise-card-count, .franchise-card-next { font-size: 11px; }
+  .franchise-detail-actions .btn { flex: 1 1 auto; font-size: 13px; }
+}
+@container (max-width: 310px) { #franchise-grid { grid-template-columns: 1fr; } }

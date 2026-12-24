@@ -1,3 +1,4 @@
+import { newFranchise } from "../pages/franchises.js";
 import { handleCollectionIntegration } from "../features/collection-integrations.js";
 import { handleCollectionPanel } from "../features/collection-panel.js";
 import { handleCollectionOverview, renderCollectionOverview } from "../pages/collections.js";
@@ -106,6 +107,9 @@ function initClicks() {
     if (handleCollectionPanel(t, a) !== false) return;
     if (handleCollectionOverview(t, a) !== false) return;
     if (a === "collections-log") return openSheet();
+    if (a === "franchise-add") return newFranchise();
+    if (t.dataset.franchiseFilter) { ui.franchiseFilter = t.dataset.franchiseFilter; return renderLists(); }
+    if (a === "franchise-clear") { ui.franchiseFilter = "all"; ui.lq = ""; $("#lsq").value = ""; return renderLists(); }
     if (t.dataset.listTab) return selectListTab(t.dataset.listTab);
     if (a === "smart-add") return smartEdit();
     if (a === "lists-clear") {

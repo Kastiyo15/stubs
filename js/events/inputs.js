@@ -3,7 +3,7 @@ import { updateCollectionOverview } from "../pages/collections.js";
 import { goDiaryPage, pageSizes, watchLayout, watchSizes } from "../components/pagination.js";
 import { $ } from "../core/dom.js";
 import { cleanName } from "../core/format.js";
-import { normList, rawLists } from "../core/lists.js";
+import { normList, handpickedLists } from "../core/lists.js";
 import { remember } from "../core/preferences.js";
 import { appState, editor, ui, viewState } from "../core/state.js";
 import { okRating } from "../core/validation.js";
@@ -37,7 +37,7 @@ function initInputs() {
       return sugRead();
     }
     if (dd.lf && viewState.list) {
-      const l = rawLists().find((x) => x.id === viewState.list.id);
+      const l = handpickedLists().find((x) => x.id === viewState.list.id);
       if (!l) return;
       if (dd.lf === "name") l.name = ev.target.value;
       else l.desc = ev.target.value;

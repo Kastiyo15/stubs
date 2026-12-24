@@ -1,0 +1,67 @@
+import { today } from "./format.js";
+import { keyer } from "./library.js";
+import { normItem, normList } from "./lists.js";
+import { customTitles, smartIndex } from "./smart-list-model.js";
+
+// User-curated franchises share list membership, but completion is defined
+// per title (a logged film or a TV show marked completed). No viewing is made
+// by adding a member. Existing library identity rules distinguish media types
+// and link legacy titles only where the title/year match is unambiguous.
+export function franchiseProgress(list, rows, asOf = today()) {
+  const index = smartIndex(rows, list.items);
+  const seen = new Set();
+  const titles = customTitles(list, index).filter(e => !seen.has(e.identity) && seen.add(e.identity)).map((e,i) => {
+    const item = list.items[e.itemIndex];
+    const upcoming = !e.seen && !!item.releaseDate && item.releaseDate > asOf;
+    const group = index.groups.get(e.identity);
+    return { ...e, rank:i+1, ...(e.kind === "tv" && group?.diary.length ? {id:group.diary[0].id} : {}), upcoming, releaseDate: item.releaseDate || "", watchlisted: !!group?.all.some(x => x.wl) };
+  });
+  const released = titles.filter(e => !e.upcoming);
+  const complete = released.filter(e => e.completed);
+  const next = released.find(e => !e.completed) || null;
+  const rated = released.filter(e => e.seen && e.rating > 0);
+  return {
+    titles, total: released.length, completed: complete.length,
+    started: released.filter(e => e.seen).length,
+    remaining: released.length - complete.length,
+    percent: released.length ? Math.round(100 * complete.length / released.length) : 0,
+    upcoming: titles.length - released.length,
+    next,
+    status: released.length && complete.length === released.length ? "completed" :
+      released.some(e => e.seen) ? "in-progress" : "not-started",
+    averageRating: rated.length ? rated.reduce((sum,e) => sum + e.rating,0) / rated.length : null,
+    addable: released.filter(e => !e.seen && !e.watchlisted),
+  };
+}
+
+export function mergeFranchiseItems(list, additions, rows = []) {
+  const candidates = additions.filter(e => e?.title).map(normItem).filter(e => e.title);
+  const key = keyer([...rows, ...list.items, ...candidates]);
+  const have = new Set(list.items.map(key)), items = list.items.slice();
+  let added = 0, skipped = 0, full = 0;
+  for (const e of candidates) {
+    const k = key(e);
+    if (have.has(k)) { skipped++; continue; }
+    if (items.length >= 500) { full++; continue; }
+    have.add(k); items.push(e); added++;
+  }
+  return { list: normList({ ...list, items }), added, skipped, full };
+}
+
+export function filterFranchises(lists, rows, { query = "", filter = "all", sort = "recent", asOf = today() } = {}) {
+  const q = query.trim().toLocaleLowerCase("en-GB");
+  return lists.map(l => ({ l, progress: franchiseProgress(l, rows, asOf) }))
+    .filter(({l,progress:p}) => (filter === "all" || p.status === filter) &&
+      (!q || [l.name,l.desc,...l.items.map(e=>e.title)].some(v => String(v||"").toLocaleLowerCase("en-GB").includes(q))))
+    .sort((a,b) => Number(!!b.l.pinned)-Number(!!a.l.pinned) ||
+      (sort === "name" ? 0 : sort === "size" ? b.l.items.length-a.l.items.length :
+        sort === "progress" ? b.progress.percent-a.progress.percent : b.l.u-a.l.u) ||
+      a.l.name.localeCompare(b.l.name,"en-GB",{sensitivity:"base",numeric:true}));
+}
+
+export function franchiseReleaseOrder(items) {
+  const stamp = e => e.releaseDate || (e.year ? String(e.year).padStart(4,"0") + "-12-31" : "9999-12-31");
+  return [...items].sort((a,b) => stamp(a).localeCompare(stamp(b)));
+}
+
+export const collectionItems = c => (c.parts || []).map(p => normItem({ ...p, tmdb: p.id, kind: "film", releaseDate: p.date }));

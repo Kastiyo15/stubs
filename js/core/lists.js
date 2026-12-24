@@ -1,7 +1,8 @@
 import { knownLocation } from "./title-location.js";
 import { cleanName } from "./format.js";
 import { appState } from "./state.js";
-import { okYear, safeImg } from "./validation.js";
+import { keyer } from "./library.js";
+import { okDate, okYear, safeImg } from "./validation.js";
 
 /* ---------- lists ---------- */
 function normItem(x) {
@@ -11,12 +12,20 @@ function normItem(x) {
     year: okYear(x.year),
     tmdb: Number(x.tmdb) || 0,
     po: safeImg(x.po),
+    ...(okDate(x.releaseDate || x.date || x.release_date || x.first_air_date) ? { releaseDate: okDate(x.releaseDate || x.date || x.release_date || x.first_air_date) } : {}),
     ...knownLocation(x),
   };
 }
 
 function normList(l) {
+  const franchise = !l.rule && l.franchise === true;
+  let items = (Array.isArray(l.items) ? l.items : []).filter(x => x && x.title).slice(0, 500).map(normItem);
+  if (franchise) {
+    const key = keyer(items), seen = new Set();
+    items = items.filter(e => !seen.has(key(e)) && seen.add(key(e)));
+  }
   return {
+    ...(franchise ? { franchise: true } : {}),
     ...(l.rule && typeof l.rule === "object"
       ? { rule: l.rule }
       : {}),
@@ -26,17 +35,22 @@ function normList(l) {
     desc: String(l.desc || "")
       .trim()
       .slice(0, 500),
-    ranked: !!l.ranked,
-    items: (Array.isArray(l.items) ? l.items : [])
-      .filter((x) => x && x.title)
-      .slice(0, 500)
-      .map(normItem),
+    ranked: franchise || !!l.ranked,
+    items,
     u: Number(l.u) || 0,
   };
 }
 
 function rawLists() {
-  return appState.store.lists.filter((l) => !l.rule).map(normList);
+  return handpickedLists().filter(l => !l.franchise);
+}
+
+function handpickedLists() {
+  return appState.store.lists.filter(l => !l.rule).map(normList);
+}
+
+function rawFranchises() {
+  return handpickedLists().filter(l => l.franchise);
 }
 
 function withoutListItem(list, index, expected) {
@@ -45,4 +59,4 @@ function withoutListItem(list, index, expected) {
   return { ...list, items: list.items.filter((_, i) => i !== index) };
 }
 
-export { normItem, normList, rawLists, withoutListItem };
+export { normItem, normList, rawLists, rawFranchises, handpickedLists, withoutListItem };

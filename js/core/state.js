@@ -8,6 +8,7 @@ const ui = {
   lq: "",
   ltab: "all",
   lsort: "recent",
+  franchiseFilter: "all",
   collectionQuery: "",
   collectionFilter: "all",
   collectionSort: "priority",

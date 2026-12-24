@@ -1,3 +1,4 @@
+import { franchiseProgress } from "../core/franchise-model.js";
 import { collectionProgressText } from "../components/collection-links.js";
 import { filterCollections } from "../core/collection-overview.js";
 import { hiddenCollections, openLinkedCollection } from "./collection-integrations.js";
@@ -7,18 +8,18 @@ import { popup, thumb, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
 import { keyer, raw, tally } from "../core/library.js";
-import { rawLists } from "../core/lists.js";
+import { rawLists, rawFranchises } from "../core/lists.js";
 import { editor } from "../core/state.js";
 import { titleSearchText } from "../core/title-search-text.js";
 import { customTitles, smartIndex, smartTitles, matchesSearch } from "../core/smart-list-model.js";
 import { smartLists } from "./smart-lists.js";
-import { openSmartDetail, openCustomDetail } from "../pages/smart-list-detail.js";
+import { openSmartDetail, openCustomDetail, openFranchiseDetail } from "../pages/smart-list-detail.js";
 import { openPerson } from "./people.js";
 import { openDetail } from "./title-details.js";
 import { statNote } from "../stats/charts.js";
 
 function listIndex(rows = raw()) {
-  const lists = rawLists(), smart = smartLists(),
+  const lists = handpickedLists(), smart = smartLists(),
     idx = smartIndex(rows, lists.flatMap((l) => l.items)), index = new Map();
   const add = (e, name) => {
     const id = idx.key(e);
@@ -48,7 +49,7 @@ function globalFind() {
     ls = rawLists(), smart = smartLists(), index = smartIndex(rows, ls.flatMap((l) => l.items)),
     custom = ls.map(l => ({ l, rows: customTitles(l, index) })),
     smartMatches = smart.map(l => ({ l, rows: smartTitles(l.rule, smartIndex(rows)) })),
-    collections = collectionSnapshot(rows).collections;
+    collections = collectionSnapshot(rows).collections, franchises = rawFranchises();
   q.focus();
   function find() {
     const v = q.value.trim().toLowerCase(),
@@ -110,6 +111,10 @@ function globalFind() {
         (l) => esc(l.name),
         (l) => openCustomDetail(l.id),
       );
+      h += group("Franchises", franchises.filter(l => matchesSearch(l,l.items,v)), l => {
+        const p = franchiseProgress(l,rows);
+        return "<span>" + esc(l.name) + "<small>" + p.completed + " of " + p.total + " completed</small></span>";
+      }, l => openFranchiseDetail(l.id));
       h += group("Collections", filterCollections(collections, { query: v, hidden: hiddenCollections() }),
         c => thumb(c) + '<span>' + esc(c.name) + '<small>' + esc(collectionProgressText(c)) + '</small></span>',
         c => openLinkedCollection(c.id, { source: origin, ref: c }));

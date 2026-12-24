@@ -19,7 +19,7 @@ import { creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $, bump, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
 import { all, keyer, newestFirst, norm, raw, wlAll } from "../core/library.js";
-import { rawLists } from "../core/lists.js";
+import { handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
 import { STATUS, safeImg } from "../core/validation.js";
@@ -433,7 +433,7 @@ async function enhanceDetail(e) {
 function handleDetails(t, a) {
   if (a === "d-prov" && editor.detail && editor.detail.tmdb) return showProviders(editor.detail);
   if (a === "d-list" && editor.detail) {
-    const ls = rawLists();
+    const ls = handpickedLists();
     return showNotice(
       "<p>Add <b>" +
         esc(editor.detail.title) +
@@ -444,11 +444,11 @@ function handleDetails(t, a) {
               '<button type="button" class="btn sm" data-act="d-list-add" data-l="' +
               esc(l.id) +
               '">' +
-              esc(l.name) +
+              esc(l.name + (l.franchise ? " · Franchise" : "")) +
               "</button>",
           )
           .join("") +
-        '<button type="button" class="btn sm pri" data-act="d-list-new">New list…</button><button type="button" class="btn sm" data-act="keep">Cancel</button></div>',
+        '<button type="button" class="btn sm pri" data-act="d-list-new">New list…</button><button type="button" class="btn sm" data-act="d-franchise-new">New franchise…</button><button type="button" class="btn sm" data-act="keep">Cancel</button></div>',
     );
   }
   if (a === "d-list-add" && editor.detail) {
@@ -459,7 +459,7 @@ function handleDetails(t, a) {
         tmdb: editor.detail.tmdb,
         po: editor.detail.po,
       }),
-      nm = (rawLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
+      nm = (handpickedLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
     clearNotice();
     if (r === "failed") return;
     return toast(
@@ -470,7 +470,7 @@ function handleDetails(t, a) {
           : "Couldn’t add to that list.",
     );
   }
-  if (a === "d-list-new" && editor.detail) {
+  if (["d-list-new","d-franchise-new"].includes(a) && editor.detail) {
     const it = {
       title: editor.detail.title,
       kind: editor.detail.kind,
@@ -480,7 +480,7 @@ function handleDetails(t, a) {
     };
     editor.lastFocus = null;
     closeSheet();
-    return newList(it);
+    return newList(it,{franchise:a === "d-franchise-new"});
   }
   if (a === "d-status") {
     const e = raw().find((x) => x.id === t.dataset.id);

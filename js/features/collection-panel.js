@@ -1,5 +1,6 @@
 // Collection detail uses the same responsive sheet and trail navigation as
 // the rest of Stubs. Progress is always derived from current diary records.
+import { chooseFranchiseForCollection } from "./franchise-actions.js";
 import { trail } from "../components/dialog.js";
 import { sBody, showSheet, saveTrail, openEntryWithCollectionReturn } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
@@ -123,6 +124,7 @@ function bodyHtml(state, c) {
     '<div class="empty collection-panel-empty"><h2>' + (state.loading ? "Loading films" : "Film details unavailable") + '</h2><p>' +
     (state.loading ? "Retrieving the collection from TMDB." : "Load collection details to see release order and progress.") + '</p></div>';
   body += stats(c);
+  if (c.parts.length) body += '<div class="collection-franchise-action"><button type="button" class="btn sm" data-act="cf-franchise">+ Add collection to franchise</button></div>';
   if (c.next) body += nextFilm(c.next);
   if (c.overview) body += '<details class="collection-description"' + (state.aboutOpen ? " open" : "") + '><summary>About this collection</summary><p>' + esc(c.overview) + '</p></details>';
   const films = filterCollectionFilms(c.parts, state.filter, state.sort);
@@ -293,6 +295,7 @@ export function handleCollectionPanel(button, action) {
     return refreshCollectionPanel({ force: true });
   }
   if (action === "cf-refresh") return refreshMetadata(state);
+  if (action === "cf-franchise") return chooseFranchiseForCollection(current(state));
   if (action === "cf-add-all") return addFilms(state);
   if (action === "cf-undo") {
     if (!undoAvailable(state)) { state.message = "Undo is no longer available."; return refreshCollectionPanel({ force: true }); }

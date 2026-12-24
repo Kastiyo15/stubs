@@ -6,7 +6,7 @@ import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
-import { rawLists } from "../core/lists.js";
+import { handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
 import { candidateTitle, libraryMatch } from "../core/title-candidates.js";
@@ -94,9 +94,9 @@ function suggestionInfo(input, opts = {}) {
   };
   $("#disc-list").onclick = (event) => {
     event.stopPropagation();
-    const item = candidateTitle(current), lists = rawLists();
-    popup("Add to list", lists.map((l,i) => '<button class="tool-row" data-list-choice="' + i + '">' + esc(l.name) + '</button>').join("") +
-      '<button class="btn pri" id="suggestion-new-list">New list</button><button class="plink" id="suggestion-back">Back</button>');
+    const item = {...candidateTitle(current), releaseDate:current.date || current.releaseDate}, lists = handpickedLists();
+    popup("Add to list", lists.map((l,i) => '<button class="tool-row" data-list-choice="' + i + '">' + esc(l.name + (l.franchise ? " · Franchise" : "")) + '</button>').join("") +
+      '<button class="btn pri" id="suggestion-new-list">New list</button><button class="btn" id="suggestion-new-franchise">New franchise</button><button class="plink" id="suggestion-back">Back</button>');
     tool.querySelectorAll("[data-list-choice]").forEach(b => b.onclick = () => {
       const result = addToList(lists[+b.dataset.listChoice].id, item);
       if (result === "added") toast("Added to list.");
@@ -105,6 +105,7 @@ function suggestionInfo(input, opts = {}) {
       if (result !== "failed") suggestionInfo(current, opts);
     });
     $("#suggestion-new-list").onclick = () => newList(item);
+    $("#suggestion-new-franchise").onclick = () => newList(item,{franchise:true});
     $("#suggestion-back").onclick = () => suggestionInfo(current, opts);
   };
   if (opts.repeat) $("#reroll").onclick = (event) => { event.stopPropagation(); opts.repeat(); };
