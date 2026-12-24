@@ -102,7 +102,7 @@ function qBody() {
       '<div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button>' +
       '<button type="button" role="menuitem" class="btn sm dng" data-qact="remove-membership">Remove</button></div>';
   const destructive = custom
-    ? '<div class="qsep"></div>' + qItem("confirm", QIC.trash, "Remove from this list…", " dng")
+    ? '<div class="qsep"></div>' + qItem("confirm", QIC.trash, handpickedLists().some(l=>l.franchise&&l.id===qm.collection)?"Remove from this franchise…":"Remove from this list…", " dng")
     : qm.context ? "" : '<div class="qsep"></div>' +
         qItem("confirm", QIC.trash, e.wl ? "Remove from watchlist…" : "Delete viewing…", " dng");
   if (qm.mode === "confirm") {
@@ -262,7 +262,7 @@ function smartAction(a) {
     focusId = copy.id;
     revealListType(l.rule ? "smart" : l.franchise ? "franchises" : "custom");
     render();
-    toast("List duplicated.");
+    toast(l.franchise ? "Franchise duplicated." : "List duplicated.");
   } else if (a === "delete-yes") {
     if (!removeList(l.id)) return refocusQA(l.id);
     render();

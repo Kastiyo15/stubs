@@ -1,4 +1,7 @@
-import { collectionItems, franchiseProgress, franchiseReleaseOrder, mergeFranchiseItems } from "../core/franchise-model.js";
+import { bindFranchiseOrder, orderControls, orderKey } from "../components/franchise-order.js";
+import { candidateFromItem } from "../core/title-candidates.js";
+import { suggestionInfo } from "./suggestion-details.js";
+import { collectionItems, franchiseProgressFor, franchiseReleaseOrder, mergeFranchiseItems, moveFranchiseItem } from "../core/franchise-model.js";
 import { collectionSnapshot } from "../services/collections.js";
 import { tmdb } from "../services/tmdb.js";
 import { locationFromResult } from "../core/title-location.js";
@@ -74,7 +77,7 @@ function newList(item, { franchise = false } = {}) {
     (franchise ? '<p class="hint">Titles follow your chosen watch order. Films and TV shows can belong to multiple franchises.</p>' : '<label class="custom-create-rank"><input type="checkbox" id="custom-ranked"> Ranked list</label>') +
     '<section class="custom-create-titles" aria-labelledby="custom-titles-heading">' +
     '<div class="smart-builder-heading"><h3 id="custom-titles-heading">Titles</h3><span id="custom-selected-count" role="status"></span></div>' +
-    '<div id="custom-selected-items"></div>' +
+    (franchise ? '<p class="hint franchise-order-hint">Drag titles or enter a watch position to reorder.</p><button type="button" class="btn sm" id="draft-release-order">Use release order</button><div id="custom-selected-items" class="franchise-draft-order"></div>' : '<div id="custom-selected-items"></div>') +
     picker.html +
     '<input type="search" id="custom-title-search" aria-label="Search titles" autocomplete="off" placeholder="' + (franchise ? "Search library or TMDB" : "Search diary or watchlist") + '">' +
     '<div id="custom-title-results"></div><p class="hint custom-add-hint">' + (franchise ? "Edit the franchise anytime to change the watch order or add more titles." : "Add more titles anytime through Edit list.") + '</p></section>' +
@@ -103,7 +106,12 @@ function newList(item, { franchise = false } = {}) {
   }
   function drawSelected() {
     $("#custom-selected-count").textContent = selected.length + (selected.length === 1 ? " title" : " titles") + " selected";
-    picks.innerHTML = selected.map((e, i) => row(e, "remove", i, "Remove")).join("");
+    picks.innerHTML = franchise ? selected.map((e,i)=>'<div class="li franchise-order-row" data-k="'+esc(orderKey(e))+'" data-fr-pos="'+i+'">'+orderControls(i,e.title,selected.length)+
+      (e.po?'<img alt="" loading="lazy" src="'+IMG+'w92'+esc(e.po)+'">':'<span class="nopost"></span>')+
+      '<div class="lt"><b>'+esc(e.title)+'</b><small>'+esc([e.year||"",e.kind==="tv"?"TV":"Film"].filter(Boolean).join(" · "))+'</small></div>'+
+      '<button type="button" class="btn sm dng fr-draft-remove" data-custom-remove="'+i+'" aria-label="'+esc("Remove "+e.title)+'">✕</button></div>').join("") :
+      selected.map((e, i) => row(e, "remove", i, "Remove")).join("");
+    if(franchise) $("#draft-release-order").disabled=selected.length<2;
     drawSearch();
   }
   search.oninput = () => {
@@ -145,6 +153,19 @@ function newList(item, { franchise = false } = {}) {
     drawSelected();
     search.focus({ preventScroll: true });
   };
+  if (franchise) {
+    const token=()=>JSON.stringify(selected);
+    bindFranchiseOrder(picks,{token,move:(from,to,expected)=>{
+      if(expected!==token()) return false;
+      const next=moveFranchiseItem(selected,from,to);
+      if(!next) return false;
+      reflow("custom-selected-items",()=>{selected.splice(0,selected.length,...next);drawSelected();});
+      return true;
+    }});
+    $("#draft-release-order").onclick=()=>reflow("custom-selected-items",()=>{
+      selected.splice(0,selected.length,...franchiseReleaseOrder(selected));drawSelected();
+    });
+  }
   if (franchise) bindCollectionPicker(picker, items => {
     const result = mergeFranchiseItems({id:"draft",name:"Draft",franchise:true,items:selected}, items, pool);
     selected.splice(0, selected.length, ...result.list.items);
@@ -178,66 +199,37 @@ const LSRC = [
 ];
 
 function listRow(l, i, S, mv) {
-  const it = l.items[i],
-    rep = S.reps.get(S.kf(it)),
-    progress = S.franchise?.titles.find(e => e.itemIndex === i),
-    n = l.items.length;
-  return (
-    '<div class="li" data-k="' +
-    esc(it.kind + "|" + it.title + "|" + it.year) +
-    '">' +
-    (l.ranked ? '<span class="rk">' + (i + 1) + "</span>" : "") +
-    (it.po
-      ? '<img alt="" loading="lazy" src="' + IMG + "w92" + it.po + '">'
-      : '<span class="nopost"></span>') +
-    '<div class="lt"><b>' +
-    esc(it.title) +
-    "</b><small>" +
-    (it.year ? it.year + " · " : "") +
-    (it.kind === "tv" ? "TV" : "Film") +
-    (progress ? " · " + (progress.upcoming ? "Upcoming" : progress.completed ? "Completed" : progress.seen ? STATUS[progress.status] || "In progress" : progress.watchlisted ? "Watchlist" : "Not logged") : rep ? " · ✓ " + (rep.rating ? stars(rep.rating) : "logged") : "") +
-    "</small>" +
-    tileScore(it.tmdb ? it : rep || it) +
-    "</div>" +
-    '<div class="lb">' +
-    (rep
-      ? '<button type="button" class="btn sm" data-detail="' + esc(rep.id) + '">View</button>'
-      : '<button type="button" class="btn sm" data-act="l-log" data-i="' +
-        i +
-        '">Log it</button>') +
-    (mv
-      ? '<button type="button" class="btn sm" data-act="l-up" data-i="' +
-        i +
-        '" aria-label="Move up"' +
-        (i ? "" : " disabled") +
-        '>↑</button><button type="button" class="btn sm" data-act="l-down" data-i="' +
-        i +
-        '" aria-label="Move down"' +
-        (i < n - 1 ? "" : " disabled") +
-        ">↓</button>"
-      : "") +
-    '<button type="button" class="btn sm dng" data-act="l-rm" data-i="' +
-    i +
-    '" aria-label="Remove from list">✕</button></div></div>'
-  );
+  const it=l.items[i], progress=S.franchise?.titles.find(e=>e.itemIndex===i),
+    rep=l.franchise ? progress : S.reps.get(S.kf(it)), n=l.items.length;
+  const label=l.franchise ? (progress ? progress.upcoming?"Upcoming":progress.completed?"Completed":progress.seen?STATUS[progress.status]||"In progress":progress.watchlisted?"Watchlist":"Not logged" : "Shared title · counted once") :
+    rep ? "✓ "+(rep.rating?stars(rep.rating):"logged") : "";
+  const status=label?" · "+label:"";
+  const controls=l.franchise&&mv ? orderControls(i,it.title,n) : l.ranked ? '<span class="rk">'+(i+1)+'</span>' : "";
+  const titleAction=rep?.id ? '<button type="button" class="btn sm" data-detail="'+esc(rep.id)+'">View</button>' :
+    '<button type="button" class="btn sm" data-act="'+(l.franchise?"fr-view":"l-log")+'" data-i="'+i+'">'+(l.franchise?"View":"Log it")+'</button>';
+  return '<div class="li'+(l.franchise?" franchise-order-row":"")+'" data-k="'+esc(l.franchise?orderKey(it):it.kind+"|"+it.title+"|"+it.year)+'"'+(l.franchise&&mv?' data-fr-pos="'+i+'"':'')+'>'+controls+
+    (it.po?'<img alt="" loading="lazy" src="'+IMG+'w92'+esc(it.po)+'">':'<span class="nopost"></span>')+
+    '<div class="lt"><b>'+esc(it.title)+'</b><small>'+esc((it.year?it.year+" · ":"")+(it.kind==="tv"?"TV":"Film")+status)+'</small>'+
+    tileScore(it.tmdb?it:rep||it)+'</div><div class="lb">'+titleAction+
+    (mv?'<button type="button" class="btn sm" data-act="l-up" data-i="'+i+'" aria-label="Move up"'+(i?"":" disabled")+'>↑</button><button type="button" class="btn sm" data-act="l-down" data-i="'+i+'" aria-label="Move down"'+(i<n-1?"":" disabled")+'>↓</button>':"")+
+    '<button type="button" class="btn sm dng" data-act="l-rm" data-i="'+i+'" aria-label="'+(l.franchise?"Remove from franchise":"Remove from list")+'">✕</button></div></div>';
 }
 
-function lfilterItems(l, S) {
-  let rows = l.items.map((it, i) => ({ it: it, i: i, rep: S.reps.get(S.kf(it)) }));
-  const f = viewState.list.filt,
-    so = viewState.list.sort;
-  if (f === "film" || f === "tv") rows = rows.filter((r) => r.it.kind === f);
-  else if (f === "todo") rows = rows.filter((r) => !r.rep);
-  else if (f === "done") rows = rows.filter((r) => r.rep);
-  if (so === "title") rows.sort((a, b) => a.it.title.localeCompare(b.it.title));
-  else if (so === "year")
-    rows.sort((a, b) => b.it.year - a.it.year || a.it.title.localeCompare(b.it.title));
-  else if (so === "rating")
-    rows.sort(
-      (a, b) =>
-        ((b.rep && b.rep.rating) || 0) - ((a.rep && a.rep.rating) || 0) ||
-        a.it.title.localeCompare(b.it.title),
-    );
+function lfilterItems(l,S) {
+  const p=new Map((S.franchise?.titles||[]).map(e=>[e.itemIndex,e]));
+  let rows=l.items.map((it,i)=>({it,i,rep:l.franchise?p.get(i):S.reps.get(S.kf(it))}));
+  const f=viewState.list.filt, so=viewState.list.sort;
+  if(f==="film"||f==="tv") rows=rows.filter(r=>r.it.kind===f);
+  else if(l.franchise) {
+    if(f==="todo") rows=rows.filter(r=>r.rep&&!r.rep.completed&&!r.rep.upcoming);
+    else if(f==="done") rows=rows.filter(r=>r.rep?.completed);
+    else if(f==="upcoming") rows=rows.filter(r=>r.rep?.upcoming);
+    else if(f==="watchlist") rows=rows.filter(r=>r.rep?.watchlisted&&!r.rep.completed);
+  } else if(f==="todo") rows=rows.filter(r=>!r.rep);
+  else if(f==="done") rows=rows.filter(r=>r.rep);
+  if(so==="title") rows.sort((a,b)=>a.it.title.localeCompare(b.it.title));
+  else if(so==="year") rows.sort((a,b)=>b.it.year-a.it.year||a.it.title.localeCompare(b.it.title));
+  else if(so==="rating") rows.sort((a,b)=>(b.rep?.rating||0)-(a.rep?.rating||0)||a.it.title.localeCompare(b.it.title));
   return rows;
 }
 
@@ -257,7 +249,7 @@ function drawBody() {
   const l = handpickedLists().find((x) => x.id === viewState.list.id);
   if (!l) return;
   const S = listStats(l), n = l.items.length;
-  if (l.franchise) S.franchise = franchiseProgress(l,raw());
+  if (l.franchise) S.franchise = franchiseProgressFor(l,raw());
   const p = $("#l-prog");
   if (p) {
     const pr = S.franchise;
@@ -265,12 +257,18 @@ function drawBody() {
   }
   const fb = $("#l-fbar");
   if (fb) {
-    fb.hidden = n < 4 && viewState.list.filt === "all" && viewState.list.sort === "manual";
+    fb.hidden = l.franchise ? !n : n < 4 && viewState.list.filt === "all" && viewState.list.sort === "manual";
     fb.querySelectorAll("[data-lfilt]").forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.lfilt === viewState.list.filt)),
     );
     const so = $("#l-sort");
     if (so) so.value = viewState.list.sort;
+  }
+  const undo=$("#fr-order-undo");
+  if(undo) {
+    if(viewState.list.orderUndo?.expected!==JSON.stringify(l.items)) viewState.list.orderUndo=null;
+    undo.hidden=!viewState.list.orderUndo;
+    $("#fr-release-order").disabled=n<2;
   }
   const rank = $("#l-ranked");
   if (rank) rank.checked = l.ranked;
@@ -316,7 +314,7 @@ function openList(id) {
     '<div class="f"><label for="l-desc">Description</label><textarea id="l-desc" data-lf="desc" rows="2" maxlength="500" placeholder="Optional">' +
     esc(l.desc) +
     "</textarea></div>" +
-    (l.franchise ? '<div class="franchise-edit-order"><span>Watch order</span><button type="button" class="btn sm" data-act="fr-release-order">Use release order</button></div>' : '<label class="custom-create-rank"><input type="checkbox" id="l-ranked"' + (l.ranked ? " checked" : "") + '> Ranked list</label>') +
+    (l.franchise ? '<div class="franchise-edit-order"><span>Watch order</span><div class="frow"><button type="button" class="btn sm" id="fr-order-undo" data-act="fr-undo-order" hidden>Undo order</button><button type="button" class="btn sm" id="fr-release-order" data-act="fr-release-order">Use release order</button></div></div><p class="hint franchise-order-hint">Drag a handle, use the arrows or enter a watch position. Show all titles in watch order to reorder.</p><span id="fr-order-status" class="sr-only" role="status"></span>' : '<label class="custom-create-rank"><input type="checkbox" id="l-ranked"' + (l.ranked ? " checked" : "") + '> Ranked list</label>') +
     '<details class="custom-edit-add"' + (l.items.length ? "" : " open") + '><summary>Add titles</summary>' +
     '<div class="f ladd">' + picker.html + '<input type="text" id="l-q" aria-label="Search titles" autocomplete="off" enterkeyhint="search" placeholder="Search titles, then press Enter" value="' +
     esc(viewState.listQuery) +
@@ -336,9 +334,9 @@ function openList(id) {
     '</textarea><div class="eprow"><button type="button" class="btn pri sm" data-act="l-paste-go">Find and add</button><span class="hint" style="margin:0">Checks your own titles first, then TMDB.</span></div></div>' +
     '<div id="l-res" class="rows"></div></div></details>' +
     '<div class="smart-builder-heading custom-edit-items-heading"><h3>Titles</h3><span id="l-prog" role="status"></span></div>' +
-    '<div class="lfbar" id="l-fbar" hidden><div class="chips" style="margin:0"><button type="button" class="c" data-lfilt="all" aria-pressed="true">All</button><button type="button" class="c" data-lfilt="film" aria-pressed="false">Films</button><button type="button" class="c" data-lfilt="tv" aria-pressed="false">TV</button><button type="button" class="c" data-lfilt="todo" aria-pressed="false">Not logged</button><button type="button" class="c" data-lfilt="done" aria-pressed="false">Logged</button></div><select id="l-sort" aria-label="Sort this list"><option value="manual">Your order</option><option value="title">Title A–Z</option><option value="year">Newest first</option><option value="rating">My rating</option></select></div>' +
+    '<div class="lfbar" id="l-fbar" hidden><div class="chips" style="margin:0"><button type="button" class="c" data-lfilt="all" aria-pressed="true">All</button><button type="button" class="c" data-lfilt="film" aria-pressed="false">Films</button><button type="button" class="c" data-lfilt="tv" aria-pressed="false">TV</button><button type="button" class="c" data-lfilt="todo" aria-pressed="false">' + (l.franchise?"Remaining":"Not logged") + '</button><button type="button" class="c" data-lfilt="done" aria-pressed="false">' + (l.franchise?"Completed":"Logged") + '</button>' + (l.franchise?'<button type="button" class="c" data-lfilt="watchlist" aria-pressed="false">Watchlist</button><button type="button" class="c" data-lfilt="upcoming" aria-pressed="false">Upcoming</button>':"") + '</div><select id="l-sort" aria-label="Sort this list"><option value="manual">' + (l.franchise?"Watch order":"Your order") + '</option><option value="title">Title A–Z</option><option value="year">Newest first</option><option value="rating">My rating</option></select></div>' +
     '<div class="f" id="l-items"></div>' +
-    '<div class="smart-builder-actions"><button class="btn dng" data-act="l-del" id="l-del" type="button">Delete list</button><button type="button" class="btn pri" data-act="l-done">Done</button></div></div>';
+    '<div class="smart-builder-actions"><button class="btn dng" data-act="l-del" id="l-del" type="button">' + (l.franchise?"Delete franchise":"Delete list") + '</button><button type="button" class="btn pri" data-act="l-done">Done</button></div></div>';
   popup(l.franchise ? "Edit Franchise" : "Edit Custom List", h);
   ctx.form = $(".custom-edit-builder");
   const signal = ctx.listeners.signal;
@@ -366,6 +364,7 @@ function openList(id) {
     if (t.dataset.act === "l-keep") return clearListNotice();
     handleList(t, t.dataset.act);
   });
+  if(l.franchise) bindFranchiseOrder($("#l-items"),{token:()=>JSON.stringify(handpickedLists().find(x=>x.id===ctx.id)?.items),move:(from,to,expected)=>moveSavedOrder(from,to,expected)});
   if ($("#l-ranked")) $("#l-ranked").onchange = () => handleList($("#l-ranked"), "l-rank");
   if (l.franchise) bindCollectionPicker(picker, items => {
     const latest = handpickedLists().find(x => x.id === ctx.id);
@@ -427,6 +426,24 @@ function clearListNotice() {
   if (el) { el.hidden = true; el.replaceChildren(); }
 }
 
+function saveWatchOrder(l,items,message) {
+  if(!items || JSON.stringify(l.items)===JSON.stringify(items)) return false;
+  if(!saveList({...l,items})) return false;
+  const ctx=viewState.list;
+  ctx.orderUndo={items:l.items,expected:JSON.stringify(items)};
+  ctx.filt="all";ctx.sort="manual";
+  paintListBody();
+  $("#fr-order-status").textContent=message;
+  return true;
+}
+function moveSavedOrder(from,to,expected) {
+  const l=handpickedLists().find(x=>x.id===viewState.list?.id);
+  if(!l?.franchise || viewState.list.filt!=="all" || viewState.list.sort!=="manual" || JSON.stringify(l.items)!==expected) {
+    toast("The franchise changed. Try again.");return false;
+  }
+  return saveWatchOrder(l,moveFranchiseItem(l.items,from,to),"Moved "+(l.items[from]?.title||"title")+" to position "+(to+1)+".");
+}
+
 function handleList(t, a) {
   if (viewState.list) {
     const l = handpickedLists().find((x) => x.id === viewState.list.id);
@@ -454,7 +471,32 @@ function handleList(t, a) {
       }
       if (a === "l-paste-go") return pasteAdd();
       if (a === "fr-release-order" && l.franchise) {
-        if (saveList({...l,items:franchiseReleaseOrder(l.items)})) { viewState.list.filt = "all"; viewState.list.sort = "manual"; paintListBody(); toast("Watch order updated by release date or year."); }
+        const ordered=franchiseReleaseOrder(l.items);
+        if(JSON.stringify(ordered)===JSON.stringify(l.items)) toast("Already in release order.");
+        else if(saveWatchOrder(l,ordered,"Watch order updated by release date or year.")) toast("Watch order updated.");
+        return;
+      }
+      if(a==="fr-undo-order"&&l.franchise) {
+        const undo=viewState.list.orderUndo;
+        if(!undo||undo.expected!==JSON.stringify(l.items)) return toast("The franchise changed. Undo cancelled.");
+        if(!saveList({...l,items:undo.items})) return;
+        viewState.list.orderUndo=null;paintListBody();
+        $("#fr-order-status").textContent="Previous watch order restored.";
+        $("#fr-release-order").focus({preventScroll:true});
+        return;
+      }
+      if(l.franchise && (a==="l-up"||a==="l-down")) {
+        const to=i+(a==="l-up"?-1:1);
+        if(moveSavedOrder(i,to,JSON.stringify(l.items))) {
+          const row=$("#l-items [data-fr-pos='"+to+"']");
+          const button=row?.querySelector('[data-act="'+a+'"]:not(:disabled)')||row?.querySelector("[data-fr-position]");
+          button?.focus({preventScroll:true});row?.scrollIntoView({block:"nearest"});
+        }
+        return;
+      }
+      if(a==="fr-view"&&l.franchise) {
+        const it=l.items[i];
+        if(it&&closeList()) suggestionInfo(candidateFromItem(it),{feedback:false});
         return;
       }
       if (a === "l-rank") {
@@ -484,7 +526,7 @@ function handleList(t, a) {
           const version = appState.store.lists.find((x) => x.id === l.id).u;
           paintListBody();
           showListNotice(
-            '<p>Removed from list.</p><button class="btn sm" id="restore-item">Undo</button>',
+            '<p>Removed from '+(l.franchise?'franchise':'list')+'.</p><button class="btn sm" id="restore-item">Undo</button>',
           );
           $("#restore-item").onclick = () => {
             if (appState.store.lists.find((x) => x.id === l.id)?.u !== version)
@@ -518,7 +560,7 @@ function handleList(t, a) {
             "</b>" +
             (n ? " and its " + n + (n === 1 ? " title" : " titles") : "") +
             "? Your diary and watchlist will stay unchanged.</p>" +
-            '<div class="nbtns"><button class="btn sm" data-act="l-keep" type="button">Cancel</button><button class="btn sm dng" data-act="l-del-yes" type="button">Delete list</button></div>',
+            '<div class="nbtns"><button class="btn sm" data-act="l-keep" type="button">Cancel</button><button class="btn sm dng" data-act="l-del-yes" type="button">' + (l.franchise?"Delete franchise":"Delete list") + '</button></div>',
         );
         setTimeout(() => {
           const b = document.querySelector('#custom-edit-notice [data-act="l-keep"]');
@@ -529,7 +571,7 @@ function handleList(t, a) {
       if (a === "l-del-yes") {
         if (!removeList(l.id)) return;
         closeList();
-        return toast("List deleted.");
+        return toast(l.franchise?"Franchise deleted.":"List deleted.");
       }
     }
   }

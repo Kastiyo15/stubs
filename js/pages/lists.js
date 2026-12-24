@@ -22,6 +22,7 @@ function listStats(l) {
 function revealListType(type) {
   if (ui.view !== "lists" || viewState.smartDetail) return;
   if (ui.ltab !== "all") ui.ltab = type;
+  if(type==="franchises") ui.franchiseFilter="all";
   ui.lq = "";
   $("#lsq").value = "";
 }
@@ -80,6 +81,7 @@ function drawBody() {
   }
   const franchiseTab = tab === "franchises";
   $("#fab").textContent = franchiseTab ? "+ Create franchise" : "+ Create";
+  $("#lsort option[value=progress]").textContent=franchiseTab?"Completion":"Progress";
   const frRows = (tab === "all" || franchiseTab) ? filterFranchises(franchises, raw(), {query:ui.lq,sort:so,filter:franchiseTab ? ui.franchiseFilter : "all"}) : [];
   const showFranchises = franchiseTab || (tab === "all" && frRows.length > 0);
   $("#franchises").hidden = !showFranchises;

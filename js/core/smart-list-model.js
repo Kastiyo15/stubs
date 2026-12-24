@@ -1,3 +1,5 @@
+import { franchiseRuleIndex, franchiseRuleMatches, usesFranchiseRules } from "./franchise-integration.js";
+import { rawFranchises } from "./lists.js";
 import { collectionRuleMatches } from "./collection-integration.js";
 import { collectionRuleIndex } from "../services/collections.js";
 import { countryName, locationSummary, matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel, recordedLanguageName } from "./title-location.js";
@@ -5,8 +7,12 @@ import { isCompleted, keyer, latestRated, newestFirst } from "./library.js";
 import { titleSearchText, matchesTitle } from "./title-search-text.js";
 import { STATUS } from "./validation.js";
 
-function matchingRows(rule, data, key = keyer(data), locations, collections) {
+function matchingRows(rule, data, key = keyer(data), locations, collections, franchises) {
   if (rule.collectionStatus && !collections) collections = collectionRuleIndex(data);
+  if (usesFranchiseRules(rule)) {
+    if (!franchises) franchises = franchiseRuleIndex(rawFranchises(),data);
+    key=franchises.key;
+  }
   const locationRule = rule.country || rule.language || rule.originalLanguage;
   if (locationRule && !locations) locations = locationIndex(data, key);
   const locationMatches = e => {
@@ -26,6 +32,7 @@ function matchingRows(rule, data, key = keyer(data), locations, collections) {
         (!rule.genre || e.genres.includes(rule.genre)) &&
         locationMatches(e) &&
         collectionRuleMatches(e, rule.collectionStatus, collections) &&
+        franchiseRuleMatches(e,rule,franchises) &&
         (!rule.tag || e.tags.includes(rule.tag)) &&
         (!rule.rating || e.rating >= +rule.rating) &&
         (!rule.length || (e.runtime > 0 && e.runtime <= +rule.length)) &&
@@ -104,14 +111,20 @@ function smartTitles(rule, index) {
   // rules apply to the whole title, never just the matching log.
   const hits = new Map();
   if (rule.collectionStatus && !index.collections) index.collections = collectionRuleIndex(index.data);
-  for (const e of matchingRows(rule, index.data, index.key, index.locations, index.collections)) {
-    const k = index.key(e);
+  let history=index;
+  if (usesFranchiseRules(rule)) {
+    if(!index.franchises) index.franchises=franchiseRuleIndex(rawFranchises(),index.data);
+    if(!index.franchiseHistory) index.franchiseHistory=smartIndex(index.data,index.franchises.items||[]);
+    history=index.franchiseHistory;
+  }
+  for (const e of matchingRows(rule, index.data, history.key, history.locations, index.collections,index.franchises)) {
+    const k = history.key(e);
     if (!hits.has(k)) hits.set(k, []);
     hits.get(k).push(e);
   }
   return [...hits].map(([key, matches]) => {
     const matchedDiary = matches.filter((e) => !e.wl);
-    return { ...titleHistory(latestRated(matchedDiary) || matches[0], index.groups.get(key)), ...index.locations?.get(key), key };
+    return { ...titleHistory(latestRated(matchedDiary) || matches[0], history.groups.get(key)), ...history.locations?.get(key), key };
   }).filter((e) =>
     (!rule.seen || e.seen === (rule.seen === "yes")) &&
     (!rule.viewCount || e.views >= +rule.viewCount) &&
@@ -167,6 +180,9 @@ function ruleParts(r) {
     r.kind === "film" ? "Films" : r.kind === "tv" ? "TV shows" : "",
     r.genre,
     ({ any: "In a film collection", "in-progress": "Collection in progress", completed: "Completed collection", "not-started": "Unstarted collection" })[r.collectionStatus] || "",
+    r.franchiseId ? "Franchise: " + (rawFranchises().find(l=>l.id===String(r.franchiseId))?.name || "Unavailable franchise") : "",
+    ({any:"In a franchise","in-progress":"Franchise in progress",completed:"Completed franchise","not-started":"Unstarted franchise"})[r.franchiseStatus] || "",
+    ({completed:"Completed franchise title",remaining:"Remaining franchise title",next:"Next in watch order",upcoming:"Upcoming franchise title"})[r.franchiseTitleStatus] || "",
     r.country ? "Country: " + (r.country === "unknown" ? "Unknown" : countryName(r.country)) : "",
     r.originalLanguage ? "Original language: " + originalLanguageLabel(r.originalLanguage) : "",
     r.language ? "Language tag: " + recordedLanguageName(r.language) : "",
@@ -194,6 +210,7 @@ function ruleIcon(r) {
   if (r.rating) return "star";
   if (r.length) return "clock";
   if (r.kind === "film" || r.collectionStatus) return "film";
+  if (usesFranchiseRules(r)) return "list";
   if (r.kind === "tv" || r.tvStatus) return "tv";
   if (r.tag) return "tag";
   if (r.source === "watch") return "bookmark";

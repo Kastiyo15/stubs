@@ -1,15 +1,16 @@
+import { matchesTitle } from "./title-search-text.js";
 import { GNAME } from "./genre-ids.js";
 import { today } from "./format.js";
 import { keyer } from "./library.js";
-import { normItem, normList } from "./lists.js";
+import { normItem, normList, rawFranchises } from "./lists.js";
 import { customTitles, smartIndex } from "./smart-list-model.js";
 
 // User-curated franchises share list membership, but completion is defined
 // per title (a logged film or a TV show marked completed). No viewing is made
 // by adding a member. Existing library identity rules distinguish media types
 // and link legacy titles only where the title/year match is unambiguous.
-export function franchiseProgress(list, rows, asOf = today()) {
-  const index = smartIndex(rows, list.items);
+export function franchiseProgress(list, rows, asOf = today(), identityPool = []) {
+  const index = smartIndex(rows, [...list.items,...identityPool]);
   const seen = new Set();
   const titles = customTitles(list, index).filter(e => !seen.has(e.identity) && seen.add(e.identity)).map((e,i) => {
     const item = list.items[e.itemIndex];
@@ -51,11 +52,12 @@ export function mergeFranchiseItems(list, additions, rows = []) {
 
 export function filterFranchises(lists, rows, { query = "", filter = "all", sort = "recent", asOf = today() } = {}) {
   const q = query.trim().toLocaleLowerCase("en-GB");
-  return lists.map(l => ({ l, progress: franchiseProgress(l, rows, asOf) }))
+  const pool = lists.flatMap(l=>l.items);
+  return lists.map(l => ({ l, progress: franchiseProgress(l, rows, asOf, pool) }))
     .filter(({l,progress:p}) => (filter === "all" || p.status === filter) &&
-      (!q || [l.name,l.desc,...l.items.map(e=>e.title)].some(v => String(v||"").toLocaleLowerCase("en-GB").includes(q))))
+      (!q || [l.name,l.desc].some(v => String(v||"").toLocaleLowerCase("en-GB").includes(q)) || p.titles.some(e=>matchesTitle(e,q))))
     .sort((a,b) => Number(!!b.l.pinned)-Number(!!a.l.pinned) ||
-      (sort === "name" ? 0 : sort === "size" ? b.l.items.length-a.l.items.length :
+      (sort === "name" ? 0 : sort === "size" ? b.progress.titles.length-a.progress.titles.length :
         sort === "progress" ? b.progress.percent-a.progress.percent : b.l.u-a.l.u) ||
       a.l.name.localeCompare(b.l.name,"en-GB",{sensitivity:"base",numeric:true}));
 }
@@ -66,3 +68,17 @@ export function franchiseReleaseOrder(items) {
 }
 
 export const collectionItems = c => (c.parts || []).map(p => normItem({ ...p, tmdb: p.id, kind: "film", releaseDate: p.date }));
+
+// For app views that render only one franchise, use the same identity pool as
+// the overview, membership links and Smart List rules.
+export const franchiseProgressFor = (list,rows,asOf=today()) =>
+  franchiseProgress(list,rows,asOf,rawFranchises().flatMap(l=>l.items));
+
+// Strict positional moves preserve every item and never mutate their source.
+export function moveFranchiseItem(items,from,to) {
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from<0 || to<0 ||
+      from>=items.length || to>=items.length || from===to) return null;
+  const next=items.slice();
+  next.splice(to,0,next.splice(from,1)[0]);
+  return next;
+}

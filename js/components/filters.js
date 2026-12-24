@@ -277,7 +277,7 @@ function initFilters() {
     }
     update();
     menu.onchange = () => {
-      if (target === "llist") reflow("smart-grid", () => reflow(target, update));
+      if (target === "llist") reflow("smart-grid", () => reflow("franchise-grid", () => reflow(target, update)));
       else reflow(target, update);
       try {
         localStorage.setItem("stubs:" + key, menu.value);

@@ -50,11 +50,11 @@ function rawLists() {
 }
 
 function handpickedLists() {
-  return appState.store.lists.filter(l => !l.rule).map(normList);
+  return (appState.store?.lists || []).filter(l => !l.rule).map(normList);
 }
 
 function rawFranchises() {
-  return handpickedLists().filter(l => l.franchise);
+  return (appState.store?.lists || []).filter(l => !l.rule && l.franchise === true).map(normList);
 }
 
 function withoutListItem(list, index, expected) {

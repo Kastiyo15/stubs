@@ -1090,7 +1090,7 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
 #lists .list-tabs { grid-template-columns: repeat(5,minmax(0,1fr)); width: min(100%, 620px); }
 #franchises { margin-top: 20px; }
 #franchise-grid {
-  position: relative; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,245px),1fr)); gap: 14px;
+  position: relative; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,max(232px,var(--diary-width,232px))),1fr)); gap: 14px;
 }
 .franchise-overview-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
 .franchise-card .smart-art { position: relative; }
@@ -1129,3 +1129,31 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
   .franchise-detail-actions .btn { flex: 1 1 auto; font-size: 13px; }
 }
 @container (max-width: 310px) { #franchise-grid { grid-template-columns: 1fr; } }
+
+/* Watch-order editor: handle, exact position, title and existing actions. */
+.franchise-card .franchise-pin { top:auto; bottom:7px; left:8px; width:26px; height:26px; }
+.franchise-order-hint { margin: -4px 0 0; font-size:12px; }
+.franchise-edit-order { flex-wrap:wrap; }
+.franchise-edit-order .frow { gap:6px; flex-wrap:wrap; }
+#fr-order-status { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#custom-selected-items.franchise-draft-order:not(:empty) { max-height:270px; position:relative; overflow:auto; margin-top:6px; }
+.li.franchise-order-row { display:grid; grid-template-columns:auto 38px minmax(0,1fr) auto; align-items:center; gap:8px; border-top:1px solid var(--line); position:relative; }
+.li.franchise-order-row img,.li.franchise-order-row .nopost { width:38px; height:56px; }
+.li.franchise-order-row .lt { min-width:0; }
+.fr-order-controls { display:flex; gap:3px; align-items:center; }
+.fr-order-handle { display:grid; place-items:center; width:23px; min-width:23px; height:38px; padding:0; border:0; color:var(--mute); background:transparent; cursor:grab; touch-action:none; user-select:none; }
+.fr-order-handle:active { cursor:grabbing; color:var(--accent); }
+.fr-order-handle .i { width:18px; height:18px; }
+#tools input[data-fr-position] { width:50px; min-width:0; text-align:center; padding:5px 2px; height:38px; font:700 14px/1 var(--body); font-variant-numeric:tabular-nums; appearance:textfield; color:var(--accent); }
+#tools input[data-fr-position]::-webkit-inner-spin-button,#tools input[data-fr-position]::-webkit-outer-spin-button { appearance:none; margin:0; }
+.fr-order-dragging { opacity:.55; }
+.fr-order-before { box-shadow: inset 0 2px var(--accent); }
+.fr-order-after { box-shadow: inset 0 -2px var(--accent); }
+.fr-draft-remove { min-width:32px; padding-inline:7px; }
+@media(max-width:520px) {
+  .custom-edit-builder .li.franchise-order-row { grid-template-columns:auto 38px minmax(0,1fr); gap:5px 8px; }
+  .custom-edit-builder .li.franchise-order-row .lb { grid-column:2/-1; justify-content:flex-end; }
+  .custom-edit-builder .li.franchise-order-row .lt b { overflow-wrap:anywhere; }
+  .fr-order-controls { gap:2px; }
+  .fr-order-handle { width:25px; min-width:25px; }
+}

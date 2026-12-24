@@ -91,7 +91,7 @@ export function initDragScroll() {
         event.shiftKey ||
         event.metaKey ||
         event.target.closest(
-          "input, textarea, select, option, label, [contenteditable], [draggable=true], #rate, [role=slider]",
+          "input, textarea, select, option, label, [contenteditable], [draggable=true], [data-fr-drag], #rate, [role=slider]",
         )
       )
         return;

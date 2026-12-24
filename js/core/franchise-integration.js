@@ -71,3 +71,28 @@ export function franchiseStats(lists,rows,asOf=today()) {
       b.progress.completed-a.progress.completed || a.l.name.localeCompare(b.l.name)).slice(0,3),
   };
 }
+
+// Index memberships once for all franchise-based Smart Lists in a render.
+// Conditions must refer to the SAME franchise membership, not different
+// franchises that happen to contain the same title.
+export function franchiseRuleIndex(lists,rows,asOf=today()) {
+  const items=lists.flatMap(l=>l.items),key=keyer([...rows,...items]), byTitle=new Map();
+  for (const {l,progress:p} of filterFranchises(lists,rows,{asOf})) {
+    for (const e of p.titles) {
+      const k=key(l.items[e.itemIndex]);
+      if (!byTitle.has(k)) byTitle.set(k,[]);
+      byTitle.get(k).push({id:l.id,status:p.status,completed:e.completed,
+        remaining:!e.completed&&!e.upcoming,upcoming:e.upcoming,
+        next:p.next?.itemIndex===e.itemIndex});
+    }
+  }
+  return {key,byTitle,items};
+}
+export const usesFranchiseRules = r => !!(r.franchiseId || r.franchiseStatus || r.franchiseTitleStatus);
+export function franchiseRuleMatches(e,rule,index) {
+  if (!usesFranchiseRules(rule)) return true;
+  return !!index?.byTitle.get(index.key(e))?.some(m =>
+    (!rule.franchiseId || m.id===String(rule.franchiseId)) &&
+    (!rule.franchiseStatus || rule.franchiseStatus==="any" || m.status===rule.franchiseStatus) &&
+    (!rule.franchiseTitleStatus || ["completed","remaining","upcoming","next"].includes(rule.franchiseTitleStatus) && m[rule.franchiseTitleStatus]));
+}

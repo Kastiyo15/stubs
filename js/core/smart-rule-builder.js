@@ -1,3 +1,4 @@
+import { rawFranchises } from "./lists.js";
 import { countryName, languageCode, originalLanguageLabel, recordedLanguageName } from "./title-location.js";
 import { STATUS } from "./validation.js";
 import { today } from "./format.js";
@@ -7,7 +8,7 @@ const distinct = (values) => [...new Set(values.filter(Boolean).map(String))].so
 const locationChoices = values => [...new Map(distinct(values).map(v => [v.toLowerCase(), v])).values()];
 const pairs = (values, label = String) => values.map((v) => [String(v), label(v)]);
 
-function ruleFields(data, saved = {}) {
+function ruleFields(data, saved = {}, franchises = rawFranchises()) {
   const fields = {
     source: { label: "Library source", choices: [["diary", "Diary"], ["watch", "Watchlist"]] },
     kind: { label: "Type", choices: [["film", "Film"], ["tv", "TV"]] },
@@ -25,6 +26,9 @@ function ruleFields(data, saved = {}) {
     watchedYear: { label: "Year logged", choices: pairs(distinct([today().slice(0, 4), ...data.filter((e) => !e.wl && e.watched).map((e) => e.watched.slice(0, 4))]).sort().reverse()) },
     seen: { label: "Diary status", choices: [["yes", "Logged"], ["no", "Not logged"]] },
     collectionStatus: { label: "Film collection", choices: [["any", "Part of a known collection"], ["in-progress", "Collection in progress"], ["completed", "Completed collection"], ["not-started", "Collection not started"]] },
+    franchiseId: { label: "Specific franchise", choices: franchises.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(l=>[String(l.id),l.name]) },
+    franchiseStatus: { label: "Franchise status", choices: [["any","Part of a franchise"],["in-progress","Franchise in progress"],["completed","Completed franchise"],["not-started","Franchise not started"]] },
+    franchiseTitleStatus: { label: "Franchise title status", choices: [["remaining","Remaining"],["next","Next in watch order"],["completed","Completed"],["upcoming","Upcoming"]] },
     completion: { label: "Completion", choices: [["yes", "Completed"], ["no", "Unfinished"]] },
     viewCount: { label: "Diary logs", choices: pairs([2, 3, 5, 10], (v) => v + " or more") },
     tvStatus: { label: "TV status", choices: Object.entries(STATUS) },
@@ -32,7 +36,7 @@ function ruleFields(data, saved = {}) {
   // Retain imported or older filter values, even if not currently in the library.
   for (const [key, field] of Object.entries(fields)) {
     if (saved[key] && !field.choices.some(([v]) => v === String(saved[key]))) {
-      const label = key === "country" ? countryName(saved[key]) : key === "originalLanguage" ? originalLanguageLabel(saved[key]) : key === "language" ? recordedLanguageName(saved[key]) : String(saved[key]);
+      const label = key === "franchiseId" ? "Unavailable franchise" : key === "country" ? countryName(saved[key]) : key === "originalLanguage" ? originalLanguageLabel(saved[key]) : key === "language" ? recordedLanguageName(saved[key]) : String(saved[key]);
       field.choices.push([String(saved[key]), label || String(saved[key])]);
     }
   }
@@ -72,6 +76,8 @@ function smartTemplates() {
     { id: "tv", name: "Currently watching", rule: { kind: "tv", tvStatus: "watching" } },
     { id: "international", name: "Non-English watchlist", rule: { source: "watch", originalLanguage: "non-en" } },
     { id: "collection-watchlist", name: "Collection films to watch", rule: { source: "watch", kind: "film", seen: "no", collectionStatus: "in-progress" } },
+    { id: "franchise-watchlist", name: "Franchise titles to watch", rule: { source:"watch", franchiseTitleStatus:"remaining" } },
+    { id: "franchise-next", name: "Next in franchise watch order", rule: { franchiseTitleStatus:"next" } },
     { id: "english", name: "English-language watchlist", rule: { source: "watch", originalLanguage: "en" } },
   ];
 }

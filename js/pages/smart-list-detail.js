@@ -1,4 +1,4 @@
-import { franchiseProgress, franchiseReleaseOrder } from "../core/franchise-model.js";
+import { franchiseProgressFor, franchiseReleaseOrder } from "../core/franchise-model.js";
 import { toast } from "../components/toast.js";
 import { norm } from "../core/library.js";
 import { uid } from "../core/format.js";
@@ -158,7 +158,7 @@ function franchiseHeader(p) {
 function bulkFranchiseWatchlist(state) {
   const l = rawFranchises().find(x => x.id === state.id);
   if (!l) return;
-  const p = franchiseProgress(l,raw()), add = p.addable;
+  const p = franchiseProgressFor(l,raw()), add = p.addable;
   if (!add.length) return;
   const records = add.map(e => norm({...l.items[e.itemIndex], id:uid(), added:Date.now(), wl:true, watched:"", rating:0}));
   if (transaction(() => records.forEach(e => saveEntry(e,true)), records.length + (records.length === 1 ? " title added to watchlist" : " titles added to watchlist"))) {
@@ -174,7 +174,7 @@ function paintDetail(l) {
   const wasNext = editor.lastFocus?.dataset.act === "franchise-next";
   const lastKey = editor.lastFocus?.closest("#smart-titles .card")?.dataset.k;
   const custom = state.custom;
-  const franchise = state.franchise, progress = franchise ? franchiseProgress(l,raw()) : null;
+  const franchise = state.franchise, progress = franchise ? franchiseProgressFor(l,raw()) : null;
   const titles = franchise ? progress.titles : custom ? customTitles(l, smartIndex(raw(), l.items)) : smartRows(l.rule);
   const seen = titles.filter((e) => e.seen).length;
   const head = $("#ptitle");
@@ -287,7 +287,7 @@ function handleSmartDetail(t, a) {
   if (a === "smart-back") return closeSmartDetail();
   if (state.franchise && a === "franchise-next") {
     const list = rawFranchises().find(l=>l.id===state.id);
-    const next = list && franchiseProgress(list,raw()).next;
+    const next = list && franchiseProgressFor(list,raw()).next;
     if (next) return openCollectionTitle(next,t);
     return;
   }

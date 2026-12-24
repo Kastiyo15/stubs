@@ -1,4 +1,4 @@
-import { franchiseProgress } from "../core/franchise-model.js";
+import { filterFranchises } from "../core/franchise-model.js";
 import { collectionProgressText } from "../components/collection-links.js";
 import { filterCollections } from "../core/collection-overview.js";
 import { hiddenCollections, openLinkedCollection } from "./collection-integrations.js";
@@ -111,10 +111,9 @@ function globalFind() {
         (l) => esc(l.name),
         (l) => openCustomDetail(l.id),
       );
-      h += group("Franchises", franchises.filter(l => matchesSearch(l,l.items,v)), l => {
-        const p = franchiseProgress(l,rows);
+      h += group("Franchises", filterFranchises(franchises,rows,{query:v}), ({l,progress:p}) => {
         return "<span>" + esc(l.name) + "<small>" + p.completed + " of " + p.total + " completed</small></span>";
-      }, l => openFranchiseDetail(l.id));
+      }, ({l}) => openFranchiseDetail(l.id));
       h += group("Collections", filterCollections(collections, { query: v, hidden: hiddenCollections() }),
         c => thumb(c) + '<span>' + esc(c.name) + '<small>' + esc(collectionProgressText(c)) + '</small></span>',
         c => openLinkedCollection(c.id, { source: origin, ref: c }));
