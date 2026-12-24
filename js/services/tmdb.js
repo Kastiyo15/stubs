@@ -1,3 +1,4 @@
+import { collectionCache } from "./collection-cache.js";
 import { locationFromResult } from "../core/title-location.js";
 import { GMAP, TM } from "../core/constants.js";
 import { castKey, creditsFor } from "../core/credits.js";
@@ -16,7 +17,9 @@ async function tmdb(path, params) {
   const r = await net(u, opt, "TMDB");
   if (r.status === 401) throw new Error("TMDB rejected the API key.");
   if (!r.ok) throw new Error("TMDB error " + r.status + ".");
-  return r.json();
+  const data = await r.json();
+  collectionCache.observe(path, data);
+  return data;
 }
 
 function detailsFrom(d, tv) {
