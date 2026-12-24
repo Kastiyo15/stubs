@@ -1,3 +1,4 @@
+import { locationFromResult, locationText } from "../core/title-location.js";
 import { IMG, TAGS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, yearOf } from "../core/format.js";
@@ -57,6 +58,7 @@ async function doSearch() {
           (yearOf(r) || "Year unknown") +
           " · " +
           (r.media_type === "tv" ? "TV" : "Film") +
+          (locationText(locationFromResult(r)) ? " · " + esc(locationText(locationFromResult(r))) : "") +
           "</small></span></button>",
       )
       .join("");
@@ -101,6 +103,7 @@ async function pickResult(i) {
     editor.draft.directors = o.directors;
     editor.draft.countries = o.countries;
     editor.draft.languages = o.languages;
+    editor.draft.originalLanguage = o.originalLanguage;
     $("#results").innerHTML = "";
     editor.results = [];
     editor.draft.availableSeasons = [];

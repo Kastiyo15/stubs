@@ -1,3 +1,4 @@
+import { knownLocation, locationText } from "../core/title-location.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
@@ -27,7 +28,7 @@ function suggestionInfo(input, opts = {}) {
   const metaLine = () => esc([current.kind === "tv" ? "TV" : "Film", current.year, ...current.genres].filter(Boolean).join(" · "));
   popup(c.title,
     '<div class="tool-row">' + thumb(c) + '<span><span id="suggestion-meta">' + metaLine() +
-    '</span><small id="suggestion-public">' + (c.va ? "TMDB " + Number(c.va).toFixed(1) : "") +
+    '</span><small id="suggestion-location"' + (locationText(current) ? "" : " hidden") + ">"+ esc(locationText(current)) + '</small><small id="suggestion-public">' + (c.va ? "TMDB " + Number(c.va).toFixed(1) : "") +
     '</small></span></div><p id="suggestion-overview"' + (!c.ov ? " hidden" : "") + '>' + esc(c.ov) +
     '</p><div id="match-info"></div><div class="frow suggestion-primary">' +
     (known ? '<button type="button" class="btn" id="disc-view">View in library</button>' :
@@ -114,6 +115,10 @@ function suggestionInfo(input, opts = {}) {
   details.then(d => {
     if (!live()) return;
     meta = detailsFrom(d, c.kind === "tv");
+    Object.assign(current, knownLocation(meta));
+    const loc = $("#suggestion-location");
+    loc.textContent = locationText(current);
+    loc.hidden = !loc.textContent;
     current.genres = meta.genres.length ? meta.genres : c.genres;
     current.po = meta.po || c.po;
     current.year = meta.year || c.year;

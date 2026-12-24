@@ -1,3 +1,4 @@
+import { fillLocation } from "../core/title-location.js";
 import { countdown } from "../components/finishing.js";
 import { toast } from "../components/toast.js";
 import { TAGS } from "../core/constants.js";
@@ -33,9 +34,9 @@ async function enrichEntry(id, quiet, watchlistAddition = false) {
     if (!cur || cur.tmdb !== e0.tmdb || cur.kind !== e0.kind) return false;
     const o = detailsFrom(d, tv),
       m = Object.assign({}, cur);
-    let ch = false;
+    let ch = fillLocation(m, o);
     if (updateCast(m, creditsFor(d, tv))) ch = true;
-    for (const k of ["genres", "directors", "countries", "languages"])
+    for (const k of ["genres", "directors"])
       if (!cur[k].length && o[k].length) {
         m[k] = o[k];
         ch = true;
@@ -115,7 +116,7 @@ async function autoFill() {
   if (!d0.tmdb || !appState.config.tmdb.trim()) return refreshSeasons(d0);
   const originalId = d0.tmdb,
     originalKind = d0.kind;
-  if (d0.genres.length || d0.cast.length || d0.directors.length) return refreshSeasons(d0);
+  if ((d0.genres.length || d0.cast.length || d0.directors.length) && d0.countries.length && d0.originalLanguage) return refreshSeasons(d0);
   try {
     const tv = d0.kind === "tv",
       d = await tmdb("/" + (tv ? "tv" : "movie") + "/" + d0.tmdb, {
@@ -125,7 +126,8 @@ async function autoFill() {
     const o = detailsFrom(d, tv),
       clean = JSON.stringify(readForm()) === d0._snap;
     updateCast(d0, creditsFor(d, tv));
-    for (const k of ["genres", "directors", "countries", "languages"])
+    fillLocation(d0, o);
+    for (const k of ["genres", "directors"])
       if (!d0[k].length) d0[k] = o[k];
     for (const k of ["imdb", "bd", "po", "ns"]) if (!d0[k] && o[k]) d0[k] = o[k];
     const fy = $("#f-year"),
@@ -154,6 +156,7 @@ async function enrichAll() {
   }
   const todo = raw()
     .filter((e) => e.tmdb && missing(e).length)
+    .sort((a, b) => Number(!b.countries.length || !b.originalLanguage) - Number(!a.countries.length || !a.originalLanguage))
     .slice(0, 200);
   if (!todo.length) {
     n.textContent = "Nothing to fill in.";

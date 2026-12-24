@@ -1,3 +1,4 @@
+import { knownLocation } from "./title-location.js";
 import { cleanName } from "./format.js";
 import { appState } from "./state.js";
 import { okYear, safeImg } from "./validation.js";
@@ -10,6 +11,7 @@ function normItem(x) {
     year: okYear(x.year),
     tmdb: Number(x.tmdb) || 0,
     po: safeImg(x.po),
+    ...knownLocation(x),
   };
 }
 

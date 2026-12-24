@@ -274,3 +274,7 @@
     font-size: 14px;
   }
 }
+
+#wlist .wl-location {
+  overflow-wrap: anywhere;
+}

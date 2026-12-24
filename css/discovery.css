@@ -739,3 +739,15 @@ body:has(.toast.on) #change-undo {
     padding-inline: 5px;
   }
 }
+
+/* Country/language metadata stays secondary to the title and match score. */
+.poster-choice .title-location {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feature-meta .feature-location {
+  white-space: normal;
+}

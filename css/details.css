@@ -646,3 +646,8 @@ button.eh.wd {
 @media (min-width: 900px) {
   .sheet:has(.person-header) > .sbody { margin-top: 52px; padding-top: 0; }
 }
+
+#detail-location {
+  margin: 10px 0 8px;
+  overflow-wrap: anywhere;
+}

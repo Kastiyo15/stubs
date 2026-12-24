@@ -1,4 +1,4 @@
-import { languageCode, locationSummary } from "./title-location.js";
+import { languageCode } from "./title-location.js";
 import { union } from "./format.js";
 import { personal } from "./review-data.js";
 import { seasonIds } from "./season-data.js";
@@ -152,9 +152,9 @@ function uniq(list, mode = "rated", identityPool = list) {
   return [...titleGroups(list, identityPool).values()].map((grp) => {
     const latest = grp[0];
     const rep = { ...(mode === "latest" ? latest : latestRated(grp)) };
-    for (const f of ["genres", "cast", "directors"])
+    for (const f of ["genres", "cast", "directors", "countries", "languages"])
       rep[f] = grp.reduce((a, x) => union(a, x[f] || []), []);
-    Object.assign(rep, locationSummary(grp, rep));
+    rep.originalLanguage ||= grp.find(x => x.originalLanguage)?.originalLanguage || "";
     rep.liked = grp.some((x) => x.liked);
     rep.fav = grp.some((x) => x.fav);
     rep.views = grp.length;

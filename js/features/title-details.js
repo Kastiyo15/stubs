@@ -1,3 +1,4 @@
+import { fillLocation, locationFromResult, locationText } from "../core/title-location.js";
 import { reviewActions } from "../components/finishing.js";
 import { accent } from "../components/review-motion.js";
 import { trail } from "../components/dialog.js";
@@ -159,7 +160,7 @@ function openDetail(id, opts) {
     ].filter(Boolean);
   const text = e.wl ? e.note : e.review,
     id2 = esc(e.id),
-    loc = [e.countries.join(", "), e.languages.join(", ")].filter(Boolean);
+    loc = locationText(e);
   const sec = (label, body) =>
     body
       ? '<section class="dsec">' +
@@ -187,8 +188,7 @@ function openDetail(id, opts) {
         "</div>"
       : "") +
     prow(e.kind === "tv" ? "Created by" : "Directed by", e.directors, "directors") +
-    prow("Cast", e.cast.slice(0, 8), "cast") +
-    (loc.length ? '<p class="dmeta" style="margin:8px 0 0">' + esc(loc.join(" · ")) + "</p>" : "");
+    prow("Cast", e.cast.slice(0, 8), "cast");
   let h =
     '<h2 class="dh"><span id="sh-title" class="sr">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
     '<div class="hero tall' +
@@ -202,6 +202,7 @@ function openDetail(id, opts) {
     '</small><span class="public-score" role="status">' +
     (e.tmdb && appState.config.tmdb.trim() ? "TMDB …" : "TMDB · Unavailable") +
     "</span></div></div></div></div>" +
+    '<p id="detail-location" class="dmeta"' + (loc ? "" : " hidden") + ">" + esc(loc) + "</p>" +
     (e.wl
       ? ""
       : '<div class="drate">' +
@@ -352,11 +353,18 @@ async function enhanceDetail(e) {
   try {
     const d = await mediaDetails(scorePath(e));
     if (!box.isConnected) return;
-    if (needsCast(e) && editor.detail === e && editor.sheetKind === "detail") {
+    const locMeta = locationFromResult(d);
+    const locEntry = { ...e };
+    fillLocation(locEntry, locMeta);
+    const locLine = $("#detail-location");
+    if (locLine) { locLine.textContent = locationText(locEntry); locLine.hidden = !locLine.textContent; }
+    if (editor.detail === e && editor.sheetKind === "detail") {
       const current = appState.store.entries.find((x) => x.id === e.id);
       if (current && Number(current.u || 0) === e.u) {
         const next = norm(current);
-        if (updateCast(next, creditsFor(d, e.kind === "tv")) && saveEntry(next)) {
+        const locationChanged = fillLocation(next, locMeta);
+        const castChanged = needsCast(e) && updateCast(next, creditsFor(d, e.kind === "tv"));
+        if ((locationChanged || castChanged) && saveEntry(next)) {
           Object.assign(e, next, {
             u: appState.store.entries.find((x) => x.id === e.id).u,
           });

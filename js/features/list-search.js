@@ -1,3 +1,4 @@
+import { locationFromResult, locationText } from "../core/title-location.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -66,6 +67,7 @@ function drawAddResults(extra) {
           (c.year || "Year unknown") +
           " · " +
           (c.kind === "tv" ? "TV" : "Film") +
+          (locationText(c) ? " · " + esc(locationText(c)) : "") +
           (c.why && c.why.length ? " · similar to " + esc(c.why.slice(0, 2).join(" and ")) : "") +
           '</small></span><span class="rtag">' +
           (added ? "✓ Added" : "+ Add") +
@@ -184,6 +186,7 @@ async function listSuggest(ctx) {
           year: yearOf(it),
           tmdb: it.id,
           po: safeImg(it.poster_path),
+          ...locationFromResult(it),
         });
       if (!title || (it.vote_average || 0) < 5.5 || have.has(kf0(c))) continue;
       const o = m.get(kind + it.id) || Object.assign(c, { why: [], va: it.vote_average || 0 });
@@ -217,6 +220,7 @@ async function tmdbAddSearch(q) {
         year: yearOf(r),
         tmdb: r.id,
         po: safeImg(r.poster_path),
+          ...locationFromResult(r),
       });
       if (tk.has(titleKey(c))) continue;
       viewState.lres.push(c);
@@ -268,6 +272,7 @@ async function pasteAdd() {
             year: yearOf(b),
             tmdb: b.id,
             po: safeImg(b.poster_path),
+          ...locationFromResult(b),
           });
       } catch (e) {
         stop = (e && e.message) || "TMDB search failed.";

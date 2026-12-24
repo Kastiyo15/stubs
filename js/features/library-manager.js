@@ -22,6 +22,8 @@ function missing(e) {
     !e.bd && "Backdrop",
     !e.year && "Year",
     !e.genres.length && "Genres",
+    !e.countries.length && "Country",
+    (!e.languages.length || (e.tmdb && !e.originalLanguage)) && "Language",
     (!e.cast.length || needsCast(e)) && "Cast",
     !e.directors.length && "Credits",
     e.kind === "film" && !e.runtime && "Runtime",

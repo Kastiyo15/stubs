@@ -358,6 +358,7 @@ function readForm() {
     directors: editor.draft.directors,
     countries: editor.draft.countries,
     languages: editor.draft.languages,
+    originalLanguage: editor.draft.originalLanguage || "",
     pendingTag: v("#tag-entry"),
     pend: [...document.querySelectorAll("[data-tin]")].map((i) => i.value.trim()).join("|"),
   };
@@ -525,6 +526,7 @@ function buildOut(forceWl) {
     directors: editor.draft.directors,
     countries: editor.draft.countries,
     languages: editor.draft.languages,
+    originalLanguage: editor.draft.originalLanguage || "",
     liked: wl ? false : f.liked,
     fav: wl ? false : !!editor.draft.fav,
     rewatch: wl ? false : f.rewatch,

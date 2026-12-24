@@ -1,3 +1,4 @@
+import { locationText } from "../core/title-location.js";
 import { reflow } from "../core/reflow.js";
 import { cardAttr, cardImage } from "../components/artwork.js";
 import { cardPage, diaryArt, watchLayout } from "../components/pagination.js";
@@ -92,6 +93,7 @@ function drawBody() {
         (e.kind === "tv" ? "TV" : "Film") +
         "</span>" +
         (e.year ? " · " + e.year : "") +
+        (locationText(e, true) ? '<span class="wl-location" title="' + esc(locationText(e)) + '"> · ' + esc(locationText(e, true)) + "</span>" : "") +
         "</div>" +
         (e.note ? '<p class="rev">' + esc(e.note) + "</p>" : "") +
         (e.genres.length

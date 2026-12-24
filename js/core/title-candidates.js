@@ -1,3 +1,4 @@
+import { knownLocation, locationFromResult } from "./title-location.js";
 import { cleanName, today, yearOf } from "./format.js";
 import { GNAME } from "./genre-ids.js";
 import { keyer, latestRated, newestFirst } from "./library.js";
@@ -13,15 +14,16 @@ export function fromResult(r, kind) {
     va: Number(r.vote_average) || 0, vc: Number(r.vote_count) || 0,
     pop: Number(r.popularity) || 0, gids, genres: gids.map(i => GNAME[i]).filter(Boolean),
     ov: String(r.overview || ""), lang: r.original_language || "",
+    ...locationFromResult(r),
     date: r.release_date || r.first_air_date || "", adult: !!r.adult,
   };
 }
 export function candidateTitle(c) {
   return { title: cleanName(c.title), kind: c.kind === "tv" ? "tv" : "film",
-    year: okYear(c.year), tmdb: Number(c.id) || 0, po: safeImg(c.po) };
+    year: okYear(c.year), tmdb: Number(c.id) || 0, po: safeImg(c.po), ...knownLocation(c) };
 }
 export function candidateFromItem(item) {
-  return { ...item, id: Number(item.tmdb) || 0, genres: item.genres || [], ov: item.ov || "" };
+  return { ...item, id: Number(item.tmdb) || 0, genres: item.genres || [], ov: item.ov || "", lang: item.originalLanguage || "" };
 }
 export function libraryMatch(c, library) {
   const item = candidateTitle(c), key = keyer(library.concat(item));

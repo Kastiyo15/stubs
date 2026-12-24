@@ -1,3 +1,4 @@
+import { locationText } from "../core/title-location.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
@@ -84,6 +85,7 @@ function globalFind() {
           esc(e.title) +
           "<small>" +
           (e.year || "") +
+          (locationText(e) ? " · " + esc(locationText(e)) : "") +
           (e.watched ? " · " + fmtDate(e.watched) : "") +
           "</small>",
         (e) => openDetail(e.id),

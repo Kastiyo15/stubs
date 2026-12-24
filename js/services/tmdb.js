@@ -1,3 +1,4 @@
+import { locationFromResult } from "../core/title-location.js";
 import { GMAP, TM } from "../core/constants.js";
 import { castKey, creditsFor } from "../core/credits.js";
 import { addUnique, canonGenre, cleanName, yearOf } from "../core/format.js";
@@ -29,8 +30,7 @@ function detailsFrom(d, tv) {
     genres: [],
     cast: [],
     directors: [],
-    countries: [],
-    languages: [],
+    ...locationFromResult(d),
   };
   const im = (d.external_ids && d.external_ids.imdb_id) || d.imdb_id || "";
   o.imdb = /^tt\d+$/.test(im) ? im : "";
@@ -47,11 +47,6 @@ function detailsFrom(d, tv) {
       .filter((c) => c.job === "Director")
       .slice(0, 3)
       .forEach((c) => addUnique(o.directors, c.name));
-  (d.production_countries || []).slice(0, 2).forEach((c) => addUnique(o.countries, c.name));
-  if (!o.countries.length)
-    (d.origin_country || []).slice(0, 2).forEach((c) => addUnique(o.countries, c));
-  const sl = (d.spoken_languages || []).find((l) => l.iso_639_1 === d.original_language);
-  addUnique(o.languages, sl ? sl.english_name || sl.name : d.original_language || "");
   return o;
 }
 

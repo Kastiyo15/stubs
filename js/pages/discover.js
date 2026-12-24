@@ -1,3 +1,4 @@
+import { locationFromResult, locationText, knownLocation } from "../core/title-location.js";
 import { countTo, tween, visible } from "../core/feedback.js";
 import { featureChange, dismiss, confirmAdd } from "../features/discover-motion.js";
 import { featureArtwork } from "../components/handoff.js";
@@ -58,12 +59,12 @@ function icon(name, label, action = name) {
   return `<button class="disc-icon" data-do="${action}" title="${esc(label)}" aria-label="${esc(label)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="${icons[name]}"/></svg></button>`;
 }
 function poster(c) {
-  const title = esc(c.title);
+  const title = esc(c.title), loc = locationText(c, true);
   return `<article class="disc-card" data-key="${idOf(c)}">
  <button class="poster-choice" data-disc="${idOf(c)}" data-do="info" title="${title}">
  <span class="disc-art">${c.po ? `<img loading="lazy" alt="" src="${IMG}w342${c.po}">` : '<span class="no-art">Stubs</span>'}
  ${c.va ? `<span class="disc-score">TMDB <strong>${Number(c.va).toFixed(1)}</strong></span>` : ""}</span>
- <b>${title}</b><small><span class="score-slot">${badge(c.match)}</span> ${c.kind === "tv" ? "TV" : "Film"}${c.year ? " · " + esc(c.year) : ""}</small></button>
+ <b>${title}</b><small><span class="score-slot">${badge(c.match)}</span> ${c.kind === "tv" ? "TV" : "Film"}${c.year ? " · " + esc(c.year) : ""}</small>${loc ? `<small class="title-location" title="${esc(locationText(c))}">${esc(loc)}</small>` : ""}</button>
  <div class="disc-actions">${icon("add", "Add " + c.title + " to Watchlist")}${icon("info", "More info about " + c.title)}${icon("hide", "Not interested in " + c.title)}</div></article>`;
 }
 function toolbar() {
@@ -97,7 +98,7 @@ function showFeature(box, items) {
     box.innerHTML = `<article class="disc-feature" data-key="${idOf(c)}">
  <img alt="" hidden><div class="feature-copy"><div class="feature-reason">${esc(label)}</div>
  <h2 title="${esc(c.title)}">${esc(c.title)}</h2>
- <div class="feature-meta"><span class="score-slot">${badge(c.match)}</span> ${c.va ? `<strong>TMDB ${Number(c.va).toFixed(1)}</strong> · ` : ""}${esc(meta.join(" · "))}<span></span></div>
+ <div class="feature-meta"><span class="score-slot">${badge(c.match)}</span> ${c.va ? `<strong>TMDB ${Number(c.va).toFixed(1)}</strong> · ` : ""}${esc(meta.join(" · "))}<span class="feature-location">${locationText(c) ? " · " + esc(locationText(c)) : ""}</span><span></span></div>
  <p>${esc(c.ov)}</p><div class="feature-buttons"><button class="btn pri sm" data-do="add">+ Watchlist</button><button class="btn sm" data-do="info">More info</button>${icon("hide", "Not interested")}</div></div>
  ${items.length > 1 ? `<div class="feature-nav">${icon("prev", "Previous feature", "back")}<span>${index + 1} / ${items.length}</span>${icon("next", "Next feature", "forward")}</div>` : ""}</article>`;
     const img = box.querySelector("img"),
@@ -117,6 +118,10 @@ function showFeature(box, items) {
     })
       .then((d) => {
         if (!img.isConnected) return;
+        Object.assign(c, knownLocation(locationFromResult(d)));
+        const loc = locationText(c);
+        const line = img.closest(".disc-feature")?.querySelector(".feature-location");
+        if (line) line.textContent = loc ? " · " + loc : "";
         const mins = Number(d.runtime || d.episode_run_time?.[0]);
         if (mins > 0) extra.textContent = " · " + mins + (c.kind === "tv" ? " min/ep" : " min");
         if (!c.backdrop) art(safeImg(d.backdrop_path));
