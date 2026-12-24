@@ -29,7 +29,7 @@ function paintRecsCached() {
 function paintRecs(items) {
   const box = $("#recs");
   if (!box) return;
-  viewState.recommendations = rankRecommendations(freshSuggestions(items)).slice(0,10);
+  viewState.recommendations = rankRecommendations(freshSuggestions(items,{seen:viewState.homeContinuationKeys})).slice(0,10);
   box.innerHTML = suggestionRows(viewState.recommendations, "rec") ||
     '<p class="hint">No new suggestions right now.</p>';
   box.insertAdjacentHTML("beforeend", '<div class="eprow"><button type="button" class="btn sm" data-act="recs-load">Refresh</button><button class="plink" data-act="rec-feedback">Recommendation feedback</button></div>');

@@ -60,7 +60,7 @@ test("Named rule values survive rename, deletion, serialization and builder roun
     appState.store={lists};
     const saved={franchiseId:"A",franchiseTitleStatus:"next",source:"watch"};
     const fields=ruleFields(data,saved);
-    assert.deepEqual(fields.franchiseId.choices.map(x=>x[0]),["A","B","C"]);
+    assert.deepEqual(fields.franchiseId.choices.filter(x=>!x[0].startsWith("catalogue:")).map(x=>x[0]),["A","B","C"]);
     const rule=buildRule(fields,activeRules(fields,saved),saved);
     assert.equal(rule.franchiseId,"A");assert.equal(rule.franchiseTitleStatus,"next");
     appState.store={lists:lists.map(l=>l.id==="A"?{...l,name:"Renamed"}:l)};
@@ -68,7 +68,7 @@ test("Named rule values survive rename, deletion, serialization and builder roun
     appState.store={lists:[]};
     assert.match(ruleSummary(rule),/Unavailable franchise/);
     const removed=ruleFields(data,saved);
-    assert.deepEqual(removed.franchiseId.choices,[["A","Unavailable franchise"]]);
+    assert.deepEqual(removed.franchiseId.choices.filter(x=>!x[0].startsWith("catalogue:")),[["A","Unavailable franchise"]]);
     assert.ok(!availableFields(ruleFields([],{},[]),[]).includes("franchiseId"));
     assert.ok(smartTemplates().some(t=>t.rule.franchiseTitleStatus==="next"));
     assert.equal(ruleIcon(saved),"list");

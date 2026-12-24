@@ -63,6 +63,7 @@ const viewState = {
   undoTimer: 0,
   settingsBuilt: false,
   recommendations: [],
+  homeContinuationKeys: [],
   recommendationRequest: 0,
   list: null,
   smartDetail: null,

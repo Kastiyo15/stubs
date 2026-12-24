@@ -2,18 +2,24 @@
 // device preference, like hidden collections; no synthetic library entries.
 import { raw } from "./library.js";
 import { rawFranchises } from "./lists.js";
-import { readPref, writePref } from "./preferences.js";
 import { catalogueState, franchiseCatalogue } from "./franchise-catalogue.js";
 
-const FOLLOW_KEY = "followedFranchises";
+const FOLLOW_KEY = "stubs:followedFranchises";
+function followedFranchises() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FOLLOW_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
 export function franchiseLibrary(rows = raw()) {
-  return catalogueState(rawFranchises(), rows, readPref(FOLLOW_KEY, []));
+  return catalogueState(rawFranchises(), rows, followedFranchises());
 }
 export const availableFranchises = (rows = raw()) => franchiseLibrary(rows).all;
+export const trackedFranchises = (rows = raw()) => franchiseLibrary(rows).tracked;
 export function setFranchiseFollow(id, on) {
   if (!franchiseCatalogue.some(l=>l.id===id)) return false;
-  const saved = readPref(FOLLOW_KEY, []), followed = new Set(Array.isArray(saved) ? saved : []);
+  const followed = new Set(followedFranchises());
   if (on) followed.add(id);
   else followed.delete(id);
-  return writePref(FOLLOW_KEY, [...followed]);
+  try { localStorage.setItem(FOLLOW_KEY, JSON.stringify([...followed])); return true; } catch { return false; }
 }

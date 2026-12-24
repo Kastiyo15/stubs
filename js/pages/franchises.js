@@ -53,7 +53,8 @@ export function franchiseShelf(rows, { dedicated = false, browseRows = [] } = {}
 
 export function toggleFranchiseFollow(id) {
   const l = availableFranchises().find(x=>x.id===id && x.catalogue);
-  if (!l || !setFranchiseFollow(id,!l.followed)) return false;
+  if (!l) return false;
+  if (!setFranchiseFollow(id,!l.followed)) { toast("Couldn’t save on this device. Check storage."); return false; }
   toast(l.followed ? (l.matched ? "Unfollowed. Still tracked from your library." : "Franchise unfollowed.") : "Franchise followed.");
   return true;
 }

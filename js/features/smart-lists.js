@@ -96,7 +96,7 @@ function smartEdit(l) {
     '<div id="smart-rule-rows"></div><p id="smart-no-rules">No rules — includes all diary and watchlist titles.</p>' +
     '<button type="button" id="smart-add-rule" class="btn">' + icon("plus") + ' Add rule</button>' +
     '<p id="smart-rule-note" hidden role="status">Complete or remove the unfinished rule to save.</p>' +
-    '<p class="hint" id="smart-collection-note" hidden>Uses known TMDB film collections. Check collections in Lists to load missing metadata.</p><p class="hint" id="smart-franchise-note" hidden>Matches diary and Watchlist titles in your franchises. Add unlogged titles to your Watchlist to include them.</p></section>' +
+    '<p class="hint" id="smart-collection-note" hidden>Uses known TMDB film collections. Check collections in Lists to load missing metadata.</p><p class="hint" id="smart-franchise-note" hidden>Matches diary and Watchlist titles in catalogue and custom franchises. Add unlogged titles to your Watchlist to include them.</p></section>' +
     '<section class="smart-builder-preview" aria-labelledby="smart-preview-heading">' +
     '<div class="smart-builder-heading"><h3 id="smart-preview-heading">Live preview</h3>' +
     '<span id="matches" role="status" aria-live="polite"></span></div>' +

@@ -1,3 +1,4 @@
+import { catalogueParent } from "./franchise-catalogue.js";
 import { collectionId } from "./collection-model.js";
 import { filterCollections } from "./collection-overview.js";
 import { candidateAllowed, discoveryPriority } from "./discover-preferences.js";
@@ -6,9 +7,9 @@ import { GM } from "./genre-ids.js";
 // A continuation always means the first released, unwatched film. Never skip
 // that film to recommend a later sequel; Discover additionally avoids titles
 // already saved and honours recommendation feedback and hard preferences.
-export function collectionContinuations(collections, { hidden = new Set(), excluded = new Set(), policy = null, discover = false, limit = 6, represented = new Set() } = {}) {
+export function collectionContinuations(collections, { hidden = new Set(), excluded = new Set(), policy = null, discover = false, limit = 6, represented = new Set(), representedFranchises = new Set() } = {}) {
   const rows = filterCollections(collections, { filter: "in-progress", hidden })
-    .filter(c => c.next && c.next.release === "released" && !c.next.watched && !represented.has("film"+c.next.id))
+    .filter(c => c.next && c.next.release === "released" && !c.next.watched && !represented.has("film"+c.next.id) && !representedFranchises.has(catalogueParent(c)?.id))
     .filter(c => {
       if (!discover) return true;
       const p = c.next;
@@ -17,7 +18,8 @@ export function collectionContinuations(collections, { hidden = new Set(), exclu
       return !policy || candidateAllowed({ ...p, kind: "film", gids }, policy);
     });
   if (discover && policy) rows.sort((a,b) => discoveryPriority(b.next, policy) - discoveryPriority(a.next, policy));
-  return rows.slice(0, limit);
+  const shown = new Set();
+  return rows.filter(c=>!shown.has(c.next.id) && shown.add(c.next.id)).slice(0, limit);
 }
 
 export function collectionStats(collections, hidden = new Set()) {

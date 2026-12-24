@@ -8,7 +8,7 @@ import { request } from "./discovery-requests.js";
 
 const storageKey = "stubs:franchise-artwork:v1";
 let cache, observer, active = 0, apiKey = "";
-const queue = new Map(), attempted = new Set();
+const queue = new Map(), attempted = new Set(), observing = new Set();
 function artCache() {
   if (cache) return cache;
   try {
@@ -74,16 +74,32 @@ function enqueue(node) {
   pump();
 }
 export function observeCatalogueArtwork(root) {
-  observer?.disconnect();
-  queue.clear();
   const key = appState.config?.tmdb?.trim() || "";
-  if (key !== apiKey) { attempted.clear(); apiKey = key; }
+  if (key !== apiKey) {
+    observer?.disconnect(); observing.clear(); queue.clear(); attempted.clear(); apiKey = key;
+  }
+  // Multiple live surfaces (Home, detail sheets and search dialogs) can
+  // coexist. Prune disconnected nodes instead of interrupting other views.
+  for (const node of observing) {
+    if (!node.isConnected || node.querySelector("img")) {
+      observer?.unobserve(node); observing.delete(node);
+    }
+  }
+  for (const [id,nodes] of queue) {
+    for (const node of nodes) if (!node.isConnected) nodes.delete(node);
+    if (!nodes.size) queue.delete(id);
+  }
   if (!key || !root || typeof IntersectionObserver === "undefined") return;
   observer ||= new IntersectionObserver(entries=>{
     for (const entry of entries) if (entry.isIntersecting) {
       observer.unobserve(entry.target);
+      observing.delete(entry.target);
       enqueue(entry.target);
     }
   }, { rootMargin:"120px" });
-  for (const node of root.querySelectorAll("[data-catalogue-art]")) observer.observe(node);
+  for (const node of root.querySelectorAll("[data-catalogue-art]")) {
+    if (!node.querySelector("img") && !observing.has(node)) {
+      observing.add(node); observer.observe(node);
+    }
+  }
 }

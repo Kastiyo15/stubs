@@ -1,5 +1,5 @@
 import { franchiseRuleIndex, franchiseRuleMatches, usesFranchiseRules } from "./franchise-integration.js";
-import { rawFranchises } from "./lists.js";
+import { availableFranchises } from "./franchise-library.js";
 import { collectionRuleMatches } from "./collection-integration.js";
 import { collectionRuleIndex } from "../services/collections.js";
 import { countryName, locationSummary, matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel, recordedLanguageName } from "./title-location.js";
@@ -10,7 +10,7 @@ import { STATUS } from "./validation.js";
 function matchingRows(rule, data, key = keyer(data), locations, collections, franchises) {
   if (rule.collectionStatus && !collections) collections = collectionRuleIndex(data);
   if (usesFranchiseRules(rule)) {
-    if (!franchises) franchises = franchiseRuleIndex(rawFranchises(),data);
+    if (!franchises) franchises = franchiseRuleIndex(availableFranchises(data),data);
     key=franchises.key;
   }
   const locationRule = rule.country || rule.language || rule.originalLanguage;
@@ -113,7 +113,7 @@ function smartTitles(rule, index) {
   if (rule.collectionStatus && !index.collections) index.collections = collectionRuleIndex(index.data);
   let history=index;
   if (usesFranchiseRules(rule)) {
-    if(!index.franchises) index.franchises=franchiseRuleIndex(rawFranchises(),index.data);
+    if(!index.franchises) index.franchises=franchiseRuleIndex(availableFranchises(index.data),index.data);
     if(!index.franchiseHistory) index.franchiseHistory=smartIndex(index.data,index.franchises.items||[]);
     history=index.franchiseHistory;
   }
@@ -180,7 +180,7 @@ function ruleParts(r) {
     r.kind === "film" ? "Films" : r.kind === "tv" ? "TV shows" : "",
     r.genre,
     ({ any: "In a film collection", "in-progress": "Collection in progress", completed: "Completed collection", "not-started": "Unstarted collection" })[r.collectionStatus] || "",
-    r.franchiseId ? "Franchise: " + (rawFranchises().find(l=>l.id===String(r.franchiseId))?.name || "Unavailable franchise") : "",
+    r.franchiseId ? "Franchise: " + (availableFranchises([]).find(l=>l.id===String(r.franchiseId))?.name || "Unavailable franchise") : "",
     ({any:"In a franchise","in-progress":"Franchise in progress",completed:"Completed franchise","not-started":"Unstarted franchise"})[r.franchiseStatus] || "",
     ({completed:"Completed franchise title",remaining:"Remaining franchise title",next:"Next in watch order",upcoming:"Upcoming franchise title"})[r.franchiseTitleStatus] || "",
     r.country ? "Country: " + (r.country === "unknown" ? "Unknown" : countryName(r.country)) : "",

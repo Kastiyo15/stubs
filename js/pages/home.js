@@ -10,6 +10,8 @@ import { IMG, MONTHS } from "../core/constants.js";
 import { $, RM, esc } from "../core/dom.js";
 import { parseDate, today } from "../core/format.js";
 import { all, uniq, wlAll } from "../core/library.js";
+import { viewState } from "../core/state.js";
+import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { nextAction } from "../features/continue-watching.js";
 import { FAVI } from "../features/favourites.js";
@@ -114,6 +116,7 @@ function miniCard(e, showDate = true) {
 }
 
 function renderHome() {
+  viewState.homeContinuationKeys = [];
   const el = $("#home"),
     list = all(), collectionScroll = el.querySelector("#home-collections .collection-resume-strip")?.scrollLeft || 0,
     franchiseScroll = el.querySelector("#home-franchises .collection-resume-strip")?.scrollLeft || 0;
@@ -305,13 +308,18 @@ function arrangeHome(el, list) {
     franchises: [],
     memories: [],
   };
-  const franchises = c.off.includes("franchises") ? {html:"",keys:[]} : franchiseContinuationShelf("home-franchises");
+  const franchises = c.off.includes("franchises") ? {html:"",keys:[],franchiseIds:[]} : franchiseContinuationShelf("home-franchises");
   if (franchises.html) {
     const node=document.createElement("div");
     node.innerHTML=franchises.html;
     nodes.franchises.push(node.firstElementChild);
   }
-  const collectionMarkup = continuationSection("home-collections",{represented:new Set(franchises.keys)}).html;
+  const collections = c.off.includes("collections") ? {html:"",ids:[]} :
+    continuationSection("home-collections",{represented:new Set(franchises.keys),representedFranchises:new Set(franchises.franchiseIds)});
+  const collectionMarkup = collections.html;
+  // Deduplicate the generic recommendation shelf against the actual visible
+  // collection/franchise suggestions, not hidden or filtered shelves.
+  viewState.homeContinuationKeys = [...franchises.keys,...collections.ids.map(id=>"film"+id)];
   if (collectionMarkup) {
     const node = document.createElement("div");
     node.innerHTML = collectionMarkup;
@@ -340,6 +348,7 @@ function arrangeHome(el, list) {
             );
           el.append(n);
         }
+  observeCatalogueArtwork(el);
 }
 
 export { RECS, bindShelves, customHome, homeNames, homeShelf, miniCard, renderHome };

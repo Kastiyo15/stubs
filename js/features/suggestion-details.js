@@ -1,3 +1,4 @@
+import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { titleFranchiseMarkup, openLinkedFranchise } from "./franchise-integrations.js";
 import { collectionLink } from "../components/collection-links.js";
 import { collectionForMovie } from "../services/collections.js";
@@ -53,9 +54,9 @@ function suggestionInfo(input, opts = {}) {
   const summary = $("#match-info"), availability = $("#availability"), overview = $("#suggestion-overview");
   const live = () => summary.isConnected && tool.open;
   function showCollection() {
-    if (!live() || c.kind !== "film" || opts.recommendations === false) return;
+    if (!live() || c.kind !== "film") return;
     const slot = $("#suggestion-collection"), ref = collectionForMovie(c.id);
-    if (!ref) return;
+    if (!ref) { slot.replaceChildren(); slot.hidden = true; return; }
     slot.innerHTML = collectionLink(ref);
     slot.hidden = false;
     slot.querySelector("button").onclick = () => {
@@ -72,6 +73,7 @@ function suggestionInfo(input, opts = {}) {
     slot.dataset.markup=markup;
     slot.innerHTML=markup;
     slot.hidden=!markup;
+    observeCatalogueArtwork(slot);
     for(const b of slot.querySelectorAll("[data-open-franchise]")) b.onclick=()=>openLinkedFranchise(b.dataset.openFranchise);
   }
   showFranchises();

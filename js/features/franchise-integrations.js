@@ -1,4 +1,5 @@
-import { availableFranchises } from "../core/franchise-library.js";
+import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
+import { availableFranchises, trackedFranchises } from "../core/franchise-library.js";
 import { franchiseLinks, franchiseContinuationSection, franchiseStatsSection } from "../components/franchise-links.js";
 import { closeSheet } from "../components/sheets.js";
 import { tool } from "../components/dialog.js";
@@ -7,11 +8,10 @@ import { nopeSet } from "../core/discovery-feedback.js";
 import { $ } from "../core/dom.js";
 import { continuationKey, continuationMetadata, franchiseContinuationCandidates, franchiseContinuations, franchiseMembership, franchiseStats, needsContinuationMetadata } from "../core/franchise-integration.js";
 import { raw } from "../core/library.js";
-import { rawFranchises } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { editor, ui, viewState } from "../core/state.js";
 import { knownLocation, locationFromResult } from "../core/title-location.js";
-import { okDate, okYear } from "../core/validation.js";
+import { okDate, okYear, safeImg } from "../core/validation.js";
 import { collectionCache } from "../services/collection-cache.js";
 import { request } from "../services/discovery-requests.js";
 import { detailsCache } from "../services/tmdb.js";
@@ -23,6 +23,8 @@ function detailsMeta(d) {
     ...(date ? {releaseDate:date,year:okYear(date.slice(0,4))} : {}),
     ...(Array.isArray(d.genres) ? {gids:d.genres.map(g=>Number(g.id)).filter(n=>Number.isSafeInteger(n)&&n>0)} : {}),
     ...(typeof d.adult === "boolean" ? {adult:d.adult} : {}),
+    ...(safeImg(d.poster_path) ? {po:safeImg(d.poster_path)} : {}),
+    ...(safeImg(d.backdrop_path) ? {bd:safeImg(d.backdrop_path)} : {}),
     ...knownLocation(locationFromResult(d)),
   };
 }
@@ -36,7 +38,7 @@ function lookup(e) {
   if (e.kind==="film") {
     const ref=collectionCache.membership(e.tmdb)?.value;
     const part=ref&&collectionCache.collection(ref.id)?.value.parts.find(p=>p.id===e.tmdb);
-    if (part) return {...knownLocation(part), releaseDate:part.date, year:part.year || e.year, gids:part.gids, adult:part.adult};
+    if (part) return {...knownLocation(part), releaseDate:part.date, year:part.year || e.year, gids:part.gids, adult:part.adult, ...(part.po ? {po:part.po} : {})};
   }
   return {};
 }
@@ -45,7 +47,7 @@ function lookup(e) {
 // the first pending member of up to six franchises in parallel; never wait
 // indefinitely or block offline use. These facts are rebuildable, not logs.
 export async function hydrateFranchiseContinuations(preferences, kind) {
-  const policy=discoverPolicy(preferences), rows=raw(), lists=rawFranchises();
+  const policy=discoverPolicy(preferences), rows=raw(), lists=trackedFranchises(rows);
   const candidates=franchiseContinuationCandidates(lists,rows,{kind,discover:true,excluded:nopeSet()});
   const pending=new Map();
   for (const {progress:{next:e}} of candidates) {
@@ -69,12 +71,13 @@ export async function hydrateFranchiseContinuations(preferences, kind) {
   clearTimeout(timer);
 }
 export function franchiseContinuationShelf(id,{discover=false,preferences=null,kind="both"}={}) {
-  const rows=franchiseContinuations(rawFranchises(),raw(),{kind,discover,
+  const data=raw(), rows=franchiseContinuations(trackedFranchises(data),data,{kind,discover,
     policy:preferences?discoverPolicy(preferences):null,excluded:discover?nopeSet():new Set(),metadata:discover?lookup:undefined});
-  return {html:franchiseContinuationSection(rows,id),keys:rows.map(({next})=>continuationKey(next)).filter(Boolean)};
+  return {html:franchiseContinuationSection(rows,id),keys:rows.map(({next})=>continuationKey(next)).filter(Boolean), franchiseIds:rows.filter(({l})=>l.catalogue).map(({l})=>l.id)};
 }
 export function titleFranchiseMarkup(title) {
-  return franchiseLinks(franchiseMembership(title,rawFranchises(),raw()));
+  const rows=raw();
+  return franchiseLinks(franchiseMembership(title,availableFranchises(rows),rows));
 }
 export function refreshTitleFranchises() {
   const slot=$("#detail-franchises"), e=editor.detail;
@@ -84,8 +87,9 @@ export function refreshTitleFranchises() {
   slot.dataset.markup=markup;
   slot.innerHTML=markup;
   slot.hidden=!markup;
+  observeCatalogueArtwork(slot);
 }
-export function franchiseStatistics() { return franchiseStatsSection(franchiseStats(rawFranchises(),raw())); }
+export function franchiseStatistics() { const rows=raw(); return franchiseStatsSection(franchiseStats(trackedFranchises(rows),rows)); }
 export function openLinkedFranchise(id) {
   if (!availableFranchises().some(l=>l.id===id)) return;
   if (tool.open) tool.close();

@@ -1,3 +1,4 @@
+import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { franchiseContinuationShelf, hydrateFranchiseContinuations } from "../features/franchise-integrations.js";
 import { continuationSection } from "../features/collection-integrations.js";
 import { discoverPreferences } from "../core/discover-preferences-store.js";
@@ -149,8 +150,8 @@ function showFeature(box, items) {
 let sizeObserver, lazyObserver;
 let retained;
 function paintDiscoverContinuations(preferences) {
-  const franchise = mode === "personal" ? franchiseContinuationShelf("discover-franchises",{discover:true,preferences,kind:filter}) : {html:"",keys:[]};
-  const collection = mode === "personal" && filter !== "tv" ? continuationSection("discover-collections", {discover:true,preferences,represented:new Set(franchise.keys)}) : {html:"",ids:[]};
+  const franchise = mode === "personal" ? franchiseContinuationShelf("discover-franchises",{discover:true,preferences,kind:filter}) : {html:"",keys:[],franchiseIds:[]};
+  const collection = mode === "personal" && filter !== "tv" ? continuationSection("discover-collections", {discover:true,preferences,represented:new Set(franchise.keys),representedFranchises:new Set(franchise.franchiseIds)}) : {html:"",ids:[]};
   for (const [id,result] of [["discover-franchises-slot",franchise],["discover-collections-slot",collection]]) {
     const slot=$("#"+id);
     if (!slot || slot.dataset.markup===result.html) continue;
@@ -159,6 +160,7 @@ function paintDiscoverContinuations(preferences) {
     slot.innerHTML=result.html;
     const strip=slot.querySelector(".collection-resume-strip");
     if (strip) strip.scrollLeft=left;
+    if (id==="discover-franchises-slot") observeCatalogueArtwork(slot);
   }
   return [...franchise.keys,...collection.ids.map(id=>"film"+id)];
 }

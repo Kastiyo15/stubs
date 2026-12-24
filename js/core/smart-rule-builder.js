@@ -1,4 +1,4 @@
-import { rawFranchises } from "./lists.js";
+import { availableFranchises } from "./franchise-library.js";
 import { countryName, languageCode, originalLanguageLabel, recordedLanguageName } from "./title-location.js";
 import { STATUS } from "./validation.js";
 import { today } from "./format.js";
@@ -8,7 +8,7 @@ const distinct = (values) => [...new Set(values.filter(Boolean).map(String))].so
 const locationChoices = values => [...new Map(distinct(values).map(v => [v.toLowerCase(), v])).values()];
 const pairs = (values, label = String) => values.map((v) => [String(v), label(v)]);
 
-function ruleFields(data, saved = {}, franchises = rawFranchises()) {
+function ruleFields(data, saved = {}, franchises = availableFranchises(data)) {
   const fields = {
     source: { label: "Library source", choices: [["diary", "Diary"], ["watch", "Watchlist"]] },
     kind: { label: "Type", choices: [["film", "Film"], ["tv", "TV"]] },
@@ -26,7 +26,7 @@ function ruleFields(data, saved = {}, franchises = rawFranchises()) {
     watchedYear: { label: "Year logged", choices: pairs(distinct([today().slice(0, 4), ...data.filter((e) => !e.wl && e.watched).map((e) => e.watched.slice(0, 4))]).sort().reverse()) },
     seen: { label: "Diary status", choices: [["yes", "Logged"], ["no", "Not logged"]] },
     collectionStatus: { label: "Film collection", choices: [["any", "Part of a known collection"], ["in-progress", "Collection in progress"], ["completed", "Completed collection"], ["not-started", "Collection not started"]] },
-    franchiseId: { label: "Specific franchise", choices: franchises.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(l=>[String(l.id),l.name]) },
+    franchiseId: { label: "Specific franchise", choices: franchises.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(l=>[String(l.id),l.name+(l.catalogue ? " · Catalogue" : "")]) },
     franchiseStatus: { label: "Franchise status", choices: [["any","Part of a franchise"],["in-progress","Franchise in progress"],["completed","Completed franchise"],["not-started","Franchise not started"]] },
     franchiseTitleStatus: { label: "Franchise title status", choices: [["remaining","Remaining"],["next","Next in watch order"],["completed","Completed"],["upcoming","Upcoming"]] },
     completion: { label: "Completion", choices: [["yes", "Completed"], ["no", "Unfinished"]] },

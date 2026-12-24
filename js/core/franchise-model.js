@@ -59,7 +59,7 @@ export function mergeFranchiseItems(list, additions, rows = []) {
 
 export function filterFranchises(lists, rows, { query = "", filter = "all", sort = "recent", asOf = today() } = {}) {
   const q = query.trim().toLocaleLowerCase("en-GB");
-  const pool = lists.flatMap(l=>l.items);
+  const pool = lists.filter(l=>!l.catalogue).flatMap(l=>l.items);
   return lists.map(l => ({ l, progress: franchiseProgress(l, rows, asOf, pool) }))
     .filter(({l,progress:p}) => (filter === "all" || p.status === filter) &&
       (!q || [l.name,l.desc].some(v => String(v||"").toLocaleLowerCase("en-GB").includes(q)) || p.titles.some(e=>matchesTitle(e,q))))

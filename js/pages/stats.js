@@ -1,3 +1,4 @@
+import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { franchiseStatistics } from "../features/franchise-integrations.js";
 import { beforeStats, afterStats } from "../stats/motion.js";
 import { gotoFacet } from "../components/filters.js";
@@ -52,6 +53,7 @@ function renderStats(entering = false) {
   if (!base.length) {
     el.innerHTML =
       '<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p></div>' + (ui.year==="all" && ui.skind==="all" ? franchiseStatistics() : "");
+    observeCatalogueArtwork(el);
     return;
   }
   const years = [...new Set(base.map((e) => e.watched.slice(0, 4)).filter(Boolean))]
@@ -136,6 +138,7 @@ function renderStats(entering = false) {
   if (statSection === "Ratings") bindCompare(rated);
   bindAdvanced(el, ctx);
   afterStats(el, statSection, positions);
+  if (statSection === "Overview") observeCatalogueArtwork(el);
 }
 
 function handleStatistics(t, a) {
