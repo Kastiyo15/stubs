@@ -197,13 +197,14 @@ async function refreshMetadata(state) {
   }
 }
 
-export function openCollectionDetail(id, { restore = null, source = null } = {}) {
+export function openCollectionDetail(id, { restore = null, source = null, ref = null, ancestors = [] } = {}) {
   id = collectionId(id);
-  const c = collectionDetail(id, raw(), undefined, restore?.ref);
+  const c = collectionDetail(id, raw(), undefined, restore?.ref || ref);
   if (!c) return;
   if (!editor.sheetKind) {
     editor.lastFocus = source || document.activeElement;
     trail.length = 0;
+    trail.push(...ancestors);
   }
   const state = {
     id, ref: { id, name: c.name, po: c.po, backdrop: c.backdrop },

@@ -1,9 +1,12 @@
+import { collectionRuleMatches } from "./collection-integration.js";
+import { collectionRuleIndex } from "../services/collections.js";
 import { countryName, locationSummary, matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel, recordedLanguageName } from "./title-location.js";
 import { isCompleted, keyer, latestRated, newestFirst } from "./library.js";
 import { titleSearchText, matchesTitle } from "./title-search-text.js";
 import { STATUS } from "./validation.js";
 
-function matchingRows(rule, data, key = keyer(data), locations) {
+function matchingRows(rule, data, key = keyer(data), locations, collections) {
+  if (rule.collectionStatus && !collections) collections = collectionRuleIndex(data);
   const locationRule = rule.country || rule.language || rule.originalLanguage;
   if (locationRule && !locations) locations = locationIndex(data, key);
   const locationMatches = e => {
@@ -22,6 +25,7 @@ function matchingRows(rule, data, key = keyer(data), locations) {
         (!rule.kind || e.kind === rule.kind) &&
         (!rule.genre || e.genres.includes(rule.genre)) &&
         locationMatches(e) &&
+        collectionRuleMatches(e, rule.collectionStatus, collections) &&
         (!rule.tag || e.tags.includes(rule.tag)) &&
         (!rule.rating || e.rating >= +rule.rating) &&
         (!rule.length || (e.runtime > 0 && e.runtime <= +rule.length)) &&
@@ -99,7 +103,8 @@ function smartTitles(rule, index) {
   // The original rules still all match one underlying entry. History-based
   // rules apply to the whole title, never just the matching log.
   const hits = new Map();
-  for (const e of matchingRows(rule, index.data, index.key, index.locations)) {
+  if (rule.collectionStatus && !index.collections) index.collections = collectionRuleIndex(index.data);
+  for (const e of matchingRows(rule, index.data, index.key, index.locations, index.collections)) {
     const k = index.key(e);
     if (!hits.has(k)) hits.set(k, []);
     hits.get(k).push(e);
@@ -161,6 +166,7 @@ function ruleParts(r) {
     r.source === "watch" ? "Watchlist" : r.source === "diary" ? "Diary" : "",
     r.kind === "film" ? "Films" : r.kind === "tv" ? "TV shows" : "",
     r.genre,
+    ({ any: "In a film collection", "in-progress": "Collection in progress", completed: "Completed collection", "not-started": "Unstarted collection" })[r.collectionStatus] || "",
     r.country ? "Country: " + (r.country === "unknown" ? "Unknown" : countryName(r.country)) : "",
     r.originalLanguage ? "Original language: " + originalLanguageLabel(r.originalLanguage) : "",
     r.language ? "Language tag: " + recordedLanguageName(r.language) : "",
@@ -187,7 +193,7 @@ function ruleIcon(r) {
   if (r.fav || r.liked) return "heart";
   if (r.rating) return "star";
   if (r.length) return "clock";
-  if (r.kind === "film") return "film";
+  if (r.kind === "film" || r.collectionStatus) return "film";
   if (r.kind === "tv" || r.tvStatus) return "tv";
   if (r.tag) return "tag";
   if (r.source === "watch") return "bookmark";

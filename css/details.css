@@ -758,3 +758,27 @@ button.eh.wd {
   .collection-film-add { width: 40px; height: 40px; }
   .collection-hero .hero-t b { font-size: 23px; }
 }
+
+/* Reusable collection links: one clear touch target, compact progress. */
+.detail-collection:not([hidden]), #suggestion-collection:not([hidden]) { margin: 14px 0; }
+.collection-link, .collection-resume-card, .collection-stat-rank {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  width: 100%; padding: 10px; text-align: left; color: var(--ink);
+  background: var(--surf-2); border: 1px solid var(--line); border-radius: 12px;
+}
+.collection-link:is(:hover,:focus-visible), .collection-resume-card:is(:hover,:focus-visible), .collection-stat-rank:is(:hover,:focus-visible) { border-color: var(--accent); }
+.collection-link-art, .collection-resume-art {
+  display: block; width: 52px; aspect-ratio: 2/3; flex: 0 0 auto; border-radius: 7px; overflow: hidden;
+  background: url(../assets/icon-192.png) center / 24px auto no-repeat, linear-gradient(140deg,var(--surf-2),var(--bg));
+}
+.collection-link-art img, .collection-resume-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.collection-link-art img.broken, .collection-resume-art img.broken { opacity: 0; }
+.collection-link-copy, .collection-resume-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; }
+.collection-link-copy strong, .collection-resume-copy strong { font: 700 15px/1.3 var(--body); overflow-wrap: anywhere; }
+.collection-link-copy small, .collection-resume-copy small { font: 500 12px/1.3 var(--body); color: var(--mute); }
+.collection-link-meta { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; color: var(--mute); font: 500 12px/1.35 var(--body); }
+.collection-link-meta b { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.collection-link .collection-progress, .collection-resume-card .collection-progress { margin: 2px 0 0; height: 5px; }
+.collection-link-arrow { width: 18px; height: 18px; flex: 0 0 auto; color: var(--mute); }
+.collection-link .collection-progress.complete::-webkit-progress-value { background: var(--tv); }
+.collection-link .collection-progress.complete::-moz-progress-bar { background: var(--tv); }

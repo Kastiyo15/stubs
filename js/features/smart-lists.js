@@ -95,7 +95,8 @@ function smartEdit(l) {
     '<div class="smart-builder-heading"><h3 id="smart-rules-heading">Rules</h3><span>Match all rules</span></div>' +
     '<div id="smart-rule-rows"></div><p id="smart-no-rules">No rules — includes all diary and watchlist titles.</p>' +
     '<button type="button" id="smart-add-rule" class="btn">' + icon("plus") + ' Add rule</button>' +
-    '<p id="smart-rule-note" hidden role="status">Complete or remove the unfinished rule to save.</p></section>' +
+    '<p id="smart-rule-note" hidden role="status">Complete or remove the unfinished rule to save.</p>' +
+    '<p class="hint" id="smart-collection-note" hidden>Uses known TMDB film collections. Check collections in Lists to load missing metadata.</p></section>' +
     '<section class="smart-builder-preview" aria-labelledby="smart-preview-heading">' +
     '<div class="smart-builder-heading"><h3 id="smart-preview-heading">Live preview</h3>' +
     '<span id="matches" role="status" aria-live="polite"></span></div>' +
@@ -166,6 +167,7 @@ function smartEdit(l) {
     const remaining = availableFields(fields, rows).length;
     $("#smart-no-rules").hidden = !!rows.length;
     $("#smart-rule-note").hidden = !incomplete;
+    $("#smart-collection-note").hidden = !rows.some(row => row.field === "collectionStatus");
     add.disabled = incomplete || !remaining;
     add.title = !remaining ? "All available rule types are in use" : "";
     save.disabled = incomplete;

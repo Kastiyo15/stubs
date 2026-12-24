@@ -1,3 +1,4 @@
+import { continuationSection } from "../features/collection-integrations.js";
 import { updateEdges } from "../events/drag-scroll.js";
 import { imgOf } from "../components/artwork.js";
 import { popup, titleRows, tool } from "../components/dialog.js";
@@ -113,7 +114,7 @@ function miniCard(e, showDate = true) {
 
 function renderHome() {
   const el = $("#home"),
-    list = all();
+    list = all(), collectionScroll = el.querySelector(".collection-resume-strip")?.scrollLeft || 0;
   if (!list.length) {
     el.innerHTML =
       '<div class="empty"><h2>Welcome to Stubs</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';
@@ -208,6 +209,8 @@ function renderHome() {
   h += '<div class="panel"><h2>Recommended for you</h2><div id="recs"></div></div>';
   el.innerHTML = h;
   arrangeHome(el, list);
+  const collectionStrip = el.querySelector(".collection-resume-strip");
+  if (collectionStrip) collectionStrip.scrollLeft = collectionScroll;
   bindShelves(el);
   paintRecsCached();
   observeScores();
@@ -219,6 +222,7 @@ function renderHome() {
 
 const homeNames = {
   resume: "Continue watching & stats",
+  collections: "Continue a collection",
   recent: "Recently logged",
   favourites: "Favourites",
   memories: "On this day",
@@ -292,8 +296,15 @@ function arrangeHome(el, list) {
     recent: [el.querySelector(".recent")?.parentElement],
     favourites: [el.querySelector(".favourites")?.parentElement],
     recs: [el.querySelector("#recs")?.parentElement],
+    collections: [],
     memories: [],
   };
+  const collectionMarkup = continuationSection("home-collections").html;
+  if (collectionMarkup) {
+    const node = document.createElement("div");
+    node.innerHTML = collectionMarkup;
+    nodes.collections.push(node.firstElementChild);
+  }
   if (mem.length) {
     const m = document.createElement("div");
     m.className = "panel memory-panel";
@@ -310,7 +321,7 @@ function arrangeHome(el, list) {
       for (const n of nodes[k])
         if (n) {
           const head = n.querySelector("h2");
-          if (head && k !== "memories")
+          if (head && k !== "memories" && k !== "collections")
             head.insertAdjacentHTML(
               "beforeend",
               ' <button class="plink" data-all="' + k + '">View all</button>',

@@ -44,8 +44,26 @@ export function collectionDetail(id, rows = raw(), cache = collectionCache, fall
   if (!id) return null;
   const stored = cache.collection(id);
   if (stored) return { ...collectionProgress(stored.value, rows), fresh: stored.fresh };
-  return collectionSnapshot(rows, cache).collections.find(c => c.id === id) ||
-    (collectionId(fallback?.id) === id ? { ...fallback, parts: null, fresh: false } : null);
+  if (collectionId(fallback?.id) === id) return { ...fallback, parts: null, fresh: false };
+  return collectionSnapshot(rows, cache).collections.find(c => c.id === id) || null;
+}
+
+// Use the exact movie namespace for both cached and ordinary detail lookups.
+export function collectionForMovie(id, rows = raw(), cache = collectionCache) {
+  id = collectionId(id);
+  const ref = id && cache.membership(id)?.value;
+  return ref ? collectionDetail(ref.id, rows, cache, ref) : null;
+}
+
+// Build once, lazily, when a Smart List actually uses the collection rule.
+export function collectionRuleIndex(rows, cache = collectionCache) {
+  const seed = collectionSnapshot(rows, cache), byCollection = new Map(seed.collections.map(c => [c.id, c]));
+  const index = new Map();
+  for (const id of linkedMovieIds(rows)) {
+    const ref = cache.membership(id)?.value;
+    if (ref && byCollection.has(ref.id)) index.set(id, byCollection.get(ref.id));
+  }
+  return index;
 }
 
 export async function loadCollectionDetails(id, { cache = collectionCache, request = discoveryRequest } = {}) {

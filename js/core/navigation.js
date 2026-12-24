@@ -4,12 +4,13 @@ import { renderFilters } from "../components/filters.js";
 import { diaryNav, watchLayout, watchNav } from "../components/pagination.js";
 import { $, RM } from "./dom.js";
 import { all, uniq, wlAll } from "./library.js";
-import { appState, ui, viewState } from "./state.js";
+import { appState, editor, ui, viewState } from "./state.js";
 import { renderDiary } from "../pages/diary.js";
 import { renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
 import { closeSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
+import { refreshTitleCollection } from "../features/collection-integrations.js";
 import { refreshCollectionPanel } from "../features/collection-panel.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
 import { renderStats } from "../pages/stats.js";
@@ -38,6 +39,7 @@ function render() {
 
 function paint() {
   const previous = lastView;
+  const originCollection = editor.sheetKind && editor.lastFocus?.dataset.openCollection;
   if (ui.view !== "lists") {
     viewState.smartDetail = null;
     $("#ptitle").removeAttribute("title");
@@ -103,6 +105,8 @@ function paint() {
   else if (v === "stats") renderStats(switching);
   paintFoot();
   refreshCollectionPanel();
+  refreshTitleCollection();
+  if (originCollection && !editor.lastFocus?.isConnected) editor.lastFocus = $("#" + v + ' [data-open-collection="' + originCollection + '"]') || $("#v-" + v) || $("#menu");
   if (v !== lastView) {
     lastView = v;
     enterView(v, previous);

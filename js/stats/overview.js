@@ -1,3 +1,7 @@
+import { collectionStatsSection } from "../components/collection-links.js";
+import { collectionStats } from "../core/collection-integration.js";
+import { hiddenCollections } from "../features/collection-integrations.js";
+import { collectionSnapshot } from "../services/collections.js";
 import { facetText } from "../components/filters.js";
 import { esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
@@ -46,6 +50,9 @@ function statOverview(ctx) {
   else
     metrics.push(["Viewing days", new Set(dated.map((x) => x.watched)).size, "Based on log dates", 4]);
   let h = statMetrics(metrics);
+  // Collection completion is lifetime progress; do not misrepresent a
+  // selected year or a TV-only selection as full film collection statistics.
+  if (ui.year === "all" && ui.skind !== "tv") h += collectionStatsSection(collectionStats(collectionSnapshot().collections, hiddenCollections()));
   const highlights = [],
     used = new Set();
   function add(label, e, sub) {

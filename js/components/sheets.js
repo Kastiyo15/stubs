@@ -90,8 +90,10 @@ function closeSheet() {
 // Entry editors opened from a collection return to that collection on
 // save or cancel, instead of losing the user's place in the overview.
 function openEntryWithCollectionReturn(open) {
+  const at = trail.map(p => p.kind).lastIndexOf("collection");
   const point = editor.collectionReturn || (editor.sheetKind === "collection"
-    ? captureCollectionPanel() : [...trail].reverse().find(p => p.kind === "collection")?.collection);
+    ? { ...captureCollectionPanel(), ancestors: trail.slice() }
+    : at >= 0 ? { ...trail[at].collection, ancestors: trail.slice(0, at) } : null);
   const origin = editor.lastFocus;
   editor.lastFocus = null;
   closeSheet();
@@ -107,7 +109,7 @@ function closeEntryOrReturn() {
   const point = editor.sheetKind === "entry" ? editor.collectionReturn : null;
   const origin = editor.lastFocus;
   closeSheet();
-  if (point) openCollectionDetail(point.id, { restore: point, source: origin?.isConnected ? origin : null });
+  if (point) openCollectionDetail(point.id, { restore: point, ancestors: point.ancestors || [], source: origin?.isConnected ? origin : null });
 }
 
 function showNotice(html) {
@@ -137,6 +139,7 @@ function requestClose() {
 function saveTrail() {
   trail.push({
     id: editor.detail?.id,
+    refocus: editor.sheetKind === "detail" && document.activeElement?.matches("[data-open-collection]") ? "[data-open-collection]" : undefined,
     kind: editor.sheetKind,
     collection: editor.sheetKind === "collection" ? captureCollectionPanel() : undefined,
     name: editor.person?.name,
@@ -158,7 +161,7 @@ function trailBack() {
   if (!prev) return;
   if (prev.kind === "person") openPerson(prev.name, prev.field, prev);
   else if (prev.kind === "collection" && prev.collection) openCollectionDetail(prev.collection.id, { restore: prev.collection });
-  else openDetail(prev.id);
+  else openDetail(prev.id, { refocus: prev.refocus });
   sBody().scrollTop = prev.scroll;
   if (prev.kind === "detail" && $("#detail-extra"))
     $("#detail-extra").dataset.restore = prev.scroll;

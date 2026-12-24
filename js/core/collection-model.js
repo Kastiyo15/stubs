@@ -37,6 +37,8 @@ export function normalizeCollection(data) {
       backdrop: safeImg(row.backdrop_path ?? row.backdrop),
       genres: [...new Set((Array.isArray(row.genres) ? row.genres : (Array.isArray(row.genre_ids) ? row.genre_ids.map(id => GNAME[id]).filter(Boolean) : []))
         .map(g => canonGenre(typeof g === "string" ? g : g?.name)).filter(Boolean))],
+      gids: [...new Set((Array.isArray(row.genre_ids) ? row.genre_ids : Array.isArray(row.gids) ? row.gids : []).map(Number).filter(n => Number.isSafeInteger(n) && n > 0))],
+      adult: !!row.adult,
       ...locationFromResult(row), ...knownLocation(row),
       ov: String(row.overview ?? row.ov ?? "").trim().slice(0, 2500),
       va: Math.max(0, Math.min(10, Number(row.vote_average ?? row.va) || 0)),

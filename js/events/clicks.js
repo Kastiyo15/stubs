@@ -1,3 +1,4 @@
+import { handleCollectionIntegration } from "../features/collection-integrations.js";
 import { handleCollectionPanel } from "../features/collection-panel.js";
 import { handleCollectionOverview, renderCollectionOverview } from "../pages/collections.js";
 import { checkCollections, collectionScanBusy } from "../features/collection-backfill.js";
@@ -101,6 +102,7 @@ function initClicks() {
     if (handleSuggestions(t, a) !== false) return;
 
     if (handleSmartDetail(t, a) !== false) return;
+    if (handleCollectionIntegration(t) !== false) return;
     if (handleCollectionPanel(t, a) !== false) return;
     if (handleCollectionOverview(t, a) !== false) return;
     if (a === "collections-log") return openSheet();

@@ -51,7 +51,7 @@ export function initDragScroll() {
       stretch = d.pull;
     const velocity = event.timeStamp - d.time > 85 ? 0 : d.velocity;
     let end = Math.max(0, Math.min(max, initial + velocity * 165));
-    if (!stretch && d.horizontal && target.matches(".disc-strip,.hscroll")) {
+    if (!stretch && d.horizontal && target.matches(".disc-strip,.hscroll,.collection-resume-strip")) {
       const first = target.firstElementChild;
       if (first) {
         const stride = first.offsetWidth + (parseFloat(getComputedStyle(target).columnGap) || 0);

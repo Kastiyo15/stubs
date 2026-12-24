@@ -1,3 +1,4 @@
+import { refreshTitleCollection } from "./collection-integrations.js";
 import { fillLocation, locationFromResult, locationText } from "../core/title-location.js";
 import { reviewActions } from "../components/finishing.js";
 import { accent } from "../components/review-motion.js";
@@ -219,6 +220,7 @@ function openDetail(id, opts) {
     (pills.length
       ? '<div class="pills">' + pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>"
       : "") +
+    (e.kind === "film" && e.tmdb ? '<div class="detail-collection" id="detail-collection" hidden></div>' : "") +
     sec("", e.tags.length ? '<div class="frow">' + tagPills(e) + "</div>" : "") +
     sec("Detailed ratings", !e.wl ? scoreBreakdown(e) : "") +
     sec("", tvBlock(e)) +
@@ -331,6 +333,7 @@ function openDetail(id, opts) {
     if (focus?.dataset.act === "d-fav") accent(focus, fv);
     else bump(focus);
   }
+  refreshTitleCollection();
   if ($("#detail-extra")) enhanceDetail(e);
   if (e.wl && e.tmdb && appState.config.tmdb.trim()) showProviders(e);
 }
@@ -354,6 +357,7 @@ async function enhanceDetail(e) {
   try {
     const d = await mediaDetails(scorePath(e));
     if (!box.isConnected) return;
+    refreshTitleCollection();
     const locMeta = locationFromResult(d);
     const locEntry = { ...e };
     fillLocation(locEntry, locMeta);

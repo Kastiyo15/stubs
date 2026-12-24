@@ -1,3 +1,7 @@
+import { collectionProgressText } from "../components/collection-links.js";
+import { filterCollections } from "../core/collection-overview.js";
+import { hiddenCollections, openLinkedCollection } from "./collection-integrations.js";
+import { collectionSnapshot } from "../services/collections.js";
 import { locationText } from "../core/title-location.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
@@ -33,16 +37,18 @@ function makeSearch(q, rows = raw()) {
 
 function globalFind() {
   if (editor.sheetKind || tool.open) return;
+  const origin = document.activeElement;
   popup(
     "Search Stubs",
-    '<input id="global-q" type="search" placeholder="Titles, people, lists, reviews…" aria-label="Search everything"><div id="global-results"></div>',
+    '<input id="global-q" type="search" placeholder="Titles, people, lists, collections…" aria-label="Search everything"><div id="global-results"></div>',
   );
   const q = $("#global-q"),
     out = $("#global-results"),
     rows = raw(),
     ls = rawLists(), smart = smartLists(), index = smartIndex(rows, ls.flatMap((l) => l.items)),
     custom = ls.map(l => ({ l, rows: customTitles(l, index) })),
-    smartMatches = smart.map(l => ({ l, rows: smartTitles(l.rule, smartIndex(rows)) }));
+    smartMatches = smart.map(l => ({ l, rows: smartTitles(l.rule, smartIndex(rows)) })),
+    collections = collectionSnapshot(rows).collections;
   q.focus();
   function find() {
     const v = q.value.trim().toLowerCase(),
@@ -104,6 +110,9 @@ function globalFind() {
         (l) => esc(l.name),
         (l) => openCustomDetail(l.id),
       );
+      h += group("Collections", filterCollections(collections, { query: v, hidden: hiddenCollections() }),
+        c => thumb(c) + '<span>' + esc(c.name) + '<small>' + esc(collectionProgressText(c)) + '</small></span>',
+        c => openLinkedCollection(c.id, { source: origin, ref: c }));
       h += group(
         "Smart Lists", smartMatches.filter(({l, rows}) => matchesSearch(l, rows, v)).map(({l}) => l),
         (l) => esc(l.name), (l) => openSmartDetail(l.id),

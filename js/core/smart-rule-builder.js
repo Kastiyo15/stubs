@@ -9,7 +9,7 @@ const pairs = (values, label = String) => values.map((v) => [String(v), label(v)
 
 function ruleFields(data, saved = {}) {
   const fields = {
-    source: { label: "Collection", choices: [["diary", "Diary"], ["watch", "Watchlist"]] },
+    source: { label: "Library source", choices: [["diary", "Diary"], ["watch", "Watchlist"]] },
     kind: { label: "Type", choices: [["film", "Film"], ["tv", "TV"]] },
     genre: { label: "Genre", choices: pairs(distinct(data.flatMap((e) => e.genres))) },
     country: { label: "Country", choices: [...pairs(locationChoices([countryName("GB"), countryName("US"), ...data.flatMap(e => (e.countries || []).map(countryName))])), ["unknown", "Unknown / not recorded"]] },
@@ -24,6 +24,7 @@ function ruleFields(data, saved = {}) {
     decade: { label: "Release decade", choices: pairs(distinct(data.map((e) => Math.floor(e.year / 10) * 10)).sort((a, b) => +b - +a), (v) => v + "s") },
     watchedYear: { label: "Year logged", choices: pairs(distinct([today().slice(0, 4), ...data.filter((e) => !e.wl && e.watched).map((e) => e.watched.slice(0, 4))]).sort().reverse()) },
     seen: { label: "Diary status", choices: [["yes", "Logged"], ["no", "Not logged"]] },
+    collectionStatus: { label: "Film collection", choices: [["any", "Part of a known collection"], ["in-progress", "Collection in progress"], ["completed", "Completed collection"], ["not-started", "Collection not started"]] },
     completion: { label: "Completion", choices: [["yes", "Completed"], ["no", "Unfinished"]] },
     viewCount: { label: "Diary logs", choices: pairs([2, 3, 5, 10], (v) => v + " or more") },
     tvStatus: { label: "TV status", choices: Object.entries(STATUS) },
@@ -70,6 +71,7 @@ function smartTemplates() {
     { id: "year", name: "Logged in " + year, rule: { watchedYear: year } },
     { id: "tv", name: "Currently watching", rule: { kind: "tv", tvStatus: "watching" } },
     { id: "international", name: "Non-English watchlist", rule: { source: "watch", originalLanguage: "non-en" } },
+    { id: "collection-watchlist", name: "Collection films to watch", rule: { source: "watch", kind: "film", seen: "no", collectionStatus: "in-progress" } },
     { id: "english", name: "English-language watchlist", rule: { source: "watch", originalLanguage: "en" } },
   ];
 }

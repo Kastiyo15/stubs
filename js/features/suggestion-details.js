@@ -1,3 +1,6 @@
+import { collectionLink } from "../components/collection-links.js";
+import { collectionForMovie } from "../services/collections.js";
+import { openLinkedCollection } from "./collection-integrations.js";
 import { knownLocation, locationText } from "../core/title-location.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
@@ -31,7 +34,7 @@ function suggestionInfo(input, opts = {}) {
     '<div class="tool-row">' + thumb(c) + '<span><span id="suggestion-meta">' + metaLine() +
     '</span><small id="suggestion-location"' + (locationText(current) ? "" : " hidden") + ">"+ esc(locationText(current)) + '</small><small id="suggestion-public">' + (c.va ? "TMDB " + Number(c.va).toFixed(1) : "") +
     '</small></span></div><p id="suggestion-overview"' + (!c.ov ? " hidden" : "") + '>' + esc(c.ov) +
-    '</p><div id="match-info"></div><div class="frow suggestion-primary">' +
+    '</p><div id="match-info"></div><div id="suggestion-collection" hidden></div><div class="frow suggestion-primary">' +
     (known ? '<button type="button" class="btn" id="disc-view">View in library</button>' :
       '<button type="button" class="btn" id="disc-add">+ Watchlist</button>') +
     '<button type="button" class="btn pri" id="disc-log">' + label + '</button>' +
@@ -48,6 +51,18 @@ function suggestionInfo(input, opts = {}) {
     (connected ? '<div class="dsec" id="availability">Checking availability…</div>' : ""));
   const summary = $("#match-info"), availability = $("#availability"), overview = $("#suggestion-overview");
   const live = () => summary.isConnected && tool.open;
+  function showCollection() {
+    if (!live() || c.kind !== "film" || opts.recommendations === false) return;
+    const slot = $("#suggestion-collection"), ref = collectionForMovie(c.id);
+    if (!ref) return;
+    slot.innerHTML = collectionLink(ref);
+    slot.hidden = false;
+    slot.querySelector("button").onclick = () => {
+      tool.close();
+      openLinkedCollection(ref.id, { ref, source: origin });
+    };
+  }
+  showCollection();
   function explain(value) {
     if (!live()) return;
     summary.innerHTML = value ? badge(value) + " " + esc(value.reasons.join(" · ")) +
@@ -131,6 +146,7 @@ function suggestionInfo(input, opts = {}) {
     overview.textContent = current.ov;
     overview.hidden = !current.ov;
     collection = d.belongs_to_collection;
+    showCollection();
     const series = tool.querySelector('[data-feedback="series"]');
     if (collection?.id && series) series.hidden = false;
   }).catch(() => {});

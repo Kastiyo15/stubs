@@ -450,3 +450,33 @@
 /* Reserve room on compact resume rows for their shared quick-action menu. */
 #home .resume .cmain { padding-right: 47px; }
 #home .hscroll .qa { top: 6px; right: 6px; width: 32px; height: 32px; }
+
+/* The same local continuation shelf works on Home and Discover. */
+.collection-resume-section { margin: 18px 0 0; min-width: 0; }
+.collection-resume-heading {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 10px;
+}
+.collection-resume-heading h2, #home .collection-resume-heading h2 {
+  font: 800 21px/1.2 var(--display); letter-spacing: -.025em; margin: 0;
+}
+.collection-resume-heading .plink { flex: 0 0 auto; }
+.collection-resume-strip {
+  display: grid; grid-auto-flow: column; grid-auto-columns: min(330px, 90%);
+  align-items: stretch; gap: 12px; min-width: 0; overflow-x: auto; overflow-y: hidden;
+  padding: 2px 2px 8px; scrollbar-width: thin; overscroll-behavior-inline: contain;
+}
+.collection-resume-card { min-height: 118px; padding: 10px; }
+.collection-resume-card .collection-resume-art { width: 62px; }
+.collection-resume-copy strong {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.collection-resume-copy .collection-resume-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.collection-resume-copy .collection-link-meta { margin-top: auto; }
+.collection-resume-card .collection-link-arrow { width: 14px; }
+@media (max-width: 599px) {
+  .collection-resume-heading h2, #home .collection-resume-heading h2 { font-size: 19px; }
+  .collection-resume-strip { grid-auto-columns: min(320px, 96%); gap: 9px; }
+  .collection-resume-card { gap: 9px; }
+  .collection-resume-card .collection-resume-art { width: 56px; }
+}
