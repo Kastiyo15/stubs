@@ -10,6 +10,7 @@ import { renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
 import { closeSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
+import { refreshCollectionPanel } from "../features/collection-panel.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
 import { renderStats } from "../pages/stats.js";
 import { renderWatch } from "../pages/watchlist.js";
@@ -101,6 +102,7 @@ function paint() {
   else if (v === "lists") renderLists(switching);
   else if (v === "stats") renderStats(switching);
   paintFoot();
+  refreshCollectionPanel();
   if (v !== lastView) {
     lastView = v;
     enterView(v, previous);

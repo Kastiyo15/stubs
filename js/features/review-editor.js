@@ -1,6 +1,6 @@
 import { fieldVisible, accent, saving, markCard } from "../components/review-motion.js";
 import { stars } from "../components/ratings.js";
-import { closeSheet, showNotice, showSheet } from "../components/sheets.js";
+import { closeEntryOrReturn, openEntryWithCollectionReturn, showNotice, showSheet } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { GENRES, IMG, PROMPTS, TAGS } from "../core/constants.js";
 import { $, bump, esc } from "../core/dom.js";
@@ -600,7 +600,7 @@ async function doSave(asWl) {
     complete(true);
     if (!out.wl && !!out.fav !== !!editor.draft._fav0) setFav(out, !!out.fav);
     offerUndo(before, "Entry saved");
-    closeSheet();
+    closeEntryOrReturn();
     render();
     markCard(out.id);
     toast(out.wl ? "Added to your watchlist." : "Saved.");
@@ -638,7 +638,7 @@ function doDelete() {
   try {
     const w = editor.draft.wl;
     if (removeEntry(editor.draft.id)) {
-      closeSheet();
+      closeEntryOrReturn();
       render();
       toast(w ? "Removed from your watchlist." : "Deleted.");
     }
@@ -661,9 +661,7 @@ function handleEditor(t, a) {
       return showNotice("<p>Save or discard your changes first, then pick a recent title.</p>");
     const src = all().find((x) => x.id === t.dataset.id);
     if (!src) return;
-    editor.lastFocus = null;
-    closeSheet();
-    return openSheet(null, { again: src });
+    return openEntryWithCollectionReturn(() => openSheet(null, { again: src }));
   }
   if (a === "save") return doSave();
   if (a === "delete") return askDelete();
@@ -684,18 +682,14 @@ function handleEditor(t, a) {
       return showNotice("<p>Save or discard your changes first, then choose Watched again.</p>");
     const src = all().find((x) => x.id === editor.draft.id);
     if (!src) return;
-    editor.lastFocus = null;
-    closeSheet();
-    return openSheet(null, { again: src });
+    return openEntryWithCollectionReturn(() => openSheet(null, { again: src }));
   }
   if (a === "login-sheet") {
     if (JSON.stringify(readForm()) !== editor.draft._snap)
       return showNotice("<p>Save or discard your changes first, then choose Log it.</p>");
     const src = wlAll().find((x) => x.id === editor.draft.id);
     if (!src) return;
-    editor.lastFocus = null;
-    closeSheet();
-    return openSheet(null, { fromWl: src });
+    return openEntryWithCollectionReturn(() => openSheet(null, { fromWl: src }));
   }
   if (t.dataset.kindSet) {
     editor.draft.kind = t.dataset.kindSet;

@@ -1,3 +1,4 @@
+import { updateCollectionFilmSort } from "../features/collection-panel.js";
 import { updateCollectionOverview } from "../pages/collections.js";
 import { goDiaryPage, pageSizes, watchLayout, watchSizes } from "../components/pagination.js";
 import { $ } from "../core/dom.js";
@@ -23,6 +24,7 @@ import { saveList } from "../services/writes.js";
 function initInputs() {
   document.addEventListener("change", (ev) => {
     const dd = ev.target.dataset || {};
+    if (ev.target.id === "collection-film-sort") return updateCollectionFilmSort(ev.target.value);
     if (ev.target.id === "c-home") {
       setNote("warn", "Unsaved changes.");
       return;

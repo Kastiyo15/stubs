@@ -50,6 +50,8 @@ const editor = {
   searchTimer: 0,
   episodeDraft: null,
   person: null,
+  collection: null,
+  collectionReturn: null,
   detail: null,
 };
 

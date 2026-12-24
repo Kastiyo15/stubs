@@ -1,3 +1,4 @@
+import { handleCollectionPanel } from "../features/collection-panel.js";
 import { handleCollectionOverview, renderCollectionOverview } from "../pages/collections.js";
 import { checkCollections, collectionScanBusy } from "../features/collection-backfill.js";
 import { browseRows, tool } from "../components/dialog.js";
@@ -7,6 +8,7 @@ import { closeQM, openQM, qAction, qm } from "../components/quick-actions.js";
 import {
   clearNotice,
   closeSheet,
+  closeEntryOrReturn,
   requestClose,
   saveTrail,
   showNotice,
@@ -99,6 +101,7 @@ function initClicks() {
     if (handleSuggestions(t, a) !== false) return;
 
     if (handleSmartDetail(t, a) !== false) return;
+    if (handleCollectionPanel(t, a) !== false) return;
     if (handleCollectionOverview(t, a) !== false) return;
     if (a === "collections-log") return openSheet();
     if (t.dataset.listTab) return selectListTab(t.dataset.listTab);
@@ -224,7 +227,7 @@ function initClicks() {
 
     if (a === "close") return requestClose();
     if (a === "keep") return clearNotice();
-    if (a === "discard") return closeSheet();
+    if (a === "discard") return closeEntryOrReturn();
     if (a === "export") return doExport();
     if (a === "pick") {
       const i = $("#imp");

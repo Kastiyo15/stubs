@@ -20,7 +20,8 @@ const path = c => (c.kind === "tv" ? "/tv/" : "/movie/") + (c.tmdb || c.id);
 
 function suggestionInfo(input, opts = {}) {
   const c = { ...input, genres: input.genres || [], ov: input.ov || "" };
-  const taste = profile(), known = libraryMatch(c, raw()), origin = document.activeElement;
+  const lookup = opts.lookup || (value => libraryMatch(value, raw()));
+  const taste = opts.recommendations === false ? null : profile(), known = lookup(c), origin = document.activeElement;
   const connected = !!(c.id && appState.config.tmdb.trim()), allowFeedback = !!c.id && opts.feedback !== false;
   const current = { ...c };
   let meta = {}, collection;
@@ -52,7 +53,7 @@ function suggestionInfo(input, opts = {}) {
     summary.innerHTML = value ? badge(value) + " " + esc(value.reasons.join(" · ")) +
       '<p class="hint">Estimated from your ratings and feedback, not a predicted star rating.</p>' : "";
   }
-  explain(c.match || match(c, taste, c.reason || ""));
+  if (taste) explain(c.match || match(c, taste, c.reason || ""));
   function finish(action, extra = {}) {
     tool.close();
     if (opts.remove && action !== "more" && action !== "list") opts.remove(input, extra.parts, action === "add");
@@ -61,16 +62,18 @@ function suggestionInfo(input, opts = {}) {
     if (action === "more") toast("More like this in your next recommendations.");
   }
   $("#disc-add")?.addEventListener("click", () => {
-    if (libraryMatch(current, raw())) return toast("Already in your library.");
-    if (!addWl(current)) return;
+    if (lookup(current)) return toast("Already in your library.");
+    if (!(opts.add ? opts.add(current, meta) : addWl(current))) return;
     finish("add"); toast("Added to Watchlist.");
   });
   $("#disc-view")?.addEventListener("click", () => {
     tool.close();
+    if (opts.openRecord) return opts.openRecord(current);
     openCandidateRecord(current);
   });
   $("#disc-log").onclick = () => {
     tool.close();
+    if (opts.openLog) return opts.openLog(current, meta);
     openCandidateLog(current, meta);
     if (origin?.isConnected && !origin.closest("#tools")) editor.lastFocus = origin;
   };
@@ -131,6 +134,7 @@ function suggestionInfo(input, opts = {}) {
     const series = tool.querySelector('[data-feedback="series"]');
     if (collection?.id && series) series.hidden = false;
   }).catch(() => {});
+  if (!taste) return;
   Promise.all([details, ...taste.seeds.map(e => request(path(e), { append_to_response: "keywords" }).catch(() => ({})))])
     .then(([d,...seeds]) => {
       if (!live()) return;

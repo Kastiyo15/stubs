@@ -6,6 +6,7 @@ import { stars } from "../components/ratings.js";
 import {
   clearNotice,
   closeSheet,
+  openEntryWithCollectionReturn,
   sBody,
   saveTrail,
   showNotice,
@@ -508,23 +509,17 @@ function handleDetails(t, a) {
     return openDetail(e.id, { refocus: '[data-act="d-fav"]' });
   }
   if (a === "d-edit") {
-    editor.lastFocus = null;
-    closeSheet();
-    return openSheet(t.dataset.id);
+    return openEntryWithCollectionReturn(() => openSheet(t.dataset.id));
   }
   if (a === "d-again") {
     const src = all().find((x) => x.id === t.dataset.id);
     if (!src) return;
-    editor.lastFocus = null;
-    closeSheet();
-    return openSheet(null, { again: src });
+    return openEntryWithCollectionReturn(() => openSheet(null, { again: src }));
   }
   if (a === "d-log") {
     const src = wlAll().find((x) => x.id === t.dataset.id);
     if (!src) return;
-    editor.lastFocus = null;
-    closeSheet();
-    return openSheet(null, { fromWl: src });
+    return openEntryWithCollectionReturn(() => openSheet(null, { fromWl: src }));
   }
   return false;
 }

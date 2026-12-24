@@ -1,6 +1,8 @@
+import { GNAME } from "./genre-ids.js";
+import { knownLocation, locationFromResult } from "./title-location.js";
 // Collections are a TMDB movie-only concept. Never match a film by title or
 // infer membership from a TV ID (the namespaces can overlap).
-import { cleanName, today } from "./format.js";
+import { canonGenre, cleanName, today } from "./format.js";
 import { latestRated, newestFirst } from "./library.js";
 import { okDate, okRating, okYear, safeImg } from "./validation.js";
 
@@ -33,6 +35,11 @@ export function normalizeCollection(data) {
       id, title, kind: "film", date, year: okYear(date.slice(0, 4)),
       po: safeImg(row.poster_path ?? row.po),
       backdrop: safeImg(row.backdrop_path ?? row.backdrop),
+      genres: [...new Set((Array.isArray(row.genres) ? row.genres : (Array.isArray(row.genre_ids) ? row.genre_ids.map(id => GNAME[id]).filter(Boolean) : []))
+        .map(g => canonGenre(typeof g === "string" ? g : g?.name)).filter(Boolean))],
+      ...locationFromResult(row), ...knownLocation(row),
+      ov: String(row.overview ?? row.ov ?? "").trim().slice(0, 2500),
+      va: Math.max(0, Math.min(10, Number(row.vote_average ?? row.va) || 0)),
     });
   }
   return {
@@ -57,13 +64,19 @@ export function collectionIndex(rows) {
     if (!id) continue;
     if (!byFilm.has(id)) byFilm.set(id, { views: [], watchlisted: false });
     const local = byFilm.get(id);
-    if (row.wl) local.watchlisted = true;
+    if (row.wl) {
+      local.watchlisted = true;
+      if (!local.watchlistEntry || newestFirst({ ...row, watched: row.watched || "" }, { ...local.watchlistEntry, watched: local.watchlistEntry.watched || "" }) < 0)
+        local.watchlistEntry = row;
+    }
     else local.views.push(row);
   }
   for (const local of byFilm.values()) {
     local.views.sort((a, b) => newestFirst({ ...a, watched: a.watched || "" }, { ...b, watched: b.watched || "" }));
     local.watched = local.views.length > 0;
-    local.rating = local.watched ? okRating(latestRated(local.views).rating) : 0;
+    local.ratedEntry = latestRated(local.views);
+    local.rating = local.ratedEntry ? okRating(local.ratedEntry.rating) : 0;
+    local.record = local.ratedEntry || local.watchlistEntry || null;
   }
   return byFilm;
 }
@@ -77,7 +90,7 @@ export function collectionProgress(collection, rows, asOf = today()) {
     // Future titles never affect completion. If there is no release date,
     // only an actual diary viewing establishes that the film was available.
     const release = part.date ? (part.date <= asOf ? "released" : "upcoming") : (watched ? "released" : "unknown");
-    return { ...part, release, watched, watchlisted, rating: local?.rating || 0 };
+    return { ...part, release, watched, watchlisted, rating: local?.rating || 0, recordId: local?.record?.id || "", viewCount: local?.views.length || 0 };
   });
   const released = parts.filter(p => p.release === "released");
   const watched = released.filter(p => p.watched);

@@ -1,7 +1,7 @@
 import { collectionId, collectionIndex, collectionProgress, linkedMovieIds } from "../core/collection-model.js";
 import { raw } from "../core/library.js";
 import { collectionCache } from "./collection-cache.js";
-import { tmdb } from "./tmdb.js";
+import { request as discoveryRequest } from "./discovery-requests.js";
 
 // A new snapshot always derives progress from today's diary/watchlist,
 // including imports, deleted entries, rewatches and sync changes.
@@ -37,11 +37,33 @@ export function collectionSnapshot(rows = raw(), cache = collectionCache) {
   };
 }
 
+// Open a known collection even if its last member was just removed from
+// the local library. The overview still only tracks library-linked collections.
+export function collectionDetail(id, rows = raw(), cache = collectionCache, fallback) {
+  id = collectionId(id);
+  if (!id) return null;
+  const stored = cache.collection(id);
+  if (stored) return { ...collectionProgress(stored.value, rows), fresh: stored.fresh };
+  return collectionSnapshot(rows, cache).collections.find(c => c.id === id) ||
+    (collectionId(fallback?.id) === id ? { ...fallback, parts: null, fresh: false } : null);
+}
+
+export async function loadCollectionDetails(id, { cache = collectionCache, request = discoveryRequest } = {}) {
+  id = collectionId(id);
+  if (!id) throw new Error("Invalid collection");
+  if (cache.collection(id)?.fresh) return cache.collection(id).value;
+  const path = "/collection/" + id, data = await request(path, {});
+  if (!cache.collection(id)?.fresh && !cache.observe(path, data)) throw new Error("Collection unavailable");
+  const record = cache.collection(id);
+  if (!record) throw new Error("Collection unavailable");
+  return record.value;
+}
+
 // Explicit, resumable backfill. One request at a time, at most 200 per run.
 // Prioritise missing collection details; these can satisfy further movie
 // checks through the parts returned by TMDB. Keep stale cached facts on failure.
 export async function scanCollectionMetadata(rows, {
-  cache = collectionCache, request = tmdb, limit = 200,
+  cache = collectionCache, request = discoveryRequest, limit = 200,
   shouldStop = () => false, onProgress = () => {},
   pause = () => new Promise(resolve => setTimeout(resolve, 150)),
 } = {}) {

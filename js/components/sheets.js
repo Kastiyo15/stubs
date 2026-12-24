@@ -4,6 +4,7 @@ import { trail } from "./dialog.js";
 import { $ } from "../core/dom.js";
 import { editor } from "../core/state.js";
 import { clearDraft } from "../features/drafts.js";
+import { captureCollectionPanel, openCollectionDetail } from "../features/collection-panel.js";
 import { openPerson } from "../features/people.js";
 import { readForm } from "../features/review-editor.js";
 import { relatedObserver } from "../features/similar-titles.js";
@@ -49,7 +50,7 @@ function lockScroll(on) {
 function showSheet(focusSel, keepScroll) {
   const sh = $("#sheet");
   clearConfirmation();
-  preparePanel(editor.sheetKind === "detail");
+  preparePanel(["detail", "collection"].includes(editor.sheetKind));
   structureSheet(sh);
   if (!keepScroll) sBody().scrollTop = 0;
   lockScroll(true);
@@ -79,9 +80,34 @@ function closeSheet() {
   editor.detail = null;
   editor.episodeDraft = null;
   editor.person = null;
+  editor.collection = null;
+  editor.collectionReturn = null;
   editor.sheetKind = null;
   if (editor.lastFocus && editor.lastFocus.focus && document.contains(editor.lastFocus))
     editor.lastFocus.focus({ preventScroll: true });
+}
+
+// Entry editors opened from a collection return to that collection on
+// save or cancel, instead of losing the user's place in the overview.
+function openEntryWithCollectionReturn(open) {
+  const point = editor.collectionReturn || (editor.sheetKind === "collection"
+    ? captureCollectionPanel() : [...trail].reverse().find(p => p.kind === "collection")?.collection);
+  const origin = editor.lastFocus;
+  editor.lastFocus = null;
+  closeSheet();
+  const result = open();
+  if (point && editor.sheetKind === "entry") {
+    editor.collectionReturn = point;
+    editor.lastFocus = origin;
+  }
+  return result;
+}
+
+function closeEntryOrReturn() {
+  const point = editor.sheetKind === "entry" ? editor.collectionReturn : null;
+  const origin = editor.lastFocus;
+  closeSheet();
+  if (point) openCollectionDetail(point.id, { restore: point, source: origin?.isConnected ? origin : null });
 }
 
 function showNotice(html) {
@@ -105,13 +131,14 @@ function requestClose() {
     );
     return;
   }
-  closeSheet();
+  closeEntryOrReturn();
 }
 
 function saveTrail() {
   trail.push({
     id: editor.detail?.id,
     kind: editor.sheetKind,
+    collection: editor.sheetKind === "collection" ? captureCollectionPanel() : undefined,
     name: editor.person?.name,
     field: editor.person?.field,
     back: editor.person?.back,
@@ -130,6 +157,7 @@ function trailBack() {
   const prev = trail.pop();
   if (!prev) return;
   if (prev.kind === "person") openPerson(prev.name, prev.field, prev);
+  else if (prev.kind === "collection" && prev.collection) openCollectionDetail(prev.collection.id, { restore: prev.collection });
   else openDetail(prev.id);
   sBody().scrollTop = prev.scroll;
   if (prev.kind === "detail" && $("#detail-extra"))
@@ -140,6 +168,8 @@ export {
   XSVG,
   clearNotice,
   closeSheet,
+  closeEntryOrReturn,
+  openEntryWithCollectionReturn,
   requestClose,
   sBody,
   saveTrail,

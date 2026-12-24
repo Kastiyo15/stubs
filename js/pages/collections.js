@@ -4,11 +4,12 @@ import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { readPref, remember, writePref } from "../core/preferences.js";
 import { reflow } from "../core/reflow.js";
-import { appState, ui, viewState } from "../core/state.js";
+import { appState, editor, ui, viewState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { collectionId } from "../core/collection-model.js";
 import { collectionDisplayStatus, collectionFilters, collectionSorts, filterCollections, hiddenCollectionIds } from "../core/collection-overview.js";
 import { collectionScanBusy, paintCollectionScanControls } from "../features/collection-backfill.js";
+import { openCollectionDetail } from "../features/collection-panel.js";
 import { collectionSnapshot } from "../services/collections.js";
 
 const statusLabels = {
@@ -33,7 +34,7 @@ function artwork(c) {
       art = posters.map(p => '<img src="' + IMG + 'w342' + esc(p) + '" alt="" loading="lazy" decoding="async">').join("");
     }
   }
-  return '<div class="collection-art' + mode + '">' + art + '</div>';
+  return '<span class="collection-art' + mode + '">' + art + '</span>';
 }
 
 function collectionCard(c, hidden) {
@@ -44,22 +45,25 @@ function collectionCard(c, hidden) {
     ? '<span class="collection-rating" aria-label="Average personal rating ' + c.averageRating.toFixed(1) + ' out of 5"><span aria-hidden="true">★</span> ' + c.averageRating.toFixed(1) + '</span>'
     : '<span class="collection-unrated" title="No personal rating" aria-label="Not rated"><span aria-hidden="true">★ —</span></span>';
   const future = !pending && [c.upcoming ? c.upcoming + " upcoming" : "", c.unknown ? c.unknown + " date unknown" : ""].filter(Boolean).join(" · ");
-  const metadata = pending ? '<p class="collection-pending">Film details not loaded yet</p>'
-    : '<div class="collection-stat-row"><span>' +
+  const metadata = pending ? '<span class="collection-pending">Film details not loaded yet</span>'
+    : '<span class="collection-stat-row"><span>' +
       (c.total ? c.watched + " of " + c.total + " watched" : "No confirmed releases") +
-      '</span>' + rating + '</div>' +
+      '</span>' + rating + '</span>' +
       (c.total ? '<progress class="collection-progress" value="' + c.watched + '" max="' + c.total + '" aria-label="' + esc(name + ": " + c.percent + "% watched") + '"></progress>' : '') +
-      '<div class="collection-stat-row collection-foot"><span>' +
+      '<span class="collection-stat-row collection-foot"><span>' +
       (c.total ? (c.remaining ? c.remaining + (c.remaining === 1 ? " film left" : " films left") : "All watched") : "Release dates pending") +
-      '</span>' + (c.total ? '<span class="collection-percent">' + c.percent + '%</span>' : '') + '</div>' +
-      (future ? '<p class="collection-future">' + esc(future) + '</p>' : '');
+      '</span>' + (c.total ? '<span class="collection-percent">' + c.percent + '%</span>' : '') + '</span>' +
+      (future ? '<span class="collection-future">' + esc(future) + '</span>' : '');
   const label = (hidden ? "Show " : "Hide ") + name;
+  const accessible = "View " + name + ", " + (pending ? "details pending" : c.total ? c.watched + " of " + c.total + " watched" : "no confirmed releases");
   return '<article class="card collection-card' + (status === "completed" ? " collection-complete" : "") + '" data-k="collection-' + c.id + '">' +
-    '<div class="collection-media">' + artwork(c) +
-    '<span class="collection-status ' + status + '">' + statusLabels[status] + '</span>' +
-    '<button type="button" class="collection-visibility" data-collection-toggle="' + c.id + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + (hidden ? eye : eyeOff) + '</button></div>' +
-    '<div class="collection-body"><h2 class="collection-title" title="' + esc(name) + '">' + esc(name) + '</h2>' +
-    '<div class="collection-metadata">' + metadata + '</div></div></article>';
+    '<button type="button" class="collection-open" data-collection-open="' + c.id + '" aria-label="' + esc(accessible) + '">' +
+    '<span class="collection-media">' + artwork(c) +
+    '<span class="collection-status ' + status + '">' + statusLabels[status] + '</span></span>' +
+    '<span class="collection-body"><span class="collection-title" title="' + esc(name) + '">' + esc(name) + '</span>' +
+    '<span class="collection-metadata">' + metadata + '</span></span></button>' +
+    '<button type="button" class="collection-visibility" data-collection-toggle="' + c.id + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + (hidden ? eye : eyeOff) + '</button></article>';
+
 }
 
 function emptyHtml(s, total, hiddenCount) {
@@ -100,7 +104,9 @@ function paintOverview() {
     : result.length + " of " + total + " collections";
   $("#collections-controls").hidden = !snapshot.found && !ui.collectionQuery && ui.collectionFilter === "all";
   paintCollectionScanControls(snapshot);
+  const origin = editor.sheetKind && editor.lastFocus?.dataset.collectionOpen;
   grid.innerHTML = result.length ? result.map(c => collectionCard(c, hidden.has(c.id))).join("") : emptyHtml(snapshot, total, hiddenCount);
+  if (origin) editor.lastFocus = grid.querySelector('[data-collection-open="' + collectionId(origin) + '"]') || $("#collections-query");
 }
 
 export function renderCollectionOverview(switching = false) {
@@ -122,6 +128,7 @@ export function updateCollectionOverview(change) {
 
 export function handleCollectionOverview(button, action) {
   if (ui.view !== "lists" || ui.ltab !== "collections" || viewState.smartDetail) return false;
+  if (button.dataset.collectionOpen) return openCollectionDetail(collectionId(button.dataset.collectionOpen), { source: button });
   if (button.dataset.collectionFilter) return updateCollectionOverview({ filter: button.dataset.collectionFilter });
   if (action === "collections-clear") {
     updateCollectionOverview({ query: "", filter: "all" });
