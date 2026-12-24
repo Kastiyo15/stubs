@@ -53,7 +53,7 @@ function cols(vals, labels, fx) {
   );
 }
 
-const fxFacet = (f) => (r) => 'data-fx="' + f + '" data-fv="' + esc(r.name) + '"';
+const fxFacet = (f) => (r) => 'data-fx="' + f + '" data-fv="' + esc(r.value ?? r.name) + '"';
 
 const fxPerson = (f) => (r) => 'data-fx="p:' + f + '" data-fv="' + esc(r.name) + '"';
 
@@ -164,9 +164,10 @@ function statMore(rows, limit, label, action = "View all " + rows.length + " " +
 function statRanking(rows, field, total) {
   if (!rows.length) return statNote("No matching titles with this information.");
   const high = field === "genres" && viewState.genreOrder === "rating";
+  const share = field === "languages" || field === "originalLanguage";
   return statMore(
     rows.map((r) => {
-      const w = high ? r.sum / r.r / 5 : r.n / (field === "languages" ? total : rows[0].n);
+      const w = high ? r.sum / r.r / 5 : r.n / (share ? Math.max(1, total) : rows[0].n);
       return (
         '<button class="rank-line" ' +
         fxFacet(field)(r) +
@@ -177,12 +178,12 @@ function statRanking(rows, field, total) {
         '%"></i></span><b>' +
         r.n +
         "</b><small>" +
-        (field === "languages" ? statPct(r.n, total) : r.r ? avgOf(r) + " ★" : "–") +
+        (share ? statPct(r.n, total) : r.r ? avgOf(r) + " ★" : "–") +
         "</small></button>"
       );
     }),
     7,
-    field,
+    field === "originalLanguage" ? "original languages" : field,
   );
 }
 

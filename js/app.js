@@ -20,7 +20,6 @@ import { offerUndo } from "./features/undo.js";
 import { paintFoot } from "./pages/settings.js";
 import { initWrites } from "./services/writes.js";
 import { connectSync, initSync, sync, syncOn } from "./services/sync.js";
-import { initTaste } from "./stats/taste.js";
 
 appState.store = loadStore();
 
@@ -48,7 +47,6 @@ connectSync(render, paintFoot);
 initWrites(offerUndo);
 initPagination();
 initFilters();
-initTaste();
 initMotion();
 initFinishing();
 initClicks();

@@ -1,3 +1,5 @@
+import { countryName } from "../core/title-location.js";
+import { locationStats } from "../core/location-stats.js";
 import { imgOf } from "../components/artwork.js";
 import { IMG } from "../core/constants.js";
 import { esc } from "../core/dom.js";
@@ -6,40 +8,16 @@ import { viewState } from "../core/state.js";
 import { tasteWorld } from "../data/world-map.js";
 import { statGrid, statNote, statPanel, statRank, statRanking } from "./charts.js";
 
-function countryShape(code, name) {
-  const key = name.toLowerCase();
-  const aliases = {
-    us: ["united states", "usa", "u.s.a."],
-    gb: ["uk", "great britain"],
-    kr: ["korea, republic of", "republic of korea"],
-    cz: ["czech republic"],
-    tr: ["türkiye"],
-    ru: ["russian federation"],
-    mk: ["north macedonia"],
-    hk: ["hong kong sar china"],
-    tw: ["taiwan, province of china"],
-  };
-  let local = "";
-  if (code && typeof Intl.DisplayNames === "function") {
-    try {
-      local = countryShape.names.of(code).toLowerCase();
-    } catch {}
-  }
-  return new Set(
-    [key, code.toLowerCase(), local, ...(aliases[code.toLowerCase()] || [])].filter(Boolean),
-  );
-}
-
 const regions = tasteWorld
   .concat([
     ["HK", "Hong Kong", ""],
     ["SG", "Singapore", ""],
     ["MT", "Malta", ""],
   ])
-  .map(([code, name, d]) => ({ code, name, d, keys: countryShape(code, name) }));
+  .map(([code, name, d]) => ({ code, name, d, keys: new Set([countryName(code).toLowerCase(), countryName(name).toLowerCase()]) }));
 
 function worldPanel(rows) {
-  if (!rows.length) return statNote("Add production countries to see the map.");
+  if (!rows.length) return statNote("Fill in country metadata to see the map.");
   const markers = { HK: [1765, 376], SG: [1703, 502], MT: [1167, 295] };
   const geo = regions
     .map(({ code, d, keys }) => {
@@ -63,21 +41,20 @@ function worldPanel(rows) {
     })
     .join("");
   return (
-    '<div class="world-layout"><div><svg class="world-map" viewBox="0 0 2160 870" aria-label="Production countries by title count" role="img">' +
+    '<div class="world-layout"><div><svg class="world-map" viewBox="0 0 2160 870" aria-label="Countries by title count" role="img">' +
     geo +
     '</svg><div class="map-label"><span id="map-readout">Select a highlighted country to open its titles</span><span>Fewer <i></i> More</span></div></div><div>' +
     statRanking(rows, "countries") +
     statNote(
-      "Titles can have multiple production countries. Small territories and unmatched names are listed here even if absent from the map.",
+      "Titles can have multiple countries of origin or production. Small territories and unmatched names are listed here even if absent from the map.",
     ) +
     "</div></div>"
   );
 }
 
 function statTaste({ u }) {
-  const genres = tally(u, "genres"),
-    countries = tally(u, "countries"),
-    languages = tally(u, "languages");
+  const genres = tally(u, "genres");
+  const { countries, languages, originalLanguages, countryKnown, originalKnown, total } = locationStats(u);
   const decades = new Map();
   for (const e of u)
     if (e.year) {
@@ -85,8 +62,6 @@ function statTaste({ u }) {
       if (!decades.has(decade)) decades.set(decade, []);
       decades.get(decade).push(e);
     }
-  if (!genres.length && !countries.length && !languages.length && !decades.size)
-    return statNote("Add genres, release years, languages or countries to explore your taste.");
   const years = [...decades].sort((a, b) => a[0] - b[0]),
     largest = Math.max(1, ...years.map((x) => x[1].length));
   const best = statRank(genres, 3)[0];
@@ -154,20 +129,19 @@ function statTaste({ u }) {
         statNote("Counts include all titles. Averages use rated titles only."),
     ) +
       statPanel(
-        "Languages",
-        statRanking(languages, "languages", u.length) +
-          statNote("Share of unique titles. A title can have more than one language."),
+        "Original languages",
+        statRanking(originalLanguages, "originalLanguage", total) +
+          statNote(originalKnown + " of " + total + " unique titles have confirmed original language metadata. Unknown titles are not treated as English or non-English.") +
+          (languages.length ? '<details class="taste-language-tags"><summary>Recorded language tags</summary>' +
+            statRanking(languages, "languages", total) +
+            statNote("Includes legacy and manually entered tags; a title can have more than one.") + "</details>" : ""),
       ) +
-      statPanel("Production countries · " + countries.length, worldPanel(countries), true) +
+      statPanel("Countries · " + countries.length, worldPanel(countries) +
+        statNote(countryKnown + " of " + total + " unique titles have country metadata. Co-productions count once per country."), true) +
       (years.length
         ? statPanel("Release decades", '<div class="eras">' + barsHtml + "</div>", true)
         : ""),
   );
 }
 
-function initTaste() {
-  if (typeof Intl.DisplayNames === "function")
-    countryShape.names = new Intl.DisplayNames(["en"], { type: "region" });
-}
-
-export { initTaste, statTaste };
+export { statTaste };

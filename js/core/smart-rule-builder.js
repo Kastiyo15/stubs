@@ -1,8 +1,10 @@
+import { countryName, languageCode, originalLanguageLabel, recordedLanguageName } from "./title-location.js";
 import { STATUS } from "./validation.js";
 import { today } from "./format.js";
 
 // Keep the saved flat rule schema and AND semantics used by existing Smart Lists.
 const distinct = (values) => [...new Set(values.filter(Boolean).map(String))].sort((a, b) => a.localeCompare(b));
+const locationChoices = values => [...new Map(distinct(values).map(v => [v.toLowerCase(), v])).values()];
 const pairs = (values, label = String) => values.map((v) => [String(v), label(v)]);
 
 function ruleFields(data, saved = {}) {
@@ -10,6 +12,9 @@ function ruleFields(data, saved = {}) {
     source: { label: "Collection", choices: [["diary", "Diary"], ["watch", "Watchlist"]] },
     kind: { label: "Type", choices: [["film", "Film"], ["tv", "TV"]] },
     genre: { label: "Genre", choices: pairs(distinct(data.flatMap((e) => e.genres))) },
+    country: { label: "Country", choices: [...pairs(locationChoices([countryName("GB"), countryName("US"), ...data.flatMap(e => (e.countries || []).map(countryName))])), ["unknown", "Unknown / not recorded"]] },
+    originalLanguage: { label: "Original language", choices: [...pairs(distinct(["en", ...data.map(e => languageCode(e.originalLanguage))]), originalLanguageLabel).sort((a,b) => a[1].localeCompare(b[1])), ["non-en", "Non-English"], ["unknown", "Unknown / not recorded"]] },
+    language: { label: "Recorded language tag", choices: pairs(locationChoices(data.flatMap(e => (e.languages || []).map(recordedLanguageName)))) },
     tag: { label: "Tag", choices: pairs(distinct(data.flatMap((e) => e.tags))) },
     rating: { label: "Rating", choices: pairs([0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5], (v) => v + " ★ or higher") },
     length: { label: "Runtime", choices: pairs([90, 120, 150, 180], (v) => v + " min or less") },
@@ -26,7 +31,8 @@ function ruleFields(data, saved = {}) {
   // Retain imported or older filter values, even if not currently in the library.
   for (const [key, field] of Object.entries(fields)) {
     if (saved[key] && !field.choices.some(([v]) => v === String(saved[key]))) {
-      field.choices.push([String(saved[key]), String(saved[key])]);
+      const label = key === "country" ? countryName(saved[key]) : key === "originalLanguage" ? originalLanguageLabel(saved[key]) : key === "language" ? recordedLanguageName(saved[key]) : String(saved[key]);
+      field.choices.push([String(saved[key]), label || String(saved[key])]);
     }
   }
   return fields;
@@ -63,6 +69,8 @@ function smartTemplates() {
     { id: "rewatches", name: "Most rewatched films", rule: { kind: "film", viewCount: "2" } },
     { id: "year", name: "Logged in " + year, rule: { watchedYear: year } },
     { id: "tv", name: "Currently watching", rule: { kind: "tv", tvStatus: "watching" } },
+    { id: "international", name: "Non-English watchlist", rule: { source: "watch", originalLanguage: "non-en" } },
+    { id: "english", name: "English-language watchlist", rule: { source: "watch", originalLanguage: "en" } },
   ];
 }
 

@@ -829,3 +829,10 @@ html[data-motion="full"] .smart-cover img {
 
 .smart-result-bar select { min-height: var(--ctl-sm); padding-block: 6px; font-size: 14px; }
 #smart-titles .smart-personal-rating .stars { font-size: inherit; letter-spacing: -1px; }
+
+.smart-title-location {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}

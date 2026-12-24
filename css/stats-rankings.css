@@ -42,10 +42,10 @@
   color: var(--star);
   white-space: nowrap;
 }
-.rank-line[data-fx="languages"] small {
+.rank-line:is([data-fx="languages"], [data-fx="originalLanguage"]) small {
   color: var(--tv);
 }
-#stats .rank-line[data-fx="languages"] i {
+#stats .rank-line:is([data-fx="languages"], [data-fx="originalLanguage"]) i {
   background: linear-gradient(90deg, #388a91, var(--tv));
 }
 #stats :is(.rank-line, .person-line, .stat-pair, .hrow):hover {

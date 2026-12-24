@@ -1,8 +1,18 @@
+import { countryName, locationSummary, matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel, recordedLanguageName } from "./title-location.js";
 import { isCompleted, keyer, latestRated, newestFirst } from "./library.js";
 import { titleSearchText, matchesTitle } from "./title-search-text.js";
 import { STATUS } from "./validation.js";
 
-function matchingRows(rule, data, key = keyer(data)) {
+function matchingRows(rule, data, key = keyer(data), locations) {
+  const locationRule = rule.country || rule.language || rule.originalLanguage;
+  if (locationRule && !locations) locations = locationIndex(data, key);
+  const locationMatches = e => {
+    if (!locationRule) return true;
+    const meta = locations.get(key(e)) || e;
+    return (!rule.country || matchesCountry(meta, rule.country)) &&
+      (!rule.language || matchesRecordedLanguage(meta, rule.language)) &&
+      (!rule.originalLanguage || matchesOriginalLanguage(meta, rule.originalLanguage));
+  };
   // Favourite is title-wide; likes and ratings belong to individual viewings.
   const favourites = rule.fav ? new Set(data.filter((e) => !e.wl && e.fav).map(key)) : null;
   return data
@@ -11,6 +21,7 @@ function matchingRows(rule, data, key = keyer(data)) {
         (!rule.source || (rule.source === "watch") === e.wl) &&
         (!rule.kind || e.kind === rule.kind) &&
         (!rule.genre || e.genres.includes(rule.genre)) &&
+        locationMatches(e) &&
         (!rule.tag || e.tags.includes(rule.tag)) &&
         (!rule.rating || e.rating >= +rule.rating) &&
         (!rule.length || (e.runtime > 0 && e.runtime <= +rule.length)) &&
@@ -21,6 +32,21 @@ function matchingRows(rule, data, key = keyer(data)) {
         (!rule.watchedYear || (!e.wl && e.watched.startsWith(String(rule.watchedYear) + "-"))),
     )
     .sort((a, b) => newestFirst(a, b));
+}
+
+// Country and language describe a title, not an individual viewing.
+function locationIndex(data, key) {
+  const groups = new Map();
+  for (const e of data) {
+    const k = key(e);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  }
+  return new Map([...groups].map(([k, rows]) => {
+    const sorted = rows.slice().sort(newestFirst);
+    const rep = latestRated(sorted.filter(e => !e.wl)) || sorted[0];
+    return [k, locationSummary(sorted, rep)];
+  }));
 }
 
 // Use the same identity rules as the diary, including TMDB IDs, and build
@@ -38,7 +64,8 @@ function smartIndex(data, items = []) {
     group.diary.sort(newestFirst);
     group.all.sort(newestFirst);
   }
-  return { data, key, groups };
+  const locations = new Map([...groups].map(([k, g]) => [k, locationSummary(g.all, latestRated(g.diary) || g.all[0])]));
+  return { data, key, groups, locations };
 }
 
 // Summarise the entire diary history, whether the title belongs to a smart
@@ -48,6 +75,7 @@ function titleHistory(rep, group) {
   const fallback = (field) => rep[field] || all.find((e) => e[field])?.[field] || "";
   return {
     ...rep,
+    ...locationSummary(all, rep),
     searchText: all.map(titleSearchText).join(" "),
     last: diary[0]?.watched || "",
     po: fallback("po"),
@@ -71,14 +99,14 @@ function smartTitles(rule, index) {
   // The original rules still all match one underlying entry. History-based
   // rules apply to the whole title, never just the matching log.
   const hits = new Map();
-  for (const e of matchingRows(rule, index.data, index.key)) {
+  for (const e of matchingRows(rule, index.data, index.key, index.locations)) {
     const k = index.key(e);
     if (!hits.has(k)) hits.set(k, []);
     hits.get(k).push(e);
   }
   return [...hits].map(([key, matches]) => {
     const matchedDiary = matches.filter((e) => !e.wl);
-    return { ...titleHistory(latestRated(matchedDiary) || matches[0], index.groups.get(key)), key };
+    return { ...titleHistory(latestRated(matchedDiary) || matches[0], index.groups.get(key)), ...index.locations?.get(key), key };
   }).filter((e) =>
     (!rule.seen || e.seen === (rule.seen === "yes")) &&
     (!rule.viewCount || e.views >= +rule.viewCount) &&
@@ -133,6 +161,9 @@ function ruleParts(r) {
     r.source === "watch" ? "Watchlist" : r.source === "diary" ? "Diary" : "",
     r.kind === "film" ? "Films" : r.kind === "tv" ? "TV shows" : "",
     r.genre,
+    r.country ? "Country: " + (r.country === "unknown" ? "Unknown" : countryName(r.country)) : "",
+    r.originalLanguage ? "Original language: " + originalLanguageLabel(r.originalLanguage) : "",
+    r.language ? "Language tag: " + recordedLanguageName(r.language) : "",
     r.tag ? "Tag: " + r.tag : "",
     r.rating ? "Rated " + r.rating + "★ or higher" : "",
     r.length ? "Up to " + r.length + " min" : "",

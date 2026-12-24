@@ -1,3 +1,4 @@
+import { countryName, languageCode, matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel, recordedLanguageName } from "../core/title-location.js";
 import { reflow } from "../core/reflow.js";
 import { option } from "./dialog.js";
 import { diaryNav } from "./pagination.js";
@@ -59,7 +60,8 @@ const FACETS = {
   cast: "Actor",
   directors: "Director",
   countries: "Country",
-  languages: "Language",
+  languages: "Recorded language",
+  originalLanguage: "Original language",
   decade: "Decade",
   rating: "Rated",
   month: "Month",
@@ -70,11 +72,15 @@ function facetMatch(e, f) {
   if (f.f === "rating") return e.rating === +f.v;
   if (f.f === "day") return e.watched === f.v;
   if (f.f === "month") return e.watched.startsWith(f.v);
+  if (f.f === "countries") return matchesCountry(e, f.v);
+  if (f.f === "languages") return matchesRecordedLanguage(e, f.v);
+  if (f.f === "originalLanguage") return matchesOriginalLanguage(e, f.v);
   const lc = f.v.toLowerCase();
   return (e[f.f] || []).some((x) => x.toLowerCase() === lc);
 }
 
 function facetText(f) {
+  if (f.f === "originalLanguage") return originalLanguageLabel(f.v) || f.v;
   return f.f === "decade"
     ? f.v + "s"
     : f.f === "rating"
@@ -112,7 +118,8 @@ const extraNames = {
   release: "Release year",
   runtime: "Runtime",
   countries: "Country",
-  languages: "Language",
+  languages: "Recorded language",
+  originalLanguage: "Original language",
   score: "TMDB score",
   review: "Review",
   status: "TV status",
@@ -136,6 +143,7 @@ function drawFilters(list) {
       ["no", "Unreviewed"],
     ],
     status: Object.entries(STATUS),
+    originalLanguage: [...new Set(list.map(e => languageCode(e.originalLanguage)).filter(Boolean))].sort((a,b) => originalLanguageLabel(a).localeCompare(originalLanguageLabel(b))).map(v => [v, originalLanguageLabel(v)]).concat([["non-en", "Non-English"], ["unknown", "Unknown"]]),
   };
   const active = [];
   const version = !dfPanel.hidden && list.map((e) => e.id + "@" + e.u).join("|");
@@ -149,7 +157,7 @@ function drawFilters(list) {
             presets[k] ||
             [
               ...new Set(
-                list.flatMap((e) => (k === "release" ? (e.year ? [String(e.year)] : []) : e[k])),
+                list.flatMap((e) => k === "release" ? (e.year ? [String(e.year)] : []) : k === "countries" ? e.countries.map(countryName).filter(Boolean) : k === "languages" ? e.languages.map(recordedLanguageName).filter(Boolean) : e[k]),
               ),
             ]
               .sort((a, b) => (k === "release" ? b - a : a.localeCompare(b)))
@@ -217,6 +225,9 @@ function matchesExtra(e) {
     if (k === "review") return !!e.review.trim() === (v === "yes");
     if (k === "release") return +v === e.year;
     if (k === "status") return e.status === v;
+    if (k === "countries") return matchesCountry(e, v);
+    if (k === "languages") return matchesRecordedLanguage(e, v);
+    if (k === "originalLanguage") return matchesOriginalLanguage(e, v);
     return e[k].includes(v);
   });
 }

@@ -1,3 +1,4 @@
+import { locationText } from "../core/title-location.js";
 import { qaBtn, closeQM, qm } from "../components/quick-actions.js";
 import { personalStars } from "../components/ratings.js";
 import { diarySizes, renderPageControls } from "../components/pagination.js";
@@ -87,6 +88,7 @@ function titleCard(e, layout, custom = false, list) {
   const kind = e.kind === "tv" ? "TV" : "Film";
   const meta = (layout === "poster" ? [e.year || kind] : [kind, e.year, e.runtime ? e.runtime + " min" : ""])
     .filter(Boolean).join(" · ");
+  const location = locationText(e, true);
   const rating = e.rating ? '<span class="smart-personal-rating" title="' +
     esc("Rating from " + (fmtDate(e.watched) || "an undated viewing")) + '">' + personalStars(e.rating) + '</span>' : "";
   const first = e.firstSeen
@@ -97,7 +99,7 @@ function titleCard(e, layout, custom = false, list) {
     '<span class="cimg smart-title-art">' + art + (e.rank ? '<span class="custom-rank" aria-label="Rank ' + e.rank + '">' + e.rank + '</span>' : "") + '</span>' +
     '<span class="smart-title-body">' +
       '<span class="smart-title-info"><span class="title">' + esc(e.title) + '</span>' +
-      '<span class="smart-title-meta">' + esc(meta) + '</span></span>' +
+      '<span class="smart-title-meta">' + esc(meta) + '</span>' + (location ? '<span class="smart-title-meta smart-title-location" title="' + esc(locationText(e)) + '">' + esc(location) + '</span>' : "") + "</span>" +
       '<span class="smart-title-stats"><span class="smart-view-status' + (e.seen ? " seen" : "") + '" title="' + esc(e.kind === "tv" && e.seen ? "Latest diary status: " + viewStatus(e) : viewStatus(e)) + '">' +
       (e.seen ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : "") +
       esc(viewStatus(e, layout === "poster")) + '</span>' + (custom && !e.id ? '<span class="custom-log-label">View title</span>' : "") + rating + '</span>' + first +
