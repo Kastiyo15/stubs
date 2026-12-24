@@ -1,3 +1,4 @@
+import { renderCollectionOverview } from "./collections.js";
 import { reflow } from "../core/reflow.js";
 import { popup } from "../components/dialog.js";
 import { closeQM, qm } from "../components/quick-actions.js";
@@ -36,7 +37,7 @@ function createList() {
 }
 
 function selectListTab(tab) {
-  if (!["all", "custom", "smart"].includes(tab) || tab === ui.ltab) return;
+  if (!["all", "custom", "smart", "collections"].includes(tab) || tab === ui.ltab) return;
   ui.ltab = tab;
   renderLists(true);
 }
@@ -64,6 +65,13 @@ function drawBody() {
     q = ui.lq.trim().toLowerCase(), tab = ui.ltab, so = ui.lsort;
   for (const b of document.querySelectorAll("[data-list-tab]"))
     b.setAttribute("aria-pressed", String(b.dataset.listTab === tab));
+  const showCollections = tab === "collections";
+  $("#collections-overview").hidden = !showCollections;
+  $("#fab").hidden = showCollections;
+  if (showCollections) {
+    for (const id of ["ltools", "smart", "custom-lists", "lists-empty"]) $("#" + id).hidden = true;
+    return renderCollectionOverview(true);
+  }
   $("#fab").textContent = "+ Create";
   const count = tab === "smart" ? smart.length : tab === "custom" ? ls.length : smart.length + ls.length;
   $("#count").textContent = count + (tab === "smart" ? " smart" : tab === "custom" ? " custom" : "") +

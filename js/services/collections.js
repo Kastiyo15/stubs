@@ -1,4 +1,4 @@
-import { collectionId, collectionProgress, linkedMovieIds } from "../core/collection-model.js";
+import { collectionId, collectionIndex, collectionProgress, linkedMovieIds } from "../core/collection-model.js";
 import { raw } from "../core/library.js";
 import { collectionCache } from "./collection-cache.js";
 import { tmdb } from "./tmdb.js";
@@ -7,20 +7,24 @@ import { tmdb } from "./tmdb.js";
 // including imports, deleted entries, rewatches and sync changes.
 export function collectionSnapshot(rows = raw(), cache = collectionCache) {
   const ids = linkedMovieIds(rows);
-  const refs = new Map();
+  const refs = new Map(), index = collectionIndex(rows);
   let checked = 0, known = 0;
   for (const id of ids) {
     const membership = cache.membership(id);
     if (!membership) continue;
     known++;
     if (membership.fresh) checked++;
-    if (membership.value) refs.set(membership.value.id, membership.value);
+    if (membership.value) {
+      const ref = membership.value, local = index.get(id);
+      const watchlistedSeed = !!refs.get(ref.id)?.watchlistedSeed || (!!local?.watchlisted && !local?.watched);
+      refs.set(ref.id, { ...ref, watchlistedSeed });
+    }
   }
   let freshCollections = 0;
   const collections = [...refs.values()].map(ref => {
     const detail = cache.collection(ref.id);
     if (detail?.fresh) freshCollections++;
-    return detail ? { ...collectionProgress(detail.value, rows), fresh: detail.fresh }
+    return detail ? { ...collectionProgress(detail.value, index), fresh: detail.fresh }
       : { ...ref, parts: null, fresh: false };
   });
   return {

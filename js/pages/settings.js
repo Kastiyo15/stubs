@@ -1,4 +1,4 @@
-import { collectionScanNote } from "../features/collection-backfill.js";
+import { collectionScanBusy, collectionScanNote } from "../features/collection-backfill.js";
 import { motionField } from "../core/motion.js";
 import { diaryNav, watchNav } from "../components/pagination.js";
 import { diaryJSON } from "../core/diary-file.js";
@@ -153,7 +153,7 @@ function settingsHtml() {
     ' linked titles for additional credits. Includes all TV seasons. Stay here while it runs. You can stop and resume.</p></div><button type="button" class="btn" data-act="full-cast">Update cast</button></div>' +
     '<div class="setrow"><div><b>Collection metadata</b><p class="note" id="collection-note" role="status">' +
     esc(collectionScanNote(rows)) +
-    '</p></div><button class="btn" data-act="check-collections" type="button">Check collections</button></div>' +
+    '</p></div><button class="btn" data-act="check-collections" type="button">' + (collectionScanBusy() ? "Stop" : "Check collections") + '</button></div>' +
     '<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up missing countries, original language, genres, cast, IMDb links and artwork for linked titles (up to 200 per run).</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>' +
     "</section>" +
     '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and syncing to GitHub is optional.</p>' +

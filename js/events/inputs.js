@@ -1,3 +1,4 @@
+import { updateCollectionOverview } from "../pages/collections.js";
 import { goDiaryPage, pageSizes, watchLayout, watchSizes } from "../components/pagination.js";
 import { $ } from "../core/dom.js";
 import { cleanName } from "../core/format.js";
@@ -141,6 +142,9 @@ function initInputs() {
   $("#smart-q").addEventListener("input", (ev) => updateSmartDetail({ query: ev.target.value }));
   $("#smart-kind").addEventListener("change", (ev) => updateSmartDetail({ kind: ev.target.value }));
   $("#smart-sort").addEventListener("change", (ev) => updateSmartDetail({ sort: ev.target.value }));
+
+  $("#collections-query").addEventListener("input", ev => updateCollectionOverview({ query: ev.target.value }));
+  $("#collectionSort").addEventListener("change", ev => updateCollectionOverview({ sort: ev.target.value }));
 
   $("#lsq").addEventListener("input", (ev) => {
     ui.lq = ev.target.value;

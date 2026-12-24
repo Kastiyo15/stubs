@@ -1,11 +1,11 @@
 import { $ } from "../core/dom.js";
 import { raw } from "../core/library.js";
-import { appState, ui } from "../core/state.js";
+import { appState, ui, viewState } from "../core/state.js";
 import { collectionSnapshot, scanCollectionMetadata } from "../services/collections.js";
 
-let busy = false, stop = false;
-export function collectionScanNote(rows = raw()) {
-  const s = collectionSnapshot(rows);
+let active = null, lastMessage = "";
+
+function scanSummary(s) {
   const count = s.checked + " of " + s.linked + " linked films checked · " + s.ready + " / " + s.found + " collections loaded.";
   const pending = s.pending || s.freshCollections < s.found;
   return count + (pending ? " Check or refresh missing metadata (up to 200 requests per run)." : " Up to date.")
@@ -13,48 +13,80 @@ export function collectionScanNote(rows = raw()) {
     + (!s.persistent ? " Browser storage unavailable; new results may only last this session." : "");
 }
 
-export async function checkCollections(button) {
-  const note = $("#collection-note");
+function overviewSummary(s) {
+  const parts = s.linked ? [
+    s.checked + " of " + s.linked + " films checked",
+    s.ready + " of " + s.found + " collections loaded",
+  ] : ["No linked films to check"];
+  if (s.unlinked) parts.push(s.unlinked + " unlinked skipped");
+  if (s.linked && !s.pending && s.freshCollections === s.found) parts.push("Up to date");
+  if (!s.persistent) parts.push("Session cache only");
+  return parts.join(" · ");
+}
+
+export function collectionScanNote(rows = raw()) {
+  return active?.message || lastMessage + scanSummary(collectionSnapshot(rows));
+}
+
+export function collectionScanBusy() { return !!active; }
+
+function overviewActive() {
+  return ui.view === "lists" && ui.ltab === "collections" && !viewState.smartDetail;
+}
+
+export function paintCollectionScanControls(snapshot) {
+  const settingsNote = $("#collection-note"), overviewNote = $("#collections-note");
+  const settingsButton = $('#settings [data-act="check-collections"]'), overviewButton = $("#collections-check");
+  if (!settingsNote && !overviewNote) return;
+  const s = active ? null : (snapshot || collectionSnapshot());
+  if (settingsNote) settingsNote.textContent = active?.message || lastMessage + scanSummary(s);
+  if (overviewNote) overviewNote.textContent = active?.message || lastMessage + overviewSummary(s);
+  for (const button of [settingsButton, overviewButton]) {
+    if (!button) continue;
+    button.disabled = !!active?.stop;
+    button.textContent = active ? "Stop" : button === overviewButton && !appState.config.tmdb.trim() ? "Set up TMDB" : "Check collections";
+  }
+}
+
+export async function checkCollections(button, { refresh = () => {} } = {}) {
+  const overview = button.id === "collections-check";
+  const note = overview ? $("#collections-note") : $("#collection-note");
   if (!note) return;
-  if (busy) {
-    stop = true;
-    button.disabled = true;
-    note.textContent = "Stopping after the current request…";
+  if (active) {
+    active.stop = true;
+    active.message = "Stopping after the current request…";
+    paintCollectionScanControls();
     return;
   }
   if (!appState.config.tmdb.trim()) {
     note.textContent = "Save your TMDB key first.";
     return;
   }
-  busy = true;
-  stop = false;
-  button.textContent = "Stop";
+  const job = { stop: false, message: "Checking collection metadata…" };
+  active = job;
+  lastMessage = "";
+  paintCollectionScanControls();
+  if (overviewActive()) refresh();
   try {
     const result = await scanCollectionMetadata(raw(), {
-      shouldStop: () => stop || !note.isConnected || ui.view !== "settings",
+      shouldStop: () => job.stop || !note.isConnected || (overview ? !overviewActive() : ui.view !== "settings"),
       onProgress: ({ attempted, failed }) => {
-        if (!stop) note.textContent = "Checking collection metadata · " + attempted + " requests" + (failed ? " · " + failed + " unavailable" : "") + "…";
+        if (!job.stop) {
+          job.message = "Checking collection metadata · " + attempted + (attempted === 1 ? " request" : " requests") + (failed ? " · " + failed + " unavailable" : "") + "…";
+          paintCollectionScanControls();
+          // Reveal cached results progressively without repainting on every API response.
+          if (overviewActive() && attempted % 8 === 0) refresh();
+        }
       },
     });
-    const summary = collectionScanNote();
-    const message = result.errorLimit ? "Paused after repeated TMDB errors. Try again later. "
+    lastMessage = result.errorLimit ? "Paused after repeated TMDB errors. Try again later. "
       : result.stopped ? "Stopped. " : result.capped ? "Run limit reached. Check again to continue. "
-      : result.failed ? result.failed + " requests unavailable. Try again later. " : "";
-    if (note.isConnected) note.textContent = message + summary;
+      : result.failed ? result.failed + (result.failed === 1 ? " request unavailable. " : " requests unavailable. ") + "Try again later. " : "";
+  } catch {
+    lastMessage = "Collection check interrupted. Try again. ";
   } finally {
-    busy = false;
-    button.disabled = false;
-    button.textContent = "Check collections";
-    // If the user returned to Settings during the last request, refresh
-    // that distinct note instead of leaving it stuck on an old count.
-    const current = $("#collection-note");
-    if (current && current !== note) {
-      current.textContent = collectionScanNote();
-      const currentButton = $('[data-act="check-collections"]');
-      if (currentButton) {
-        currentButton.disabled = false;
-        currentButton.textContent = "Check collections";
-      }
-    }
+    active = null;
+    if (overviewActive()) refresh();
+    paintCollectionScanControls();
   }
 }

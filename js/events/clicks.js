@@ -1,4 +1,5 @@
-import { checkCollections } from "../features/collection-backfill.js";
+import { handleCollectionOverview, renderCollectionOverview } from "../pages/collections.js";
+import { checkCollections, collectionScanBusy } from "../features/collection-backfill.js";
 import { browseRows, tool } from "../components/dialog.js";
 import { gotoFacet, renderFilters } from "../components/filters.js";
 import { diaryNav, goDiaryPage, watchNav } from "../components/pagination.js";
@@ -18,7 +19,7 @@ import { handleSuggestions } from "../core/genres.js";
 import { all, raw, uniq, wlAll } from "../core/library.js";
 import { handleNavigation, render } from "../core/navigation.js";
 import { remember } from "../core/preferences.js";
-import { editor, ui, viewState } from "../core/state.js";
+import { appState, editor, ui, viewState } from "../core/state.js";
 import { artwork } from "../features/artwork-editor.js";
 import { backupPanel } from "../features/backup-panel.js";
 import { calendarShows, nextEpisode } from "../features/continue-watching.js";
@@ -98,6 +99,8 @@ function initClicks() {
     if (handleSuggestions(t, a) !== false) return;
 
     if (handleSmartDetail(t, a) !== false) return;
+    if (handleCollectionOverview(t, a) !== false) return;
+    if (a === "collections-log") return openSheet();
     if (t.dataset.listTab) return selectListTab(t.dataset.listTab);
     if (a === "smart-add") return smartEdit();
     if (a === "lists-clear") {
@@ -133,7 +136,10 @@ function initClicks() {
       return paintTags("cast");
     }
     if (a === "enrich-all") return enrichAll();
-    if (a === "check-collections") return checkCollections(t);
+    if (a === "check-collections") {
+      if (t.id === "collections-check" && !collectionScanBusy() && !appState.config.tmdb.trim()) return openSettings();
+      return checkCollections(t, { refresh: renderCollectionOverview });
+    }
     if (a === "rec-feedback") return manageFeedback(paintRecsCached);
     if (["rec-info", "rec-wl", "rec-hide"].includes(a)) {
       const c = viewState.recommendations[+t.dataset.i];

@@ -49,24 +49,35 @@ export function linkedMovieIds(rows) {
 
 // Diary entries remain the source of truth. Rewatches count only once, and
 // the latest rated viewing matches Stubs' existing title-level rating rule.
-export function collectionProgress(collection, rows, asOf = today()) {
+export function collectionIndex(rows) {
   const byFilm = new Map();
   for (const row of rows) {
     if (row.kind !== "film") continue;
     const id = collectionId(row.tmdb);
     if (!id) continue;
-    if (!byFilm.has(id)) byFilm.set(id, []);
-    byFilm.get(id).push(row);
+    if (!byFilm.has(id)) byFilm.set(id, { views: [], watchlisted: false });
+    const local = byFilm.get(id);
+    if (row.wl) local.watchlisted = true;
+    else local.views.push(row);
   }
+  for (const local of byFilm.values()) {
+    local.views.sort((a, b) => newestFirst({ ...a, watched: a.watched || "" }, { ...b, watched: b.watched || "" }));
+    local.watched = local.views.length > 0;
+    local.rating = local.watched ? okRating(latestRated(local.views).rating) : 0;
+  }
+  return byFilm;
+}
+
+export function collectionProgress(collection, rows, asOf = today()) {
+  const byFilm = rows instanceof Map ? rows : collectionIndex(rows);
   const parts = collection.parts.map(part => {
-    const local = byFilm.get(part.id) || [];
-    const views = local.filter(e => !e.wl).sort((a, b) => newestFirst({ ...a, watched: a.watched || "" }, { ...b, watched: b.watched || "" }));
-    const watched = views.length > 0;
-    const watchlisted = local.some(e => e.wl);
+    const local = byFilm.get(part.id);
+    const watched = !!local?.watched;
+    const watchlisted = !!local?.watchlisted;
     // Future titles never affect completion. If there is no release date,
     // only an actual diary viewing establishes that the film was available.
     const release = part.date ? (part.date <= asOf ? "released" : "upcoming") : (watched ? "released" : "unknown");
-    return { ...part, release, watched, watchlisted, rating: watched ? okRating(latestRated(views).rating) : 0 };
+    return { ...part, release, watched, watchlisted, rating: local?.rating || 0 };
   });
   const released = parts.filter(p => p.release === "released");
   const watched = released.filter(p => p.watched);

@@ -32,7 +32,7 @@ function initPreferences() {
 
   ui.extra = {};
 
-  for (const k of ["wlayout", "sort", "wsort", "lsort"]) {
+  for (const k of ["wlayout", "sort", "wsort", "lsort", "collectionSort"]) {
     try {
       const v = localStorage.getItem("stubs:" + k);
       if (

@@ -144,6 +144,7 @@ function paintDetail(l) {
   pagehead.classList.add("smart-pagehead");
   pagehead.classList.toggle("smart-pagehead-long", l.name.length > 25);
   $("#count").textContent = custom ? (l.ranked ? "Ranked Custom List" : "Custom List") : "Smart List";
+  $("#fab").hidden = false;
   $("#fab").textContent = custom ? "Edit list" : "Edit rules";
   const rules = custom ? [] : ruleParts(l.rule);
   const info = $("#smart-detail-rules");

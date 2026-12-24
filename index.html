@@ -297,6 +297,7 @@
             <button type="button" data-list-tab="all" aria-pressed="true">All lists</button>
             <button type="button" data-list-tab="custom" aria-pressed="false">Custom</button>
             <button type="button" data-list-tab="smart" aria-pressed="false">Smart</button>
+            <button type="button" data-list-tab="collections" aria-pressed="false">Collections</button>
           </nav>
           <div class="ltools" id="ltools">
             <label class="search"
@@ -330,6 +331,31 @@
             <div id="llist" class="grid"></div>
           </section>
           <div id="lists-empty" role="status" hidden></div>
+          <section id="collections-overview" aria-label="Film collections" hidden>
+            <div class="collection-scan-row">
+              <div><b>Collection metadata</b><p class="note" id="collections-note" role="status" aria-live="polite"></p></div>
+              <button type="button" class="btn" data-act="check-collections" id="collections-check">Check collections</button>
+            </div>
+            <div id="collections-controls">
+              <div class="collection-filters" role="group" aria-label="Collection status">
+                <button type="button" class="chip" data-collection-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="chip" data-collection-filter="in-progress" aria-pressed="false">In progress</button>
+                <button type="button" class="chip" data-collection-filter="completed" aria-pressed="false">Completed</button>
+                <button type="button" class="chip" data-collection-filter="not-started" aria-pressed="false">Not started</button>
+                <button type="button" class="chip" data-collection-filter="watchlisted" aria-pressed="false">Watchlisted</button>
+                <button type="button" class="chip" data-collection-filter="hidden" aria-pressed="false" hidden>Hidden</button>
+              </div>
+              <div class="ltools collection-tools">
+                <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="collections-query" placeholder="Search collections or films" aria-label="Search collections"/></label>
+                <select id="collectionSort" aria-label="Sort collections">
+                  <option value="priority">In progress first</option><option value="name">Name A–Z</option><option value="progress">Most complete</option>
+                  <option value="rating">Highest rated</option><option value="remaining">Fewest films left</option><option value="size">Most films</option>
+                </select>
+              </div>
+              <p id="collection-results" class="collection-results" role="status"></p>
+            </div>
+            <div id="collection-grid" class="grid"></div>
+          </section>
           </div>
           <section id="smart-detail" aria-labelledby="ptitle" hidden>
             <button type="button" class="plink smart-back" data-act="smart-back">
