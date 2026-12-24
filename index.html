@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="css/controls.css" />
     <link rel="stylesheet" href="css/shell.css" />
     <link rel="stylesheet" href="css/cards.css" />
+    <link rel="stylesheet" href="css/toolbar.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/details.css" />
     <link rel="stylesheet" href="css/settings.css" />
@@ -128,7 +129,7 @@
         </button>
         <section id="discover" hidden></section>
         <section id="diary">
-          <div class="filters">
+          <div class="filters tb">
             <label class="search"
               ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" />
@@ -150,7 +151,7 @@
                 <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
                 <circle cx="9" cy="7" r="3" />
                 <circle cx="15" cy="17" r="3" /></svg
-              >Filters<span id="df-num" hidden></span>
+              >Filters<span id="df-num" class="tb-badge" hidden></span>
             </button>
             <select id="sort" aria-label="Sort">
               <option value="date">Newest</option>
@@ -218,7 +219,7 @@
           </div>
           <div id="active-filters" class="frow"></div>
           <div id="facetbar"></div>
-          <div id="diary-range" hidden>
+          <div id="diary-range" class="tb-meta" hidden>
             <span id="diary-count" role="status" tabindex="-1"></span
             ><button class="btn sm" data-new="manage">Manage</button
             ><select id="diary-cols" aria-label="Maximum grid columns">
@@ -234,7 +235,7 @@
           <nav id="diary-pages" class="diary-pages" aria-label="Diary pages" hidden></nav>
         </section>
         <section id="watch" hidden>
-          <div class="filters">
+          <div class="filters tb">
             <label class="search"
               ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" />
@@ -273,7 +274,7 @@
               </button>
             </div>
           </div>
-          <div id="watch-range">
+          <div id="watch-range" class="tb-meta">
             <span id="watch-count" role="status" tabindex="-1"></span
             ><button type="button" class="plink" data-act="sug-jump">Suggestions ↓</button
             ><button class="btn sm" data-new="manage">Manage</button
@@ -300,7 +301,7 @@
             <button type="button" data-list-tab="collections" aria-pressed="false">Collections</button>
             <button type="button" data-list-tab="franchises" aria-pressed="false">Franchises</button>
           </nav>
-          <div class="ltools" id="ltools">
+          <div class="ltools tb" id="ltools">
             <label class="search"
               ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" />
@@ -354,7 +355,7 @@
               <button type="button" class="btn" data-act="check-collections" id="collections-check">Check collections</button>
             </div>
             <div id="collections-controls">
-              <div class="collection-filters" role="group" aria-label="Collection status">
+              <div class="collection-filters tb-chips" role="group" aria-label="Collection status">
                 <button type="button" class="chip" data-collection-filter="all" aria-pressed="true">All</button>
                 <button type="button" class="chip" data-collection-filter="in-progress" aria-pressed="false">In progress</button>
                 <button type="button" class="chip" data-collection-filter="completed" aria-pressed="false">Completed</button>
@@ -362,14 +363,14 @@
                 <button type="button" class="chip" data-collection-filter="watchlisted" aria-pressed="false">Watchlisted</button>
                 <button type="button" class="chip" data-collection-filter="hidden" aria-pressed="false" hidden>Hidden</button>
               </div>
-              <div class="ltools collection-tools">
+              <div class="ltools collection-tools tb">
                 <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="collections-query" placeholder="Search collections or films" aria-label="Search collections"/></label>
                 <select id="collectionSort" aria-label="Sort collections">
                   <option value="priority">In progress first</option><option value="name">Name A–Z</option><option value="progress">Most complete</option>
                   <option value="rating">Highest rated</option><option value="remaining">Fewest films left</option><option value="size">Most films</option>
                 </select>
               </div>
-              <p id="collection-results" class="collection-results" role="status"></p>
+              <p id="collection-results" class="collection-results tb-meta" role="status"></p>
             </div>
             <div id="collection-grid" class="grid"></div>
           </section>
@@ -390,7 +391,7 @@
             </header>
             <div class="smart-detail-tools">
               <div class="smart-status-row">
-              <div class="smart-status-filters" role="group" aria-label="Viewing status">
+              <div class="smart-status-filters tb-chips" role="group" aria-label="Viewing status">
                 <button type="button" class="chip" data-smart-filter="all" aria-pressed="true">All titles</button>
                 <button type="button" class="chip" data-smart-filter="watched" aria-pressed="false" title="Has a diary entry, including TV in progress">Logged</button>
                 <button type="button" class="chip" data-smart-filter="unwatched" aria-pressed="false">Not logged</button>
@@ -402,7 +403,7 @@
               </div>
               <button type="button" class="btn sm" data-act="smart-random" id="smart-random" aria-label="Pick a random title" title="Pick a random title"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4m-5-4 5 4-5 4M3 17h4l10-10h4m-5-4 5 4-5 4"/></svg><span class="smart-random-label">Random pick</span></button>
               </div>
-              <div class="smart-controls ltools">
+              <div class="smart-controls ltools tb">
                 <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="smart-q" placeholder="Search this list" aria-label="Search this Smart List"/></label>
                 <select id="smart-kind" aria-label="Title type"><option value="all">All types</option><option value="film">Films</option><option value="tv">TV</option></select>
                 <select id="smart-genre" aria-label="Genre"><option value="">All genres</option></select>
@@ -418,7 +419,7 @@
                   <button type="button" data-smart-layout="list" aria-label="List view" title="List view" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button>
                 </div>
               </div>
-              <div class="smart-result-bar" id="smart-result-bar" hidden>
+              <div class="smart-result-bar tb-meta" id="smart-result-bar" hidden>
                 <span id="smart-result-count" role="status" tabindex="-1"></span><select id="smart-size" aria-label="Titles per page"></select>
               </div>
             </div>

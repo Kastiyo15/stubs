@@ -1,47 +1,9 @@
-/* toolbar */
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  margin: 0 0 6px;
-}
-.filters .search {
-  flex: 1 1 260px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 0 14px;
-  height: 46px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line-hi);
-  background: rgba(255, 255, 255, 0.05);
-}
-.filters .search .i {
-  color: var(--mute);
-}
-.filters .search input[type="search"] {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  outline: none;
-}
-.filters .search:focus-within {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
+/* toolbar base lives in toolbar.css */
 .vsep {
   width: 1px;
   height: 28px;
   background: var(--line);
 }
-.filters select {
-  height: 46px;
-}
-.filters select,
 .vt {
   background-color: rgba(255, 255, 255, 0.05);
 }
@@ -69,21 +31,12 @@
 }
 
 /* Diary navigation */
-:is(#diary-range, #watch-range),
 .diary-pages {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
-:is(#diary-range, #watch-range) {
-  justify-content: space-between;
-  margin: 14px 0 4px;
-  color: var(--mute);
-  font-size: 14px;
-  scroll-margin-top: 14px;
-}
-:is(#diary-range, #watch-range) select,
 .diary-pages select {
   min-height: var(--ctl-sm);
   padding-block: 6px;
@@ -111,20 +64,6 @@
   }
   .diary-pages .short {
     font-size: 22px;
-  }
-  :is(#diary-range, #watch-range) {
-    font-size: 13px;
-  }
-}
-@media (max-width: 365px) {
-  :is(#diary-range, #watch-range) {
-    gap: 4px;
-    font-size: 12px;
-  }
-  :is(#diary-range, #watch-range) select {
-    font-size: 12px;
-    padding-inline: 7px 26px;
-    background-position: right 7px center;
   }
 }
 /* grid and list */

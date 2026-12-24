@@ -48,18 +48,6 @@
 #lists {
   container-type: inline-size;
 }
-#watch .filters {
-  gap: 10px;
-}
-#watch .filters > .btn {
-  height: 46px;
-}
-#watch .filters > .search {
-  order: 0;
-}
-#watch .filters > .vt {
-  order: 0;
-}
 #watch-range .plink {
   font-size: 14px;
 }
@@ -243,15 +231,6 @@
 }
 #wlist.poster .cdate {
   padding: 4px 6px;
-}
-#watch-range {
-  margin-bottom: 12px;
-}
-#watch .filters > * {
-  min-width: 0;
-}
-#watch .filters > .search {
-  min-width: 0;
 }
 #l-items .tile-score {
   display: flex;
