@@ -1,3 +1,4 @@
+import { franchiseContinuationShelf } from "../features/franchise-integrations.js";
 import { continuationSection } from "../features/collection-integrations.js";
 import { updateEdges } from "../events/drag-scroll.js";
 import { imgOf } from "../components/artwork.js";
@@ -114,7 +115,8 @@ function miniCard(e, showDate = true) {
 
 function renderHome() {
   const el = $("#home"),
-    list = all(), collectionScroll = el.querySelector(".collection-resume-strip")?.scrollLeft || 0;
+    list = all(), collectionScroll = el.querySelector("#home-collections .collection-resume-strip")?.scrollLeft || 0,
+    franchiseScroll = el.querySelector("#home-franchises .collection-resume-strip")?.scrollLeft || 0;
   if (!list.length) {
     el.innerHTML =
       '<div class="empty"><h2>Welcome to Stubs</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';
@@ -209,8 +211,10 @@ function renderHome() {
   h += '<div class="panel"><h2>Recommended for you</h2><div id="recs"></div></div>';
   el.innerHTML = h;
   arrangeHome(el, list);
-  const collectionStrip = el.querySelector(".collection-resume-strip");
+  const collectionStrip = el.querySelector("#home-collections .collection-resume-strip");
   if (collectionStrip) collectionStrip.scrollLeft = collectionScroll;
+  const franchiseStrip = el.querySelector("#home-franchises .collection-resume-strip");
+  if (franchiseStrip) franchiseStrip.scrollLeft = franchiseScroll;
   bindShelves(el);
   paintRecsCached();
   observeScores();
@@ -223,6 +227,7 @@ function renderHome() {
 const homeNames = {
   resume: "Continue watching & stats",
   collections: "Continue a collection",
+  franchises: "Continue a franchise",
   recent: "Recently logged",
   favourites: "Favourites",
   memories: "On this day",
@@ -297,9 +302,16 @@ function arrangeHome(el, list) {
     favourites: [el.querySelector(".favourites")?.parentElement],
     recs: [el.querySelector("#recs")?.parentElement],
     collections: [],
+    franchises: [],
     memories: [],
   };
-  const collectionMarkup = continuationSection("home-collections").html;
+  const franchises = c.off.includes("franchises") ? {html:"",keys:[]} : franchiseContinuationShelf("home-franchises");
+  if (franchises.html) {
+    const node=document.createElement("div");
+    node.innerHTML=franchises.html;
+    nodes.franchises.push(node.firstElementChild);
+  }
+  const collectionMarkup = continuationSection("home-collections",{represented:new Set(franchises.keys)}).html;
   if (collectionMarkup) {
     const node = document.createElement("div");
     node.innerHTML = collectionMarkup;
@@ -321,7 +333,7 @@ function arrangeHome(el, list) {
       for (const n of nodes[k])
         if (n) {
           const head = n.querySelector("h2");
-          if (head && k !== "memories" && k !== "collections")
+          if (head && k !== "memories" && k !== "collections" && k !== "franchises")
             head.insertAdjacentHTML(
               "beforeend",
               ' <button class="plink" data-all="' + k + '">View all</button>',

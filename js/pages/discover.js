@@ -1,3 +1,4 @@
+import { franchiseContinuationShelf, hydrateFranchiseContinuations } from "../features/franchise-integrations.js";
 import { continuationSection } from "../features/collection-integrations.js";
 import { discoverPreferences } from "../core/discover-preferences-store.js";
 import { orderDiscoverCandidates } from "../core/discover-preferences.js";
@@ -84,7 +85,7 @@ function toolbar() {
  ${mode === "stream" ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}
  <button class="disc-icon" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="btn pri sm" data-new="tonight">Watch Tonight</button></div></div>
  ${mode === "explore" ? '<div class="disc-tabs categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
- ${mode === "explore" ? filtersHtml() : ""}<div id="discover-collections-slot"></div><div id="discover-feed"></div>`;
+ ${mode === "explore" ? filtersHtml() : ""}<div id="discover-franchises-slot"></div><div id="discover-collections-slot"></div><div id="discover-feed"></div>`;
 }
 function showFeature(box, items) {
   let index = 0;
@@ -147,19 +148,19 @@ function showFeature(box, items) {
 
 let sizeObserver, lazyObserver;
 let retained;
-function paintDiscoverCollections(preferences) {
-  const slot = $("#discover-collections-slot");
-  if (!slot) return [];
-  const result = mode === "personal" && filter !== "tv" ? continuationSection("discover-collections", { discover: true, preferences }) : { html: "", ids: [] };
-  // Keep the shelf node and its horizontal position when nothing has changed.
-  if (slot.dataset.markup !== result.html) {
-    const left = slot.querySelector(".collection-resume-strip")?.scrollLeft ?? 0;
-    slot.dataset.markup = result.html;
-    slot.innerHTML = result.html;
-    const strip = slot.querySelector(".collection-resume-strip");
-    if (strip) strip.scrollLeft = left;
+function paintDiscoverContinuations(preferences) {
+  const franchise = mode === "personal" ? franchiseContinuationShelf("discover-franchises",{discover:true,preferences,kind:filter}) : {html:"",keys:[]};
+  const collection = mode === "personal" && filter !== "tv" ? continuationSection("discover-collections", {discover:true,preferences,represented:new Set(franchise.keys)}) : {html:"",ids:[]};
+  for (const [id,result] of [["discover-franchises-slot",franchise],["discover-collections-slot",collection]]) {
+    const slot=$("#"+id);
+    if (!slot || slot.dataset.markup===result.html) continue;
+    const left=slot.querySelector(".collection-resume-strip")?.scrollLeft ?? 0;
+    slot.dataset.markup=result.html;
+    slot.innerHTML=result.html;
+    const strip=slot.querySelector(".collection-resume-strip");
+    if (strip) strip.scrollLeft=left;
   }
-  return result.ids;
+  return [...franchise.keys,...collection.ids.map(id=>"film"+id)];
 }
 async function renderDiscover(returning = false, outgoing = null) {
   // Reuse the live feed on an unchanged return, including its scroll positions.
@@ -178,6 +179,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     feedback(),
     [...nopeSet()],
     readPref("discoverShuffle", null),
+    appState.store.lists.filter(l=>l.franchise===true),
   ]);
   const entries = appState.store.entries;
   if (
@@ -189,8 +191,8 @@ async function renderDiscover(returning = false, outgoing = null) {
     retained.entries.every((entry, i) => entry === entries[i]) &&
     $("#discover-feed .disc-card")
   ) {
-    paintDiscoverCollections(preferences);
-    return;
+    const keys=paintDiscoverContinuations(preferences);
+    if (JSON.stringify(keys)===JSON.stringify(retained.continuationKeys)) return;
   }
   retained = {
     signature,
@@ -204,11 +206,15 @@ async function renderDiscover(returning = false, outgoing = null) {
   // Keep the first shelves as inert placeholders while a shuffle is pending.
   // Their scroll positions survive, and only the newest connected request paints.
   const kept = outgoing ? [...root.querySelectorAll("#discover-feed > section")].slice(0, 3) : [];
-  const collectionScroll = root.querySelector(".collection-resume-strip")?.scrollLeft || 0;
+  const collectionScroll = root.querySelector("#discover-collections .collection-resume-strip")?.scrollLeft || 0,
+    franchiseScroll = root.querySelector("#discover-franchises .collection-resume-strip")?.scrollLeft || 0;
   root.innerHTML = toolbar();
-  const continuationIds = new Set(paintDiscoverCollections(preferences));
-  const collectionStrip = root.querySelector(".collection-resume-strip");
-  if (collectionStrip) collectionStrip.scrollLeft = collectionScroll;
+  let continuationIds = new Set(paintDiscoverContinuations(preferences));
+  const currentRender=retained;
+  const collectionStrip=root.querySelector("#discover-collections .collection-resume-strip"), franchiseStrip=root.querySelector("#discover-franchises .collection-resume-strip");
+  if (collectionStrip) collectionStrip.scrollLeft=collectionScroll;
+  if (franchiseStrip) franchiseStrip.scrollLeft=franchiseScroll;
+  currentRender.continuationKeys=[...continuationIds];
   for (const tabs of root.querySelectorAll(".disc-tabs")) {
     const active = tabs.querySelector('[aria-pressed="true"]');
     if (active)
@@ -265,9 +271,20 @@ async function renderDiscover(returning = false, outgoing = null) {
     feed.innerHTML = statNote("Choose your streaming services above.");
     return;
   }
+  // Start ordinary recommendations without waiting for franchise metadata.
+  // The bounded resolution completes before rows are deduplicated/painted.
+  const hydrate = mode==="personal" ? hydrateFranchiseContinuations(preferences,filter) : Promise.resolve();
+  async function resolveContinuations() {
+    await hydrate;
+    if (!feed.isConnected || retained!==currentRender) return false;
+    continuationIds=new Set(paintDiscoverContinuations(preferences));
+    currentRender.continuationKeys=[...continuationIds];
+    return true;
+  }
   const taste = profile();
   const groups = buildGroups(mode, filter, category, day + count * 7, preferences);
   if (!groups.length) {
+    if (!await resolveContinuations()) return;
     feed.innerHTML = statNote(
       mode === "explore"
         ? "That genre is unavailable for this media type. Try Both or change the filters."
@@ -347,10 +364,10 @@ async function renderDiscover(returning = false, outgoing = null) {
   }
   const initial = groups.slice(0, mode === "personal" ? 3 : 2);
   const results = await Promise.allSettled(initial.map((g) => load(g, firstPage)));
-  if (!feed.isConnected) return;
+  if (!await resolveContinuations()) return;
   function fresh(rows, g) {
     const available = unseen(rows)
-      .filter((c) => !cards.has(idOf(c)) && !(c.kind === "film" && continuationIds.has(c.id)))
+      .filter((c) => !cards.has(idOf(c)) && !continuationIds.has(idOf(c)))
       .map((c) => ({ ...c, reason: g.label, match: match(c, taste, g.label) }))
       .sort((a, b) => (mode === "personal" ? (b.match?.score || 0) - (a.match?.score || 0) : 0));
     return orderDiscoverCandidates(available, g.policy, 12);

@@ -1,3 +1,4 @@
+import { titleFranchiseMarkup, openLinkedFranchise } from "./franchise-integrations.js";
 import { collectionLink } from "../components/collection-links.js";
 import { collectionForMovie } from "../services/collections.js";
 import { openLinkedCollection } from "./collection-integrations.js";
@@ -8,7 +9,7 @@ import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
-import { appState, editor } from "../core/state.js";
+import { appState, editor, ui } from "../core/state.js";
 import { candidateTitle, libraryMatch } from "../core/title-candidates.js";
 import { loadProviders, provHtml } from "../services/streaming.js";
 import { request } from "../services/discovery-requests.js";
@@ -34,7 +35,7 @@ function suggestionInfo(input, opts = {}) {
     '<div class="tool-row">' + thumb(c) + '<span><span id="suggestion-meta">' + metaLine() +
     '</span><small id="suggestion-location"' + (locationText(current) ? "" : " hidden") + ">"+ esc(locationText(current)) + '</small><small id="suggestion-public">' + (c.va ? "TMDB " + Number(c.va).toFixed(1) : "") +
     '</small></span></div><p id="suggestion-overview"' + (!c.ov ? " hidden" : "") + '>' + esc(c.ov) +
-    '</p><div id="match-info"></div><div id="suggestion-collection" hidden></div><div class="frow suggestion-primary">' +
+    '</p><div id="match-info"></div><div id="suggestion-collection" hidden></div><div id="suggestion-franchises" class="franchise-member-links" hidden></div><div class="frow suggestion-primary">' +
     (known ? '<button type="button" class="btn" id="disc-view">View in library</button>' :
       '<button type="button" class="btn" id="disc-add">+ Watchlist</button>') +
     '<button type="button" class="btn pri" id="disc-log">' + label + '</button>' +
@@ -63,6 +64,17 @@ function suggestionInfo(input, opts = {}) {
     };
   }
   showCollection();
+  function showFranchises() {
+    if (!live()) return;
+    const slot=$("#suggestion-franchises");
+    const markup=titleFranchiseMarkup(candidateTitle(current));
+    if (slot.dataset.markup===markup) return;
+    slot.dataset.markup=markup;
+    slot.innerHTML=markup;
+    slot.hidden=!markup;
+    for(const b of slot.querySelectorAll("[data-open-franchise]")) b.onclick=()=>openLinkedFranchise(b.dataset.openFranchise);
+  }
+  showFranchises();
   function explain(value) {
     if (!live()) return;
     summary.innerHTML = value ? badge(value) + " " + esc(value.reasons.join(" · ")) +
@@ -94,11 +106,15 @@ function suggestionInfo(input, opts = {}) {
   };
   $("#disc-list").onclick = (event) => {
     event.stopPropagation();
-    const item = {...candidateTitle(current), releaseDate:current.date || current.releaseDate}, lists = handpickedLists();
+    const item = {...candidateTitle(current), releaseDate:current.date || current.releaseDate, gids:current.gids, adult:current.adult}, lists = handpickedLists();
     popup("Add to list", lists.map((l,i) => '<button class="tool-row" data-list-choice="' + i + '">' + esc(l.name + (l.franchise ? " · Franchise" : "")) + '</button>').join("") +
       '<button class="btn pri" id="suggestion-new-list">New list</button><button class="btn" id="suggestion-new-franchise">New franchise</button><button class="plink" id="suggestion-back">Back</button>');
     tool.querySelectorAll("[data-list-choice]").forEach(b => b.onclick = () => {
-      const result = addToList(lists[+b.dataset.listChoice].id, item);
+      const target=lists[+b.dataset.listChoice], result = addToList(target.id, item);
+      if (result === "added" && target.franchise) {
+        const view=ui.view;
+        tool.addEventListener("close",()=>{if(ui.view===view) render();},{once:true});
+      }
       if (result === "added") toast("Added to list.");
       else if (result === "dup") toast("Already in this list.");
       else if (result !== "failed") toast("Couldn’t add to that list.");
@@ -139,6 +155,9 @@ function suggestionInfo(input, opts = {}) {
     loc.textContent = locationText(current);
     loc.hidden = !loc.textContent;
     current.genres = meta.genres.length ? meta.genres : c.genres;
+    if (Array.isArray(d.genres)) current.gids = d.genres.map(g=>g.id);
+    if (typeof d.adult === "boolean") current.adult = d.adult;
+    current.date = d.release_date || d.first_air_date || current.date;
     current.po = meta.po || c.po;
     current.year = meta.year || c.year;
     current.ov = String(d.overview || c.ov);
@@ -148,6 +167,7 @@ function suggestionInfo(input, opts = {}) {
     overview.hidden = !current.ov;
     collection = d.belongs_to_collection;
     showCollection();
+    showFranchises();
     const series = tool.querySelector('[data-feedback="series"]');
     if (collection?.id && series) series.hidden = false;
   }).catch(() => {});

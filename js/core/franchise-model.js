@@ -1,3 +1,4 @@
+import { GNAME } from "./genre-ids.js";
 import { today } from "./format.js";
 import { keyer } from "./library.js";
 import { normItem, normList } from "./lists.js";
@@ -12,9 +13,9 @@ export function franchiseProgress(list, rows, asOf = today()) {
   const seen = new Set();
   const titles = customTitles(list, index).filter(e => !seen.has(e.identity) && seen.add(e.identity)).map((e,i) => {
     const item = list.items[e.itemIndex];
-    const upcoming = !e.seen && !!item.releaseDate && item.releaseDate > asOf;
+    const upcoming = !e.seen && (item.releaseDate ? item.releaseDate > asOf : item.year > Number(asOf.slice(0,4)));
     const group = index.groups.get(e.identity);
-    return { ...e, rank:i+1, ...(e.kind === "tv" && group?.diary.length ? {id:group.diary[0].id} : {}), upcoming, releaseDate: item.releaseDate || "", watchlisted: !!group?.all.some(x => x.wl) };
+    return { ...e, tmdb:item.tmdb || e.tmdb || 0, year:item.year || e.year, genres:e.genres.length ? e.genres : (item.gids || []).map(id=>GNAME[id]).filter(Boolean), ...(!e.originalLanguage && item.originalLanguage ? {originalLanguage:item.originalLanguage} : {}), ...(item.gids ? {gids:item.gids} : {}), ...(typeof item.adult === "boolean" ? {adult:item.adult} : {}), rank:i+1, ...(e.kind === "tv" && group?.diary.length ? {id:group.diary[0].id} : {}), upcoming, releaseDate: item.releaseDate || "", watchlisted: !!group?.all.some(x => x.wl) };
   });
   const released = titles.filter(e => !e.upcoming);
   const complete = released.filter(e => e.completed);

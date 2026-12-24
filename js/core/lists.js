@@ -6,13 +6,17 @@ import { okDate, okYear, safeImg } from "./validation.js";
 
 /* ---------- lists ---------- */
 function normItem(x) {
+  const releaseDate = okDate(x.releaseDate || x.date || x.release_date || x.first_air_date);
+  const gids = Array.isArray(x.gids) ? x.gids : Array.isArray(x.genre_ids) ? x.genre_ids : null;
   return {
     title: cleanName(x.title),
     kind: x.kind === "tv" ? "tv" : "film",
-    year: okYear(x.year),
+    year: okYear(x.year) || okYear(releaseDate.slice(0,4)),
     tmdb: Number(x.tmdb) || 0,
     po: safeImg(x.po),
-    ...(okDate(x.releaseDate || x.date || x.release_date || x.first_air_date) ? { releaseDate: okDate(x.releaseDate || x.date || x.release_date || x.first_air_date) } : {}),
+    ...(releaseDate ? { releaseDate } : {}),
+    ...(gids ? {gids:[...new Set(gids.map(Number).filter(n=>Number.isSafeInteger(n) && n>0))].slice(0,40)} : {}),
+    ...(typeof x.adult === "boolean" ? {adult:x.adult} : {}),
     ...knownLocation(x),
   };
 }

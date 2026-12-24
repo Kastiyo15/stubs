@@ -1,3 +1,4 @@
+import { refreshTitleFranchises } from "./franchise-integrations.js";
 import { refreshTitleCollection } from "./collection-integrations.js";
 import { fillLocation, locationFromResult, locationText } from "../core/title-location.js";
 import { reviewActions } from "../components/finishing.js";
@@ -221,6 +222,7 @@ function openDetail(id, opts) {
       ? '<div class="pills">' + pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>"
       : "") +
     (e.kind === "film" && e.tmdb ? '<div class="detail-collection" id="detail-collection" hidden></div>' : "") +
+    '<div id="detail-franchises" class="franchise-member-links" hidden></div>' +
     sec("", e.tags.length ? '<div class="frow">' + tagPills(e) + "</div>" : "") +
     sec("Detailed ratings", !e.wl ? scoreBreakdown(e) : "") +
     sec("", tvBlock(e)) +
@@ -334,6 +336,7 @@ function openDetail(id, opts) {
     else bump(focus);
   }
   refreshTitleCollection();
+  refreshTitleFranchises();
   if ($("#detail-extra")) enhanceDetail(e);
   if (e.wl && e.tmdb && appState.config.tmdb.trim()) showProviders(e);
 }
@@ -452,16 +455,12 @@ function handleDetails(t, a) {
     );
   }
   if (a === "d-list-add" && editor.detail) {
-    const r = addToList(t.dataset.l, {
-        title: editor.detail.title,
-        kind: editor.detail.kind,
-        year: editor.detail.year,
-        tmdb: editor.detail.tmdb,
-        po: editor.detail.po,
-      }),
+    const r = addToList(t.dataset.l, editor.detail),
       nm = (handpickedLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
     clearNotice();
     if (r === "failed") return;
+    if (r === "added" && handpickedLists().some(l=>l.id===t.dataset.l && l.franchise)) render();
+    else refreshTitleFranchises();
     return toast(
       r === "added"
         ? "Added to “" + nm + "”."
@@ -471,13 +470,7 @@ function handleDetails(t, a) {
     );
   }
   if (["d-list-new","d-franchise-new"].includes(a) && editor.detail) {
-    const it = {
-      title: editor.detail.title,
-      kind: editor.detail.kind,
-      year: editor.detail.year,
-      tmdb: editor.detail.tmdb,
-      po: editor.detail.po,
-    };
+    const it = editor.detail;
     editor.lastFocus = null;
     closeSheet();
     return newList(it,{franchise:a === "d-franchise-new"});

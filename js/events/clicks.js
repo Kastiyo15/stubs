@@ -1,3 +1,4 @@
+import { handleFranchiseIntegration } from "../features/franchise-integrations.js";
 import { newFranchise } from "../pages/franchises.js";
 import { handleCollectionIntegration } from "../features/collection-integrations.js";
 import { handleCollectionPanel } from "../features/collection-panel.js";
@@ -103,6 +104,7 @@ function initClicks() {
     if (handleSuggestions(t, a) !== false) return;
 
     if (handleSmartDetail(t, a) !== false) return;
+    if (handleFranchiseIntegration(t) !== false) return;
     if (handleCollectionIntegration(t) !== false) return;
     if (handleCollectionPanel(t, a) !== false) return;
     if (handleCollectionOverview(t, a) !== false) return;

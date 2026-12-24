@@ -782,3 +782,6 @@ button.eh.wd {
 .collection-link-arrow { width: 18px; height: 18px; flex: 0 0 auto; color: var(--mute); }
 .collection-link .collection-progress.complete::-webkit-progress-value { background: var(--tv); }
 .collection-link .collection-progress.complete::-moz-progress-bar { background: var(--tv); }
+
+/* Membership links share the established collection presentation. */
+.franchise-member-links:not([hidden]) { display: grid; gap: 8px; margin: 14px 0; }

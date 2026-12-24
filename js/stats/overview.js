@@ -1,3 +1,4 @@
+import { franchiseStatistics } from "../features/franchise-integrations.js";
 import { collectionStatsSection } from "../components/collection-links.js";
 import { collectionStats } from "../core/collection-integration.js";
 import { hiddenCollections } from "../features/collection-integrations.js";
@@ -53,6 +54,7 @@ function statOverview(ctx) {
   // Collection completion is lifetime progress; do not misrepresent a
   // selected year or a TV-only selection as full film collection statistics.
   if (ui.year === "all" && ui.skind !== "tv") h += collectionStatsSection(collectionStats(collectionSnapshot().collections, hiddenCollections()));
+  if (ui.year === "all" && ui.skind === "all") h += franchiseStatistics();
   const highlights = [],
     used = new Set();
   function add(label, e, sub) {

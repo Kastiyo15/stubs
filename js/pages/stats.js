@@ -1,3 +1,4 @@
+import { franchiseStatistics } from "../features/franchise-integrations.js";
 import { beforeStats, afterStats } from "../stats/motion.js";
 import { gotoFacet } from "../components/filters.js";
 import { diaryArt } from "../components/pagination.js";
@@ -50,7 +51,7 @@ function renderStats(entering = false) {
   const positions = beforeStats(el, statSection, entering);
   if (!base.length) {
     el.innerHTML =
-      '<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p></div>';
+      '<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p></div>' + (ui.year==="all" && ui.skind==="all" ? franchiseStatistics() : "");
     return;
   }
   const years = [...new Set(base.map((e) => e.watched.slice(0, 4)).filter(Boolean))]

@@ -119,7 +119,7 @@ function newList(item, { franchise = false } = {}) {
         if (n !== seq || !form.isConnected || !tool.open) return;
         remote = (response.results || []).filter(r => !r.adult && ["movie","tv"].includes(r.media_type)).slice(0,12).map(r => normItem({
           title: r.title || r.name, kind: r.media_type === "tv" ? "tv" : "film",
-          tmdb: r.id, po: r.poster_path, year: yearOf(r), releaseDate: r.release_date || r.first_air_date,
+          tmdb: r.id, po: r.poster_path, year: yearOf(r), releaseDate: r.release_date || r.first_air_date, genre_ids:r.genre_ids, adult:r.adult,
           ...locationFromResult(r)
         })).filter(e => e.title);
       } catch { if (n === seq) searchError = "Couldn’t reach TMDB. Try again."; }

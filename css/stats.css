@@ -540,3 +540,5 @@
   .collection-stat-metric { padding: 9px; }
   .collection-stat-metric strong { font-size: 23px; }
 }
+
+#stat-collections + #stat-franchises { margin-top: 14px; }

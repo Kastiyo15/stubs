@@ -15,9 +15,9 @@ import { collectionDetail, collectionForMovie, collectionSnapshot } from "../ser
 import { openCollectionDetail } from "./collection-panel.js";
 
 export const hiddenCollections = () => hiddenCollectionIds(readPref("hiddenCollections", []));
-export function continuationSection(id, { discover = false, preferences = null } = {}) {
+export function continuationSection(id, { discover = false, preferences = null, represented = new Set() } = {}) {
   const rows = collectionContinuations(collectionSnapshot().collections, {
-    hidden: hiddenCollections(), discover, policy: preferences ? discoverPolicy(preferences) : null,
+    hidden: hiddenCollections(), discover, represented, policy: preferences ? discoverPolicy(preferences) : null,
     excluded: discover ? nopeSet() : new Set(),
   });
   return { html: collectionContinuationSection(rows, id), ids: rows.map(c => c.next.id) };

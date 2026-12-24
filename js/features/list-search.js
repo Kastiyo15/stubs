@@ -186,7 +186,7 @@ async function listSuggest(ctx) {
           year: yearOf(it),
           tmdb: it.id,
           po: safeImg(it.poster_path),
-          releaseDate: it.release_date || it.first_air_date,
+          releaseDate: it.release_date || it.first_air_date, genre_ids:it.genre_ids, adult:it.adult,
           ...locationFromResult(it),
         });
       if (!title || (it.vote_average || 0) < 5.5 || have.has(kf0(c))) continue;
@@ -222,7 +222,7 @@ async function tmdbAddSearch(q) {
         year: yearOf(r),
         tmdb: r.id,
         po: safeImg(r.poster_path),
-        releaseDate: r.release_date || r.first_air_date,
+        releaseDate: r.release_date || r.first_air_date, genre_ids:r.genre_ids, adult:r.adult,
           ...locationFromResult(r),
       });
       if (!l?.franchise && tk.has(titleKey(c))) continue;
@@ -283,7 +283,7 @@ async function pasteAdd() {
             year: yearOf(b),
             tmdb: b.id,
             po: safeImg(b.poster_path),
-            releaseDate: b.release_date || b.first_air_date,
+            releaseDate: b.release_date || b.first_air_date, genre_ids:b.genre_ids, adult:b.adult,
           ...locationFromResult(b),
           });
       } catch (e) {

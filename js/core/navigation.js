@@ -10,6 +10,7 @@ import { renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
 import { closeSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
+import { refreshTitleFranchises } from "../features/franchise-integrations.js";
 import { refreshTitleCollection } from "../features/collection-integrations.js";
 import { refreshCollectionPanel } from "../features/collection-panel.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
@@ -106,6 +107,7 @@ function paint() {
   paintFoot();
   refreshCollectionPanel();
   refreshTitleCollection();
+  refreshTitleFranchises();
   if (originCollection && !editor.lastFocus?.isConnected) editor.lastFocus = $("#" + v + ' [data-open-collection="' + originCollection + '"]') || $("#v-" + v) || $("#menu");
   if (v !== lastView) {
     lastView = v;

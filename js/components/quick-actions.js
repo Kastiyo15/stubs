@@ -308,7 +308,7 @@ function qAction(a, t) {
     qm.mode = "confirm";
     return paintQM();
   }
-  const item = e ? { title: e.title, kind: e.kind, year: e.year, tmdb: e.tmdb, po: e.po } : qm.membership;
+  const item = e || qm.membership;
   const id = e?.id;
   if (a === "view") {
     closeQM(true);
@@ -351,10 +351,11 @@ function qAction(a, t) {
     return refocusQA(id);
   }
   if (a === "list-add") {
-    const r = addToList(t.dataset.l, item),
-      nm = (handpickedLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
+    const target=handpickedLists().find(x=>x.id===t.dataset.l), r = addToList(t.dataset.l, item),
+      nm = target?.name || "list";
     closeQM(true);
     if (r === "failed") return;
+    if (r === "added" && target?.franchise) { render(); refocusQA(e?.id || ""); }
     return toast(
       r === "added"
         ? "Added to “" + nm + "”."
