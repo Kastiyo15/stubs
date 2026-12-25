@@ -2,8 +2,26 @@ import { $, esc } from "../core/dom.js";
 import { appState, ui, viewState } from "../core/state.js";
 import { RECS } from "../pages/home.js";
 import { freshSuggestions, recSeeds, rankRecommendations, seedRecommendations } from "../services/recommendation-source.js";
-import { suggestionRows } from "../components/suggestion-rows.js";
+import { IMG } from "../core/constants.js";
+import { safeImg } from "../core/validation.js";
 export { recSeeds };
+
+// One poster row: open details by tapping, add to Watchlist or hide with the corner buttons.
+function recCards(rows) {
+  return rows.slice(0, 8).map((c, i) => {
+    const art = safeImg(c.po),
+      kind = c.kind === "tv" ? "TV" : "Film",
+      act = (name, label, glyph) =>
+        '<button type="button" class="rec-act" data-act="rec-' + name + '" data-i="' + i + '" title="' + label +
+        '" aria-label="' + label + ": " + esc(c.title) + '">' + glyph + "</button>";
+    return '<div class="card rec-card"><button type="button" class="cmain" data-act="rec-info" data-i="' + i + '">' +
+      '<div class="cimg"' + (art ? " style=\"--img:url('" + IMG + "w342" + esc(art) + "')\"" : "") + ">" +
+      (c.match ? '<span class="rec-match" title="' + esc(c.match.reasons.join(" · ")) + '">' + c.match.score + "% match</span>" : "") +
+      '</div><div class="cbody"><div class="t"><span class="title">' + esc(c.title) + '</span></div>' +
+      '<div class="meta"><span class="kind ' + esc(c.kind) + '">' + kind + "</span>" + (c.year ? "<small>" + esc(String(c.year)) + "</small>" : "") +
+      '</div></div></button><div class="rec-actions">' + act("wl", "Add to Watchlist", "+") + act("hide", "Not interested", "×") + "</div></div>";
+  }).join("");
+}
 
 function recCache() {
   try { return JSON.parse(localStorage.getItem(RECS) || "null"); }
@@ -30,8 +48,9 @@ function paintRecs(items) {
   const box = $("#recs");
   if (!box) return;
   viewState.recommendations = rankRecommendations(freshSuggestions(items,{seen:viewState.homeContinuationKeys})).slice(0,10);
-  box.innerHTML = suggestionRows(viewState.recommendations, "rec") ||
-    '<p class="hint">No new suggestions right now.</p>';
+  box.innerHTML = viewState.recommendations.length
+    ? '<div class="hscroll recs-row" id="shelf-recs">' + recCards(viewState.recommendations) + "</div>"
+    : '<p class="hint">No new suggestions right now.</p>';
   box.insertAdjacentHTML("beforeend", '<div class="eprow"><button type="button" class="btn sm" data-act="recs-load">Refresh</button><button class="plink" data-act="rec-feedback">Recommendation feedback</button></div>');
 }
 async function loadRecs() {

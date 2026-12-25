@@ -286,7 +286,7 @@ function initClicks() {
       }
       if (k === "memories")
         rows = a.filter((e) => e.watched < today() && e.watched.slice(5) === today().slice(5));
-      browseRows(homeNames[k] || "Viewing timeline", rows);
+      browseRows(k === "resume" ? "Continue watching" : homeNames[k] || "Viewing timeline", rows);
     }
   });
 }

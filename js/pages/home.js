@@ -23,13 +23,13 @@ import { observeScores, tileScore } from "../services/scores.js";
 /* ---------- home + recommendations ---------- */
 const RECS = "stubs:recs";
 
-function homeShelf(id, label, cards) {
+function shelfArrows(label, controls) {
   const arrow = (dir, name, path) =>
     '<button type="button" data-step="' +
     dir +
-    '" aria-controls="shelf-' +
-    id +
-    '" aria-label="' +
+    '"' +
+    (controls ? ' aria-controls="' + controls + '"' : "") +
+    ' aria-label="' +
     name +
     " · " +
     label +
@@ -37,13 +37,21 @@ function homeShelf(id, label, cards) {
     path +
     '"/></svg></button>';
   return (
+    '<div class="home-actions" hidden>' +
+    arrow(-1, "Previous", "M15 5l-7 7 7 7") +
+    arrow(1, "Next", "M9 5l7 7-7 7") +
+    "</div>"
+  );
+}
+
+function homeShelf(id, label, cards) {
+  return (
     '<section class="home-section"><div class="home-head"><h2>' +
     (id === "favourites" ? FAVI : "") +
     label +
-    '</h2><div class="home-actions" hidden>' +
-    arrow(-1, "Previous", "M15 5l-7 7 7 7") +
-    arrow(1, "Next", "M9 5l7 7-7 7") +
-    '</div></div><div class="hscroll ' +
+    "</h2>" +
+    shelfArrows(label, "shelf-" + id) +
+    '</div><div class="hscroll ' +
     id +
     '" id="shelf-' +
     id +
@@ -55,23 +63,33 @@ function homeShelf(id, label, cards) {
 
 let homeResize;
 
-function bindShelves(el) {
-  homeResize?.disconnect();
-  const shelves = [...el.querySelectorAll(".hscroll")];
-  function sync(row) {
-    const controls = row.previousElementSibling.lastElementChild,
-      max = row.scrollWidth - row.clientWidth;
-    updateEdges(row);
-    controls.hidden = max < 2;
-    controls.firstElementChild.disabled = row.scrollLeft < 2;
-    controls.lastElementChild.disabled = row.scrollLeft >= max - 2;
-  }
-  for (const row of shelves) {
-    row.onscroll = () => sync(row);
-    row.previousElementSibling.lastElementChild.onclick = (ev) => {
-      const btn = ev.target.closest("[data-step]");
-      if (!btn) return;
-      const gap = parseFloat(getComputedStyle(row).columnGap),
+const SCROLLERS = ".hscroll, .collection-resume-strip";
+// A section can hold several rows (the Continue tabs); only the visible one scrolls.
+const liveRow = (section) =>
+  [...section.querySelectorAll(SCROLLERS)].find((row) => !row.closest("[hidden]")) || null;
+
+function wireShelves(el) {
+  for (const section of el.querySelectorAll(".home-section")) {
+    const controls = section.querySelector(".home-actions");
+    if (!controls) continue;
+    const sync = () => {
+      const row = liveRow(section);
+      section.querySelectorAll(SCROLLERS).forEach(updateEdges);
+      if (!row) {
+        controls.hidden = true;
+        return;
+      }
+      const max = row.scrollWidth - row.clientWidth;
+      controls.hidden = max < 2;
+      controls.firstElementChild.disabled = row.scrollLeft < 2;
+      controls.lastElementChild.disabled = row.scrollLeft >= max - 2;
+    };
+    section.querySelectorAll(SCROLLERS).forEach((row) => (row.onscroll = sync));
+    controls.onclick = (ev) => {
+      const btn = ev.target.closest("[data-step]"),
+        row = liveRow(section);
+      if (!btn || !row?.firstElementChild) return;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0,
         stride = row.firstElementChild.getBoundingClientRect().width + gap;
       const step = Math.max(1, Math.floor((row.clientWidth + gap + 1) / stride));
       row.scrollBy({
@@ -79,10 +97,15 @@ function bindShelves(el) {
         behavior: RM.matches ? "instant" : "smooth",
       });
     };
-    sync(row);
+    sync();
   }
+}
+
+function bindShelves(el) {
+  homeResize?.disconnect();
+  wireShelves(el);
   if (typeof ResizeObserver !== "undefined") {
-    homeResize = new ResizeObserver(() => shelves.forEach(sync));
+    homeResize = new ResizeObserver(() => wireShelves(el));
     homeResize.observe(el);
   }
 }
@@ -118,9 +141,12 @@ function miniCard(e, showDate = true) {
 function renderHome() {
   viewState.homeContinuationKeys = [];
   const el = $("#home"),
-    list = all(), collectionScroll = el.querySelector("#home-collections .collection-resume-strip")?.scrollLeft || 0,
-    franchiseScroll = el.querySelector("#home-franchises .collection-resume-strip")?.scrollLeft || 0;
+    list = all(),
+    scrolled = Object.fromEntries(
+      [...el.querySelectorAll("[data-home-row]")].map((row) => [row.dataset.homeRow, row.scrollLeft]),
+    );
   if (!list.length) {
+    $("#count").textContent = "";
     el.innerHTML =
       '<div class="empty"><h2>Welcome to Stubs</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';
     if (wlAll().length) {
@@ -136,14 +162,15 @@ function renderHome() {
     avg = rated.length
       ? (rated.reduce((a, e) => a + e.rating, 0) / rated.length).toFixed(2).replace(/0$/, "")
       : "–";
-  let h =
-    '<div class="nums"><div><b>' +
+  const monthLogs = list.filter((e) => e.watched.startsWith(ym)).length;
+  $("#count").textContent =
     u.length +
-    "</b><span>Titles logged</span></div><div><b>" +
-    list.filter((e) => e.watched.startsWith(ym)).length +
-    "</b><span>Logs this month</span></div><div><b>" +
-    avg +
-    "</b><span>Avg ★</span></div></div>";
+    (u.length === 1 ? " title logged" : " titles logged") +
+    " · " +
+    monthLogs +
+    (monthLogs === 1 ? " log this month" : " logs this month") +
+    (rated.length ? " · " + avg + " avg ★" : "");
+  let h = "";
   const latest = uniq(list, "latest");
   const tracked = latest.filter((e) => e.kind === "tv" && ["watching", "caught"].includes(e.status));
   const cont = tracked.filter((e) => e.status === "watching");
@@ -184,18 +211,15 @@ function renderHome() {
       "</div>"
     );
   });
-  h =
-    '<div class="home-top ' +
-    (cont.length === 1 ? "solo" : cont.length ? "" : "stats-only") +
-    '">' +
-    (cont.length ? homeShelf("resume", "Continue watching", resume) : "") +
-    h +
-    "</div>";
   if (tracked.length)
     h +=
+      '<div id="home-watching" hidden><div class="hscroll resume" id="shelf-resume" data-home-row="resume">' +
+      resume.join("") +
+      "</div>" +
+      (cont.length ? "" : '<p class="hint">Nothing in progress right now.</p>') +
       '<div class="home-tools"><button class="btn sm" data-new="calendar">Upcoming episodes</button><button class="btn sm" data-new="caught">Caught up · ' +
       tracked.filter((e) => e.status === "caught").length +
-      "</button></div>";
+      "</button></div></div>";
   const recent = latest.sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
   h += homeShelf(
     "recent",
@@ -211,14 +235,18 @@ function renderHome() {
       "Favourites",
       favs.map((e) => miniCard(e, false)),
     );
-  h += '<div class="panel"><h2>Recommended for you</h2><div id="recs"></div></div>';
+  h +=
+    '<section class="home-section recs-section"><div class="home-head"><h2>' +
+    homeNames.recs +
+    "</h2>" +
+    shelfArrows(homeNames.recs) +
+    '</div><div id="recs"></div></section>';
   el.innerHTML = h;
   arrangeHome(el, list);
-  const collectionStrip = el.querySelector("#home-collections .collection-resume-strip");
-  if (collectionStrip) collectionStrip.scrollLeft = collectionScroll;
-  const franchiseStrip = el.querySelector("#home-franchises .collection-resume-strip");
-  if (franchiseStrip) franchiseStrip.scrollLeft = franchiseScroll;
+  for (const row of el.querySelectorAll("[data-home-row]"))
+    if (scrolled[row.dataset.homeRow]) row.scrollLeft = scrolled[row.dataset.homeRow];
   bindShelves(el);
+  bindContinue(el);
   paintRecsCached();
   observeScores();
   if (diaryArt) {
@@ -228,21 +256,22 @@ function renderHome() {
 }
 
 const homeNames = {
-  resume: "Continue watching & stats",
-  collections: "Continue a collection",
-  franchises: "Continue a franchise",
+  resume: "Continue",
   recent: "Recently logged",
   favourites: "Favourites",
   memories: "On this day",
-  recs: "Recommendations",
+  recs: "Picked for you",
 };
+// Collections and franchises are tabs inside Continue, so they are switched on or off, not ordered.
+const continueTabs = { collections: "Collections tab", franchises: "Franchises tab" };
 
 function homeConfig() {
   const saved = readPref("sections", {}),
     order = [...new Set([...(saved.order || []), ...Object.keys(homeNames)])].filter((k) =>
       Object.hasOwn(homeNames, k),
     );
-  return { order, off: saved.off || [] };
+  // Recommendations live on Discover, so they start hidden here until switched on.
+  return { order, off: saved.off || ["recs"] };
 }
 
 function customHome() {
@@ -266,12 +295,25 @@ function customHome() {
             ">↓</button></div>",
         )
         .join("") +
+        '<p class="hint">Continue tabs</p>' +
+        Object.entries(continueTabs)
+          .map(
+            ([k, name]) =>
+              '<div class="tool-row"><label><input type="checkbox" data-section="' +
+              k +
+              '" ' +
+              (!config.off.includes(k) ? "checked" : "") +
+              ">" +
+              name +
+              "</label></div>",
+          )
+          .join("") +
         '<p class="hint">Empty sections are hidden.</p><button id="save-home" class="btn pri">Save layout</button>',
     );
     tool.querySelectorAll("[data-section]").forEach(
       (n) =>
         (n.onchange = () => {
-          config.off = config.order.filter(
+          config.off = [...config.order, ...Object.keys(continueTabs)].filter(
             (k) => !tool.querySelector('[data-section="' + k + '"]').checked,
           );
         }),
@@ -294,25 +336,145 @@ function customHome() {
   draw();
 }
 
+let continueTab = "resume";
+
+// One tabbed row replaces three stacked shelves: Watching, Collections, Franchises.
+function continueSection(watching, collections, franchises) {
+  const strip = (section, id) => {
+    const row = section?.querySelector(".collection-resume-strip");
+    if (row) row.dataset.homeRow = id;
+    return row || null;
+  };
+  const viewAll = (section) => section?.querySelector(".plink")?.outerHTML || "";
+  const count = (node, selector) => node?.querySelectorAll(selector).length || 0;
+  const cards = watching ? count(watching, ".resume > .card") : 0;
+  const tabs = [
+    {
+      id: "resume",
+      label: "Watching",
+      body: watching,
+      n: cards,
+      link: cards ? '<button type="button" class="plink" data-all="resume">View all</button>' : "",
+    },
+    {
+      id: "collections",
+      label: "Collections",
+      body: strip(collections, "collections"),
+      link: viewAll(collections),
+    },
+    {
+      id: "franchises",
+      label: "Franchises",
+      body: strip(franchises, "franchises"),
+      link: viewAll(franchises),
+    },
+  ].filter((t) => t.body);
+  if (!tabs.length) return null;
+  for (const t of tabs) t.n ??= t.body.children.length;
+  if (!tabs.some((t) => t.id === continueTab)) continueTab = tabs[0].id;
+  const on = (t) => t.id === continueTab,
+    node = document.createElement("section");
+  node.className = "home-section continue";
+  node.id = "home-continue";
+  node.innerHTML =
+    '<div class="home-head continue-head"><div class="vt continue-tabs" role="tablist" aria-label="Continue">' +
+    tabs
+      .map(
+        (t) =>
+          '<button type="button" role="tab" id="continue-tab-' +
+          t.id +
+          '" data-continue-tab="' +
+          t.id +
+          '" aria-controls="continue-panel-' +
+          t.id +
+          '" aria-selected="' +
+          on(t) +
+          '" tabindex="' +
+          (on(t) ? 0 : -1) +
+          '">' +
+          t.label +
+          (t.n ? '<span class="tab-n">' + t.n + "</span>" : "") +
+          "</button>",
+      )
+      .join("") +
+    '</div><div class="continue-side">' +
+    tabs
+      .map((t) =>
+        t.link
+          ? '<span class="continue-link" data-continue-link="' + t.id + '"' + (on(t) ? "" : " hidden") + ">" + t.link + "</span>"
+          : "",
+      )
+      .join("") +
+    shelfArrows("Continue") +
+    "</div></div>" +
+    tabs
+      .map(
+        (t) =>
+          '<div class="continue-panel" role="tabpanel" id="continue-panel-' +
+          t.id +
+          '" aria-labelledby="continue-tab-' +
+          t.id +
+          '"' +
+          (on(t) ? "" : " hidden") +
+          "></div>",
+      )
+      .join("");
+  for (const t of tabs) {
+    if (t.body.id === "home-watching") t.body.hidden = false;
+    node.querySelector("#continue-panel-" + t.id).append(t.body);
+  }
+  return node;
+}
+
+function bindContinue(el) {
+  const root = el.querySelector("#home-continue"),
+    list = root?.querySelector(".continue-tabs");
+  if (!list) return;
+  const tabs = [...list.querySelectorAll("[data-continue-tab]")];
+  function pick(id, focus) {
+    continueTab = id;
+    for (const t of tabs) {
+      const active = t.dataset.continueTab === id;
+      t.setAttribute("aria-selected", String(active));
+      t.tabIndex = active ? 0 : -1;
+      if (active && focus) t.focus();
+    }
+    root.querySelectorAll(".continue-panel").forEach((p) => (p.hidden = p.id !== "continue-panel-" + id));
+    root.querySelectorAll("[data-continue-link]").forEach((n) => (n.hidden = n.dataset.continueLink !== id));
+    wireShelves(el);
+  }
+  list.onclick = (ev) => {
+    const tab = ev.target.closest("[data-continue-tab]");
+    if (tab) pick(tab.dataset.continueTab);
+  };
+  list.onkeydown = (ev) => {
+    const i = tabs.findIndex((t) => t.dataset.continueTab === continueTab),
+      to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[ev.key];
+    if (to === undefined) return;
+    ev.preventDefault();
+    pick(tabs[(to + tabs.length) % tabs.length].dataset.continueTab, true);
+  };
+}
+
 function arrangeHome(el, list) {
   const c = homeConfig(),
     mem = list
       .filter((e) => e.watched < today() && e.watched.slice(5) === today().slice(5))
       .sort((a, b) => b.watched.localeCompare(a.watched));
   const nodes = {
-    resume: [el.querySelector(".home-top"), el.querySelector(".home-tools")],
+    resume: [],
     recent: [el.querySelector(".recent")?.parentElement],
     favourites: [el.querySelector(".favourites")?.parentElement],
     recs: [el.querySelector("#recs")?.parentElement],
-    collections: [],
-    franchises: [],
     memories: [],
   };
+  let franchiseSection = null,
+    collectionSection = null;
   const franchises = c.off.includes("franchises") ? {html:"",keys:[],franchiseIds:[]} : franchiseContinuationShelf("home-franchises");
   if (franchises.html) {
     const node=document.createElement("div");
     node.innerHTML=franchises.html;
-    nodes.franchises.push(node.firstElementChild);
+    franchiseSection = node.firstElementChild;
   }
   const collections = c.off.includes("collections") ? {html:"",ids:[]} :
     continuationSection("home-collections",{represented:new Set(franchises.keys),representedFranchises:new Set(franchises.franchiseIds)});
@@ -323,8 +485,10 @@ function arrangeHome(el, list) {
   if (collectionMarkup) {
     const node = document.createElement("div");
     node.innerHTML = collectionMarkup;
-    nodes.collections.push(node.firstElementChild);
+    collectionSection = node.firstElementChild;
   }
+  const resumeNode = continueSection(el.querySelector("#home-watching"), collectionSection, franchiseSection);
+  if (resumeNode) nodes.resume.push(resumeNode);
   if (mem.length) {
     const m = document.createElement("div");
     m.className = "panel memory-panel";
@@ -341,7 +505,7 @@ function arrangeHome(el, list) {
       for (const n of nodes[k])
         if (n) {
           const head = n.querySelector("h2");
-          if (head && k !== "memories" && k !== "collections" && k !== "franchises")
+          if (head && k !== "memories")
             head.insertAdjacentHTML(
               "beforeend",
               ' <button class="plink" data-all="' + k + '">View all</button>',
