@@ -302,3 +302,125 @@
 .disc-kind {
   margin: 0;
 }
+
+/* MOB1: a quieter Home on phones, with one coherent Continue shelf. */
+#home .continue-section-title,
+.home-more .tb-more-menu .home-browse {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  #home :is(.home-all, .continue-link, .memory-panel > .plink, .card .qa) {
+    display: none;
+  }
+  #home .home-more .tb-more-menu .home-browse {
+    display: flex;
+  }
+  #home .home-more .tb-more-menu {
+    max-height: min(65dvh, 450px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    gap: 6px;
+  }
+  #home .continue-foot:not(:has(.home-tools:not([hidden]))) {
+    display: none;
+  }
+  #home .memory-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "entries";
+  }
+  #home .recent .cimg .tile-score {
+    right: 9px;
+  }
+
+  #home .continue {
+    --continue-gap: 10px;
+    --continue-width: calc((100% + var(--continue-gap)) / var(--ccols) - var(--continue-gap));
+    --continue-height: 100px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surf) 58%, transparent);
+    border-radius: var(--r-lg);
+  }
+  #home .continue-section-title {
+    display: block;
+    margin: 0 0 10px;
+    font: 800 18px/1.2 var(--display);
+    letter-spacing: -0.025em;
+  }
+  #home .continue-head {
+    margin-bottom: 4px;
+  }
+  #home .continue-tabs {
+    width: 100%;
+    min-width: 0;
+  }
+  #home .continue-tabs > button {
+    flex: 1 0 auto;
+    gap: 4px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  /* Both types of shelf use the same width, gap, snap points and native
+     touch scrolling. Leave the desktop and other-page shelves alone. */
+  #home .continue :is(.hscroll, .collection-resume-strip) {
+    display: flex;
+    align-items: stretch;
+    gap: var(--continue-gap);
+    margin: 0;
+    padding: 5px 0 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  #home .continue :is(.hscroll, .collection-resume-strip) > :is(.card, .collection-resume-card) {
+    flex: 0 0 var(--continue-width);
+    width: var(--continue-width);
+    min-width: 0;
+    min-height: var(--continue-height);
+    scroll-snap-align: start;
+    border-radius: var(--r-md);
+    background: var(--surf);
+  }
+  #home .continue .collection-resume-strip:is(.more-left, .more-right) {
+    mask-image: linear-gradient(to right, var(--left-edge, black), black 19px, black calc(100% - 19px), var(--right-edge, black));
+  }
+  #home .continue .resume .cmain {
+    flex: 1 1 0;
+    width: auto;
+    min-height: 0;
+    gap: 10px;
+    padding: 8px;
+  }
+  #home .continue .resume-title {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 2px 6px;
+  }
+  #home .continue .resume-title b {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  #home .continue .resume .next-ep {
+    position: static;
+    flex: none;
+    align-self: center;
+    width: 34px;
+    height: 34px;
+    margin: 0 8px 0 0;
+  }
+}
+
+@media (max-width: 420px) {
+  /* The labels are more important than counts on the narrowest phones. */
+  #home .continue-tabs > button {
+    padding-inline: 7px;
+  }
+  #home .continue-tabs .tab-n {
+    display: none;
+  }
+}

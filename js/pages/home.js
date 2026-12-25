@@ -377,6 +377,7 @@ function continueSection(watching, collections, franchises) {
   node.className = "home-section continue";
   node.id = "home-continue";
   node.innerHTML =
+    '<h2 class="continue-section-title">Continue</h2>' +
     '<div class="home-head continue-head"><div class="seg continue-tabs" role="group" aria-label="Continue">' +
     tabs
       .map(
@@ -526,6 +527,34 @@ function arrangeHome(el, list) {
             );
           el.append(n);
         }
+  // On phones the shelf links move to the one Home options menu. Keep their
+  // original destinations (including filtered collection/franchise views).
+  const menu = el.querySelector(".home-more .tb-more-menu");
+  const browseLabels = {
+    resume: "Continue watching",
+    recent: "All recently logged titles",
+    favourites: "All favourites",
+    memories: "All on this day",
+    recs: "Discover recommendations",
+  };
+  for (const link of el.querySelectorAll(".home-all, .continue-link > .plink, .memory-panel > .plink")) {
+    const label = browseLabels[link.dataset.all] ||
+      (link.dataset.collectionsView ? "Collections in progress" :
+        link.dataset.franchisesView ? "Franchises in progress" : "");
+    if (!label) continue;
+    const action = link.cloneNode(false);
+    action.className = "btn sm home-browse";
+    action.textContent = label;
+    menu.append(action);
+  }
+  // Close before launching the existing destination so native dialogs return
+  // focus to the Home options trigger, rather than a hidden menu item.
+  menu.addEventListener("click", (ev) => {
+    if (!ev.target.closest(".home-browse")) return;
+    const details = menu.closest("details");
+    details.open = false;
+    details.querySelector("summary").focus({ preventScroll: true });
+  });
   observeCatalogueArtwork(el);
 }
 
