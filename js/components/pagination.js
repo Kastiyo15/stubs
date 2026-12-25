@@ -43,7 +43,7 @@ function cardPage(items, watch = false) {
     pages = Math.ceil(total / size);
   const key = JSON.stringify(
     watch
-      ? [ui.wq, ui.wsort, ui.wkind, ui.wgenre, layout, size]
+      ? [ui.wq, ui.wsort, ui.wkind, ui.wgenre, ui.wextra, layout, size]
       : [
           ui.q,
           ui.kind,

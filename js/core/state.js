@@ -18,6 +18,7 @@ const ui = {
   wq: "",
   wkind: "all",
   wgenre: "",
+  wextra: {},
   wsort: "added",
   q: "",
   kind: "all",

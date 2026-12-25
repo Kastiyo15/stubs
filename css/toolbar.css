@@ -129,3 +129,41 @@
     background-position: right 7px center;
   }
 }
+
+/* filter panel opened from a toolbar "Filters" button */
+.tb-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 0 0 12px;
+  padding: 14px;
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.tb-extra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  flex: 1 1 100%;
+  gap: 9px;
+}
+.tb-extra select {
+  width: 100%;
+  min-width: 0;
+  height: var(--ctl);
+  font-size: 14px;
+}
+.tb-extra small {
+  grid-column: 1 / -1;
+  color: var(--mute);
+}
+.tb-panel > .btn {
+  margin-left: auto;
+}
+.tb-active {
+  margin: 0 0 12px;
+}
+.tb-active:empty {
+  display: none;
+}

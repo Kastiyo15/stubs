@@ -250,6 +250,9 @@
               <option value="film">Films</option>
               <option value="tv">TV</option></select
             ><select id="wgenre" aria-label="Watchlist genre"><option value="">All genres</option></select
+            ><button type="button" id="wf-toggle" class="btn" aria-expanded="false" aria-controls="wf-panel">
+              <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3" /><circle cx="9" cy="7" r="3" /><circle cx="15" cy="17" r="3" /></svg
+              >Filters<span id="wf-num" class="tb-badge" hidden></span></button
             ><select id="wsort" aria-label="Sort watchlist">
               <option value="added">Recently added</option>
               <option value="title">Title A–Z</option>
@@ -274,6 +277,11 @@
               </button>
             </div>
           </div>
+          <div id="wf-panel" class="tb-panel" hidden>
+            <div id="wextra-filters" class="tb-extra"></div>
+            <button type="button" id="wf-clear" class="btn sm">Reset filters</button>
+          </div>
+          <div id="watch-active" class="frow tb-active"></div>
           <div id="watch-range" class="tb-meta">
             <span id="watch-count" role="status" tabindex="-1"></span
             ><button type="button" class="plink" data-act="sug-jump">Suggestions ↓</button
@@ -407,6 +415,7 @@
                 <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="smart-q" placeholder="Search this list" aria-label="Search this Smart List"/></label>
                 <select id="smart-kind" aria-label="Title type"><option value="all">All types</option><option value="film">Films</option><option value="tv">TV</option></select>
                 <select id="smart-genre" aria-label="Genre"><option value="">All genres</option></select>
+                <button type="button" id="sd-toggle" class="btn" aria-expanded="false" aria-controls="sd-panel"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>Filters<span id="sd-num" class="tb-badge" hidden></span></button>
                 <select id="smart-sort" aria-label="Sort titles">
                   <option value="manual" hidden disabled>Your order</option>
                   <option value="title">Title A–Z</option><option value="rating">Highest rated</option>
@@ -419,6 +428,11 @@
                   <button type="button" data-smart-layout="list" aria-label="List view" title="List view" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button>
                 </div>
               </div>
+              <div id="sd-panel" class="tb-panel" hidden>
+                <div id="sextra-filters" class="tb-extra"></div>
+                <button type="button" id="sd-clear" class="btn sm">Reset filters</button>
+              </div>
+              <div id="smart-active" class="frow tb-active"></div>
               <div class="smart-result-bar tb-meta" id="smart-result-bar" hidden>
                 <span id="smart-result-count" role="status" tabindex="-1"></span><select id="smart-size" aria-label="Titles per page"></select>
               </div>

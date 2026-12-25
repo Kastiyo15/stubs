@@ -15,13 +15,15 @@ import { commitInput } from "../features/review-editor.js";
 import { sugRead } from "../features/suggestions.js";
 import { doSearch } from "../features/title-search.js";
 import { renderDiary } from "../pages/diary.js";
-import { setListPageSize, updateSmartDetail } from "../pages/smart-list-detail.js";
+import { setListPageSize, smartPanel, updateSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
 import { setNote } from "../pages/settings.js";
-import { renderWatch, renderWatchList } from "../pages/watchlist.js";
+import { renderWatch, renderWatchList, watchPanel } from "../pages/watchlist.js";
 import { saveList } from "../services/writes.js";
 
 function initInputs() {
+  watchPanel.init();
+  smartPanel.init();
   document.addEventListener("change", (ev) => {
     const dd = ev.target.dataset || {};
     if (ev.target.id === "collection-film-sort") return updateCollectionFilmSort(ev.target.value);

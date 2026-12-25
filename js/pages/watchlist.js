@@ -3,6 +3,8 @@ import { reflow } from "../core/reflow.js";
 import { cardAttr, cardImage } from "../components/artwork.js";
 import { cardPage, diaryArt, watchLayout } from "../components/pagination.js";
 import { qaBtn } from "../components/quick-actions.js";
+import { createFilterPanel, matchesExtra } from "../components/filter-panel.js";
+import { TITLE_FILTERS } from "../core/title-filters.js";
 import { $, esc } from "../core/dom.js";
 import { wlAll } from "../core/library.js";
 import { ui } from "../core/state.js";
@@ -11,12 +13,30 @@ import { paintSug } from "../features/suggestions.js";
 import { observeScores, tileScore } from "../services/scores.js";
 
 /* ---------- watchlist ---------- */
+function resetWatchFilters() {
+  Object.assign(ui, { wkind: "all", wgenre: "", wextra: {} });
+  renderWatchList();
+}
+
+const watchPanel = createFilterPanel({
+  ids: { toggle: "#wf-toggle", panel: "#wf-panel", box: "#wextra-filters", chips: "#watch-active", clear: "#wf-clear", badge: "#wf-num" },
+  keys: TITLE_FILTERS,
+  rows: wlAll,
+  values: () => ui.wextra,
+  apply: (next) => {
+    ui.wextra = next;
+    renderWatchList();
+  },
+  reset: resetWatchFilters,
+});
+
 function wlView() {
   let w = wlAll();
   const q = ui.wq.trim().toLowerCase();
   if (ui.wkind !== "all") w = w.filter((e) => e.kind === ui.wkind);
   if (ui.wgenre) w = w.filter(e => e.genres.includes(ui.wgenre));
   if (q) w = w.filter(makeSearch(q));
+  if (Object.keys(ui.wextra).length) w = w.filter((e) => matchesExtra(e, ui.wextra));
   w.sort(
     ui.wsort === "title"
       ? (a, b) => a.title.localeCompare(b.title)
@@ -48,6 +68,7 @@ function drawBody() {
   $("#wgenre").innerHTML = '<option value="">All genres</option>' + genres.map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join("");
   $("#wgenre").value = ui.wgenre;
   const w = wlView();
+  watchPanel.draw();
   $("#wkind").value = ui.wkind;
   $("#watch-cols").hidden = watchLayout() !== "grid" || !w.length;
   $("#watch-size").hidden = !w.length;
@@ -121,4 +142,4 @@ function drawBody() {
     });
 }
 
-export { renderWatch, renderWatchList, wlView };
+export { renderWatch, renderWatchList, resetWatchFilters, watchPanel, wlView };

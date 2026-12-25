@@ -1,16 +1,15 @@
-import { countryName, languageCode, matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel, recordedLanguageName } from "../core/title-location.js";
+import { matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel } from "../core/title-location.js";
+import { FILTERS as FILTERS_ALL, activeFilters } from "../core/title-filters.js";
+import { chipsHtml, drawExtraSelects, matchesExtra as matchesSharedExtra } from "./filter-panel.js";
 import { reflow } from "../core/reflow.js";
-import { option } from "./dialog.js";
 import { diaryNav } from "./pagination.js";
 import { stars } from "./ratings.js";
 import { MONTHS } from "../core/constants.js";
-import { $, esc } from "../core/dom.js";
+import { $ } from "../core/dom.js";
 import { all } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { ui } from "../core/state.js";
-import { STATUS } from "../core/validation.js";
 import { renderDiary } from "../pages/diary.js";
-import { cachedScore, scorePath } from "../services/scores.js";
 
 const dfPanel = $("#df-panel"),
   dfToggle = $("#df-toggle"),
@@ -110,79 +109,10 @@ function gotoFacet(f, v, fromStats) {
   render();
 }
 
-const extraNames = {
-  tags: "Tag",
-  genres: "Genre",
-  cast: "Actor",
-  directors: "Director / creator",
-  release: "Release year",
-  runtime: "Runtime",
-  countries: "Country",
-  languages: "Recorded language",
-  originalLanguage: "Original language",
-  score: "TMDB score",
-  review: "Review",
-  status: "TV status",
-};
-
 function drawFilters(list) {
-  const presets = {
-    runtime: [
-      ["short", "Under 90 min"],
-      ["medium", "90–119 min"],
-      ["long", "120+ min"],
-    ],
-    score: [
-      ["6", "6+ / 10"],
-      ["7", "7+ / 10"],
-      ["8", "8+ / 10"],
-      ["9", "9+ / 10"],
-    ],
-    review: [
-      ["yes", "Reviewed"],
-      ["no", "Unreviewed"],
-    ],
-    status: Object.entries(STATUS),
-    originalLanguage: [...new Set(list.map(e => languageCode(e.originalLanguage)).filter(Boolean))].sort((a,b) => originalLanguageLabel(a).localeCompare(originalLanguageLabel(b))).map(v => [v, originalLanguageLabel(v)]).concat([["non-en", "Non-English"], ["unknown", "Unknown"]]),
-  };
-  const active = [];
-  const version = !dfPanel.hidden && list.map((e) => e.id + "@" + e.u).join("|");
-  if (!dfPanel.hidden && drawFilters.version !== version) {
-    drawFilters.version = version;
-    const focus = document.activeElement.dataset.extra;
-    $("#extra-filters").innerHTML =
-      Object.entries(extraNames)
-        .map(([k, label]) => {
-          const vals =
-            presets[k] ||
-            [
-              ...new Set(
-                list.flatMap((e) => k === "release" ? (e.year ? [String(e.year)] : []) : k === "countries" ? e.countries.map(countryName).filter(Boolean) : k === "languages" ? e.languages.map(recordedLanguageName).filter(Boolean) : e[k]),
-              ),
-            ]
-              .sort((a, b) => (k === "release" ? b - a : a.localeCompare(b)))
-              .map((v) => [v, v]);
-          return (
-            '<select aria-label="' +
-            label +
-            '" data-extra="' +
-            k +
-            '">' +
-            option("", label) +
-            vals.map(([v, t]) => option(v, t)).join("") +
-            "</select>"
-          );
-        })
-        .join("") +
-      '<small>TMDB filters use cached scores. <button class="plink" data-new="scores">Load missing scores</button></small>';
-
-    if (focus) document.querySelector('[data-extra="' + focus + '"]')?.focus({ preventScroll: true });
-  }
+  const active = activeFilters(ui.extra);
   if (!dfPanel.hidden)
-    for (const node of document.querySelectorAll("[data-extra]"))
-      node.value = ui.extra[node.dataset.extra] || "";
-  for (const [k, v] of Object.entries(ui.extra))
-    active.push([k, presets[k]?.find((a) => a[0] === v)?.[1] || v]);
+    drawExtraSelects($("#extra-filters"), Object.keys(FILTERS_ALL), list, ui.extra, list.map((e) => e.id + "@" + e.u).join("|"));
   if (ui.kind !== "all") active.push(["kind", ui.kind === "tv" ? "TV" : "Films"]);
   if (ui.fy !== "all") active.push(["fy", ui.fy]);
   if (ui.fm !== "all") active.push(["fm", MONTHS[+ui.fm - 1]]);
@@ -193,43 +123,11 @@ function drawFilters(list) {
     ["watching", "Watching"],
   ])
     if (ui[k]) active.push([k, label]);
-  $("#active-filters").innerHTML =
-    active
-      .map(
-        ([k, label]) =>
-          '<button class="chip" data-remove-filter="' +
-          k +
-          '" aria-label="Remove ' +
-          esc(label) +
-          '">' +
-          esc(label) +
-          " ×</button>",
-      )
-      .join("") +
-    (active.length ? '<button class="plink" data-remove-filter="all">Clear all</button>' : "");
+  $("#active-filters").innerHTML = chipsHtml(active);
 }
 
 function matchesExtra(e) {
-  return Object.entries(ui.extra).every(([k, v]) => {
-    if (k === "runtime")
-      return (
-        e.kind === "film" &&
-        e.runtime > 0 &&
-        (v === "short"
-          ? e.runtime < 90
-          : v === "medium"
-            ? e.runtime >= 90 && e.runtime < 120
-            : e.runtime >= 120)
-      );
-    if (k === "score") return e.tmdb && cachedScore(scorePath(e))?.vote_average >= +v;
-    if (k === "review") return !!e.review.trim() === (v === "yes");
-    if (k === "release") return +v === e.year;
-    if (k === "status") return e.status === v;
-    if (k === "countries") return matchesCountry(e, v);
-    if (k === "languages") return matchesRecordedLanguage(e, v);
-    if (k === "originalLanguage") return matchesOriginalLanguage(e, v);
-    return e[k].includes(v);
-  });
+  return matchesSharedExtra(e, ui.extra);
 }
 
 function initFilters() {
@@ -300,7 +198,7 @@ function initFilters() {
     const k = ev.target.dataset.removeFilter;
     if (!k) return;
     if (k === "all") return $("#df-clear").click();
-    if (k in extraNames) delete ui.extra[k];
+    if (k in FILTERS_ALL) delete ui.extra[k];
     else ui[k] = k === "fr" ? "any" : ["kind", "fy", "fm"].includes(k) ? "all" : false;
     ui.cm = ui.cd = "";
     renderFilters();

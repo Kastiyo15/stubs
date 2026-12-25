@@ -4,6 +4,8 @@ import { franchiseProgressFor } from "../core/franchise-model.js";
 import { availableWatchOrders, setFranchiseWatchMode, timelineFor, watchOrderLabels, watchOrderDescription } from "../core/franchise-watch-order.js";
 import { editCatalogueWatchOrder } from "../features/catalogue-order-editor.js";
 import { toast } from "../components/toast.js";
+import { createFilterPanel, matchesExtra } from "../components/filter-panel.js";
+import { TITLE_FILTERS } from "../core/title-filters.js";
 import { norm } from "../core/library.js";
 import { uid } from "../core/format.js";
 import { saveEntry, transaction } from "../services/writes.js";
@@ -33,6 +35,15 @@ import { openDetail } from "../features/title-details.js";
 const layouts = ["grid", "poster", "list"];
 const filters = ["all", "watched", "unwatched", "completed", "unfinished"];
 const franchiseFilters = ["remaining","watchlist","upcoming"];
+const smartPanel = createFilterPanel({
+  ids: { toggle: "#sd-toggle", panel: "#sd-panel", box: "#sextra-filters", chips: "#smart-active", clear: "#sd-clear", badge: "#sd-num" },
+  keys: TITLE_FILTERS,
+  rows: () => viewState.smartDetail?.pool || [],
+  values: () => viewState.smartDetail?.extra,
+  apply: (next) => updateSmartDetail({ extra: next }),
+  reset: () => updateSmartDetail({ extra: {}, kind: "all", genre: "" }),
+});
+
 const detailLists = state => state?.franchise ? availableFranchises() : state?.custom ? rawLists() : smartLists();
 
 function openCollectionDetail(id, custom = false, franchise = false) {
@@ -47,6 +58,7 @@ function openCollectionDetail(id, custom = false, franchise = false) {
     filter: "all",
     kind: "all",
     genre: "",
+    extra: {},
     page: 1,
     overviewScroll: window.scrollY,
     results: [],
@@ -228,6 +240,10 @@ function paintDetail(l) {
   $("#smart-genre").innerHTML = '<option value="">All genres</option>' + genres.map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join("");
   $("#smart-genre").value = state.genre;
   $("#smart-kind").value = state.kind;
+  state.pool = titles;
+  $("#sd-toggle").hidden = franchise;
+  if (franchise) $("#sd-panel").hidden = true;
+  smartPanel.draw();
   $("#smart-pages").setAttribute("aria-label", custom ? "Custom List pages" : "Smart List pages");
   $("#smart-detail .vt").setAttribute("aria-label", custom ? "Custom List layout" : "Smart List layout");
   $("#smart-total").textContent = titles.length + (titles.length === 1 ? " title" : " titles");
@@ -244,7 +260,8 @@ function paintDetail(l) {
   document.querySelectorAll("[data-smart-layout]").forEach((b) =>
     b.setAttribute("aria-pressed", String(b.dataset.smartLayout === state.layout)));
 
-  let base = titles.filter(e => (state.kind === "all" || e.kind === state.kind) && (!state.genre || e.genres.includes(state.genre)));
+  const extraValues = franchise ? {} : state.extra;
+  let base = titles.filter(e => (state.kind === "all" || e.kind === state.kind) && (!state.genre || e.genres.includes(state.genre)) && matchesExtra(e, extraValues));
   if (franchise) {
     if (state.filter === "remaining") base = base.filter(e => !e.completed && !e.upcoming);
     if (state.filter === "watchlist") base = base.filter(e => e.watchlisted && !e.completed);
@@ -333,7 +350,7 @@ function handleSmartDetail(t, a) {
   if (state.franchise && a === "franchise-bulk") return bulkFranchiseWatchlist(state);
   if (a === "smart-edit") return editSmartDetail();
   if (a === "smart-clear") {
-    updateSmartDetail({ query: "", filter: "all", kind: "all", genre: "" });
+    updateSmartDetail({ query: "", filter: "all", kind: "all", genre: "", extra: {} });
     return $("#smart-q").focus({ preventScroll: true });
   }
   if (a === "smart-random") {
@@ -366,4 +383,4 @@ function openCollectionTitle(e, trigger) {
   return suggestionInfo(candidateFromItem(e), { feedback: false });
 }
 
-export { openSmartDetail, openCustomDetail, openFranchiseDetail, closeSmartDetail, editSmartDetail, handleSmartDetail, renderSmartDetail, updateSmartDetail, setListPageSize };
+export { smartPanel, openSmartDetail, openCustomDetail, openFranchiseDetail, closeSmartDetail, editSmartDetail, handleSmartDetail, renderSmartDetail, updateSmartDetail, setListPageSize };

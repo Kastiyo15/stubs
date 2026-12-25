@@ -2,6 +2,7 @@ import { popup, tool } from "../components/dialog.js";
 import { $ } from "../core/dom.js";
 import { all, uniq } from "../core/library.js";
 import { appState, ui } from "../core/state.js";
+import { render } from "../core/navigation.js";
 import { renderDiary } from "../pages/diary.js";
 import { tmdb } from "./tmdb.js";
 
@@ -162,6 +163,7 @@ async function loadScores() {
     }
     b.textContent = "Loaded " + ok + " of " + todo.length;
     if (ui.view === "diary") renderDiary();
+    else if (ui.view === "watch" || ui.view === "lists") render();
   };
 }
 

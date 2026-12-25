@@ -49,7 +49,7 @@ import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings } from "../pages/settings.js";
 import { handleStatistics } from "../pages/stats.js";
-import { renderWatchList, wlView } from "../pages/watchlist.js";
+import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.js";
 import { loadScores } from "../services/scores.js";
 import { chooseServices } from "../services/streaming.js";
 import { openYearReview } from "../stats/year-review.js";
@@ -248,9 +248,9 @@ function initClicks() {
     }
 
     if (a === "watch-clear") {
-      ui.wkind = "all"; ui.wgenre = ""; ui.wq = "";
+      ui.wq = "";
       $("#wq").value = "";
-      return renderWatchList();
+      return resetWatchFilters();
     }
     if (a === "wl-random") {
       const w = wlView();
