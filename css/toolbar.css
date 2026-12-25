@@ -204,6 +204,9 @@
 .tb-panel[hidden] {
   display: none;
 }
+.tb > .tb-panel:not(:modal) {
+  flex: 1 1 100%;
+}
 .tb-panel:not(:modal) {
   position: static;
   inset: auto;

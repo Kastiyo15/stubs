@@ -22,7 +22,7 @@ function resetWatchFilters() {
 
 const watchPanel = createFilterPanel({
   ids: { toggle: "#wf-toggle", panel: "#wf-panel", box: "#wextra-filters", chips: "#watch-active", clear: "#wf-clear", badge: "#wf-num" },
-  keys: TITLE_FILTERS,
+  keys: ["genres", ...TITLE_FILTERS],
   rows: wlAll,
   values: () => ui.wextra,
   apply: (next) => {
@@ -30,18 +30,12 @@ const watchPanel = createFilterPanel({
     renderWatchList();
   },
   reset: resetWatchFilters,
-  extra: () => (ui.wgenre ? [["wgenre", ui.wgenre]] : []),
-  clearExtra: () => {
-    ui.wgenre = "";
-    renderWatchList();
-  },
 });
 
 function wlView() {
   let w = wlAll();
   const q = ui.wq.trim().toLowerCase();
   if (ui.wkind !== "all") w = w.filter((e) => e.kind === ui.wkind);
-  if (ui.wgenre) w = w.filter(e => e.genres.includes(ui.wgenre));
   if (q) w = w.filter(makeSearch(q));
   if (Object.keys(ui.wextra).length) w = w.filter((e) => matchesExtra(e, ui.wextra));
   const order = compareTitles(ui.wsort, titleScore);
@@ -63,10 +57,11 @@ function drawBody() {
   const el = $("#wlist"),
     pool = wlAll(),
     total = pool.length;
-  const genres = [...new Set(pool.flatMap(e => e.genres))].sort((a,b) => a.localeCompare(b));
-  if (!genres.includes(ui.wgenre)) ui.wgenre = "";
-  $("#wgenre").innerHTML = '<option value="">All genres</option>' + genres.map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join("");
-  $("#wgenre").value = ui.wgenre;
+  // Genre now lives with the other title filters; carry over a genre saved by an earlier version.
+  if (ui.wgenre) {
+    ui.wextra = { ...ui.wextra, genres: ui.wgenre };
+    ui.wgenre = "";
+  }
   const w = wlView();
   watchPanel.draw();
   rememberFilters();

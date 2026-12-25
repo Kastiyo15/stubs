@@ -107,10 +107,6 @@ function initInputs() {
     renderWatchList();
   };
 
-  $("#wgenre").onchange = (ev) => {
-    ui.wgenre = ev.target.value;
-    renderWatchList();
-  };
   $("#smart-genre").onchange = (ev) => updateSmartDetail({ genre: ev.target.value });
   $("#smart-size").onchange = (ev) => setListPageSize(+ev.target.value);
   $("#smart-pages").onchange = (ev) => {
