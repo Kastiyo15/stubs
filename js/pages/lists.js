@@ -13,6 +13,7 @@ import { newList } from "../features/list-editor.js";
 import { smartEdit, smartLists, smartRows, smartShelf, customShelf } from "../features/smart-lists.js";
 import { compareLists, customTitles, matchesSearch, smartIndex } from "../core/smart-list-model.js";
 import { editSmartDetail, renderSmartDetail } from "./smart-list-detail.js";
+import { rememberFilters } from "../core/filter-memory.js";
 
 function listStats(l) {
   const index = smartIndex(raw(), l.items), titles = customTitles(l, index);
@@ -68,6 +69,7 @@ function renderLists(switching = false) {
 }
 
 function drawBody() {
+  rememberFilters();
   if (qm?.smart) closeQM(false);
   const el = $("#llist"), ls = rawLists(), smart = smartLists(), data = raw(), library = franchiseLibrary(data), franchises = library.tracked,
     q = ui.lq.trim().toLowerCase(), tab = ui.ltab, so = ui.lsort;
@@ -77,13 +79,17 @@ function drawBody() {
   $("#collections-overview").hidden = !showCollections;
   $("#fab").hidden = showCollections;
   if (showCollections) {
-    for (const id of ["ltools", "smart", "custom-lists", "franchises", "lists-empty"]) $("#" + id).hidden = true;
+    for (const id of ["ltools", "smart", "custom-lists", "franchises", "lists-empty", "franchise-filters", "franchise-results"]) $("#" + id).hidden = true;
     return renderCollectionOverview(true);
   }
   const franchiseTab = tab === "franchises";
   $("#fab").textContent = franchiseTab ? "+ Custom franchise" : "+ Create";
   $("#lsort option[value=progress]").textContent=franchiseTab?"Completion":"Progress";
-  const opts = {query:ui.lq,sort:so,filter:franchiseTab ? ui.franchiseFilter : "all"};
+  const opts = {query:ui.lq,sort:franchiseTab ? ui.franchiseSort : so,filter:franchiseTab ? ui.franchiseFilter : "all"};
+  $("#lsort").hidden = franchiseTab;
+  $("#franchiseSort").hidden = !franchiseTab;
+  $("#franchise-filters").hidden = !franchiseTab;
+  $("#lsq").placeholder = franchiseTab ? "Search franchises or their titles" : "Search lists or the titles in them";
   const frRows = (tab === "all" || franchiseTab) ? filterFranchises(franchises, data, opts) : [];
   const browseRows = franchiseTab ? filterFranchises(library.browse, data, opts) : [];
   const showFranchises = franchiseTab || (tab === "all" && frRows.length > 0);
@@ -93,13 +99,17 @@ function drawBody() {
   if (franchiseTab) {
     $("#count").textContent = franchises.length + (franchises.length === 1 ? " franchise" : " franchises");
     $("#ltools").hidden = false;
-    $("#lsort").value = so;
+    $("#franchiseSort").value = ui.franchiseSort;
+    const narrowed = !!q || ui.franchiseFilter !== "all", results = $("#franchise-results");
+    results.hidden = !narrowed;
+    results.textContent = narrowed ? frRows.length + " of " + franchises.length + " franchises" : "";
     for (const id of ["smart", "custom-lists", "lists-empty"]) $("#" + id).hidden = true;
     return;
   }
   const count = tab === "smart" ? smart.length : tab === "custom" ? ls.length : smart.length + ls.length + franchises.length;
   $("#count").textContent = count + (tab === "smart" ? " smart" : tab === "custom" ? " custom" : "") +
     (count === 1 ? " list" : " lists");
+  $("#franchise-results").hidden = true;
   $("#ltools").hidden = !appState.store.lists.length && !franchises.length && !ui.lq;
   $("#lsort").value = so;
   const includeCustom = tab !== "smart", includeSmart = tab !== "custom";

@@ -9,6 +9,7 @@ const ui = {
   ltab: "all",
   lsort: "recent",
   franchiseFilter: "all",
+  franchiseSort: "priority",
   collectionQuery: "",
   collectionFilter: "all",
   collectionSort: "priority",
@@ -26,7 +27,7 @@ const ui = {
   fy: "all",
   fm: "all",
   fr: "any",
-  sort: "date",
+  sort: "recent",
   year: "all",
   skind: "all",
   layout: (() => {

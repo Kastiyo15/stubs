@@ -12,6 +12,7 @@ import { collectionDisplayStatus, collectionFilters, collectionSorts, filterColl
 import { collectionScanBusy, paintCollectionScanControls } from "../features/collection-backfill.js";
 import { openCollectionDetail } from "../features/collection-panel.js";
 import { collectionSnapshot } from "../services/collections.js";
+import { rememberFilters } from "../core/filter-memory.js";
 
 const statusLabels = {
   "in-progress": "In progress",
@@ -97,6 +98,7 @@ function emptyHtml(s, total, hiddenCount) {
 }
 
 function paintOverview() {
+  rememberFilters();
   const grid = $("#collection-grid"), snapshot = collectionSnapshot(raw()), hidden = hiddenCollectionIds(readPref("hiddenCollections", []));
   const total = snapshot.collections.filter(c => !hidden.has(c.id)).length;
   const hiddenCount = snapshot.found - total;

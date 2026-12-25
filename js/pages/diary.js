@@ -23,6 +23,9 @@ import { makeSearch } from "../features/search.js";
 import { renderCal } from "./calendar.js";
 import { epsCached } from "../services/omdb.js";
 import { observeScores, tileScore } from "../services/scores.js";
+import { compareTitles } from "../core/title-sort.js";
+import { titleScore } from "../components/filter-panel.js";
+import { rememberFilters } from "../core/filter-memory.js";
 
 function latestTvIds() {
   const list = all().filter((e) => e.kind === "tv"),
@@ -79,6 +82,7 @@ function drawBody() {
     cal = ui.layout === "calendar";
   columns.hidden = ui.layout !== "grid";
   drawFilters(list);
+  rememberFilters();
   const count =
     Object.keys(ui.extra).length +
     [
@@ -117,16 +121,8 @@ function drawBody() {
     observeScores();
     return;
   }
-  const s = ui.sort;
-  items.sort((a, b) =>
-    s === "title"
-      ? a.title.localeCompare(b.title)
-      : s === "rating"
-        ? b.rating - a.rating || b.watched.localeCompare(a.watched)
-        : s === "old"
-          ? a.watched.localeCompare(b.watched)
-          : b.watched.localeCompare(a.watched),
-  );
+  const order = compareTitles(ui.sort, titleScore);
+  items.sort((a, b) => order(a, b) || b.watched.localeCompare(a.watched));
   const visible = cardPage(items);
   const el = $("#list"),
     latestTv = latestTvIds(),
@@ -161,7 +157,7 @@ function drawBody() {
     last = "";
   for (const e of visible) {
     const d = parseDate(e.watched);
-    if (s === "date" || s === "old") {
+    if (ui.sort === "recent" || ui.sort === "first") {
       const key = d ? MONTHS[d.getMonth()] + " " + d.getFullYear() : "Undated";
       if (key !== last) {
         html +=

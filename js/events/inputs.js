@@ -155,6 +155,12 @@ function initInputs() {
     renderLists();
   });
 
+  $("#franchiseSort").addEventListener("change", (ev) => {
+    ui.franchiseSort = ev.target.value;
+    remember("franchiseSort");
+    renderLists();
+  });
+
   $("#lsort").addEventListener("change", (ev) => {
     ui.lsort = ev.target.value;
     remember("lsort");

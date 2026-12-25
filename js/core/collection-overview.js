@@ -2,7 +2,7 @@ import { catalogueParent } from "./franchise-catalogue.js";
 import { collectionId } from "./collection-model.js";
 
 export const collectionFilters = ["all", "in-progress", "completed", "not-started", "watchlisted", "hidden"];
-export const collectionSorts = ["priority", "name", "progress", "rating", "remaining", "size"];
+export const collectionSorts = ["priority", "name", "name-desc", "progress", "rating", "remaining", "size"];
 
 export function hiddenCollectionIds(values) {
   return new Set((Array.isArray(values) ? values : []).map(collectionId).filter(Boolean));
@@ -40,6 +40,7 @@ export function filterCollections(collections, { query = "", filter = "all", sor
   const size = c => c.parts ? c.parts.length : -1;
   return rows.sort((a, b) => {
     const diff = sort === "name" ? 0
+      : sort === "name-desc" ? compareName(b, a)
       : sort === "progress" ? progress(b) - progress(a)
       : sort === "rating" ? rating(b) - rating(a)
       : sort === "remaining" ? remaining(a) - remaining(b)

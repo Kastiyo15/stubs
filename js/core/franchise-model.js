@@ -63,10 +63,19 @@ export function filterFranchises(lists, rows, { query = "", filter = "all", sort
   return lists.map(l => ({ l, progress: franchiseProgress(l, rows, asOf, pool) }))
     .filter(({l,progress:p}) => (filter === "all" || p.status === filter) &&
       (!q || [l.name,l.desc].some(v => String(v||"").toLocaleLowerCase("en-GB").includes(q)) || p.titles.some(e=>matchesTitle(e,q))))
-    .sort((a,b) => Number(!!b.l.pinned)-Number(!!a.l.pinned) ||
-      (sort === "name" ? 0 : sort === "size" ? b.progress.titles.length-a.progress.titles.length :
-        sort === "progress" ? b.progress.percent-a.progress.percent : b.l.u-a.l.u) ||
-      a.l.name.localeCompare(b.l.name,"en-GB",{sensitivity:"base",numeric:true}));
+    .sort((a,b) => {
+      const name = (x,y) => x.l.name.localeCompare(y.l.name,"en-GB",{sensitivity:"base",numeric:true});
+      const rank = ({progress:p}) => ({"in-progress":0,"not-started":1,completed:2})[p.status] ?? 3;
+      const left = ({progress:p}) => p.total ? p.total-p.completed : Infinity;
+      const rating = ({progress:p}) => p.averageRating ?? -1;
+      return Number(!!b.l.pinned)-Number(!!a.l.pinned) ||
+        (sort === "name" ? 0 : sort === "name-desc" ? name(b,a) : sort === "size" ? b.progress.titles.length-a.progress.titles.length :
+          sort === "progress" ? b.progress.percent-a.progress.percent :
+          sort === "rating" ? rating(b)-rating(a) :
+          sort === "remaining" ? left(a)-left(b) :
+          sort === "priority" ? rank(a)-rank(b) || b.progress.percent-a.progress.percent : b.l.u-a.l.u) ||
+        name(a,b);
+    });
 }
 
 export const collectionItems = c => (c.parts || []).map(p => normItem({ ...p, tmdb: p.id, kind: "film", releaseDate: p.date }));

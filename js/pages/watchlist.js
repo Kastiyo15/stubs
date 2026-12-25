@@ -3,7 +3,8 @@ import { reflow } from "../core/reflow.js";
 import { cardAttr, cardImage } from "../components/artwork.js";
 import { cardPage, diaryArt, watchLayout } from "../components/pagination.js";
 import { qaBtn } from "../components/quick-actions.js";
-import { createFilterPanel, matchesExtra } from "../components/filter-panel.js";
+import { createFilterPanel, matchesExtra, titleScore } from "../components/filter-panel.js";
+import { compareTitles } from "../core/title-sort.js";
 import { TITLE_FILTERS } from "../core/title-filters.js";
 import { $, esc } from "../core/dom.js";
 import { wlAll } from "../core/library.js";
@@ -11,6 +12,7 @@ import { ui } from "../core/state.js";
 import { makeSearch } from "../features/search.js";
 import { paintSug } from "../features/suggestions.js";
 import { observeScores, tileScore } from "../services/scores.js";
+import { rememberFilters } from "../core/filter-memory.js";
 
 /* ---------- watchlist ---------- */
 function resetWatchFilters() {
@@ -37,15 +39,8 @@ function wlView() {
   if (ui.wgenre) w = w.filter(e => e.genres.includes(ui.wgenre));
   if (q) w = w.filter(makeSearch(q));
   if (Object.keys(ui.wextra).length) w = w.filter((e) => matchesExtra(e, ui.wextra));
-  w.sort(
-    ui.wsort === "title"
-      ? (a, b) => a.title.localeCompare(b.title)
-      : ui.wsort === "year"
-        ? (a, b) => b.year - a.year || a.title.localeCompare(b.title)
-        : ui.wsort === "runtime"
-          ? (a, b) => (a.runtime || Infinity) - (b.runtime || Infinity) || a.title.localeCompare(b.title)
-          : (a, b) => b.added - a.added,
-  );
+  const order = compareTitles(ui.wsort, titleScore);
+  w.sort((a, b) => order(a, b) || a.title.localeCompare(b.title));
   return w;
 }
 
@@ -69,6 +64,7 @@ function drawBody() {
   $("#wgenre").value = ui.wgenre;
   const w = wlView();
   watchPanel.draw();
+  rememberFilters();
   $("#wkind").value = ui.wkind;
   $("#watch-cols").hidden = watchLayout() !== "grid" || !w.length;
   $("#watch-size").hidden = !w.length;

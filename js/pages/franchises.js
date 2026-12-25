@@ -34,7 +34,7 @@ function franchiseCard({l, progress:p}) {
     '</span></button>' + (l.catalogue ? '<button type="button" class="btn sm franchise-follow" data-franchise-follow="' + esc(l.id) + '" aria-pressed="' + !!l.followed + '" aria-label="' + esc((l.followed ? "Unfollow " : "Follow ") + l.name) + '">' + (l.followed ? '✓ Following' : '+ Follow') + '</button>' : smartQaBtn(l)) + '</article>';
 }
 export function franchiseShelf(rows, { dedicated = false, browseRows = [] } = {}) {
-  const grid = $("#franchise-grid"), controls = $("#franchises .franchise-overview-filters"), browse = $("#franchise-catalogue");
+  const grid = $("#franchise-grid"), controls = $("#franchise-filters"), browse = $("#franchise-catalogue");
   controls.hidden = !dedicated;
   $("#franchise-overview-note").hidden = !dedicated;
   $("#franchise-heading").textContent = dedicated ? "Your franchises" : "Franchises";

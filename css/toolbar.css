@@ -167,3 +167,34 @@
 .tb-active:empty {
   display: none;
 }
+
+/* small screens: search always first; Diary and Watchlist switch fills a row */
+@media (max-width: 640px) {
+  .tb > .search {
+    flex: 1 1 100%;
+    order: -1;
+  }
+  .filters.tb > .vt {
+    flex: 1 1 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .filters.tb > .vt button {
+    width: 100%;
+    min-height: var(--ctl);
+  }
+}
+.tb select {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  .tb-chips {
+    gap: 6px;
+  }
+  .tb-chips .chip {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}

@@ -154,10 +154,18 @@
               >Filters<span id="df-num" class="tb-badge" hidden></span>
             </button>
             <select id="sort" aria-label="Sort">
-              <option value="date">Newest</option>
-              <option value="old">Oldest</option>
-              <option value="rating">Highest rated</option>
+              <option value="recent">Recently logged</option>
+              <option value="first">Earliest logged</option>
               <option value="title">Title A–Z</option>
+              <option value="title-desc">Title Z–A</option>
+              <option value="year">Newest release</option>
+              <option value="year-asc">Oldest release</option>
+              <option value="rating">Highest rated</option>
+              <option value="rating-asc">Lowest rated</option>
+              <option value="score">Highest TMDB score</option>
+              <option value="score-asc">Lowest TMDB score</option>
+              <option value="runtime">Shortest runtime</option>
+              <option value="runtime-desc">Longest runtime</option>
             </select>
             <div class="vt" role="group" aria-label="Layout">
               <button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view">
@@ -255,8 +263,16 @@
               >Filters<span id="wf-num" class="tb-badge" hidden></span></button
             ><select id="wsort" aria-label="Sort watchlist">
               <option value="added">Recently added</option>
+              <option value="added-asc">Earliest added</option>
               <option value="title">Title A–Z</option>
-              <option value="year">Newest release</option><option value="runtime">Shortest runtime</option></select
+              <option value="title-desc">Title Z–A</option>
+              <option value="year">Newest release</option>
+              <option value="year-asc">Oldest release</option>
+              <option value="score">Highest TMDB score</option>
+              <option value="score-asc">Lowest TMDB score</option>
+              <option value="runtime">Shortest runtime</option>
+              <option value="runtime-desc">Longest runtime</option>
+            </select
             ><button type="button" class="btn" data-new="tonight">Watch Tonight</button>
             <div class="vt" role="group" aria-label="Layout">
               <button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view">
@@ -309,6 +325,12 @@
             <button type="button" data-list-tab="collections" aria-pressed="false">Collections</button>
             <button type="button" data-list-tab="franchises" aria-pressed="false">Franchises</button>
           </nav>
+          <div id="franchise-filters" class="franchise-overview-filters tb-chips" role="group" aria-label="Franchise status" hidden>
+            <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
+            <button type="button" class="chip" data-franchise-filter="completed" aria-pressed="false">Completed</button>
+            <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
+          </div>
           <div class="ltools tb" id="ltools">
             <label class="search"
               ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -322,8 +344,19 @@
             ><select id="lsort" aria-label="Sort lists">
               <option value="recent">Recently edited</option>
               <option value="name">Name A–Z</option>
+              <option value="name-desc">Name Z–A</option>
               <option value="size">Most titles</option>
               <option value="progress">Most logged</option></select
+            ><select id="franchiseSort" aria-label="Sort franchises" hidden>
+              <option value="priority">In progress first</option>
+              <option value="name">Name A–Z</option>
+              <option value="name-desc">Name Z–A</option>
+              <option value="progress">Most complete</option>
+              <option value="rating">Highest rated</option>
+              <option value="remaining">Fewest titles left</option>
+              <option value="size">Most titles</option>
+              <option value="recent">Recently edited</option>
+            </select
             ><select id="lists-cols" aria-label="Maximum grid columns">
               <option value="auto">Auto columns</option>
               <option value="3">Up to 3 columns</option>
@@ -332,6 +365,7 @@
               <option value="6">Up to 6 columns</option>
             </select>
           </div>
+          <p id="franchise-results" class="franchise-results tb-meta" role="status" hidden></p>
           <section id="smart" aria-labelledby="smart-heading">
             <h2 id="smart-heading" class="list-heading">Smart Lists</h2>
             <div id="smart-grid" class="grid"></div>
@@ -343,12 +377,6 @@
           <section id="franchises" aria-labelledby="franchise-heading" hidden>
             <h2 id="franchise-heading" class="list-heading">Franchises</h2>
             <p id="franchise-overview-note" class="franchise-overview-note note" hidden>Franchises connect films and TV shows across collections. Matches from your diary and watchlist appear automatically.</p>
-            <div class="franchise-overview-filters" role="group" aria-label="Franchise status" hidden>
-              <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
-              <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
-              <button type="button" class="chip" data-franchise-filter="completed" aria-pressed="false">Completed</button>
-              <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
-            </div>
             <div id="franchise-grid" class="grid"></div>
             <section id="franchise-catalogue" aria-labelledby="franchise-catalogue-heading" hidden>
               <h3 id="franchise-catalogue-heading" class="list-heading">Explore franchises</h3>
@@ -374,7 +402,7 @@
               <div class="ltools collection-tools tb">
                 <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="collections-query" placeholder="Search collections or films" aria-label="Search collections"/></label>
                 <select id="collectionSort" aria-label="Sort collections">
-                  <option value="priority">In progress first</option><option value="name">Name A–Z</option><option value="progress">Most complete</option>
+                  <option value="priority">In progress first</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="progress">Most complete</option>
                   <option value="rating">Highest rated</option><option value="remaining">Fewest films left</option><option value="size">Most films</option>
                 </select>
               </div>
@@ -418,9 +446,19 @@
                 <button type="button" id="sd-toggle" class="btn" aria-expanded="false" aria-controls="sd-panel"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>Filters<span id="sd-num" class="tb-badge" hidden></span></button>
                 <select id="smart-sort" aria-label="Sort titles">
                   <option value="manual" hidden disabled>Your order</option>
-                  <option value="title">Title A–Z</option><option value="rating">Highest rated</option>
-                  <option value="views">Most logged</option><option value="year">Newest release</option>
-                  <option value="runtime">Shortest runtime</option><option value="first">First logged</option><option value="recent">Recently logged</option>
+                  <option value="title">Title A–Z</option>
+                  <option value="title-desc">Title Z–A</option>
+                  <option value="year">Newest release</option>
+                  <option value="year-asc">Oldest release</option>
+                  <option value="rating">Highest rated</option>
+                  <option value="rating-asc">Lowest rated</option>
+                  <option value="score">Highest TMDB score</option>
+                  <option value="score-asc">Lowest TMDB score</option>
+                  <option value="runtime">Shortest runtime</option>
+                  <option value="runtime-desc">Longest runtime</option>
+                  <option value="recent">Recently logged</option>
+                  <option value="first">Earliest logged</option>
+                  <option value="views">Most logged</option>
                 </select>
                 <div class="vt" role="group" aria-label="Smart List layout">
                   <button type="button" data-smart-layout="grid" aria-label="Card view" title="Card view" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>

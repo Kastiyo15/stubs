@@ -4,7 +4,7 @@ import { franchiseProgressFor } from "../core/franchise-model.js";
 import { availableWatchOrders, setFranchiseWatchMode, timelineFor, watchOrderLabels, watchOrderDescription } from "../core/franchise-watch-order.js";
 import { editCatalogueWatchOrder } from "../features/catalogue-order-editor.js";
 import { toast } from "../components/toast.js";
-import { createFilterPanel, matchesExtra } from "../components/filter-panel.js";
+import { createFilterPanel, matchesExtra, titleScore } from "../components/filter-panel.js";
 import { TITLE_FILTERS } from "../core/title-filters.js";
 import { norm } from "../core/library.js";
 import { uid } from "../core/format.js";
@@ -31,6 +31,7 @@ import { STATUS } from "../core/validation.js";
 import { smartEdit, smartLists, smartRows } from "../features/smart-lists.js";
 import { openList, newList } from "../features/list-editor.js";
 import { openDetail } from "../features/title-details.js";
+import { rememberDetailFilters, restoreDetailFilters } from "../core/filter-memory.js";
 
 const layouts = ["grid", "poster", "list"];
 const filters = ["all", "watched", "unwatched", "completed", "unfinished"];
@@ -59,6 +60,7 @@ function openCollectionDetail(id, custom = false, franchise = false) {
     kind: "all",
     genre: "",
     extra: {},
+    ...restoreDetailFilters(id),
     page: 1,
     overviewScroll: window.scrollY,
     results: [],
@@ -267,7 +269,7 @@ function paintDetail(l) {
     if (state.filter === "watchlist") base = base.filter(e => e.watchlisted && !e.completed);
     if (state.filter === "upcoming") base = base.filter(e => e.upcoming);
   }
-  const results = filterSmartTitles(base, state.query, state.filter, state.sort);
+  const results = filterSmartTitles(base, state.query, state.filter, state.sort, titleScore);
   state.results = results;
   $("#smart-random").disabled = !results.length;
   const visible = resultPage(state, results), grid = $("#smart-titles");
@@ -305,6 +307,7 @@ function updateSmartDetail(change) {
   }
   const l = detailLists(state).find((x) => x.id === state.id);
   if (!l) return closeSmartDetail();
+  if (!state.franchise) rememberDetailFilters(state.id, state);
   renderSmartDetail(l);
 }
 

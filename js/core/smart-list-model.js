@@ -6,6 +6,7 @@ import { countryName, locationSummary, matchesCountry, matchesOriginalLanguage, 
 import { isCompleted, keyer, latestRated, newestFirst } from "./library.js";
 import { titleSearchText, matchesTitle } from "./title-search-text.js";
 import { STATUS } from "./validation.js";
+import { compareTitles } from "./title-sort.js";
 
 function matchingRows(rule, data, key = keyer(data), locations, collections, franchises) {
   if (rule.collectionStatus && !collections) collections = collectionRuleIndex(data);
@@ -152,7 +153,7 @@ function customTitles(list, index) {
   });
 }
 
-function filterSmartTitles(rows, query, filter, sort) {
+function filterSmartTitles(rows, query, filter, sort, score) {
   const q = query.trim().toLowerCase();
   const list = rows.filter((e) => {
     if ((filter === "watched" && !e.seen) || (filter === "unwatched" && e.seen) ||
@@ -161,17 +162,8 @@ function filterSmartTitles(rows, query, filter, sort) {
   });
   if (sort === "manual") return list;
   const title = (a, b) => a.title.localeCompare(b.title) || a.year - b.year || a.key.localeCompare(b.key);
-  const nonzero = (n) => n || Infinity;
-  return list.sort((a, b) => {
-    let cmp = 0;
-    if (sort === "rating") cmp = b.rating - a.rating;
-    if (sort === "views") cmp = b.views - a.views;
-    if (sort === "year") cmp = b.year - a.year;
-    if (sort === "runtime") cmp = nonzero(a.runtime) - nonzero(b.runtime);
-    if (sort === "recent") cmp = (b.last || "").localeCompare(a.last || "");
-    if (sort === "first") cmp = (a.firstSeen || "9999").localeCompare(b.firstSeen || "9999");
-    return cmp || title(a, b);
-  });
+  const order = compareTitles(sort, score);
+  return list.sort((a, b) => order(a, b) || title(a, b));
 }
 
 function ruleParts(r) {
@@ -245,6 +237,7 @@ function compareLists(a, b, sort) {
   const pinned = Number(!!b.l.pinned) - Number(!!a.l.pinned);
   if (pinned) return pinned;
   if (sort === "name") return a.l.name.localeCompare(b.l.name);
+  if (sort === "name-desc") return b.l.name.localeCompare(a.l.name);
   if (sort === "size" && a.size !== b.size) return b.size - a.size;
   if (sort === "progress" && a.progress !== b.progress) return b.progress - a.progress;
   return b.l.u - a.l.u || a.l.name.localeCompare(b.l.name);
