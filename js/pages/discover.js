@@ -1,6 +1,3 @@
-import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
-import { franchiseContinuationShelf, hydrateFranchiseContinuations } from "../features/franchise-integrations.js";
-import { continuationSection } from "../features/collection-integrations.js";
 import { discoverPreferences } from "../core/discover-preferences-store.js";
 import { orderDiscoverCandidates } from "../core/discover-preferences.js";
 import { showDiscoverPreferences } from "../features/discover-preferences-panel.js";
@@ -93,7 +90,7 @@ function toolbar() {
  <div class="disc-tabrow"><div class="vt disc-tabs" role="group" aria-label="Discover sections">${tabButtons}</div>
  <div class="disc-page-actions">${mode === "personal" && !searchQ ? `<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">${shuffleIcon}Shuffle</button>` : ""}${mode === "stream" && !searchQ ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}<button class="btn sm" data-new="tonight">Watch Tonight</button></div></div>
  ${mode === "explore" && !searchQ ? '<div class="tb-chips categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
- ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-franchises-slot"></div><div id="discover-collections-slot"></div><div id="discover-feed"></div>`;
+ ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-feed"></div>`;
 }
 function showFeature(box, items) {
   let index = 0;
@@ -156,21 +153,6 @@ function showFeature(box, items) {
 
 let sizeObserver, lazyObserver;
 let retained;
-function paintDiscoverContinuations(preferences) {
-  const franchise = mode === "personal" ? franchiseContinuationShelf("discover-franchises",{discover:true,preferences,kind:filter}) : {html:"",keys:[],franchiseIds:[]};
-  const collection = mode === "personal" && filter !== "tv" ? continuationSection("discover-collections", {discover:true,preferences,represented:new Set(franchise.keys),representedFranchises:new Set(franchise.franchiseIds)}) : {html:"",ids:[]};
-  for (const [id,result] of [["discover-franchises-slot",franchise],["discover-collections-slot",collection]]) {
-    const slot=$("#"+id);
-    if (!slot || slot.dataset.markup===result.html) continue;
-    const left=slot.querySelector(".collection-resume-strip")?.scrollLeft ?? 0;
-    slot.dataset.markup=result.html;
-    slot.innerHTML=result.html;
-    const strip=slot.querySelector(".collection-resume-strip");
-    if (strip) strip.scrollLeft=left;
-    if (id==="discover-franchises-slot") observeCatalogueArtwork(slot);
-  }
-  return [...franchise.keys,...collection.ids.map(id=>"film"+id)];
-}
 async function renderDiscover(returning = false, outgoing = null) {
   // Reuse the live feed on an unchanged return, including its scroll positions.
   // A different store, changed settings or feedback must still rebuild it.
@@ -200,8 +182,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     retained.entries.every((entry, i) => entry === entries[i]) &&
     $("#discover-feed .disc-card")
   ) {
-    const keys=paintDiscoverContinuations(preferences);
-    if (JSON.stringify(keys)===JSON.stringify(retained.continuationKeys)) return;
+    return;
   }
   retained = {
     signature,
@@ -215,15 +196,8 @@ async function renderDiscover(returning = false, outgoing = null) {
   // Keep the first shelves as inert placeholders while a shuffle is pending.
   // Their scroll positions survive, and only the newest connected request paints.
   const kept = outgoing ? [...root.querySelectorAll("#discover-feed > section")].slice(0, 3) : [];
-  const collectionScroll = root.querySelector("#discover-collections .collection-resume-strip")?.scrollLeft || 0,
-    franchiseScroll = root.querySelector("#discover-franchises .collection-resume-strip")?.scrollLeft || 0;
   root.innerHTML = toolbar();
-  let continuationIds = new Set(paintDiscoverContinuations(preferences));
   const currentRender=retained;
-  const collectionStrip=root.querySelector("#discover-collections .collection-resume-strip"), franchiseStrip=root.querySelector("#discover-franchises .collection-resume-strip");
-  if (collectionStrip) collectionStrip.scrollLeft=collectionScroll;
-  if (franchiseStrip) franchiseStrip.scrollLeft=franchiseScroll;
-  currentRender.continuationKeys=[...continuationIds];
   for (const tabs of root.querySelectorAll(".disc-tabs, .categories")) {
     const active = tabs.querySelector('[aria-pressed="true"]');
     if (active)
@@ -302,7 +276,6 @@ async function renderDiscover(returning = false, outgoing = null) {
   searchView?.stop();
   searchView = null;
   if (searchQ) {
-    for (const id of ["discover-franchises-slot", "discover-collections-slot"]) $("#" + id).replaceChildren();
     if (!appState.config.tmdb.trim()) {
       feed.innerHTML = statNote("Save a TMDB key in Settings to search.");
       return;
@@ -333,15 +306,9 @@ async function renderDiscover(returning = false, outgoing = null) {
     feed.innerHTML = statNote("Choose your streaming services above.");
     return;
   }
-  // Start ordinary recommendations without waiting for franchise metadata.
-  // The bounded resolution completes before rows are deduplicated/painted.
-  const hydrate = mode==="personal" ? hydrateFranchiseContinuations(preferences,filter) : Promise.resolve();
+  // A newer render or a search replaces this feed; stale loads must not paint into it.
   async function resolveContinuations() {
-    await hydrate;
-    if (!feed.isConnected || retained!==currentRender) return false;
-    continuationIds=new Set(paintDiscoverContinuations(preferences));
-    currentRender.continuationKeys=[...continuationIds];
-    return true;
+    return feed.isConnected && retained === currentRender;
   }
   const taste = profile();
   const groups = buildGroups(mode, filter, category, day + count * 7, preferences);
@@ -429,7 +396,7 @@ async function renderDiscover(returning = false, outgoing = null) {
   if (!await resolveContinuations()) return;
   function fresh(rows, g) {
     const available = unseen(rows)
-      .filter((c) => !cards.has(idOf(c)) && !continuationIds.has(idOf(c)))
+      .filter((c) => !cards.has(idOf(c)))
       .map((c) => ({ ...c, reason: g.label, match: match(c, taste, g.label) }))
       .sort((a, b) => (mode === "personal" ? (b.match?.score || 0) - (a.match?.score || 0) : 0));
     return orderDiscoverCandidates(available, g.policy, 12);
