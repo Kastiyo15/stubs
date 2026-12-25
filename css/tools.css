@@ -133,31 +133,6 @@ html:has(#tools[open]) {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-#extra-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
-  width: 100%;
-  grid-column: 1/-1;
-  gap: 9px;
-}
-#extra-filters select {
-  width: 100%;
-  min-width: 0;
-  font-size: 14px;
-}
-#extra-filters small {
-  align-self: center;
-  color: var(--mute);
-}
-#df-panel {
-  display: flex;
-  flex-wrap: wrap;
-}
-#df-panel .df-selects {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 0;
-}
 #active-filters:not(:empty) {
   margin: 12px 0;
 }
@@ -340,12 +315,6 @@ html:has(#tools[open]) {
   .tool-content {
     padding: 12px;
   }
-  #df-panel .df-selects > * {
-    flex: 1 1 115px;
-  }
-  #extra-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   #sheet .detail-cover .hero-t b {
     font-size: 21px;
   }
@@ -371,10 +340,6 @@ html:has(#tools[open]) {
   }
   .dups .tool-row > span {
     flex-basis: 100%;
-  }
-  #watch-range,
-  #diary-range {
-    justify-content: flex-start;
   }
 }
 #tools [data-exit],

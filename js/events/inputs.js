@@ -22,6 +22,19 @@ import { renderWatch, renderWatchList, watchPanel } from "../pages/watchlist.js"
 import { saveList } from "../services/writes.js";
 
 function initInputs() {
+  // View menus (columns, page size, library) close on an outside click or Escape.
+  document.addEventListener("click", (ev) => {
+    for (const menu of document.querySelectorAll("details.tb-more[open]"))
+      if (!menu.contains(ev.target)) menu.open = false;
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    for (const menu of document.querySelectorAll("details.tb-more[open]")) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+  });
+
   watchPanel.init();
   smartPanel.init();
   document.addEventListener("change", (ev) => {
@@ -87,8 +100,10 @@ function initInputs() {
       renderDiary();
     });
 
-  $("#wkind").onchange = (ev) => {
-    ui.wkind = ev.target.value;
+  $("#watch-quick").onclick = (ev) => {
+    const b = ev.target.closest("[data-wkind]");
+    if (!b) return;
+    ui.wkind = b.dataset.wkind;
     renderWatchList();
   };
 

@@ -147,11 +147,7 @@
               aria-expanded="false"
               aria-controls="df-panel"
             >
-              <svg class="i" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
-                <circle cx="9" cy="7" r="3" />
-                <circle cx="15" cy="17" r="3" /></svg
-              >Filters<span id="df-num" class="tb-badge" hidden></span>
+              <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3" /><circle cx="9" cy="7" r="3" /><circle cx="15" cy="17" r="3" /></svg><span class="tb-label">Filters</span><span id="df-num" class="tb-badge" hidden></span>
             </button>
             <select id="sort" aria-label="Sort">
               <option value="recent">Recently logged</option>
@@ -195,48 +191,46 @@
                 </svg>
               </button>
             </div>
-            <div id="df-panel" hidden>
-              <div class="df-chips">
-                <button class="chip" data-kind="all" aria-pressed="true">All</button
-                ><button class="chip" data-kind="film" aria-pressed="false">Films</button
-                ><button class="chip" data-kind="tv" aria-pressed="false">TV</button>
-              </div>
-              <div class="df-chips">
-                <button class="chip" data-watching="1" aria-pressed="false">Watching</button
-                ><button class="chip" data-liked="1" aria-pressed="false">♥ Liked</button
-                ><button class="chip" data-favf="1" aria-pressed="false">
-                  <svg class="i fi" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 18h16M5 18L3.5 8l5 4L12 5l3.5 7 5-4L19 18" /></svg
-                  >Favourites
-                </button>
-              </div>
-              <div class="df-selects">
-                <select id="fy" aria-label="Year watched"></select
-                ><select id="fm" aria-label="Month watched">
-                  <option value="all">All months</option></select
-                ><select id="fr" aria-label="Rating">
+            <div class="tb-chips tb-quick" role="group" aria-label="Quick filters">
+              <button class="chip" data-kind="all" aria-pressed="true">All</button
+              ><button class="chip" data-kind="film" aria-pressed="false">Films</button
+              ><button class="chip" data-kind="tv" aria-pressed="false">TV</button
+              ><span class="tb-sep" aria-hidden="true"></span
+              ><button class="chip" data-watching="1" aria-pressed="false">Watching</button
+              ><button class="chip" data-liked="1" aria-pressed="false">♥ Liked</button
+              ><button class="chip" data-favf="1" aria-pressed="false">
+                <svg class="i fi" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 18h16M5 18L3.5 8l5 4L12 5l3.5 7 5-4L19 18" /></svg
+                >Favourites
+              </button>
+            </div>
+            <dialog id="df-panel" class="tb-panel" aria-label="Filters" hidden>
+              <fieldset class="tb-group">
+                <legend>Watched</legend>
+                <div class="tb-grid df-selects">
+                  <select id="fy" aria-label="Year watched"></select
+                  ><select id="fm" aria-label="Month watched">
+                    <option value="all">All months</option></select
+                  ><select id="fr" aria-label="Rating">
                   <option value="any">Any rating</option>
                   <option value="4">4★ and up</option>
                   <option value="3">3★ and up</option>
                   <option value="un">Unrated</option>
                 </select>
+                </div>
+              </fieldset>
+              <div id="extra-filters" class="tb-extra"></div>
+              <div class="tb-panel-foot">
+                <button type="button" id="df-clear" class="btn sm">Reset filters</button>
+                <button type="button" class="btn pri sm" data-close-panel>Done</button>
               </div>
-              <div id="extra-filters"></div>
-              <button type="button" id="df-clear" class="btn sm">Reset filters</button>
-            </div>
+            </dialog>
           </div>
           <div id="active-filters" class="frow"></div>
           <div id="facetbar"></div>
           <div id="diary-range" class="tb-meta" hidden>
             <span id="diary-count" role="status" tabindex="-1"></span
-            ><button class="btn sm" data-new="manage">Manage</button
-            ><select id="diary-cols" aria-label="Maximum grid columns">
-              <option value="auto">Auto columns</option>
-              <option value="3">Up to 3 columns</option>
-              <option value="4">Up to 4 columns</option>
-              <option value="5">Up to 5 columns</option>
-              <option value="6">Up to 6 columns</option></select
-            ><select id="diary-size" aria-label="Entries per page"></select>
+            ><details class="tb-more"><summary class="btn sm" aria-label="View options"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg><span>View</span></summary><div class="tb-more-menu"><label>Columns<select id="diary-cols" aria-label="Maximum grid columns"><option value="auto">Auto</option><option value="3">Up to 3</option><option value="4">Up to 4</option><option value="5">Up to 5</option><option value="6">Up to 6</option></select></label><label>Per page<select id="diary-size" aria-label="Entries per page"></select></label><button type="button" class="btn sm" data-new="manage">Manage library</button></div></details>
           </div>
           <div id="list" class="grid"></div>
           <div id="cal" hidden></div>
@@ -245,22 +239,13 @@
         <section id="watch" hidden>
           <div class="filters tb">
             <label class="search"
-              ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="M16 16l4.5 4.5" /></svg
-              ><input
+              ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input
                 type="search"
                 id="wq"
                 placeholder="Search your watchlist"
                 aria-label="Search watchlist" /></label
-            ><select id="wkind" aria-label="Watchlist type">
-              <option value="all">All types</option>
-              <option value="film">Films</option>
-              <option value="tv">TV</option></select
-            ><select id="wgenre" aria-label="Watchlist genre"><option value="">All genres</option></select
             ><button type="button" id="wf-toggle" class="btn" aria-expanded="false" aria-controls="wf-panel">
-              <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3" /><circle cx="9" cy="7" r="3" /><circle cx="15" cy="17" r="3" /></svg
-              >Filters<span id="wf-num" class="tb-badge" hidden></span></button
+              <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3" /><circle cx="9" cy="7" r="3" /><circle cx="15" cy="17" r="3" /></svg><span class="tb-label">Filters</span><span id="wf-num" class="tb-badge" hidden></span></button
             ><select id="wsort" aria-label="Sort watchlist">
               <option value="added">Recently added</option>
               <option value="added-asc">Earliest added</option>
@@ -273,8 +258,7 @@
               <option value="runtime">Shortest runtime</option>
               <option value="runtime-desc">Longest runtime</option>
             </select
-            ><button type="button" class="btn" data-new="tonight">Watch Tonight</button>
-            <div class="vt" role="group" aria-label="Layout">
+            ><div class="vt" role="group" aria-label="Layout">
               <button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid view">
                 <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                   <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" />
@@ -293,22 +277,28 @@
               </button>
             </div>
           </div>
-          <div id="wf-panel" class="tb-panel" hidden>
-            <div id="wextra-filters" class="tb-extra"></div>
-            <button type="button" id="wf-clear" class="btn sm">Reset filters</button>
+          <div id="watch-quick" class="tb-chips tb-quick" role="group" aria-label="Type">
+            <button type="button" class="chip" data-wkind="all" aria-pressed="true">All</button
+            ><button type="button" class="chip" data-wkind="film" aria-pressed="false">Films</button
+            ><button type="button" class="chip" data-wkind="tv" aria-pressed="false">TV</button>
           </div>
+          <dialog id="wf-panel" class="tb-panel" aria-label="Filters" hidden>
+            <fieldset class="tb-group">
+              <legend>Genre</legend>
+              <div class="tb-grid"><select id="wgenre" aria-label="Watchlist genre"><option value="">All genres</option></select></div>
+            </fieldset>
+            <div id="wextra-filters" class="tb-extra"></div>
+            <div class="tb-panel-foot">
+              <button type="button" id="wf-clear" class="btn sm">Reset filters</button>
+              <button type="button" class="btn pri sm" data-close-panel>Done</button>
+            </div>
+          </dialog>
           <div id="watch-active" class="frow tb-active"></div>
           <div id="watch-range" class="tb-meta">
             <span id="watch-count" role="status" tabindex="-1"></span
             ><button type="button" class="plink" data-act="sug-jump">Suggestions ↓</button
-            ><button class="btn sm" data-new="manage">Manage</button
-            ><select id="watch-cols" aria-label="Maximum grid columns">
-              <option value="auto">Auto columns</option>
-              <option value="3">Up to 3 columns</option>
-              <option value="4">Up to 4 columns</option>
-              <option value="5">Up to 5 columns</option>
-              <option value="6">Up to 6 columns</option></select
-            ><select id="watch-size" aria-label="Watchlist entries per page"></select>
+            ><button type="button" class="btn sm" data-new="tonight">Watch Tonight</button
+            ><details class="tb-more"><summary class="btn sm" aria-label="View options"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg><span>View</span></summary><div class="tb-more-menu"><label>Columns<select id="watch-cols" aria-label="Maximum grid columns"><option value="auto">Auto</option><option value="3">Up to 3</option><option value="4">Up to 4</option><option value="5">Up to 5</option><option value="6">Up to 6</option></select></label><label>Per page<select id="watch-size" aria-label="Watchlist entries per page"></select></label><button type="button" class="btn sm" data-new="manage">Manage library</button></div></details>
           </div>
           <div id="wlist" class="grid"></div>
           <nav id="watch-pages" class="diary-pages" aria-label="Watchlist pages" hidden></nav>
@@ -325,12 +315,6 @@
             <button type="button" data-list-tab="collections" aria-pressed="false">Collections</button>
             <button type="button" data-list-tab="franchises" aria-pressed="false">Franchises</button>
           </nav>
-          <div id="franchise-filters" class="franchise-overview-filters tb-chips" role="group" aria-label="Franchise status" hidden>
-            <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
-            <button type="button" class="chip" data-franchise-filter="completed" aria-pressed="false">Completed</button>
-            <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
-          </div>
           <div class="ltools tb" id="ltools">
             <label class="search"
               ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -357,13 +341,20 @@
               <option value="size">Most titles</option>
               <option value="recent">Recently edited</option>
             </select
-            ><select id="lists-cols" aria-label="Maximum grid columns">
-              <option value="auto">Auto columns</option>
-              <option value="3">Up to 3 columns</option>
-              <option value="4">Up to 4 columns</option>
-              <option value="5">Up to 5 columns</option>
-              <option value="6">Up to 6 columns</option>
-            </select>
+            >
+            <details class="tb-more"><summary class="btn sm" aria-label="View options"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg><span>View</span></summary><div class="tb-more-menu"><label>Columns<select id="lists-cols" aria-label="Maximum grid columns">
+              <option value="auto">Auto</option>
+              <option value="3">Up to 3</option>
+              <option value="4">Up to 4</option>
+              <option value="5">Up to 5</option>
+              <option value="6">Up to 6</option>
+            </select></label></div></details>
+          </div>
+          <div id="franchise-filters" class="franchise-overview-filters tb-chips" role="group" aria-label="Franchise status" hidden>
+            <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
+            <button type="button" class="chip" data-franchise-filter="completed" aria-pressed="false">Completed</button>
+            <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
           </div>
           <p id="franchise-results" class="franchise-results tb-meta" role="status" hidden></p>
           <section id="smart" aria-labelledby="smart-heading">
@@ -391,6 +382,13 @@
               <button type="button" class="btn" data-act="check-collections" id="collections-check">Check collections</button>
             </div>
             <div id="collections-controls">
+              <div class="ltools collection-tools tb">
+                <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="collections-query" placeholder="Search collections or films" aria-label="Search collections"/></label>
+                <select id="collectionSort" aria-label="Sort collections">
+                  <option value="priority">In progress first</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="progress">Most complete</option>
+                  <option value="rating">Highest rated</option><option value="remaining">Fewest films left</option><option value="size">Most films</option>
+                </select>
+              </div>
               <div class="collection-filters tb-chips" role="group" aria-label="Collection status">
                 <button type="button" class="chip" data-collection-filter="all" aria-pressed="true">All</button>
                 <button type="button" class="chip" data-collection-filter="in-progress" aria-pressed="false">In progress</button>
@@ -398,13 +396,6 @@
                 <button type="button" class="chip" data-collection-filter="not-started" aria-pressed="false">Not started</button>
                 <button type="button" class="chip" data-collection-filter="watchlisted" aria-pressed="false">Watchlisted</button>
                 <button type="button" class="chip" data-collection-filter="hidden" aria-pressed="false" hidden>Hidden</button>
-              </div>
-              <div class="ltools collection-tools tb">
-                <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="collections-query" placeholder="Search collections or films" aria-label="Search collections"/></label>
-                <select id="collectionSort" aria-label="Sort collections">
-                  <option value="priority">In progress first</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="progress">Most complete</option>
-                  <option value="rating">Highest rated</option><option value="remaining">Fewest films left</option><option value="size">Most films</option>
-                </select>
               </div>
               <p id="collection-results" class="collection-results tb-meta" role="status"></p>
             </div>
@@ -466,10 +457,13 @@
                   <button type="button" data-smart-layout="list" aria-label="List view" title="List view" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button>
                 </div>
               </div>
-              <div id="sd-panel" class="tb-panel" hidden>
+              <dialog id="sd-panel" class="tb-panel" aria-label="Filters" hidden>
                 <div id="sextra-filters" class="tb-extra"></div>
-                <button type="button" id="sd-clear" class="btn sm">Reset filters</button>
-              </div>
+                <div class="tb-panel-foot">
+                  <button type="button" id="sd-clear" class="btn sm">Reset filters</button>
+                  <button type="button" class="btn pri sm" data-close-panel>Done</button>
+                </div>
+              </dialog>
               <div id="smart-active" class="frow tb-active"></div>
               <div class="smart-result-bar tb-meta" id="smart-result-bar" hidden>
                 <span id="smart-result-count" role="status" tabindex="-1"></span><select id="smart-size" aria-label="Titles per page"></select>

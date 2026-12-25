@@ -1,6 +1,6 @@
 import { matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel } from "../core/title-location.js";
 import { FILTERS as FILTERS_ALL, activeFilters } from "../core/title-filters.js";
-import { chipsHtml, drawExtraSelects, matchesExtra as matchesSharedExtra } from "./filter-panel.js";
+import { bindPanel, chipsHtml, drawExtraSelects, matchesExtra as matchesSharedExtra, setPanel } from "./filter-panel.js";
 import { reflow } from "../core/reflow.js";
 import { diaryNav } from "./pagination.js";
 import { stars } from "./ratings.js";
@@ -16,14 +16,7 @@ const dfPanel = $("#df-panel"),
   columns = $("#diary-cols");
 
 function expandFilters(open) {
-  dfPanel.hidden = !open;
-  if (open) {
-    const r = dfToggle.getBoundingClientRect();
-    dfPanel.style.setProperty(
-      "--filter-x",
-      r.left + r.width / 2 - dfPanel.getBoundingClientRect().left + "px",
-    );
-  }
+  setPanel(dfPanel, open);
   dfToggle.setAttribute("aria-expanded", String(open));
 }
 
@@ -113,16 +106,10 @@ function drawFilters(list) {
   const active = activeFilters(ui.extra);
   if (!dfPanel.hidden)
     drawExtraSelects($("#extra-filters"), Object.keys(FILTERS_ALL), list, ui.extra, list.map((e) => e.id + "@" + e.u).join("|"));
-  if (ui.kind !== "all") active.push(["kind", ui.kind === "tv" ? "TV" : "Films"]);
+  // Type and the Watching / Liked / Favourites chips are always visible in the toolbar.
   if (ui.fy !== "all") active.push(["fy", ui.fy]);
   if (ui.fm !== "all") active.push(["fm", MONTHS[+ui.fm - 1]]);
   if (ui.fr !== "any") active.push(["fr", $("#fr").selectedOptions[0].textContent]);
-  for (const [k, label] of [
-    ["liked", "Liked"],
-    ["fav", "Favourites"],
-    ["watching", "Watching"],
-  ])
-    if (ui[k]) active.push([k, label]);
   $("#active-filters").innerHTML = chipsHtml(active);
 }
 
@@ -131,11 +118,9 @@ function matchesExtra(e) {
 }
 
 function initFilters() {
-  dfPanel.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") {
-      expandFilters(false);
-      dfToggle.focus();
-    }
+  bindPanel(dfPanel, dfToggle, () => {
+    expandFilters(false);
+    dfToggle.focus();
   });
 
   $("#df-clear").onclick = () => {

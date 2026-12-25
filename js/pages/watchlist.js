@@ -30,6 +30,11 @@ const watchPanel = createFilterPanel({
     renderWatchList();
   },
   reset: resetWatchFilters,
+  extra: () => (ui.wgenre ? [["wgenre", ui.wgenre]] : []),
+  clearExtra: () => {
+    ui.wgenre = "";
+    renderWatchList();
+  },
 });
 
 function wlView() {
@@ -65,7 +70,7 @@ function drawBody() {
   const w = wlView();
   watchPanel.draw();
   rememberFilters();
-  $("#wkind").value = ui.wkind;
+  $("#watch-quick").querySelectorAll("[data-wkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wkind === ui.wkind)));
   $("#watch-cols").hidden = watchLayout() !== "grid" || !w.length;
   $("#watch-size").hidden = !w.length;
   const visible = cardPage(w, true);

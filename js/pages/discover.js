@@ -34,6 +34,7 @@ import { addWl } from "../features/metadata.js";
 import { nopeSet } from "../features/suggestions.js";
 import { loadProviders, provHtml, regionCode, services } from "../services/streaming.js";
 import { statNote } from "../stats/charts.js";
+import { mountSearch } from "../features/discover-search.js";
 
 function unseen(rows) {
   return freshSuggestions(rows);
@@ -48,7 +49,10 @@ const tabs = {
 };
 let mode = "personal",
   category = "genre",
-  page = 1;
+  page = 1,
+  searchQ = "",
+  searchView = null,
+  keepFocus = false;
 let filter = readPref("discoverKind", "both");
 if (!["both", "film", "tv"].includes(filter)) filter = "both";
 const idOf = (c) => c.kind + c.id;
@@ -75,18 +79,19 @@ function poster(c) {
 function toolbar() {
   const chips = (list, current, attr) =>
     Object.entries(list)
-      .map(
-        ([id, name]) =>
-          `<button class="chip" data-${attr}="${id}" aria-pressed="${id === current}">${name}</button>`,
-      )
+      .map(([id, name]) => `<button class="chip" data-${attr}="${id}" aria-pressed="${id === current}">${name}</button>`)
       .join("");
-  return `<div class="discover-bar"><div class="disc-tabs">${chips(tabs, mode, "discovery")}</div>
- <div class="disc-options"><select aria-label="Media type" id="disc-kind"><option value="both">Both</option><option value="film">Films</option><option value="tv">TV</option></select>
- ${mode === "personal" ? '<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3"/></svg>Shuffle</button>' : ""}
- ${mode === "stream" ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}
- <button class="disc-icon" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button><button class="btn pri sm" data-new="tonight">Watch Tonight</button></div></div>
- ${mode === "explore" ? '<div class="disc-tabs categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
- ${mode === "explore" ? filtersHtml() : ""}<div id="discover-franchises-slot"></div><div id="discover-collections-slot"></div><div id="discover-feed"></div>`;
+  const tabButtons = Object.entries(tabs)
+    .map(([id, name]) => `<button type="button" data-discovery="${id}" aria-pressed="${!searchQ && id === mode}">${name}</button>`)
+    .join("");
+  const shuffleIcon = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3"/></svg>';
+  return `<div class="discover-bar tb"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="disc-q" value="${esc(searchQ)}" placeholder="Search films, TV, actors or studios" aria-label="Search Discover" autocomplete="off"></label>
+ <select aria-label="Media type" id="disc-kind"><option value="both">Both</option><option value="film">Films</option><option value="tv">TV</option></select>
+ <button type="button" class="btn" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span class="tb-label">Preferences</span></button></div>
+ <div class="disc-tabrow"><div class="vt disc-tabs" role="group" aria-label="Discover sections">${tabButtons}</div>
+ <div class="disc-page-actions">${mode === "personal" && !searchQ ? `<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">${shuffleIcon}Shuffle</button>` : ""}${mode === "stream" && !searchQ ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}<button class="btn sm" data-new="tonight">Watch Tonight</button></div></div>
+ ${mode === "explore" && !searchQ ? '<div class="tb-chips categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
+ ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-franchises-slot"></div><div id="discover-collections-slot"></div><div id="discover-feed"></div>`;
 }
 function showFeature(box, items) {
   let index = 0;
@@ -217,7 +222,7 @@ async function renderDiscover(returning = false, outgoing = null) {
   if (collectionStrip) collectionStrip.scrollLeft=collectionScroll;
   if (franchiseStrip) franchiseStrip.scrollLeft=franchiseScroll;
   currentRender.continuationKeys=[...continuationIds];
-  for (const tabs of root.querySelectorAll(".disc-tabs")) {
+  for (const tabs of root.querySelectorAll(".disc-tabs, .categories")) {
     const active = tabs.querySelector('[aria-pressed="true"]');
     if (active)
       tabs.scrollLeft =
@@ -246,11 +251,62 @@ async function renderDiscover(returning = false, outgoing = null) {
     (b) =>
       (b.onclick = () => {
         if (b.getAttribute("aria-pressed") === "true" && page === 1) return;
+        searchQ = "";
         if (b.dataset.discovery) mode = b.dataset.discovery;
         else category = b.dataset.category;
         reset();
       }),
   );
+  const box = $("#disc-q");
+  let typing;
+  const apply = (value) => {
+    const next = value.trim();
+    if (next === searchQ) return;
+    searchQ = next;
+    keepFocus = true;
+    renderDiscover();
+  };
+  if (keepFocus) {
+    keepFocus = false;
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  }
+  box.oninput = () => {
+    clearTimeout(typing);
+    // Typing refreshes the results in place; only entering or leaving search rebuilds the page.
+    typing = setTimeout(() => {
+      const next = box.value.trim();
+      if (searchQ && next) {
+        searchQ = next;
+        searchView?.search(searchQ, filter);
+      } else apply(box.value);
+    }, 350);
+  };
+  box.onkeydown = (ev) => {
+    if (ev.key === "Enter") {
+      clearTimeout(typing);
+      ev.preventDefault();
+      if (box.value.trim() === searchQ && searchQ) searchView?.search(searchQ, filter);
+      else apply(box.value);
+    }
+    if (ev.key === "Escape" && box.value) {
+      box.value = "";
+      clearTimeout(typing);
+      apply("");
+    }
+  };
+  searchView?.stop();
+  searchView = null;
+  if (searchQ) {
+    for (const id of ["discover-franchises-slot", "discover-collections-slot"]) $("#" + id).replaceChildren();
+    if (!appState.config.tmdb.trim()) {
+      feed.innerHTML = statNote("Save a TMDB key in Settings to search.");
+      return;
+    }
+    searchView = mountSearch(feed, { poster, suggestionInfo, addWl, rememberChoice, confirmAdd, note: statNote });
+    searchView.search(searchQ, filter);
+    return;
+  }
   const day = Math.floor(Date.parse(today() + "T00:00:00Z") / 86400000);
   const saved = readPref("discoverShuffle", null);
   const count = saved?.day === day ? Number(saved.count) || 0 : 0;

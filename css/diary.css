@@ -2,52 +2,6 @@
 #diary {
   container: diary / inline-size;
 }
-#diary .filters {
-  gap: 10px;
-}
-#df-panel {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  flex: 1 0 100%;
-  order: 5;
-  background: var(--surf);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px;
-}
-.df-chips,
-.df-selects {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-#df-panel select {
-  height: var(--ctl);
-}
-#df-clear {
-  margin-left: auto;
-}
-@container diary (min-width:516px) and (max-width:1100px) {
-  #df-panel {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px 14px;
-  }
-  #df-panel .df-selects {
-    grid-column: 1/3;
-    grid-row: 2;
-    padding-right: 114px;
-  }
-  #df-clear {
-    grid-column: 2;
-    grid-row: 2;
-    font-size: 13px;
-    padding-inline: 10px;
-  }
-}
 #diary-count {
   margin-right: auto;
 }
@@ -152,27 +106,6 @@
   }
 }
 @container diary (max-width:779px) {
-  #diary-cols {
-    display: none;
-  }
-  #diary .filters {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  #diary .filters .search {
-    grid-column: 1/-1;
-    order: 0;
-  }
-  #df-panel {
-    grid-column: 1/-1;
-  }
-  #diary .vt {
-    order: 0;
-  }
-  #sort {
-    width: 100%;
-    min-width: 0;
-  }
 }
 @container diary (max-width:630px) {
   #list.list .cmain {
@@ -212,53 +145,6 @@
   }
 }
 @container diary (max-width:515px) {
-  #diary .filters {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px;
-  }
-  #diary .vt {
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-  }
-  #diary .vt button {
-    width: 100%;
-  }
-  #df-panel {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    padding: 10px;
-  }
-  .df-chips {
-    grid-column: 1/-1;
-  }
-  #df-panel .df-chips:nth-child(2) .chip {
-    font-size: 12px;
-    padding-inline: 6px;
-  }
-  #df-panel .df-selects {
-    display: contents;
-  }
-  #df-panel #df-clear {
-    height: 46px;
-    font-size: 13px;
-    padding: 0 4px;
-  }
-  #df-panel select {
-    width: 100%;
-    min-width: 0;
-    padding-inline: 8px 24px;
-    font-size: 14px;
-    background-position: right 7px center;
-  }
-  #df-panel .chip {
-    padding-inline: 9px;
-    font-size: 13px;
-  }
-  #df-clear {
-    margin: 0;
-  }
   #list.list .row-date {
     display: none;
   }

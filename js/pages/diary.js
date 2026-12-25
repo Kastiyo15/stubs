@@ -86,10 +86,6 @@ function drawBody() {
   const count =
     Object.keys(ui.extra).length +
     [
-      ui.kind !== "all",
-      ui.watching,
-      ui.liked,
-      ui.fav,
       ui.fy !== "all",
       ui.fm !== "all",
       ui.fr !== "any",

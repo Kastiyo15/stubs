@@ -48,6 +48,7 @@ function paint() {
     $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   }
   const switching = previous !== ui.view;
+  if (switching) document.documentElement.classList.remove("tb-sheet");
   if (switching) {
     pageMoves.forEach((a) => a.cancel());
     pageMoves.length = 0;
