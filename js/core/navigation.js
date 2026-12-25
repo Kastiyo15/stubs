@@ -8,6 +8,7 @@ import { appState, editor, ui, viewState } from "./state.js";
 import { renderDiary } from "../pages/diary.js";
 import { renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
+import { rememberHomeRows } from "../components/home-scroll.js";
 import { closeSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
 import { refreshTitleFranchises } from "../features/franchise-integrations.js";
@@ -48,6 +49,7 @@ function paint() {
     $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   }
   const switching = previous !== ui.view;
+  if (switching && previous === "home") rememberHomeRows($("#home"));
   if (switching) document.documentElement.classList.remove("tb-sheet");
   if (switching) {
     pageMoves.forEach((a) => a.cancel());
@@ -105,7 +107,7 @@ function paint() {
     renderDiary(switching);
   } else if (v === "watch") renderWatch(switching);
   else if (v === "discover") renderDiscover(switching);
-  else if (v === "home") renderHome();
+  else if (v === "home") renderHome(switching);
   else if (v === "lists") renderLists(switching);
   else if (v === "stats") renderStats(switching);
   paintFoot();

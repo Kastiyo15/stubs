@@ -1,6 +1,7 @@
 import { franchiseContinuationShelf } from "../features/franchise-integrations.js";
 import { continuationSection } from "../features/collection-integrations.js";
 import { updateEdges } from "../events/drag-scroll.js";
+import { rememberHomeRow, rememberHomeRows, restoreHomeRows } from "../components/home-scroll.js";
 import { imgOf } from "../components/artwork.js";
 import { popup, titleRows, tool } from "../components/dialog.js";
 import { qaBtn } from "../components/quick-actions.js";
@@ -84,7 +85,12 @@ function wireShelves(el) {
       controls.firstElementChild.disabled = row.scrollLeft < 2;
       controls.lastElementChild.disabled = row.scrollLeft >= max - 2;
     };
-    section.querySelectorAll(SCROLLERS).forEach((row) => (row.onscroll = sync));
+    section.querySelectorAll(SCROLLERS).forEach((row) => {
+      row.onscroll = () => {
+        rememberHomeRow(row);
+        sync();
+      };
+    });
     controls.onclick = (ev) => {
       const btn = ev.target.closest("[data-step]"),
         row = liveRow(section);
@@ -138,22 +144,33 @@ function miniCard(e, showDate = true) {
   );
 }
 
-function renderHome() {
+function renderHome(returning = false) {
   viewState.homeContinuationKeys = [];
   const el = $("#home"),
-    list = all(),
-    scrolled = Object.fromEntries(
-      [...el.querySelectorAll("[data-home-row]")].map((row) => [row.dataset.homeRow, row.scrollLeft]),
-    );
+    list = all();
+  // When the page has just been revealed, its old hidden rows are not an
+  // authoritative scroll snapshot. Use the last saved visible positions.
+  if (!returning) rememberHomeRows(el);
   if (!list.length) {
     $("#count").textContent = "";
+    const watchCount = wlAll().length;
     el.innerHTML =
-      '<div class="empty"><h2>Welcome to Stubs</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';
-    if (wlAll().length) {
+      '<div class="empty home-empty"><h2>' +
+      (watchCount ? "Your diary is empty" : "Welcome to Stubs") +
+      '</h2><p>' +
+      (watchCount
+        ? "You have " + watchCount + (watchCount === 1 ? " title" : " titles") + " on your watchlist. Log a viewing to start your diary."
+        : "Log the last film or show you watched, or restore a backup in Settings.") +
+      '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log something</button>' +
+      (watchCount ? '<button type="button" class="btn" data-home-watchlist>View watchlist</button>' : "") +
+      "</div></div>";
+    if (watchCount) {
       const welcome = el.firstElementChild;
       arrangeHome(el, list);
       el.append(welcome);
+      welcome.querySelector("[data-home-watchlist]").onclick = () => $("#v-watch").click();
     }
+    finishHome(el);
     return;
   }
   const u = uniq(list),
@@ -243,11 +260,14 @@ function renderHome() {
     '</div><div id="recs"></div></section>';
   el.innerHTML = h;
   arrangeHome(el, list);
-  for (const row of el.querySelectorAll("[data-home-row]"))
-    if (scrolled[row.dataset.homeRow]) row.scrollLeft = scrolled[row.dataset.homeRow];
+  finishHome(el);
+}
+
+function finishHome(el) {
+  paintRecsCached();
+  restoreHomeRows(el);
   bindShelves(el);
   bindContinue(el);
-  paintRecsCached();
   observeScores();
   if (diaryArt) {
     diaryArt.disconnect();
@@ -442,14 +462,16 @@ function bindContinue(el) {
   if (!list) return;
   const tabs = [...list.querySelectorAll("[data-continue-tab]")];
   function pick(id, focus) {
+    rememberHomeRows(root);
     continueTab = id;
     for (const t of tabs) {
       const active = t.dataset.continueTab === id;
       t.setAttribute("aria-pressed", String(active));
-      if (active && focus) t.focus();
+      if (active && focus) t.focus({ preventScroll: true });
     }
     root.querySelectorAll(".continue-panel").forEach((p) => (p.hidden = p.id !== "continue-panel-" + id));
     root.querySelectorAll("[data-continue-link]").forEach((n) => (n.hidden = n.dataset.continueLink !== id));
+    restoreHomeRows(root);
     wireShelves(el);
   }
   list.onclick = (ev) => {
@@ -527,6 +549,8 @@ function arrangeHome(el, list) {
             );
           el.append(n);
         }
+  for (const row of el.querySelectorAll(".hscroll[id]:not([data-home-row])"))
+    row.dataset.homeRow = row.id.replace(/^shelf-/, "");
   // On phones the shelf links move to the one Home options menu. Keep their
   // original destinations (including filtered collection/franchise views).
   const menu = el.querySelector(".home-more .tb-more-menu");
@@ -558,4 +582,4 @@ function arrangeHome(el, list) {
   observeCatalogueArtwork(el);
 }
 
-export { RECS, bindShelves, customHome, homeNames, homeShelf, miniCard, renderHome };
+export { RECS, bindShelves, customHome, homeNames, homeShelf, miniCard, renderHome, wireShelves };

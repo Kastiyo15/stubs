@@ -534,3 +534,117 @@
     max-height: min(65dvh, 450px, calc(var(--mobile-viewport-height) - var(--mobile-nav-clearance) - 28px));
   }
 }
+
+/* MOB3: consistent Home rhythm and comfortable phone-sized controls. */
+.home-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+@media (max-width: 899px) {
+  #home > :is(.home-section, .panel, .home-empty) {
+    margin-block: 22px 0;
+  }
+  #home .home-head {
+    min-height: 0;
+    margin-bottom: 6px;
+  }
+  #home .home-head h2,
+  #home .memory-panel > h2 {
+    font-size: 18px;
+  }
+  #home .memory-panel {
+    padding: 12px;
+    gap: 8px;
+  }
+  #home .memory-items .tool-row {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  .pagehead .iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+  .seg > button {
+    min-height: 44px;
+  }
+  #home .continue-foot .home-tools .chip {
+    min-height: 44px;
+    padding-inline: 9px;
+  }
+  #home .continue .resume .next-ep {
+    width: 44px;
+    height: 44px;
+    margin-right: 6px;
+  }
+  #home .rec-act {
+    width: 40px;
+    height: 40px;
+  }
+  .search .clear-query {
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+  }
+  .search input:placeholder-shown + .clear-query {
+    display: none;
+  }
+
+  /* Tap the title or its poster to open details. Only genuinely different
+     actions remain above the artwork on mobile. */
+  #discover .disc-card .disc-actions [data-do="info"] {
+    display: none;
+  }
+  #discover .disc-card .disc-actions {
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 6px 6px 22px;
+  }
+  #discover .disc-card .disc-actions .disc-icon,
+  #discover .disc-head .disc-icon,
+  #discover .feature-nav .disc-icon,
+  #discover .feature-buttons .disc-icon {
+    width: 44px;
+    height: 44px;
+  }
+  #discover .disc-page-actions .btn {
+    min-height: 44px;
+  }
+  #discover .disc-card .disc-status {
+    max-width: calc(100% - 60px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #discover .disc-card .poster-choice > b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-align: left;
+    min-height: 2.6em;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  #discover .disc-strip {
+    gap: 10px;
+    padding: 5px 0 8px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #discover .disc-strip::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  #home .continue-foot .home-tools .chip {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 899px) and (pointer: coarse) {
+  #discover .disc-head :is([data-do="prev"], [data-do="next"]) {
+    display: none;
+  }
+}

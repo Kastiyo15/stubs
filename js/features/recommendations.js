@@ -1,6 +1,7 @@
 import { $, esc } from "../core/dom.js";
 import { appState, ui, viewState } from "../core/state.js";
-import { RECS } from "../pages/home.js";
+import { RECS, wireShelves } from "../pages/home.js";
+import { rememberHomeRows, restoreHomeRows } from "../components/home-scroll.js";
 import { freshSuggestions, recSeeds, rankRecommendations, seedRecommendations } from "../services/recommendation-source.js";
 import { IMG } from "../core/constants.js";
 import { safeImg } from "../core/validation.js";
@@ -14,7 +15,7 @@ function recCards(rows) {
       act = (name, label, glyph) =>
         '<button type="button" class="rec-act" data-act="rec-' + name + '" data-i="' + i + '" title="' + label +
         '" aria-label="' + label + ": " + esc(c.title) + '">' + glyph + "</button>";
-    return '<div class="card rec-card"><button type="button" class="cmain" data-act="rec-info" data-i="' + i + '">' +
+    return '<div class="card rec-card" data-home-key="' + esc(c.kind + c.id) + '"><button type="button" class="cmain" data-act="rec-info" data-i="' + i + '">' +
       '<div class="cimg"' + (art ? " style=\"--img:url('" + IMG + "w342" + esc(art) + "')\"" : "") + ">" +
       (c.match ? '<span class="rec-match" title="' + esc(c.match.reasons.join(" · ")) + '">' + c.match.score + "% match</span>" : "") +
       '</div><div class="cbody"><div class="t"><span class="title">' + esc(c.title) + '</span></div>' +
@@ -31,6 +32,7 @@ const cacheKey = seeds => seeds.map(x => x.kind + x.tmdb).join(",");
 function paintRecsCached() {
   const box = $("#recs");
   if (!box) return;
+  rememberHomeRows(box);
   if (!appState.config.tmdb.trim()) {
     box.innerHTML = '<p class="hint">Add a TMDB API key in <button type="button" class="plink" data-act="goto-settings">Settings</button> to get recommendations.</p>';
     return;
@@ -47,11 +49,14 @@ function paintRecsCached() {
 function paintRecs(items) {
   const box = $("#recs");
   if (!box) return;
+  rememberHomeRows(box);
   viewState.recommendations = rankRecommendations(freshSuggestions(items,{seen:viewState.homeContinuationKeys})).slice(0,10);
   box.innerHTML = viewState.recommendations.length
-    ? '<div class="hscroll recs-row" id="shelf-recs">' + recCards(viewState.recommendations) + "</div>"
+    ? '<div class="hscroll recs-row" id="shelf-recs" data-home-row="recs">' + recCards(viewState.recommendations) + "</div>"
     : '<p class="hint">No new suggestions right now.</p>';
   box.insertAdjacentHTML("beforeend", '<div class="eprow"><button type="button" class="btn sm" data-act="recs-load">Refresh</button><button class="plink" data-act="rec-feedback">Recommendation feedback</button></div>');
+  restoreHomeRows(box);
+  wireShelves($("#home"));
 }
 async function loadRecs() {
   const box = $("#recs");
@@ -59,6 +64,7 @@ async function loadRecs() {
   const seeds = recSeeds();
   if (!seeds.length || !appState.config.tmdb.trim()) return paintRecsCached();
   const my = ++viewState.recommendationRequest;
+  rememberHomeRows(box);
   box.innerHTML = '<p class="hint loading">Finding recommendations…</p><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div>';
   const current = () => my === viewState.recommendationRequest && ui.view === "home" && box.isConnected;
   try {
