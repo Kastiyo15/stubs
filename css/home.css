@@ -412,13 +412,6 @@
 
 /* Continue: watching, collections and franchises share one tabbed row. */
 .continue-head { flex-wrap: wrap; row-gap: 8px; }
-.vt.continue-tabs button {
-  display: inline-flex; align-items: center; gap: 7px; width: auto; padding: 0 14px;
-  font: 700 14px/1 var(--body); color: var(--mute);
-}
-.vt.continue-tabs button:hover { color: var(--ink); }
-.vt.continue-tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
-.continue-tabs .tab-n { font-size: 12px; font-weight: 700; opacity: 0.8; font-variant-numeric: tabular-nums; }
 .continue-side { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .continue-link[hidden], .continue-panel[hidden] { display: none; }
 #home .continue { --ccols: 4; }

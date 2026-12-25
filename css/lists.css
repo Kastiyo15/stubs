@@ -60,20 +60,7 @@ button.res:disabled {
 }
 
 /* Lists navigation and Smart List collection cards. */
-#lists .list-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(100%, 420px);
-  margin: 0 0 18px;
-  padding: 4px;
-  border-color: var(--line);
-}
-#lists .list-tabs button {
-  width: auto;
-  min-width: 0;
-  padding: 0 8px;
-  font: 600 15px/1.2 var(--body);
-}
+#lists .list-tabs { margin: 0 0 14px; }
 #lists .list-heading {
   font: 800 21px/1.2 var(--display);
   letter-spacing: -0.02em;
@@ -295,7 +282,6 @@ html[data-motion="full"] .smart-cover img {
 .list-choice small { color: var(--mute); margin-top: 4px; font-size: 14px; }
 .list-choice > span:last-child { color: var(--accent); font-size: 24px; }
 @container (max-width: 640px) {
-  #lists .list-tabs { margin-bottom: 12px; }
   #lists #smart, #lists #custom-lists { margin-top: 16px; }
   #smart-grid, #llist {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -774,10 +760,6 @@ html[data-motion="full"] .smart-cover img {
 }
 
 /* Automatic TMDB collections — independent from user-created lists. */
-#lists .list-tabs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(100%, 500px);
-}
 .collection-scan-row {
   display: flex;
   align-items: center;
@@ -957,7 +939,6 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
 }
 
 @container (max-width: 640px) {
-  #lists .list-tabs button { font-size: 13px; padding-inline: 3px; }
   #collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .collection-scan-row {
     display: grid;
@@ -984,7 +965,6 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
   .collection-visibility::before { content: ""; position: absolute; inset: -6px; }
 }
 @container (max-width: 310px) {
-  #lists .list-tabs button { font-size: 12px; }
   #collection-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -1004,7 +984,6 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
 .collection-open .collection-progress { margin: 0; }
 
 /* Franchises are manually curated watch orders, alongside automatic collections. */
-#lists .list-tabs { grid-template-columns: repeat(5,minmax(0,1fr)); width: min(100%, 620px); }
 #franchises { margin-top: 20px; }
 #franchise-grid {
   position: relative; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,max(232px,var(--diary-width,232px))),1fr)); gap: 14px;
@@ -1036,9 +1015,6 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
 .franchise-collection-picker button { flex: 0 0 auto; }
 .collection-franchise-action { display: flex; justify-content: flex-start; margin: -8px 0 16px; }
 @container (max-width: 640px) {
-  #lists .list-tabs { display: flex; overflow-x: auto; gap: 1px; scrollbar-width: none; max-width: 100%; }
-  #lists .list-tabs::-webkit-scrollbar { display: none; }
-  #lists .list-tabs button { flex: 1 0 auto; padding-inline: 9px; font-size: 12px; min-height: 37px; }
   #franchise-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
   .franchise-card .smart-body { padding: 10px; }
   .franchise-card .collection-stat-row, .franchise-card .franchise-card-count, .franchise-card-next { font-size: 11px; }

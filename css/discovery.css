@@ -761,19 +761,6 @@ body:has(.toast.on) #change-undo {
   gap: 10px 12px;
   margin: 0 0 12px;
 }
-.vt.disc-tabs {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.vt.disc-tabs::-webkit-scrollbar { display: none; }
-.vt.disc-tabs button {
-  flex: none;
-  width: auto;
-  padding: 0 16px;
-  font: 600 15px/1.2 var(--body);
-  white-space: nowrap;
-}
 .disc-page-actions {
   display: flex;
   align-items: center;
@@ -854,7 +841,7 @@ body:has(.toast.on) #change-undo {
 }
 @media (max-width: 640px) {
   .disc-tabrow { gap: 8px; }
-  .disc-tabrow .vt.disc-tabs { flex: 1 1 100%; }
+  .disc-tabrow .seg { flex: 1 1 100%; }
   .disc-page-actions { margin-left: 0; flex: 1 1 100%; }
   .srch-row { grid-auto-columns: minmax(190px, 78%); }
   .disc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }

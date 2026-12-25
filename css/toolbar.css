@@ -87,6 +87,49 @@
   background: var(--line-hi);
 }
 
+/* Segmented tabs: the one style for switching sections (Lists, Discover, Home). */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-md);
+  background: var(--tb-field);
+}
+.seg::-webkit-scrollbar {
+  display: none;
+}
+.seg button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 15px/1.2 var(--body);
+  white-space: nowrap;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.seg .tab-n {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
 /* quick chips: one pressed state everywhere */
 .tb-chips {
   display: flex;
@@ -376,6 +419,12 @@ html.tb-sheet {
     right: 12px;
     left: 12px;
     bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 640px) {
+  .seg button {
+    padding-inline: 14px;
+    font-size: 14px;
   }
 }
 @media (max-width: 420px) {

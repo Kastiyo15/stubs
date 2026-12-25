@@ -377,20 +377,18 @@ function continueSection(watching, collections, franchises) {
   node.className = "home-section continue";
   node.id = "home-continue";
   node.innerHTML =
-    '<div class="home-head continue-head"><div class="vt continue-tabs" role="tablist" aria-label="Continue">' +
+    '<div class="home-head continue-head"><div class="seg continue-tabs" role="group" aria-label="Continue">' +
     tabs
       .map(
         (t) =>
-          '<button type="button" role="tab" id="continue-tab-' +
+          '<button type="button" id="continue-tab-' +
           t.id +
           '" data-continue-tab="' +
           t.id +
           '" aria-controls="continue-panel-' +
           t.id +
-          '" aria-selected="' +
+          '" aria-pressed="' +
           on(t) +
-          '" tabindex="' +
-          (on(t) ? 0 : -1) +
           '">' +
           t.label +
           (t.n ? '<span class="tab-n">' + t.n + "</span>" : "") +
@@ -410,9 +408,7 @@ function continueSection(watching, collections, franchises) {
     tabs
       .map(
         (t) =>
-          '<div class="continue-panel" role="tabpanel" id="continue-panel-' +
-          t.id +
-          '" aria-labelledby="continue-tab-' +
+          '<div class="continue-panel" id="continue-panel-' +
           t.id +
           '"' +
           (on(t) ? "" : " hidden") +
@@ -435,8 +431,7 @@ function bindContinue(el) {
     continueTab = id;
     for (const t of tabs) {
       const active = t.dataset.continueTab === id;
-      t.setAttribute("aria-selected", String(active));
-      t.tabIndex = active ? 0 : -1;
+      t.setAttribute("aria-pressed", String(active));
       if (active && focus) t.focus();
     }
     root.querySelectorAll(".continue-panel").forEach((p) => (p.hidden = p.id !== "continue-panel-" + id));

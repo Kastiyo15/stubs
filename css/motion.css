@@ -276,7 +276,7 @@ html[data-motion="full"] .switch input:active::after {
   transition: color var(--hover-time) var(--ease-out);
 }
 html[data-motion="full"]
-  :is(.nav, .vt, .df-chips, .disc-tabs, .toggles, .stat-toolbar nav)
+  :is(.nav, .vt, .seg, .df-chips, .disc-tabs, .toggles, .stat-toolbar nav)
   button[aria-pressed] {
   transition-property: scale, color;
 }
