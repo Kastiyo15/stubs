@@ -217,7 +217,7 @@ function renderHome() {
       resume.join("") +
       "</div>" +
       (cont.length ? "" : '<p class="hint">Nothing in progress right now.</p>') +
-      '<div class="home-tools"><button class="btn sm" data-new="calendar">Upcoming episodes</button><button class="btn sm" data-new="caught">Caught up · ' +
+      '<div class="home-tools"><button class="chip" data-new="calendar">Upcoming episodes</button><button class="chip" data-new="caught">Caught up · ' +
       tracked.filter((e) => e.status === "caught").length +
       "</button></div></div>";
   const recent = latest.sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
@@ -396,13 +396,6 @@ function continueSection(watching, collections, franchises) {
       )
       .join("") +
     '</div><div class="continue-side">' +
-    tabs
-      .map((t) =>
-        t.link
-          ? '<span class="continue-link" data-continue-link="' + t.id + '"' + (on(t) ? "" : " hidden") + ">" + t.link + "</span>"
-          : "",
-      )
-      .join("") +
     shelfArrows("Continue") +
     "</div></div>" +
     tabs
@@ -419,6 +412,26 @@ function continueSection(watching, collections, franchises) {
     if (t.body.id === "home-watching") t.body.hidden = false;
     node.querySelector("#continue-panel-" + t.id).append(t.body);
   }
+  // One footer row under the active tab: its shortcuts on the left, View all on the right.
+  const foot = document.createElement("div");
+  foot.className = "continue-foot";
+  const tools = node.querySelector("#home-watching .home-tools");
+  if (tools) {
+    tools.dataset.continueLink = "resume";
+    tools.hidden = !on(tabs.find((t) => t.id === "resume") || {});
+    foot.append(tools);
+  }
+  foot.insertAdjacentHTML(
+    "beforeend",
+    tabs
+      .map((t) =>
+        t.link
+          ? '<span class="continue-link" data-continue-link="' + t.id + '"' + (on(t) ? "" : " hidden") + ">" + t.link + "</span>"
+          : "",
+      )
+      .join(""),
+  );
+  if (foot.children.length) node.append(foot);
   return node;
 }
 
@@ -494,16 +507,22 @@ function arrangeHome(el, list) {
     nodes.memories.push(m);
   }
   el.innerHTML =
-    '<div class="pair-head start-tools"><button class="btn sm" data-new="tonight">Watch Tonight</button><div class="frow"><button class="plink" data-all="timeline">Timeline</button><button class="plink" data-new="custom">Customise</button></div></div>';
+    '<div class="home-top"><button type="button" class="tonight-card" data-new="tonight">' +
+    '<span class="tonight-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>' +
+    '<span class="tonight-copy"><b>Watch Tonight</b><small>Pick something by mood and time</small></span></button>' +
+    '<details class="tb-more home-more"><summary class="btn sm" aria-label="Home options">' +
+    '<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg></summary>' +
+    '<div class="tb-more-menu"><button type="button" class="btn sm" data-all="timeline">Timeline</button>' +
+    '<button type="button" class="btn sm" data-new="custom">Customise Home</button></div></details></div>';
   for (const k of c.order)
     if (!c.off.includes(k))
       for (const n of nodes[k])
         if (n) {
-          const head = n.querySelector("h2");
+          const head = n.querySelector(".home-head > h2, .collection-resume-heading > h2");
           if (head && k !== "memories")
             head.insertAdjacentHTML(
-              "beforeend",
-              ' <button class="plink" data-all="' + k + '">View all</button>',
+              "afterend",
+              '<button class="plink home-all" data-all="' + k + '">View all</button>',
             );
           el.append(n);
         }

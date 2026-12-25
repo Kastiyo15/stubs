@@ -90,6 +90,9 @@ function paint() {
   $("#fab").hidden = v === "settings";
   $("#fab").textContent =
     v === "watch" ? "+ Add a title" : v === "lists" ? "+ New list" : "+ Log a title";
+  // Add actions become a floating button on phones; edit actions stay in the header.
+  $("#fab").toggleAttribute("data-add", true);
+  document.documentElement.dataset.view = v;
 
   if (v === "settings") {
     if (!viewState.settingsBuilt) {

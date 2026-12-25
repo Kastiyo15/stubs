@@ -85,10 +85,9 @@ function toolbar() {
     .join("");
   const shuffleIcon = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3"/></svg>';
   return `<div class="discover-bar tb"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="disc-q" value="${esc(searchQ)}" placeholder="Search films, TV, actors or studios" aria-label="Search Discover" autocomplete="off"></label>
- <select aria-label="Media type" id="disc-kind"><option value="both">Both</option><option value="film">Films</option><option value="tv">TV</option></select>
- <button type="button" class="btn" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span class="tb-label">Preferences</span></button></div>
+  <button type="button" class="btn" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span class="tb-label">Preferences</span></button></div>
  <div class="disc-tabrow"><div class="seg disc-tabs" role="group" aria-label="Discover sections">${tabButtons}</div>
- <div class="disc-page-actions">${mode === "personal" && !searchQ ? `<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">${shuffleIcon}Shuffle</button>` : ""}${mode === "stream" && !searchQ ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}<button class="btn sm" data-new="tonight">Watch Tonight</button></div></div>
+ <div class="disc-page-actions"><div class="tb-chips disc-kind" role="group" aria-label="Media type">${[["both", "All"], ["film", "Films"], ["tv", "TV"]].map(([id, name]) => `<button type="button" class="chip" data-disc-kind="${id}" aria-pressed="${id === filter}">${name}</button>`).join("")}</div>${mode === "personal" && !searchQ ? `<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">${shuffleIcon}Shuffle</button>` : ""}${mode === "stream" && !searchQ ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}</div></div>
  ${mode === "explore" && !searchQ ? '<div class="tb-chips categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
  ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-feed"></div>`;
 }
@@ -207,8 +206,6 @@ async function renderDiscover(returning = false, outgoing = null) {
         (tabs.clientWidth - active.offsetWidth) / 2;
   }
   const feed = $("#discover-feed");
-  const kind = $("#disc-kind");
-  kind.value = filter;
   const reset = () => {
     page = 1;
     renderDiscover();
@@ -218,11 +215,15 @@ async function renderDiscover(returning = false, outgoing = null) {
     category = active ? "filtered" : "genre";
     reset();
   });
-  kind.onchange = () => {
-    filter = kind.value;
-    writePref("discoverKind", filter);
-    reset();
-  };
+  root.querySelectorAll("[data-disc-kind]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (filter === b.dataset.discKind) return;
+        filter = b.dataset.discKind;
+        writePref("discoverKind", filter);
+        reset();
+      }),
+  );
   root.querySelectorAll("[data-discovery],[data-category]").forEach(
     (b) =>
       (b.onclick = () => {

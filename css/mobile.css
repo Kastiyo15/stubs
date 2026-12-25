@@ -1,0 +1,304 @@
+/* Phone layout: one compact header row, a floating add button, a two-control
+   toolbar and quieter Home sections. Linked last so it wins over page styles. */
+
+/* ---------- Home: Watch Tonight card and options menu (all sizes) ---------- */
+.home-top {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0 0 4px;
+}
+.tonight-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--accent) 6%, transparent));
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-md);
+}
+.tonight-card:hover,
+.tonight-card:focus-visible {
+  border-color: var(--accent);
+}
+.tonight-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.tonight-ic .i {
+  width: 20px;
+  height: 20px;
+}
+.tonight-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tonight-copy b {
+  font: 700 16px/1.2 var(--body);
+}
+.tonight-copy small {
+  color: var(--mute);
+  font-size: 13px;
+}
+.home-more {
+  flex: none;
+  display: flex;
+}
+.home-more summary {
+  height: auto;
+  width: 48px;
+  padding: 0;
+  justify-content: center;
+}
+.home-more .tb-more-menu {
+  min-width: 200px;
+}
+.home-more .tb-more-menu .btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* Section headings: title on the left, View all on the right. */
+.home-head h2 {
+  min-width: 0;
+}
+.home-head .home-all {
+  margin-left: auto;
+  font: 600 14px/1.2 var(--body);
+  white-space: nowrap;
+}
+
+/* Continue: shortcuts and View all share one row under the active tab. */
+.continue-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 8px;
+}
+.continue-foot [hidden] {
+  display: none;
+}
+#home .continue-foot .home-tools {
+  margin: 0;
+  gap: 6px;
+}
+.continue-foot .home-tools .chip {
+  min-height: 32px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+.continue-foot .continue-link {
+  margin-left: auto;
+  font-size: 14px;
+}
+
+/* Keep card badges clear of the quick-action button. */
+#home .recent .cimg .tile-score {
+  inset: 9px 48px auto auto;
+}
+#home .resume .card {
+  position: relative;
+}
+#home .resume .next-ep {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  font-size: 15px;
+}
+
+/* Touch screens swipe rows, so the arrow buttons go. */
+@media (hover: none), (pointer: coarse) {
+  #home .home-actions,
+  #home .continue-side {
+    display: none;
+  }
+}
+
+/* ---------- Header and floating add button (bottom-nav sizes) ---------- */
+@media (max-width: 899px) {
+  .pagehead:not(.smart-pagehead) {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 0;
+    padding: 14px 16px 12px;
+    margin-bottom: 14px;
+  }
+  .pagehead:not(.smart-pagehead) > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .pagehead:not(.smart-pagehead) h1 {
+    font-size: 26px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pagehead:not(.smart-pagehead) .count {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .pagehead:not(.smart-pagehead) .headact {
+    flex: none;
+    gap: 6px;
+    margin-left: 0;
+  }
+  .pagehead .iconbtn {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  /* Pages with their own search field don't need the header search. */
+  html:is([data-view="diary"], [data-view="watch"], [data-view="discover"], [data-view="lists"]) #find-any {
+    display: none;
+  }
+
+  .logbtn[data-add] {
+    position: fixed;
+    right: 16px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    z-index: 34;
+    width: 56px;
+    height: 56px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  }
+  .logbtn[data-add]::before {
+    content: "+";
+    margin-top: -3px;
+    font: 400 34px/1 var(--body);
+  }
+  html.tb-sheet .logbtn[data-add] {
+    display: none;
+  }
+  .main {
+    padding-bottom: 170px;
+  }
+}
+
+/* ---------- Toolbar: search and Filters only; the rest lives in the sheet ---------- */
+.tb-view-grid {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .tb-compact :is(#diary, #watch) > .tb > .search,
+  .tb-compact #smart-detail .smart-controls .search {
+    flex: 1 1 0;
+    order: 0;
+  }
+  .tb-compact #smart-detail .smart-controls {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .tb-compact :is(#df-toggle, #wf-toggle, #sd-toggle) {
+    position: relative;
+    flex: none;
+    width: var(--tb-h);
+    padding: 0;
+    justify-content: center;
+  }
+  .tb-compact :is(#df-toggle, #wf-toggle) .tb-label,
+  .tb-compact #sd-toggle {
+    font-size: 0;
+  }
+  .tb-compact :is(#df-toggle, #wf-toggle, #sd-toggle) .tb-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    font-size: 12px;
+  }
+
+  .tb-view-grid > select {
+    width: 100%;
+  }
+  .tb-view-grid .vt {
+    display: flex;
+    width: 100%;
+    margin: 0;
+  }
+  .tb-view-grid .vt button {
+    flex: 1;
+    width: auto;
+    min-height: 40px;
+  }
+  .tb-view-grid > label {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+    font: 600 14px/1.3 var(--body);
+  }
+  .tb-view-grid > label:has(select[hidden]) {
+    display: none;
+  }
+  .tb-view-grid > label select {
+    width: auto;
+    min-width: 130px;
+  }
+  .tb-view-grid > .btn {
+    justify-self: start;
+  }
+
+  /* Scrolling chip rows fade at the edges so it's clear they scroll. */
+  .tb-chips:not(.smart-status-filters) {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 32px), transparent);
+  }
+  .tb-meta {
+    font-size: 12px;
+  }
+
+  /* Lists: icon-only View button beside sort. */
+  #ltools .tb-more summary span {
+    display: none;
+  }
+
+  /* Discover: search and Preferences on one row, then sections, then type chips. */
+  #discover .discover-bar .search {
+    flex: 1 1 0;
+    order: 0;
+  }
+  #disc-prefs {
+    flex: none;
+    width: var(--tb-h);
+    padding: 0;
+    justify-content: center;
+  }
+  #disc-prefs .tb-label {
+    display: none;
+  }
+  .disc-page-actions {
+    flex-wrap: nowrap;
+  }
+  .disc-page-actions .disc-kind {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+.disc-kind {
+  margin: 0;
+}

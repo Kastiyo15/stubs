@@ -221,6 +221,7 @@ function paintDetail(l) {
   $("#count").textContent = franchise ? (l.catalogue ? "Catalogue franchise" : "Custom franchise") : custom ? (l.ranked ? "Ranked Custom List" : "Custom List") : "Smart List";
   $("#fab").hidden = !!l.catalogue;
   $("#fab").textContent = franchise ? "Edit franchise" : custom ? "Edit list" : "Edit rules";
+  $("#fab").removeAttribute("data-add");
   const rules = custom ? [] : ruleParts(l.rule);
   const info = $("#smart-detail-rules");
   info.setAttribute("aria-label", custom ? "List description" : "Active rules");
