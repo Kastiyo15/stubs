@@ -103,7 +103,7 @@ function createFilterPanel(o) {
     };
     bindPanel(el("panel"), el("toggle"), () => {
       open(false);
-      el("toggle").focus();
+      el("toggle").focus({ preventScroll: true });
     });
     el("box").onchange = ({ target: t }) => {
       if (!t.dataset.extra) return;

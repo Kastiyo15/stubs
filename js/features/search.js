@@ -51,7 +51,7 @@ function globalFind() {
     custom = ls.map(l => ({ l, rows: customTitles(l, index) })),
     smartMatches = smart.map(l => ({ l, rows: smartTitles(l.rule, smartIndex(rows)) })),
     collections = collectionSnapshot(rows).collections, franchises = availableFranchises(rows);
-  q.focus();
+  q.focus({ preventScroll: true });
   function find() {
     const v = q.value.trim().toLowerCase(),
       actions = [];

@@ -246,7 +246,7 @@ async function renderDiscover(returning = false, outgoing = null) {
   };
   if (keepFocus) {
     keepFocus = false;
-    box.focus();
+    box.focus({ preventScroll: true });
     box.setSelectionRange(box.value.length, box.value.length);
   }
   box.oninput = () => {

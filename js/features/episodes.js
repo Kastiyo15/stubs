@@ -352,7 +352,7 @@ async function openEps(force) {
   structureSheet(el);
   el.classList.add("on");
   $("#sheet").inert = true;
-  el.focus();
+  el.focus({ preventScroll: true });
   try {
     const data = await loadEps(imdb, ns, force === true, (m) => {
       const n = $("#eps-note");
@@ -397,7 +397,7 @@ function closeEps() {
     render();
     return openDetail(id);
   }
-  $("#sheet").focus();
+  $("#sheet").focus({ preventScroll: true });
 }
 
 function handleEpisodes(t, a) {

@@ -71,6 +71,10 @@ function closeSheet() {
   relatedObserver?.disconnect();
   if (editor.sheetKind === "entry") clearDraft();
   trail.length = 0;
+  // iOS taps on action buttons don't always move focus out of the editor.
+  // Dismiss any active keyboard before restoring the page and its scroll.
+  const active = document.activeElement;
+  if (active?.closest("#sheet, #eps")) active.blur();
   $("#scrim").classList.remove("on");
   $("#sheet").classList.remove("on");
   lockScroll(false);

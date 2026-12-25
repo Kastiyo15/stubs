@@ -172,8 +172,8 @@
 
   .logbtn[data-add] {
     position: fixed;
-    right: 16px;
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-height) + 14px);
     z-index: 34;
     width: 56px;
     height: 56px;
@@ -188,11 +188,13 @@
     margin-top: -3px;
     font: 400 34px/1 var(--body);
   }
-  html.tb-sheet .logbtn[data-add] {
+  html.tb-sheet .logbtn[data-add],
+  html.mobile-keyboard-open .logbtn[data-add],
+  html:is([data-view="discover"], [data-view="stats"]) #fab[data-add] {
     display: none;
   }
   .main {
-    padding-bottom: 170px;
+    padding-bottom: calc(var(--mobile-nav-height) + var(--mobile-fab-clearance) + 24px);
   }
 }
 
@@ -422,5 +424,113 @@
   }
   #home .continue-tabs .tab-n {
     display: none;
+  }
+}
+
+/* MOB2: anchor mobile chrome to one measured viewport and safe area.
+   Desktop is unchanged, and the CSS defaults work without VisualViewport. */
+.mobile-viewport-probe {
+  display: none;
+}
+@media (max-width: 899px) {
+  html {
+    --mobile-viewport-top: 0px;
+    --mobile-viewport-bottom: 0px;
+    --mobile-viewport-height: 100dvh;
+    --mobile-nav-height: calc(68px + env(safe-area-inset-bottom, 0px));
+    --mobile-nav-clearance: var(--mobile-nav-height);
+    --mobile-fab-clearance: 72px;
+    --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+    scrollbar-gutter: auto;
+  }
+  html:is([data-view="discover"], [data-view="stats"], [data-view="settings"]) {
+    --mobile-fab-clearance: 0px;
+  }
+  .mobile-viewport-probe {
+    display: block;
+    position: fixed;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: -1;
+  }
+  #app > .side {
+    bottom: var(--mobile-viewport-bottom);
+    padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
+    /* An opaque layer avoids WebKit's fixed/backdrop-filter compositing issues. */
+    background: #10091c;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html.mobile-keyboard-open {
+    --mobile-nav-clearance: 0px;
+    --mobile-safe-bottom: 0px;
+  }
+  html.mobile-keyboard-open #app > .side {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .scrim {
+    top: var(--mobile-viewport-top);
+    bottom: var(--mobile-viewport-bottom);
+  }
+  .sheet {
+    bottom: var(--mobile-viewport-bottom);
+    max-height: calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - 16px);
+  }
+  .sheet.eps {
+    height: calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - 16px);
+  }
+  .sheet > .actions {
+    padding-bottom: calc(12px + var(--mobile-safe-bottom));
+  }
+  .sheet:not(:has(> .actions)) > .sbody {
+    padding-bottom: calc(24px + var(--mobile-safe-bottom));
+  }
+  #tools:modal {
+    position: fixed;
+    inset: calc(var(--mobile-viewport-top) + env(safe-area-inset-top, 0px)) 0 calc(var(--mobile-viewport-bottom) + var(--mobile-safe-bottom));
+    margin: auto;
+    max-height: min(90dvh, calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - var(--mobile-safe-bottom) - 24px));
+  }
+  .toast, #undo-box, #change-undo {
+    bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 12px);
+  }
+  body:has(.toast.on) #change-undo {
+    bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 88px);
+  }
+  .savebar {
+    bottom: calc(max(0px, var(--mobile-viewport-bottom)) + var(--mobile-nav-clearance) + 12px);
+  }
+  /* Avoid automatic focus zoom on small iOS text fields; pinch zoom stays enabled. */
+  :is(#app, #sheet, #eps, #tools) :is(input:not([type]), input[type="text"], input[type="search"], input[type="password"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], textarea, [contenteditable="true"]) {
+    font-size: 16px;
+  }
+
+  /* Retain content rubber-banding without translating the fixed nav/FAB's
+     containing blocks when a mouse drags a mobile-width page. */
+  html[data-motion="full"].rubber-y > body,
+  html[data-motion="full"].rubber-y .main {
+    translate: none;
+  }
+  html[data-motion="full"].rubber-y .main > :not(.pagehead) {
+    translate: 0 var(--pull);
+  }
+}
+@media (max-width: 640px) {
+  .tb-panel:modal {
+    bottom: var(--mobile-viewport-bottom);
+    max-height: min(86dvh, calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - 16px));
+  }
+  .tb-panel:modal .tb-panel-foot {
+    padding-bottom: calc(12px + var(--mobile-safe-bottom));
+  }
+  .tb-more-menu {
+    bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 12px);
+    max-height: calc(var(--mobile-viewport-height) - var(--mobile-nav-clearance) - 28px);
+    overflow-y: auto;
+  }
+  #home .home-more .tb-more-menu {
+    max-height: min(65dvh, 450px, calc(var(--mobile-viewport-height) - var(--mobile-nav-clearance) - 28px));
   }
 }
