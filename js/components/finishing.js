@@ -1,8 +1,9 @@
 import { tween, visible } from "../core/feedback.js";
 import { RM } from "../core/motion.js";
 
-export function initFinishing() {
-  for (const input of document.querySelectorAll(".search input[type=search]")) {
+export function addClearButton(input) {
+  if (input.nextElementSibling?.classList.contains("clear-query")) return;
+  {
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "clear-query";
@@ -24,6 +25,10 @@ export function initFinishing() {
       );
     };
   }
+}
+
+export function initFinishing() {
+  for (const input of document.querySelectorAll(".search input[type=search]")) addClearButton(input);
   // Replacing an identical empty state should not replay its entrance.
   const states = new WeakMap();
   const observer = new MutationObserver((records) => {

@@ -35,6 +35,8 @@ import { nopeSet } from "../features/suggestions.js";
 import { loadProviders, provHtml, regionCode, services } from "../services/streaming.js";
 import { statNote } from "../stats/charts.js";
 import { mountSearch } from "../features/discover-search.js";
+import { addClearButton } from "../components/finishing.js";
+import { openPerson } from "../features/people.js";
 
 function unseen(rows) {
   return freshSuggestions(rows);
@@ -258,6 +260,7 @@ async function renderDiscover(returning = false, outgoing = null) {
       }),
   );
   const box = $("#disc-q");
+  addClearButton(box);
   let typing;
   const apply = (value) => {
     const next = value.trim();
@@ -273,6 +276,7 @@ async function renderDiscover(returning = false, outgoing = null) {
   }
   box.oninput = () => {
     clearTimeout(typing);
+    if (!box.value.trim() && searchQ) return apply("");
     // Typing refreshes the results in place; only entering or leaving search rebuilds the page.
     typing = setTimeout(() => {
       const next = box.value.trim();
@@ -303,7 +307,7 @@ async function renderDiscover(returning = false, outgoing = null) {
       feed.innerHTML = statNote("Save a TMDB key in Settings to search.");
       return;
     }
-    searchView = mountSearch(feed, { poster, suggestionInfo, addWl, rememberChoice, confirmAdd, note: statNote });
+    searchView = mountSearch(feed, { poster, suggestionInfo, addWl, rememberChoice, confirmAdd, openPerson, note: statNote });
     searchView.search(searchQ, filter);
     return;
   }

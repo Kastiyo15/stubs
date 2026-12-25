@@ -18,7 +18,7 @@ import { openDetail } from "./title-details.js";
 import { statSection } from "../pages/stats.js";
 import { tmdb } from "../services/tmdb.js";
 
-function openPerson(name, field, restore) {
+function openPerson(name, field, restore, opts = {}) {
   if (field !== "cast" && field !== "directors") return;
   if (!editor.sheetKind) editor.lastFocus = document.activeElement;
   const back = restore
@@ -43,7 +43,8 @@ function openPerson(name, field, restore) {
   const view = restore?.filmView || {};
   const filmView = { status: view.status || "all", kind: view.kind || "all", sort: view.sort || "popular", limit: view.limit || 12 };
   if (editor.sheetKind === "detail" && editor.detail) known.push(editor.detail);
-  const ctx = { name, field, back, filtered, summary, known, filmView,
+  // Discover knows the exact TMDB person, so the profile need not be guessed from the name.
+  const ctx = { name, field, back, filtered, summary, known, filmView, tmdbId: restore?.tmdbId ?? opts.tmdbId,
     watchedLimit: restore?.watchedLimit || 5, bioOpen: !!restore?.bioOpen,
     insightsOpen: !!restore?.insightsOpen, profileState: "loading" };
   editor.person = ctx;
@@ -106,11 +107,16 @@ function watchedRow(e, ctx) {
 
 const profileCache = new Map();
 function profileFor(ctx) {
-  const key = JSON.stringify([ctx.name.toLowerCase(), ctx.known.filter(e => e.tmdb).map(e => e.kind + e.tmdb).sort()]);
+  const key = ctx.tmdbId
+    ? "id:" + ctx.tmdbId
+    : JSON.stringify([ctx.name.toLowerCase(), ctx.known.filter(e => e.tmdb).map(e => e.kind + e.tmdb).sort()]);
   if (profileCache.has(key)) return profileCache.get(key);
   const request = (async () => {
-    const data = await tmdb("/search/person", { query: ctx.name, include_adult: "false" });
-    const pick = matchPerson(data.results || [], ctx.name, ctx.known);
+    let pick = ctx.tmdbId ? { id: ctx.tmdbId } : null;
+    if (!pick) {
+      const data = await tmdb("/search/person", { query: ctx.name, include_adult: "false" });
+      pick = matchPerson(data.results || [], ctx.name, ctx.known);
+    }
     if (!pick) return null;
     const profile = await tmdb("/person/" + pick.id, { append_to_response: "combined_credits" });
     if (!profile.combined_credits) {

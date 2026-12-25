@@ -143,6 +143,7 @@ function saveTrail() {
     kind: editor.sheetKind,
     collection: editor.sheetKind === "collection" ? captureCollectionPanel() : undefined,
     name: editor.person?.name,
+    tmdbId: editor.person?.tmdbId,
     field: editor.person?.field,
     back: editor.person?.back,
     filtered: editor.person?.filtered,

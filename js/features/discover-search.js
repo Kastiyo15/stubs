@@ -1,6 +1,6 @@
 // Discover search: films, TV, people and studios from one box.
-// People and studios open an in-page view of their work; titles use the same
-// poster cards and actions as the rest of Discover.
+// People open the full profile sheet; studios open an in-page view of their work.
+// Titles use the same poster cards and actions as the rest of Discover.
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { today } from "../core/format.js";
@@ -10,14 +10,12 @@ import { safeImg } from "../core/validation.js";
 import { request } from "../services/discovery-requests.js";
 
 const idOf = (c) => c.kind + c.id;
-// Talk shows, news and "Self" appearances bury an actor's real credits.
-const NOISE = new Set([10767, 10763]);
 const COUNTRY = (code) => {
   try { return code ? new Intl.DisplayNames(["en"], { type: "region" }).of(code) : ""; } catch { return code || ""; }
 };
 
 export function mountSearch(feed, deps) {
-  const { poster, suggestionInfo, addWl, rememberChoice, confirmAdd, note } = deps;
+  const { poster, suggestionInfo, addWl, rememberChoice, confirmAdd, note, openPerson } = deps;
   let token = 0, query = "", kinds = ["film", "tv"], cards = new Map();
   const stack = [];
   const alive = (my) => my === token && feed.isConnected;
@@ -95,33 +93,6 @@ export function mountSearch(feed, deps) {
     decorate(feed);
   }
 
-  async function person(el) {
-    const my = ++token, id = el.dataset.id, name = el.dataset.name;
-    stack.push(() => results(query));
-    paint('<div class="srch-head person">' + backButton() + art(el.dataset.photo, name) + "<div><h2>" + esc(name) + "</h2><small>" + esc(el.dataset.dept || "Person") + '</small></div></div><div class="disc-skeleton" aria-hidden="true"></div>');
-    let data;
-    try { data = await request("/person/" + id + "/combined_credits"); }
-    catch { if (alive(my)) paint('<div class="srch-head">' + backButton() + "</div>" + note("Couldn’t load this person’s credits. Try again.")); return; }
-    if (!alive(my)) return;
-    const pick = (rows, ok) => {
-      const out = titles(rows.filter((r) => !(r.genre_ids || []).some((g) => NOISE.has(g)) && ok(r)), "media_type")
-        .sort((a, b) => b.pop - a.pop);
-      return out;
-    };
-    const acting = pick(data.cast || [], (r) => !/^(self|himself|herself|themselves)\b/i.test(r.character || ""));
-    const directing = pick((data.crew || []).filter((r) => ["Director", "Creator"].includes(r.job)), () => true);
-    const sections = [["Acting", acting], ["Directing", directing]];
-    if ((el.dataset.dept || "") === "Directing") sections.reverse();
-    const html = sections.filter(([, rows]) => rows.length).map(([label, rows]) =>
-      '<section class="srch-section"><h2>' + label + " <small>" + rows.length + "</small></h2>" + grid(rows.slice(0, 36)) +
-      (rows.length > 36 ? '<div class="srch-more"><button type="button" class="btn" data-all="' + label + '">Show all ' + rows.length + "</button></div>" : "") + "</section>").join("");
-    feed.innerHTML = '<div class="srch-head person">' + backButton() + art(el.dataset.photo, name) + "<div><h2>" + esc(name) + "</h2><small>" + esc(el.dataset.dept || "Person") + "</small></div></div>" +
-      (html || note("No films or TV found for this person."));
-    cards = new Map([...acting, ...directing].map((c) => [idOf(c), c]));
-    feed.__all = Object.fromEntries(sections);
-    decorate(feed);
-  }
-
   async function studio(el, sort = "popularity.desc") {
     const my = ++token, id = el.dataset.id, name = el.dataset.name;
     if (!el.dataset.keep) stack.push(() => results(query));
@@ -169,17 +140,11 @@ export function mountSearch(feed, deps) {
     const target = ev.target.closest("button");
     if (!target) return;
     if (target.dataset.back !== undefined) return back();
-    if (target.dataset.open === "person") return person(target);
+    if (target.dataset.open === "person")
+      // The full profile sheet: portrait, bio, your stats and a filterable filmography.
+      return openPerson(target.dataset.name, target.dataset.dept === "Directing" ? "directors" : "cast", null, { tmdbId: Number(target.dataset.id) });
     if (target.dataset.open === "studio") return studio(target);
     if (target.dataset.more) return more(target.dataset.more);
-    if (target.dataset.all) {
-      const rows = feed.__all?.[target.dataset.all] || [];
-      for (const c of rows) cards.set(idOf(c), c);
-      const section = target.closest("section");
-      section.querySelector(".disc-grid").innerHTML = rows.map(poster).join("");
-      target.parentElement.remove();
-      return decorate(section);
-    }
     const action = target.dataset.do, card = target.closest(".disc-card"), c = card && cards.get(card.dataset.key);
     if (!c || !action) return;
     if (action === "info") return suggestionInfo(c, { remove: () => {} });
