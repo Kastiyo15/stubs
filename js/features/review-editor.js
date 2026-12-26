@@ -5,7 +5,7 @@ import { toast } from "../components/toast.js";
 import { GENRES, IMG, PROMPTS, TAGS } from "../core/constants.js";
 import { $, bump, esc } from "../core/dom.js";
 import { addUnique, canonGenre, cleanName, fmtDate, today, uid } from "../core/format.js";
-import { all, keyer, raw, uniq, wlAll } from "../core/library.js";
+import { all, keyer, raw, wlAll } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { palette, personal } from "../core/review-data.js";
 import { seasonIds } from "../core/season-data.js";
@@ -180,28 +180,6 @@ function openSheet(id, opts) {
       : opts.again
         ? "Watched again"
         : "Log a title";
-  const recent =
-    !found && !wl && !opts.again && !opts.fromWl
-      ? uniq(all(), "latest")
-          .sort((a, b) => b.last.localeCompare(a.last))
-          .slice(0, 5)
-      : [];
-  const recentHtml = recent.length
-    ? '<div class="f"><span class="lab">Watch again</span><div class="chips">' +
-      recent
-        .map(
-          (x) =>
-            '<button type="button" class="c" data-act="recent" data-id="' +
-            esc(x.id) +
-            '" title="' +
-            esc(x.title) +
-            '">' +
-            esc(x.title.length > 26 ? x.title.slice(0, 25) + "…" : x.title) +
-            "</button>",
-        )
-        .join("") +
-      "</div></div>"
-    : "";
   const gpHtml = wl
     ? ""
     : '<details class="more" id="gp-more"' +
@@ -227,7 +205,6 @@ function openSheet(id, opts) {
     '<div class="hero" id="hero" hidden></div><div class="f"><label for="f-title">Title</label><div class="titlerow"><input type="text" id="f-title" autocomplete="off" value="' +
     esc(editor.draft.title) +
     '"><button class="btn" data-act="search" type="button">Find</button></div><p class="note" id="fill-note">Find a title to fill in the details and artwork. Adding the year first helps.</p><div id="results"></div></div>' +
-    recentHtml +
     '<div class="f"><span class="lab">Type</span><div class="toggles"><button class="tg" data-kind-set="film" type="button">Film</button><button class="tg" data-kind-set="tv" type="button">TV show</button></div></div>' +
     (wl
       ? '<div class="f"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
@@ -656,13 +633,6 @@ function handleEditor(t, a) {
     return bump(t);
   }
   if (a === "save-wl") return doSave(true);
-  if (a === "recent") {
-    if (JSON.stringify(readForm()) !== editor.draft._snap)
-      return showNotice("<p>Save or discard your changes first, then pick a recent title.</p>");
-    const src = all().find((x) => x.id === t.dataset.id);
-    if (!src) return;
-    return openEntryWithCollectionReturn(() => openSheet(null, { again: src }));
-  }
   if (a === "save") return doSave();
   if (a === "delete") return askDelete();
   if (a === "delete-yes") return doDelete();

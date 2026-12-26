@@ -21,10 +21,10 @@ const prepared = [];
 function prepare(set) {
   const panel = $(set.panel);
   if (!panel) return null;
-  const group = document.createElement("fieldset");
+  const group = document.createElement("details");
   group.className = "tb-group tb-view-group";
   group.hidden = true;
-  group.innerHTML = '<legend>Sort and view</legend><div class="tb-view-grid"></div>';
+  group.innerHTML = '<summary>Sort and view</summary><div class="tb-view-grid"></div>';
   panel.prepend(group);
   const box = group.lastElementChild;
   // A comment marks each control's home so it can return to the same spot.
@@ -44,6 +44,7 @@ function prepare(set) {
 
 function place(p, phone) {
   p.group.hidden = !phone;
+  if (!phone) p.group.open = false;
   for (const { node, mark } of p.moves) {
     if (phone) p.box.append(node);
     else mark.after(node);

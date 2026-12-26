@@ -571,11 +571,19 @@ function arrangeHome(el, list) {
     action.textContent = label;
     menu.append(action);
   }
+  const details = menu.closest("details");
+  // Even a long menu on a short phone stays scrollable above the navigation.
+  details.addEventListener("toggle", () => {
+    if (!details.open || !matchMedia("(max-width: 899px)").matches) return;
+    const navTop = $("#app > .side").getBoundingClientRect().top;
+    const bottom = Math.min(innerHeight, navTop);
+    const available = bottom - details.getBoundingClientRect().bottom - 14;
+    menu.style.setProperty("--home-menu-available", Math.max(60, available) + "px");
+  });
   // Close before launching the existing destination so native dialogs return
   // focus to the Home options trigger, rather than a hidden menu item.
   menu.addEventListener("click", (ev) => {
-    if (!ev.target.closest(".home-browse")) return;
-    const details = menu.closest("details");
+    if (!ev.target.closest("button")) return;
     details.open = false;
     details.querySelector("summary").focus({ preventScroll: true });
   });

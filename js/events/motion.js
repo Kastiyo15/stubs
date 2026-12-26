@@ -129,7 +129,7 @@ const folds = new WeakMap();
 function toggleFallback(event, summary) {
   if (RM.matches || event.defaultPrevented || event.target.closest("button,input,a,select")) return;
   const box = summary.parentElement;
-  if (!(box instanceof HTMLDetailsElement) || !box.animate) return;
+  if (!(box instanceof HTMLDetailsElement) || !box.animate || box.matches(".home-more")) return;
   event.preventDefault();
   const previous = folds.get(box);
   const opening = previous ? !previous.opening : !box.open;

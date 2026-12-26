@@ -319,7 +319,7 @@
     display: flex;
   }
   #home .home-more .tb-more-menu {
-    max-height: min(65dvh, 450px);
+    max-height: min(65dvh, 450px, var(--home-menu-available, 450px));
     overflow-y: auto;
     overscroll-behavior-y: contain;
     gap: 6px;
@@ -531,7 +531,7 @@
     overflow-y: auto;
   }
   #home .home-more .tb-more-menu {
-    max-height: min(65dvh, 450px, calc(var(--mobile-viewport-height) - var(--mobile-nav-clearance) - 28px));
+    max-height: min(65dvh, 450px, var(--home-menu-available, 450px), calc(var(--mobile-viewport-height) - var(--mobile-nav-clearance) - 28px));
   }
 }
 
@@ -716,5 +716,117 @@
   /* During pointer rubber-banding only content stretches; never the footer. */
   html.mobile-app-shell[data-motion="full"] #app > .main.rubber-y {
     translate: none;
+  }
+}
+
+/* Home options are an anchored popover, not a bottom sheet. Match the
+   app's quick-action menu surface and keep its overflow independent of folds. */
+#home .home-more[open] {
+  z-index: 45;
+}
+@supports selector(details::details-content) {
+  html[data-motion="full"] #home .home-more::details-content {
+    overflow: visible;
+    transition: none;
+  }
+}
+@media (max-width: 899px) {
+  #home .home-more .tb-more-menu {
+    position: absolute;
+    inset: calc(100% + 6px) 0 auto auto;
+    width: min(250px, calc(100vw - 32px));
+    min-width: 0;
+    padding: 6px;
+    gap: 2px;
+    background: var(--surf-2);
+    border-radius: var(--r-lg);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55);
+    transform-origin: top right;
+  }
+  #home .home-more .tb-more-menu .btn {
+    min-height: 44px;
+    height: auto;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    font: 600 15px/1.2 var(--body);
+    text-align: left;
+    white-space: normal;
+  }
+  html[data-motion="full"] #home .home-more[open] .tb-more-menu {
+    animation: home-menu-in var(--menu-time) var(--ease-out) both;
+  }
+}
+@keyframes home-menu-in {
+  from { opacity: 0; transform: translateY(-5px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The header is a quiet initial focus target for the native mobile dialog. */
+.tb-panel-title {
+  display: none;
+}
+.diary-like-icon {
+  margin-right: 5px;
+}
+@media (max-width: 640px) {
+  .tb-panel:modal .tb-panel-title {
+    display: block;
+    margin: 0;
+    font: 700 18px/1.2 var(--body);
+    outline: none;
+  }
+  .tb-view-group {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+  }
+  .tb-view-group > summary {
+    min-height: 44px;
+    font: 700 14px/1.2 var(--body);
+  }
+  .tb-view-group .tb-view-grid {
+    padding: 6px 0 8px;
+  }
+
+  /* The six quick filters fit together without horizontal swiping. */
+  #diary .tb-quick {
+    gap: 5px;
+    padding-inline: 0;
+    margin-inline: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  #diary .tb-quick .chip {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  #diary .tb-quick .tb-sep {
+    margin-inline: 0;
+  }
+  #diary .tb-quick .diary-icon-filter {
+    flex: 0 0 36px;
+    padding: 0;
+  }
+  #diary .tb-quick .diary-filter-label {
+    display: none;
+  }
+  #diary .tb-quick .diary-like-icon {
+    font-size: 18px;
+    margin: 0;
+  }
+  #diary .tb-quick .diary-icon-filter .fi {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+}
+@media (max-width: 360px) {
+  #diary .tb-quick {
+    gap: 4px;
+  }
+  #diary .tb-quick .chip:not(.diary-icon-filter) {
+    padding-inline: 6px;
   }
 }

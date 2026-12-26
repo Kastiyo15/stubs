@@ -21,8 +21,31 @@ const GROUPS = [
 function setPanel(panel, open) {
   panel.hidden = !open;
   if (panel.tagName === "DIALOG") {
-    if (open && !panel.open) (matchMedia("(max-width: 640px)").matches ? panel.showModal() : panel.show());
-    if (!open && panel.open) panel.close();
+    if (open && !panel.open) {
+      if (matchMedia("(max-width: 640px)").matches) {
+        const sortView = panel.querySelector(".tb-view-group");
+        if (sortView) sortView.open = false;
+        let heading = panel.querySelector(".tb-panel-title");
+        if (!heading) {
+          heading = document.createElement("h2");
+          heading.className = "tb-panel-title";
+          heading.textContent = panel.getAttribute("aria-label") || "Filters";
+          heading.tabIndex = -1;
+          panel.prepend(heading);
+        }
+        // Native dialog initial focus must not land on a select (iOS may
+        // immediately show its picker). The heading is not in the tab order.
+        heading.setAttribute("autofocus", "");
+        panel.showModal();
+        heading.focus({ preventScroll: true });
+        panel.scrollTop = 0;
+      } else panel.show();
+    }
+    if (!open && panel.open) {
+      panel.close();
+      const sortView = panel.querySelector(".tb-view-group");
+      if (sortView) sortView.open = false;
+    }
   }
   document.documentElement.classList.toggle("tb-sheet", !!open && panel.matches(":modal"));
 }
