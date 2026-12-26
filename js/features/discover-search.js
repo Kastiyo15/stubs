@@ -8,6 +8,7 @@ import { raw } from "../core/library.js";
 import { fromResult, libraryMatch } from "../core/title-candidates.js";
 import { safeImg } from "../core/validation.js";
 import { request } from "../services/discovery-requests.js";
+import { loadDiscoverSearch } from "../services/discover-search-results.js";
 
 const idOf = (c) => c.kind + c.id;
 const COUNTRY = (code) => {
@@ -24,7 +25,7 @@ export function mountSearch(feed, deps) {
   function titles(rows, mediaKey, force) {
     const seen = new Set(), out = [];
     for (const r of rows) {
-      if (r.adult) continue;
+      if (r.adult || (!force && !["movie", "tv"].includes(r.media_type))) continue;
       const kind = force || ((mediaKey ? r[mediaKey] : r.media_type) === "tv" ? "tv" : "film");
       if (!kinds.includes(kind)) continue;
       const c = fromResult(r, kind);
@@ -73,24 +74,27 @@ export function mountSearch(feed, deps) {
     stack.length = 0;
     if (q.length < 2) return paint(note("Type at least two letters to search."));
     paint('<p class="srch-note" role="status">Searching…</p><div class="disc-skeleton" aria-hidden="true"></div>');
-    const [multi, companies] = await Promise.allSettled([
-      request("/search/multi", { query: q, include_adult: false }),
-      request("/search/company", { query: q }),
-    ]);
+    const data = await loadDiscoverSearch(q, kinds.length === 2 ? "both" : kinds[0], () => alive(my));
     if (!alive(my)) return;
-    if (multi.status === "rejected" && companies.status === "rejected")
-      return paint(note("Couldn’t search right now. Check your TMDB key in Settings and try again."));
-    const rows = multi.status === "fulfilled" ? multi.value.results || [] : [];
-    const people = kinds.length ? rows.filter((r) => r.media_type === "person" && !r.adult).slice(0, 10) : [];
-    const studios = companies.status === "fulfilled" ? (companies.value.results || []).slice(0, 10) : [];
-    const found = titles(rows.filter((r) => r.media_type !== "person"));
+    const {rows, failed} = data;
+    if (failed && !rows.length) {
+      paint(note("Couldn’t search right now. Check your TMDB key in Settings and try again."));
+      return data;
+    }
+    const people = rows.filter(r => r.media_type === "person").slice(0, 10);
+    const studios = rows.filter(r => r.media_type === "company").slice(0, 10);
+    const found = titles(rows.filter(r => ["movie", "tv"].includes(r.media_type)));
     const html =
       (studios.length ? '<section class="srch-section"><h2>Studios</h2><div class="srch-row">' + studios.map(studioCard).join("") + "</div></section>" : "") +
       (people.length ? '<section class="srch-section"><h2>People</h2><div class="srch-row">' + people.map(personCard).join("") + "</div></section>" : "") +
       (found.length ? '<section class="srch-section"><h2>Films &amp; TV</h2>' + grid(found) + "</section>" : "");
     cards = new Map(found.map((c) => [idOf(c), c]));
-    feed.innerHTML = html || note("No results for “" + esc(q) + "”. Try another spelling, or search for a person or studio.");
+    const status = failed ? "TMDB search is unavailable. Showing matches from your library." :
+      data.approximate ? "Showing close matches for “" + q + "”." : "";
+    feed.innerHTML = html ? (status ? '<p class="srch-note" role="status">' + esc(status) + '</p>' : "") + html :
+      note("No results for “" + esc(q) + "”. Try another spelling, or search for a person or studio.");
     decorate(feed);
+    return data;
   }
 
   async function studio(el, sort = "popularity.desc") {
@@ -127,6 +131,7 @@ export function mountSearch(feed, deps) {
     button.disabled = true;
     try {
       const data = await request(s.path, ctx.params(kind === "tv", s.page + 1));
+      if (!alive(ctx.my)) return;
       s.page += 1;
       s.rows.push(...titles(data.results || [], null, kind).filter((c) => !s.rows.some((r) => r.id === c.id)));
       for (const c of s.rows) cards.set(idOf(c), c);
@@ -164,6 +169,15 @@ export function mountSearch(feed, deps) {
       query = q;
       kinds = kind === "both" ? ["film", "tv"] : [kind];
       return results(q);
+    },
+    invalidate() { token++; },
+    openSuggestion(row) {
+      if (row.media_type === "person")
+        return openPerson(row.name, row.known_for_department === "Directing" ? "directors" : "cast", null, { tmdbId: Number(row.id) });
+      if (row.media_type === "company")
+        return studio({ dataset: { id: String(row.id), name: row.name, logo: row.logo_path || "", country: row.origin_country || "" } });
+      const c = fromResult(row, row.media_type === "tv" ? "tv" : "film");
+      return suggestionInfo(c, { redraw: () => results(query) });
     },
     stop() { token++; feed.onclick = null; feed.onchange = null; },
   };
