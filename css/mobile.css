@@ -172,7 +172,7 @@
 
   .logbtn[data-add] {
     position: fixed;
-    right: max(16px, env(safe-area-inset-right, 0px));
+    right: max(16px, var(--stubs-safe-right));
     bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-height) + 14px);
     z-index: 34;
     width: 56px;
@@ -437,10 +437,10 @@
     --mobile-viewport-top: 0px;
     --mobile-viewport-bottom: 0px;
     --mobile-viewport-height: 100dvh;
-    --mobile-nav-height: calc(68px + env(safe-area-inset-bottom, 0px));
+    --mobile-nav-height: calc(68px + var(--stubs-safe-bottom));
     --mobile-nav-clearance: var(--mobile-nav-height);
     --mobile-fab-clearance: 72px;
-    --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --mobile-safe-bottom: var(--stubs-safe-bottom);
     scrollbar-gutter: auto;
   }
   html:is([data-view="discover"], [data-view="stats"], [data-view="settings"]) {
@@ -456,7 +456,7 @@
   }
   #app > .side {
     bottom: var(--mobile-viewport-bottom);
-    padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
+    padding-inline: max(8px, var(--stubs-safe-left)) max(8px, var(--stubs-safe-right));
     /* An opaque layer avoids WebKit's fixed/backdrop-filter compositing issues. */
     background: #10091c;
     -webkit-backdrop-filter: none;
@@ -476,10 +476,10 @@
   }
   .sheet {
     bottom: var(--mobile-viewport-bottom);
-    max-height: calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - 16px);
+    max-height: calc(var(--mobile-viewport-height) - var(--stubs-safe-top) - 16px);
   }
   .sheet.eps {
-    height: calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - 16px);
+    height: calc(var(--mobile-viewport-height) - var(--stubs-safe-top) - 16px);
   }
   .sheet > .actions {
     padding-bottom: calc(12px + var(--mobile-safe-bottom));
@@ -489,9 +489,9 @@
   }
   #tools:modal {
     position: fixed;
-    inset: calc(var(--mobile-viewport-top) + env(safe-area-inset-top, 0px)) 0 calc(var(--mobile-viewport-bottom) + var(--mobile-safe-bottom));
+    inset: calc(var(--mobile-viewport-top) + var(--stubs-safe-top)) 0 calc(var(--mobile-viewport-bottom) + var(--mobile-safe-bottom));
     margin: auto;
-    max-height: min(90dvh, calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - var(--mobile-safe-bottom) - 24px));
+    max-height: min(90dvh, calc(var(--mobile-viewport-height) - var(--stubs-safe-top) - var(--mobile-safe-bottom) - 24px));
   }
   .toast, #undo-box, #change-undo {
     bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 12px);
@@ -520,7 +520,7 @@
 @media (max-width: 640px) {
   .tb-panel:modal {
     bottom: var(--mobile-viewport-bottom);
-    max-height: min(86dvh, calc(var(--mobile-viewport-height) - env(safe-area-inset-top, 0px) - 16px));
+    max-height: min(86dvh, calc(var(--mobile-viewport-height) - var(--stubs-safe-top) - 16px));
   }
   .tb-panel:modal .tb-panel-foot {
     padding-bottom: calc(12px + var(--mobile-safe-bottom));
@@ -672,7 +672,7 @@
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: var(--stubs-safe-top);
   }
   html.mobile-app-shell #app > .main {
     order: 0;

@@ -25,7 +25,7 @@
   margin: 0 auto;
   width: 100%;
   max-width: 640px;
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px);
+  max-height: calc(100dvh - var(--stubs-safe-top) - 16px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -47,7 +47,7 @@
 }
 .sheet.eps {
   z-index: 42;
-  height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px);
+  height: calc(100dvh - var(--stubs-safe-top) - 16px);
 }
 .sheet:focus {
   outline: none;
@@ -128,7 +128,7 @@
 .sheet > .actions {
   flex: 0 0 auto;
   margin: 0;
-  padding: 12px var(--sh-x) calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px var(--sh-x) calc(12px + var(--stubs-safe-bottom));
   background: var(--surf);
   border-top: 1px solid var(--line);
 }

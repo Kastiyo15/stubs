@@ -252,7 +252,7 @@ details.more {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(28px + var(--stubs-safe-bottom));
   transform: translate(-50%, 16px);
   opacity: 0;
   visibility: hidden;

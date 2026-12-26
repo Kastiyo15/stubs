@@ -120,7 +120,7 @@
 }
 @media (max-width: 899px) {
   .savebar {
-    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(76px + var(--stubs-safe-bottom));
   }
 }
 .headact {

@@ -1,3 +1,4 @@
+import { widgetSettingsHtml } from "../myspace/stubs.js";
 import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { collectionScanBusy, collectionScanNote } from "../features/collection-backfill.js";
 import { motionField } from "../core/motion.js";
@@ -139,6 +140,7 @@ function settingsHtml() {
     ).replace('<div class="f">', "<div>") +
     "</div>" +
     "</section>" +
+    widgetSettingsHtml() +
     '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Data</h2><p class="hint">These act straight away. They don’t need Save.</p>' +
     '<div class="setrow"><div><b>Recovery</b><p class="note" id="offline-status">' +
     (navigator.serviceWorker?.controller

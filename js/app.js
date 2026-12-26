@@ -10,7 +10,7 @@ import { $ } from "./core/dom.js";
 import { render } from "./core/navigation.js";
 import { initPreferences } from "./core/preferences.js";
 import { appState, ui } from "./core/state.js";
-import { loadCfg, loadStore } from "./core/storage.js";
+import { initStoreCoordination, loadCfg, loadStore } from "./core/storage.js";
 import { initClicks } from "./events/clicks.js";
 import { initGestures } from "./events/gestures.js";
 import { initInputs } from "./events/inputs.js";
@@ -23,7 +23,10 @@ import { paintFoot } from "./pages/settings.js";
 import { initWrites } from "./services/writes.js";
 import { connectSync, initSync, sync, syncOn } from "./services/sync.js";
 
+import { initMySpace } from "./myspace/stubs.js";
+
 appState.store = loadStore();
+initMySpace();
 
 appState.config = loadCfg();
 
@@ -82,4 +85,10 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
 $("#app").inert = false;
 render();
 
+initStoreCoordination(sync, message => {
+  const node = $("#store-guard");
+  node.hidden = !message;
+  node.textContent = message;
+  paintFoot();
+});
 initSync();

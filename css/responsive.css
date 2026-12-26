@@ -18,7 +18,7 @@
     top: auto;
     height: auto;
     flex-direction: row;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + var(--stubs-safe-bottom));
     border-right: 0;
     border-top: 1px solid var(--line);
     background: rgba(12, 6, 22, 0.94);
@@ -58,7 +58,7 @@
     font-size: 16px;
   }
   .toast {
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(96px + var(--stubs-safe-bottom));
   }
 }
 @media (max-width: 640px) {

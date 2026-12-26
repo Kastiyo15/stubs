@@ -28,12 +28,12 @@
   --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
   --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-top: var(--stubs-safe-top);
+  padding-bottom: var(--stubs-safe-bottom);
   color-scheme: dark;
 }
 html {
-  scroll-padding-top: env(safe-area-inset-top, 0px);
+  scroll-padding-top: var(--stubs-safe-top);
   scrollbar-gutter: stable;
 }
 html.sheet-open {
@@ -59,7 +59,7 @@ body::before {
   content: "";
   position: fixed;
   inset: 0 0 auto;
-  height: env(safe-area-inset-top, 0px);
+  height: var(--stubs-safe-top);
   background: var(--bg);
   z-index: 30;
 }
@@ -359,3 +359,8 @@ button.col {
   background: #7a1f2b;
   color: #fff;
 }
+
+:root { --stubs-safe-top: env(safe-area-inset-top, 0px); --stubs-safe-bottom: env(safe-area-inset-bottom, 0px); --stubs-safe-left: env(safe-area-inset-left, 0px); --stubs-safe-right: env(safe-area-inset-right, 0px); }
+html.myspace-embedded { --stubs-safe-top: 0px; --stubs-safe-bottom: 0px; --stubs-safe-left: 0px; --stubs-safe-right: 0px; }
+
+#store-guard:not([hidden]) { margin: 8px 0; padding: 10px 12px; border: 1px solid currentColor; border-radius: 8px; font-size: .85rem; }

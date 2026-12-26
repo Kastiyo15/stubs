@@ -25,7 +25,7 @@ await mkdir("generated", { recursive: true });
 await emit("generated/local.js", bundle.outputFiles[0].text);
 
 // Cache only public application files. The local-file bundle is never requested over HTTP.
-const files = ["index.html", "manifest.webmanifest"];
+const files = ["index.html", "manifest.webmanifest", "app.json"];
 async function collect(dir) {
   for (const item of await readdir(dir, { withFileTypes: true })) {
     const name = dir + "/" + item.name;

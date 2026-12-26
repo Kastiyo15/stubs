@@ -1,0 +1,22 @@
+{
+  "contractVersion": 1,
+  "id": "stubs",
+  "name": "Stubs",
+  "description": "Film and TV diary",
+  "version": "1.0.0",
+  "entry": "./",
+  "icon": "clapperboard",
+  "category": "entertainment",
+  "accent": "#A99AFF",
+  "capabilities": {
+    "embedded": true,
+    "viewerProtocol": true,
+    "offline": true,
+    "localWidgets": true
+  },
+  "widgets": [
+    "annual-progress",
+    "watchlist",
+    "recently-watched"
+  ]
+}

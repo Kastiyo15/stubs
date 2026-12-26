@@ -3,7 +3,7 @@ import { toast } from "../components/toast.js";
 import { merge, sig } from "../core/merge.js";
 
 import { appState, syncState } from "../core/state.js";
-import { persist } from "../core/storage.js";
+import { canWriteStore, storeWriteStatus, persist } from "../core/storage.js";
 
 import { snapshot } from "./backups.js";
 import { ghPull, ghPush } from "./github.js";
@@ -34,7 +34,7 @@ function markDirty() {
 let revision = 0;
 
 async function sync() {
-  if (!syncOn()) return;
+  if (!syncOn() || !canWriteStore()) return;
   if (syncing) {
     again = true;
     return;
@@ -48,7 +48,7 @@ async function sync() {
   try {
     for (let n = 0; n < 3; n++) {
       const pulled = await ghPull();
-      if (config !== appState.config) return;
+      if (config !== appState.config || !canWriteStore()) return;
       const merged = merge(appState.store, pulled.data),
         mergedSig = sig(merged),
         same = mergedSig === sig(pulled.data);
@@ -66,6 +66,7 @@ async function sync() {
       // intact when the merge brings in no changed records or deletions.
       if (sig(old) !== mergedSig) render();
       if (!same) {
+        if(!canWriteStore()) return;
         const result = await ghPush(merged, pulled.sha);
         if (config !== appState.config) return;
         if (result === "conflict") {
@@ -110,6 +111,7 @@ function schedule() {
 }
 
 function footText() {
+  if(storeWriteStatus(false)) return storeWriteStatus(false);
   if (!syncOn()) return "Saved on this device only. Add a GitHub token in Settings to sync.";
   if (syncing) return "Syncing with GitHub…";
   if (syncState.failed) return syncState.message;
@@ -117,7 +119,6 @@ function footText() {
 }
 
 function initSync() {
-  sync();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) sync();
   });
