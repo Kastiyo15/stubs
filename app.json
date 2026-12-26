@@ -3,7 +3,7 @@
   "id": "stubs",
   "name": "Stubs",
   "description": "Film and TV diary",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "./",
   "icon": "clapperboard",
   "category": "entertainment",

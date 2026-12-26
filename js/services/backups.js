@@ -1,3 +1,4 @@
+import { noteRecovery } from "../myspace/recovery.js";
 import { today, uid } from "../core/format.js";
 
 // Keep snapshots separate from localStorage and exclude connection credentials.
@@ -47,9 +48,11 @@ function snapshot(data, label = "Daily") {
         };
       });
       backupError = false;
+      noteRecovery("available");
     })
     .catch(() => {
       backupError = true;
+      noteRecovery("error");
       backupDay = "";
     });
 }

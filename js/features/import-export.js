@@ -1,3 +1,4 @@
+import { noteExport } from "../myspace/recovery.js";
 import { option, popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
@@ -28,6 +29,7 @@ function doExport() {
   document.body.appendChild(a);
   a.click();
   a.remove();
+  noteExport();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 

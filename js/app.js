@@ -1,3 +1,4 @@
+import { initRecovery } from "./myspace/recovery.js";
 import { initFinishing } from "./components/finishing.js";
 import { initMotion } from "./events/motion.js";
 import { initDialog } from "./components/dialog.js";
@@ -27,6 +28,7 @@ import { initMySpace } from "./myspace/stubs.js";
 
 appState.store = loadStore();
 initMySpace();
+initRecovery();
 
 appState.config = loadCfg();
 
