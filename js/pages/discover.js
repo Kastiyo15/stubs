@@ -1,3 +1,4 @@
+import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { discoverPreferences } from "../core/discover-preferences-store.js";
 import { orderDiscoverCandidates } from "../core/discover-preferences.js";
 import { showDiscoverPreferences } from "../features/discover-preferences-panel.js";
@@ -33,6 +34,7 @@ import { loadProviders, provHtml, regionCode, services } from "../services/strea
 import { statNote } from "../stats/charts.js";
 import { mountSearch } from "../features/discover-search.js";
 import { addClearButton } from "../components/finishing.js";
+import { bindDiscoverAutocomplete } from "../components/discover-autocomplete.js";
 import { openPerson } from "../features/people.js";
 
 function unseen(rows) {
@@ -51,7 +53,7 @@ let mode = "personal",
   page = 1,
   searchQ = "",
   searchView = null,
-  keepFocus = false;
+  autocomplete = null;
 let filter = readPref("discoverKind", "both");
 if (!["both", "film", "tv"].includes(filter)) filter = "both";
 const idOf = (c) => c.kind + c.id;
@@ -75,6 +77,10 @@ function poster(c) {
  <b>${title}</b><small><span class="score-slot">${badge(c.match)}</span> ${c.kind === "tv" ? "TV" : "Film"}${c.year ? " · " + esc(c.year) : ""}</small>${loc ? `<small class="title-location" title="${esc(locationText(c))}">${esc(loc)}</small>` : ""}</button>
  <div class="disc-actions">${icon("add", "Add " + c.title + " to Watchlist")}${icon("info", "More info about " + c.title)}${icon("hide", "Not interested in " + c.title)}</div></article>`;
 }
+function searchBar() {
+  return `<div class="discover-bar tb"><div class="disc-search-wrap"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="disc-q" value="${esc(searchQ)}" placeholder="Search films, TV, actors or studios" aria-label="Search Discover" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="disc-suggestions" aria-expanded="false" enterkeyhint="search"></label><div id="disc-suggestions" class="disc-suggestions" role="listbox" aria-label="Search suggestions" hidden></div></div>
+  <button type="button" class="btn" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span class="tb-label">Preferences</span></button></div>`;
+}
 function toolbar() {
   const chips = (list, current, attr) =>
     Object.entries(list)
@@ -84,9 +90,7 @@ function toolbar() {
     .map(([id, name]) => `<button type="button" data-discovery="${id}" aria-pressed="${!searchQ && id === mode}">${name}</button>`)
     .join("");
   const shuffleIcon = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3"/></svg>';
-  return `<div class="discover-bar tb"><label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="disc-q" value="${esc(searchQ)}" placeholder="Search films, TV, actors or studios" aria-label="Search Discover" autocomplete="off"></label>
-  <button type="button" class="btn" id="disc-prefs" aria-label="Discover preferences" title="Discover preferences"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span class="tb-label">Preferences</span></button></div>
- <div class="disc-tabrow"><div class="seg disc-tabs" role="group" aria-label="Discover sections">${tabButtons}</div>
+  return ` <div class="disc-tabrow"><div class="seg disc-tabs" role="group" aria-label="Discover sections">${tabButtons}</div>
  <div class="disc-page-actions"><div class="tb-chips disc-kind" role="group" aria-label="Media type">${[["both", "All"], ["film", "Films"], ["tv", "TV"]].map(([id, name]) => `<button type="button" class="chip" data-disc-kind="${id}" aria-pressed="${id === filter}">${name}</button>`).join("")}</div>${mode === "personal" && !searchQ ? `<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">${shuffleIcon}Shuffle</button>` : ""}${mode === "stream" && !searchQ ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}</div></div>
  ${mode === "explore" && !searchQ ? '<div class="tb-chips categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
  ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-feed"></div>`;
@@ -152,12 +156,25 @@ function showFeature(box, items) {
 
 let sizeObserver, lazyObserver;
 let retained;
-async function renderDiscover(returning = false, outgoing = null) {
+async function runDiscoverSearch(q) {
+  const changedMode = Boolean(q) !== Boolean(searchQ);
+  searchQ = q;
+  if (changedMode || (q && !searchView)) return renderDiscover(false, null, true);
+  if (searchView && q) return searchView.search(q, filter);
+}
+function closeDiscoverAutocomplete() {
+  autocomplete?.reset();
+  searchView?.invalidate();
+  const box = $("#disc-q");
+  if (box) box.value = searchQ;
+}
+async function renderDiscover(returning = false, outgoing = null, fromSearch = false) {
   // Reuse the live feed on an unchanged return, including its scroll positions.
   // A different store, changed settings or feedback must still rebuild it.
   const preferences = discoverPreferences();
   const signature = JSON.stringify([
     today(),
+    searchQ,
     mode,
     filter,
     category,
@@ -173,7 +190,7 @@ async function renderDiscover(returning = false, outgoing = null) {
   ]);
   const entries = appState.store.entries;
   if (
-    returning === true &&
+    returning === true && !searchQ &&
     retained?.signature === signature &&
     retained.until > Date.now() &&
     retained.key === appState.config.tmdb &&
@@ -195,7 +212,27 @@ async function renderDiscover(returning = false, outgoing = null) {
   // Keep the first shelves as inert placeholders while a shuffle is pending.
   // Their scroll positions survive, and only the newest connected request paints.
   const kept = outgoing ? [...root.querySelectorAll("#discover-feed > section")].slice(0, 3) : [];
-  root.innerHTML = toolbar();
+  if (!root.querySelector(".discover-bar")) {
+    root.innerHTML = searchBar();
+    const box = root.querySelector("#disc-q");
+    addClearButton(box);
+    autocomplete = bindDiscoverAutocomplete(box, root.querySelector("#disc-suggestions"), {
+      search: runDiscoverSearch,
+      select: row => searchView?.openSuggestion(row),
+      kind: () => filter,
+      invalidate: () => searchView?.invalidate(),
+      enabled: () => ui.view === "discover",
+    });
+  }
+  const bar = root.querySelector(".discover-bar"), box = root.querySelector("#disc-q");
+  if (!fromSearch) {
+    autocomplete?.reset();
+    box.value = searchQ;
+  }
+  // Only the controls and feed change. The input, keyboard and caret remain
+  // stable during the transition between search and browsing.
+  while (bar.nextSibling) bar.nextSibling.remove();
+  bar.insertAdjacentHTML("afterend", toolbar());
   const currentRender=retained;
   for (const tabs of root.querySelectorAll(".disc-tabs, .categories")) {
     const active = tabs.querySelector('[aria-pressed="true"]');
@@ -219,6 +256,7 @@ async function renderDiscover(returning = false, outgoing = null) {
     (b) =>
       (b.onclick = () => {
         if (filter === b.dataset.discKind) return;
+        searchQ = box.value.trim();
         filter = b.dataset.discKind;
         writePref("discoverKind", filter);
         reset();
@@ -234,46 +272,6 @@ async function renderDiscover(returning = false, outgoing = null) {
         reset();
       }),
   );
-  const box = $("#disc-q");
-  addClearButton(box);
-  let typing;
-  const apply = (value) => {
-    const next = value.trim();
-    if (next === searchQ) return;
-    searchQ = next;
-    keepFocus = true;
-    renderDiscover();
-  };
-  if (keepFocus) {
-    keepFocus = false;
-    box.focus({ preventScroll: true });
-    box.setSelectionRange(box.value.length, box.value.length);
-  }
-  box.oninput = () => {
-    clearTimeout(typing);
-    if (!box.value.trim() && searchQ) return apply("");
-    // Typing refreshes the results in place; only entering or leaving search rebuilds the page.
-    typing = setTimeout(() => {
-      const next = box.value.trim();
-      if (searchQ && next) {
-        searchQ = next;
-        searchView?.search(searchQ, filter);
-      } else apply(box.value);
-    }, 350);
-  };
-  box.onkeydown = (ev) => {
-    if (ev.key === "Enter") {
-      clearTimeout(typing);
-      ev.preventDefault();
-      if (box.value.trim() === searchQ && searchQ) searchView?.search(searchQ, filter);
-      else apply(box.value);
-    }
-    if (ev.key === "Escape" && box.value) {
-      box.value = "";
-      clearTimeout(typing);
-      apply("");
-    }
-  };
   searchView?.stop();
   searchView = null;
   if (searchQ) {
@@ -282,8 +280,7 @@ async function renderDiscover(returning = false, outgoing = null) {
       return;
     }
     searchView = mountSearch(feed, { poster, suggestionInfo, addWl, rememberChoice, confirmAdd, openPerson, note: statNote });
-    searchView.search(searchQ, filter);
-    return;
+    return searchView.search(searchQ, filter);
   }
   const day = Math.floor(Date.parse(today() + "T00:00:00Z") / 86400000);
   const saved = readPref("discoverShuffle", null);
@@ -455,12 +452,12 @@ async function renderDiscover(returning = false, outgoing = null) {
   groups.slice(initial.length).forEach((g) => lazyObserver.observe(g.el));
   async function awaitRestore(top) {
     await renderDiscover();
-    if (ui.view === "discover") window.scrollTo(0, top);
+    if (ui.view === "discover") scrollPage(top);
   }
   function remove(c, parts, added = false) {
     if (parts) {
       // Keep the current viewport when a collection spans multiple shelves.
-      const top = scrollY;
+      const top = pageScrollY();
       awaitRestore(top);
       return;
     }
@@ -470,7 +467,7 @@ async function renderDiscover(returning = false, outgoing = null) {
       removeFeature();
       return;
     }
-    const top = window.scrollY;
+    const top = pageScrollY();
     const current = g.el.querySelector(".disc-strip");
     const item = current.querySelector('[data-key="' + idOf(c) + '"]');
     const focused = item?.contains(document.activeElement);
@@ -487,7 +484,7 @@ async function renderDiscover(returning = false, outgoing = null) {
         strip?.children[Math.min(at, strip.children.length - 1)]?.querySelector(".poster-choice") ||
         g.el.querySelector('[data-do="refresh"]')
       )?.focus({ preventScroll: true });
-    if (window.scrollY !== top) window.scrollTo({ top, behavior: "instant" });
+    if (pageScrollY() !== top) scrollPage(top);
   }
   async function refresh(g, button) {
     button.disabled = true;
@@ -546,8 +543,8 @@ async function renderDiscover(returning = false, outgoing = null) {
       $(n < 0 ? "#disc-prev" : "#disc-next").onclick = () => {
         page += n;
         renderDiscover();
-        window.scrollTo(0, 0);
+        scrollPage(0);
       };
   }
 }
-export { discoveryQuery, renderDiscover, streamQuery, suggestionInfo, unseen };
+export { closeDiscoverAutocomplete, discoveryQuery, renderDiscover, streamQuery, suggestionInfo, unseen };

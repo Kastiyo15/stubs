@@ -23,3 +23,21 @@ test("browser toolbars aren't keyboards; keyboard dismissal waits for the viewpo
   assert.equal(next(760, true, 760).open, false); // keyboard dismissed without blur
   assert.equal(next(400, false, 400, 844).open, false); // rotation resets reference
 });
+
+test("installed app ignores stale keyboard geometry once focus has left", async () => {
+  const { standaloneKeyboardState } = await import("../js/components/mobile-viewport.js");
+  let state = standaloneKeyboardState(null, { width: 390, height: 844, layoutHeight: 844, editing: false });
+  const sample = { width: 390, height: 510, layoutHeight: 844 };
+  state = standaloneKeyboardState(state, { ...sample, editing: true });
+  assert.equal(state.open, true);
+  state = standaloneKeyboardState(state, { ...sample, editing: false }, 100);
+  assert.equal(state.open, true, "allow the native keyboard close animation to finish");
+  state = standaloneKeyboardState(state, { ...sample, editing: false }, 850);
+  assert.equal(state.open, false, "a stale visual viewport must not keep navigation hidden");
+  state = standaloneKeyboardState(state, { ...sample, editing: false }, 1600);
+  assert.equal(state.open, false);
+  state = standaloneKeyboardState(state, { ...sample, editing: true });
+  assert.equal(state.open, true, "a subsequent editor can still detect the keyboard");
+  state = standaloneKeyboardState(state, { ...sample, height: 844, editing: true });
+  assert.equal(state.open, false);
+});

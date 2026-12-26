@@ -1,3 +1,4 @@
+import { scrollPage } from "../core/page-scroll.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { availableFranchises, trackedFranchises } from "../core/franchise-library.js";
 import { franchiseLinks, franchiseContinuationSection, franchiseStatsSection } from "../components/franchise-links.js";
@@ -115,7 +116,7 @@ export function handleFranchiseIntegration(button) {
     ui.view="lists";
     viewState.smartDetail=null;
     render();
-    window.scrollTo(0,0);
+    scrollPage(0);
     const tab=$("#lists [data-list-tab=franchises]");
     tab?.scrollIntoView({block:"nearest",inline:"nearest"});
     tab?.focus({preventScroll:true});

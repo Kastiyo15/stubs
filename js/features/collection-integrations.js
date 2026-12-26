@@ -1,3 +1,4 @@
+import { scrollPage } from "../core/page-scroll.js";
 import { collectionLink, collectionContinuationSection } from "../components/collection-links.js";
 import { trail } from "../components/dialog.js";
 import { saveTrail, trailBack } from "../components/sheets.js";
@@ -57,7 +58,7 @@ export function handleCollectionIntegration(button) {
     viewState.smartDetail = null;
     ui.view = "lists";
     render();
-    window.scrollTo(0,0);
+    scrollPage(0);
     $("#collections-query")?.focus({ preventScroll: true });
     return;
   }

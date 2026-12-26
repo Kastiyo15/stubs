@@ -1,3 +1,4 @@
+import { pageScrollY } from "../core/page-scroll.js";
 import { candidateFromItem, candidateTitle } from "../core/title-candidates.js";
 import { addWl } from "../features/metadata.js";
 import { openCandidateLog } from "../features/candidate-actions.js";
@@ -209,7 +210,7 @@ function currentMembership() {
 function openQM(btn) {
   if (qm && qm.btn === btn) return closeQM(true);
   if (qm) closeQM(false);
-  qm = { id: btn.dataset.qa, btn: btn, smart: btn.hasAttribute("data-qa-list"), mode: "main", sy: scrollY,
+  qm = { id: btn.dataset.qa, btn: btn, smart: btn.hasAttribute("data-qa-list"), mode: "main", sy: pageScrollY(),
     context: btn.dataset.qaContext, collection: btn.dataset.qaCollection, index: Number(btn.dataset.qaIndex),
     membership: btn.dataset.qaMembership ? JSON.parse(btn.dataset.qaMembership) : null };
   btn.setAttribute("aria-expanded", "true");

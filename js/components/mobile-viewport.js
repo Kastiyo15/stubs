@@ -1,3 +1,5 @@
+import { pageScrollY, scrollPage } from "../core/page-scroll.js";
+
 // Keep fixed mobile UI aligned to the visual viewport, not just the layout
 // viewport. Safari's browser chrome and keyboard can move the two independently.
 export function viewportGeometry(fixed, visual) {
@@ -36,12 +38,42 @@ function textEntry(node) {
   );
 }
 
+// Standalone iOS can leave VisualViewport reporting keyboard-sized geometry
+// briefly after the editor has closed. Once focus is gone, don't let that
+// stale value keep moving/hiding the app chrome indefinitely.
+export function standaloneKeyboardState(previous, sample, sinceBlur = Infinity) {
+  const prior = sample.editing || sinceBlur < 750 ? previous : previous && { ...previous, open: false };
+  return keyboardState(prior, sample);
+}
+
 export function initMobileViewport() {
   const root = document.documentElement;
-  const nav = document.querySelector("#app > .side");
-  if (!nav) return;
+  const app = document.querySelector("#app"), nav = app?.querySelector(":scope > .side"), fab = document.querySelector("#fab");
+  if (!nav || !fab) return;
   const mobile = matchMedia("(max-width: 899px)");
+  const standalone = matchMedia("(display-mode: standalone)");
   const vv = window.visualViewport;
+  const fabHome = document.createComment("fab-home");
+  fab.before(fabHome);
+
+  function syncFab() {
+    // The add button belongs to the frame; edit buttons belong in the header.
+    if (root.classList.contains("mobile-app-shell") && fab.hasAttribute("data-add")) {
+      if (fab.parentElement !== app) app.append(fab);
+    } else if (fab.previousSibling !== fabHome) fabHome.after(fab);
+  }
+  function syncShell() {
+    const useFrame = mobile.matches && (standalone.matches || navigator.standalone === true);
+    if (useFrame !== root.classList.contains("mobile-app-shell")) {
+      const scroll = pageScrollY();
+      root.classList.toggle("mobile-app-shell", useFrame);
+      if (useFrame) window.scrollTo(0, 0);
+      scrollPage(scroll);
+    }
+    syncFab();
+  }
+  syncShell();
+  new MutationObserver(syncFab).observe(fab, { attributes: true, attributeFilter: ["data-add"] });
   const touch = matchMedia("(pointer: coarse)");
   // Measure the browser's actual fixed positioning origin. Some engines
   // already resize it with the visual viewport, so layoutHeight alone can
@@ -52,14 +84,15 @@ export function initMobileViewport() {
   document.body.append(probe);
 
   const vars = ["--mobile-viewport-top", "--mobile-viewport-bottom", "--mobile-viewport-height", "--mobile-nav-height"];
-  let keyboard = null, frame = 0, timers = [], enabled = false;
+  let keyboard = null, frame = 0, timers = [], enabled = false, wasEditing = false, blurAt = -Infinity;
   const set = (key, value) => {
     if (root.style.getPropertyValue(key) !== value) root.style.setProperty(key, value);
   };
 
   function keepFieldVisible(field, geometry) {
-    const scroll = field.closest(".sbody, #tools:modal, .tb-panel:modal");
-    if (!scroll) return; // Let the browser manage regular page focus.
+    const scroll = field.closest(".sbody, #tools:modal, .tb-panel:modal") ||
+      (root.classList.contains("mobile-app-shell") ? field.closest("#app > .main") : null);
+    if (!scroll) return;
     const area = scroll.getBoundingClientRect(), rect = field.getBoundingClientRect();
     const header = scroll.matches("#tools") ? scroll.querySelector("header") : null;
     const top = Math.max(area.top + (header?.offsetHeight || 0), vv?.offsetTop || 0) + 10;
@@ -73,9 +106,12 @@ export function initMobileViewport() {
 
   function update() {
     frame = 0;
+    syncShell();
     if (!mobile.matches) {
       enabled = false;
       keyboard = null;
+      wasEditing = false;
+      blurAt = -Infinity;
       root.classList.remove("mobile-keyboard-open");
       for (const variable of vars) root.style.removeProperty(variable);
       return;
@@ -87,20 +123,34 @@ export function initMobileViewport() {
     if (navHeight > 0) set("--mobile-nav-height", navHeight + "px");
     if (!geometry) {
       // Pinch zoom is user-controlled. Don't chase the panned viewport.
+      keyboard = null;
       root.classList.remove("mobile-keyboard-open");
       for (const variable of vars.slice(0, 3)) root.style.removeProperty(variable);
       return;
     }
-    const active = document.activeElement;
-    keyboard = keyboardState(keyboard, {
+    const active = document.activeElement, installed = root.classList.contains("mobile-app-shell");
+    const editing = (touch.matches || navigator.maxTouchPoints > 0) && textEntry(active);
+    if (wasEditing && !editing) blurAt = performance.now();
+    wasEditing = editing;
+    const sample = {
       height: geometry.height,
       layoutHeight: Math.max(fixed.height, root.clientHeight, window.innerHeight),
       width: window.innerWidth,
-      editing: (touch.matches || navigator.maxTouchPoints > 0) && textEntry(active),
-    });
-    set("--mobile-viewport-top", geometry.top + "px");
-    set("--mobile-viewport-bottom", geometry.bottom + "px");
-    set("--mobile-viewport-height", geometry.height + "px");
+      editing,
+    };
+    keyboard = installed ? standaloneKeyboardState(keyboard, sample, performance.now() - blurAt) : keyboardState(keyboard, sample);
+    if (installed && !keyboard.open) {
+      // The installed app frame already occupies the layout viewport. A
+      // stale visual offset must never raise its footer or ordinary panels.
+      for (const variable of vars.slice(0, 3)) root.style.removeProperty(variable);
+      // Safari may scroll the otherwise locked document to reveal a focused
+      // control. Reset only that outer scroll, never the user's content scroll.
+      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    } else {
+      set("--mobile-viewport-top", geometry.top + "px");
+      set("--mobile-viewport-bottom", geometry.bottom + "px");
+      set("--mobile-viewport-height", geometry.height + "px");
+    }
     root.classList.toggle("mobile-keyboard-open", keyboard.open);
     if (keyboard.open && textEntry(active)) keepFieldVisible(active, geometry);
   }
@@ -114,10 +164,11 @@ export function initMobileViewport() {
     for (const timer of timers) clearTimeout(timer);
     if (!mobile.matches && !enabled) return;
     schedule();
-    timers = [80, 250, 550].map(ms => setTimeout(schedule, ms));
+    timers = [80, 250, 550, 850].map(ms => setTimeout(schedule, ms));
   }
 
   mobile.addEventListener("change", settle);
+  standalone.addEventListener("change", settle);
   vv?.addEventListener("resize", schedule, { passive: true });
   vv?.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule, { passive: true });

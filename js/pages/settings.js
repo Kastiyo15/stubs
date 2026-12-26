@@ -1,3 +1,4 @@
+import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { collectionScanBusy, collectionScanNote } from "../features/collection-backfill.js";
 import { motionField } from "../core/motion.js";
 import { diaryNav, watchNav } from "../components/pagination.js";
@@ -174,10 +175,10 @@ function settingsHtml() {
 }
 
 function openSettings() {
-  if (ui.view === "diary") diaryNav.scroll = window.scrollY;
-  else if (ui.view === "watch") watchNav.scroll = window.scrollY;
+  if (ui.view === "diary") diaryNav.scroll = pageScrollY();
+  else if (ui.view === "watch") watchNav.scroll = pageScrollY();
   ui.view = "settings";
-  window.scrollTo(0, 0);
+  scrollPage(0);
   render();
   const h = $("#ptitle");
   if (h) {

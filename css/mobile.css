@@ -648,3 +648,73 @@
     display: none;
   }
 }
+
+/* Installed mobile web app: the navigation is a real, non-scrolling footer.
+   Never position it against VisualViewport. iOS can keep stale offsets after
+   a keyboard/panel closes, even when the layout viewport is already correct.
+   Normal Safari tabs and desktop retain document scrolling. */
+@media (max-width: 899px) {
+  html.mobile-app-shell {
+    height: 100%;
+    overflow: hidden;
+    padding: 0;
+    overscroll-behavior: none;
+  }
+  html.mobile-app-shell > body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.mobile-app-shell #app {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  html.mobile-app-shell #app > .main {
+    order: 0;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(var(--mobile-fab-clearance) + 24px);
+    scroll-padding-block: 12px;
+  }
+  html.mobile-app-shell #app > .side {
+    order: 1;
+    position: relative;
+    inset: auto;
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: 100%;
+    height: auto;
+    translate: none;
+    transform: none;
+  }
+  html.mobile-app-shell #app > #fab[data-add] {
+    position: absolute;
+    bottom: calc(var(--mobile-nav-height) + 14px);
+  }
+  html.mobile-app-shell.sheet-open #app > .main {
+    overflow-y: hidden;
+  }
+  html.mobile-app-shell.mobile-keyboard-open #app {
+    height: min(100%, var(--mobile-viewport-height));
+  }
+  html.mobile-app-shell.mobile-keyboard-open #app > .side {
+    display: none;
+  }
+  html.mobile-app-shell .savebar {
+    bottom: 12px;
+  }
+  /* During pointer rubber-banding only content stretches; never the footer. */
+  html.mobile-app-shell[data-motion="full"] #app > .main.rubber-y {
+    translate: none;
+  }
+}

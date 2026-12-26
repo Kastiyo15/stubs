@@ -1,3 +1,4 @@
+import { scrollPage } from "../core/page-scroll.js";
 import { matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel } from "../core/title-location.js";
 import { FILTERS as FILTERS_ALL, activeFilters } from "../core/title-filters.js";
 import { bindPanel, chipsHtml, drawExtraSelects, matchesExtra as matchesSharedExtra, setPanel } from "./filter-panel.js";
@@ -98,7 +99,7 @@ function gotoFacet(f, v, fromStats) {
   ui.fy = fromStats ? ui.year : "all";
   ui.kind = fromStats ? ui.skind : "all";
   ui.view = "diary";
-  window.scrollTo(0, 0);
+  scrollPage(0);
   render();
 }
 

@@ -1,3 +1,4 @@
+import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { catalogueKey } from "../core/franchise-catalogue.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { franchiseProgressFor } from "../core/franchise-model.js";
@@ -62,7 +63,7 @@ function openCollectionDetail(id, custom = false, franchise = false) {
     extra: {},
     ...restoreDetailFilters(id),
     page: 1,
-    overviewScroll: window.scrollY,
+    overviewScroll: pageScrollY(),
     results: [],
   };
   const tab = franchise ? "franchises" : custom ? "custom" : "smart";
@@ -73,7 +74,7 @@ function openCollectionDetail(id, custom = false, franchise = false) {
     $("#lsq").value = "";
   }
   render();
-  window.scrollTo(0, 0);
+  scrollPage(0);
   $("#ptitle").focus({ preventScroll: true });
 }
 const openSmartDetail = (id) => openCollectionDetail(id);
@@ -85,7 +86,7 @@ function closeSmartDetail() {
   if (!state) return;
   viewState.smartDetail = null;
   render();
-  window.scrollTo(0, state.overviewScroll);
+  scrollPage(state.overviewScroll);
   const target = document.querySelector((state.franchise ? '[data-franchise="' : state.custom ? '[data-lid="' : '[data-smart="') + CSS.escape(state.id) + '"]');
   (target || $("#fab")).focus({ preventScroll: true });
 }

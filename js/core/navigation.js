@@ -1,3 +1,4 @@
+import { pageScrollY, scrollPage } from "./page-scroll.js";
 import { reflow } from "./reflow.js";
 import { animate } from "./motion.js";
 import { renderFilters } from "../components/filters.js";
@@ -6,7 +7,7 @@ import { $, RM } from "./dom.js";
 import { all, uniq, wlAll } from "./library.js";
 import { appState, editor, ui, viewState } from "./state.js";
 import { renderDiary } from "../pages/diary.js";
-import { renderDiscover } from "../pages/discover.js";
+import { closeDiscoverAutocomplete, renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
 import { rememberHomeRows } from "../components/home-scroll.js";
 import { closeSmartDetail } from "../pages/smart-list-detail.js";
@@ -49,6 +50,7 @@ function paint() {
     $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   }
   const switching = previous !== ui.view;
+  if (switching && previous === "discover") closeDiscoverAutocomplete();
   if (switching && previous === "home") rememberHomeRows($("#home"));
   if (switching) document.documentElement.classList.remove("tb-sheet");
   if (switching) {
@@ -156,12 +158,11 @@ function handleNavigation(t, a) {
         if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
         return;
       }
-      if (ui.view === "diary") diaryNav.scroll = window.scrollY;
-      else if (ui.view === "watch") watchNav.scroll = window.scrollY;
+      if (ui.view === "diary") diaryNav.scroll = pageScrollY();
+      else if (ui.view === "watch") watchNav.scroll = pageScrollY();
       ui.view = NAV[t.id];
       render();
-      window.scrollTo(
-        0,
+      scrollPage(
         ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : 0,
       );
       return;
