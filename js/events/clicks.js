@@ -1,3 +1,4 @@
+import { repairImported } from "../features/import-repair.js";
 import { handleFranchiseIntegration } from "../features/franchise-integrations.js";
 import { newFranchise, toggleFranchiseFollow } from "../pages/franchises.js";
 import { handleCollectionIntegration } from "../features/collection-integrations.js";
@@ -152,6 +153,7 @@ function initClicks() {
       return paintTags("cast");
     }
     if (a === "enrich-all") return enrichAll();
+    if (a === "repair-import") return repairImported();
     if (a === "check-collections") {
       if (t.id === "collections-check" && !collectionScanBusy() && !appState.config.tmdb.trim()) return openSettings();
       return checkCollections(t, { refresh: renderCollectionOverview });

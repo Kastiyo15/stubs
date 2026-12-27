@@ -23,7 +23,7 @@ import { makeSearch } from "../features/search.js";
 import { renderCal } from "./calendar.js";
 import { epsCached } from "../services/omdb.js";
 import { observeScores, tileScore } from "../services/scores.js";
-import { compareTitles } from "../core/title-sort.js";
+import { compareDiaryDates, compareTitles } from "../core/title-sort.js";
 import { titleScore } from "../components/filter-panel.js";
 import { rememberFilters } from "../core/filter-memory.js";
 
@@ -117,8 +117,9 @@ function drawBody() {
     observeScores();
     return;
   }
-  const order = compareTitles(ui.sort, titleScore);
-  items.sort((a, b) => order(a, b) || b.watched.localeCompare(a.watched));
+  const dateOrder = compareDiaryDates(ui.sort === "first" ? "first" : "recent");
+  const order = ["recent", "first"].includes(ui.sort) ? dateOrder : compareTitles(ui.sort, titleScore);
+  items.sort((a, b) => order(a, b) || dateOrder(a, b));
   const visible = cardPage(items);
   const el = $("#list"),
     latestTv = latestTvIds(),

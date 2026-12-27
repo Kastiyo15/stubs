@@ -11,7 +11,7 @@ function initWrites(onUndo) {
   offerUndo = onUndo;
 }
 
-function saveRecord(collection, record, defer) {
+function saveRecord(collection, record, defer, repairBase) {
   const { tomb } = appState.store;
   const records = appState.store[collection];
   const { id } = record;
@@ -19,6 +19,11 @@ function saveRecord(collection, record, defer) {
   const previous = records[index];
   const removedAt = tomb[id];
   const next = { ...record, u: Date.now() };
+  delete next.repairBase;
+  if (collection === "entries" && Number.isFinite(repairBase)) {
+    next.repairBase = repairBase;
+    next.u = Math.max(next.u, repairBase + 1);
+  }
 
   if (index < 0) records.push(next);
   else records[index] = next;
@@ -53,6 +58,7 @@ function removeRecord(collection, id) {
 }
 
 const saveEntry = (entry, defer) => saveRecord("entries", entry, defer);
+const saveRepair = (entry, base) => saveRecord("entries", entry, true, base);
 const saveList = (list, defer) => saveRecord("lists", list, defer);
 const removeEntry = (id) => removeRecord("entries", id);
 const removeList = (id) => removeRecord("lists", id);
@@ -76,4 +82,4 @@ function transaction(write, label) {
   return true;
 }
 
-export { initWrites, removeEntry, removeList, saveEntry, saveList, transaction };
+export { initWrites, removeEntry, removeList, saveEntry, saveList, saveRepair, transaction };

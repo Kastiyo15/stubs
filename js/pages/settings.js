@@ -160,6 +160,7 @@ function settingsHtml() {
     '<div class="setrow"><div><b>Collection metadata</b><p class="note" id="collection-note" role="status">' +
     esc(collectionScanNote(rows)) +
     '</p></div><button class="btn" data-act="check-collections" type="button">' + (collectionScanBusy() ? "Stop" : "Check collections") + '</button></div>' +
+    '<div class="setrow"><div><b>Repair unlinked diary entries</b><p class="note" id="import-repair-note" role="status">Find exact title and release-year matches for unlinked entries. Already linked, edited or ambiguous entries are skipped.</p></div><button class="btn" data-act="repair-import" type="button">Repair</button></div>' +
     '<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up missing countries, original language, genres, cast, IMDb links and artwork for linked titles (up to 200 per run).</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>' +
     "</section>" +
     '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and syncing to GitHub is optional.</p>' +

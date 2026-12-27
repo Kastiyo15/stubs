@@ -58,7 +58,16 @@ function compareTitles(key, score = () => undefined) {
   }
 }
 
+// Diary cards are individual viewings, not title summaries. Use the exact
+// displayed watched date, and an immutable tie-break rather than edit times.
+function compareDiaryDates(key) {
+  const order = dated(e => e.watched, key === "first" ? 1 : -1);
+  return (a, b) => order(a, b) ||
+    (key === "first" ? 1 : -1) * ((a.added || 0) - (b.added || 0)) ||
+    text(a.id).localeCompare(text(b.id));
+}
+
 // Saved choices from before the sort lists were unified.
 const LEGACY_SORTS = { date: "recent", old: "first" };
 
-export { LEGACY_SORTS, PAGE_SORTS, SORT_LABELS, compareTitles };
+export { LEGACY_SORTS, PAGE_SORTS, SORT_LABELS, compareTitles, compareDiaryDates };
