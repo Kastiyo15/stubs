@@ -4,6 +4,9 @@ import { fillLocation } from "./title-location.js";
 
 const titleKey = (s) => String(s || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 const fractionTitle = (s) => titleKey(s).replace(/8\s*(?:½|1\s*[/⁄]\s*2)/g, "8½");
+// Keep digits and Unicode letters; fold accents, spacing and punctuation only.
+export const importTitleKey = (s) => fractionTitle(s).normalize("NFD")
+  .replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}½]+/gu, "");
 
 // The supplied Letterboxd export identifies 8½ (1963); older broken imports
 // may contain only "8". Restrict this legacy correction to that title/year.
@@ -11,17 +14,23 @@ export function importedTitle(e) {
   return e.kind === "film" && e.year === 1963 && titleKey(e.title) === "8" ? "8½" : e.title;
 }
 
-export function exactImportMatch(entry, results) {
-  if (!entry.year || !entry.title) return null;
-  const key = fractionTitle(importedTitle(entry));
+export function importMatches(entry, results) {
+  if (!entry.year || !entry.title) return [];
+  const key = importTitleKey(importedTitle(entry));
+  if (!key) return [];
   const matches = new Map();
   for (const r of results || []) {
     if (!Number.isSafeInteger(r.id) || r.id <= 0 || yearOf(r) !== entry.year || r.adult) continue;
     if (r.media_type && r.media_type !== (entry.kind === "tv" ? "tv" : "movie")) continue;
-    if ([r.title, r.original_title, r.name, r.original_name].some(s => fractionTitle(s) === key))
+    if ([r.title, r.original_title, r.name, r.original_name].some(s => importTitleKey(s) === key))
       matches.set(r.id, r);
   }
-  return matches.size === 1 ? [...matches.values()][0] : null;
+  return [...matches.values()];
+}
+
+export function exactImportMatch(entry, results) {
+  const matches = importMatches(entry, results);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 // Use the *current raw record*, not the import snapshot. Skip any changed,

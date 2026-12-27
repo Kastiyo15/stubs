@@ -1,4 +1,4 @@
-import { parseCSV, fromLetterboxd } from "../core/letterboxd.js";
+import { parseCSV, fromLetterboxd, isWatchedHistory, newWatchedHistory } from "../core/letterboxd.js";
 import { repairImported } from "./import-repair.js";
 import { noteExport } from "../myspace/recovery.js";
 import { option, popup, tool } from "../components/dialog.js";
@@ -96,7 +96,7 @@ async function doImport(file) {
       }
       const incoming = fromLetterboxd(rows);
       if (!incoming) throw Error();
-      return previewImport({ incoming, letterboxd: true, bad: rows.length - 1 - incoming.length });
+      return previewImport({ incoming, letterboxd: true, watchedHistory: isWatchedHistory(rows), bad: rows.length - 1 - incoming.length });
     }
     const j = JSON.parse(text),
       a = Array.isArray(j) ? j : j.entries;
@@ -113,13 +113,13 @@ async function doImport(file) {
     popup(
       "Import failed",
       statNote(
-        "Choose a Stubs JSON backup, Letterboxd diary.csv or Netflix history CSV with Title and Date columns.",
+        "Choose a Stubs JSON backup, Letterboxd diary.csv or watched.csv, or Netflix history CSV with Title and Date columns.",
       ),
     );
   }
 }
 
-function previewImport({ incoming, rows, us, letterboxd = false, lists = [], bad = 0, collapsed = 0 }) {
+function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory = false, lists = [], bad = 0, collapsed = 0 }) {
   const cur = raw(),
     kf = keyer([...cur, ...incoming]),
     ids = new Set(cur.map((e) => e.id)),
@@ -128,7 +128,9 @@ function previewImport({ incoming, rows, us, letterboxd = false, lists = [], bad
     existing = new Set(cur.filter((e) => !e.wl).map((x) => x.title.toLowerCase()));
   const add = [],
     skipped = [];
-  for (const e of incoming) {
+  const history = watchedHistory ? newWatchedHistory(incoming, cur) : null;
+  if (history) skipped.push(...history.skipped);
+  for (const e of history ? history.add : incoming) {
     if (!e.title || ids.has(e.id) || seen.has(key(e)) || (rows && existing.has(e.title.toLowerCase()))) {
       skipped.push(e.title);
       continue;
@@ -152,6 +154,7 @@ function previewImport({ incoming, rows, us, letterboxd = false, lists = [], bad
   const snapshot = JSON.stringify(appState.store);
   popup(
     "Review import",
+    (watchedHistory ? statNote("Letterboxd watched history: only films not already logged will be added. The date marked watched is not a viewing date, so new films will be undated. Your existing entries will not change. Possible duplicate titles with a different year are unchecked for review.") : "") +
     (rows
       ? '<label>Date order <select id="date-order">' +
         option("uk", "Day / month / year") +
@@ -164,8 +167,9 @@ function previewImport({ incoming, rows, us, letterboxd = false, lists = [], bad
         )
       : "") +
       statNote(
-        add.length +
-          " new entries · " +
+        (add.length - (history?.possible.size || 0)) +
+          (history?.possible.size ? " new entries selected by default · " : " new entries · ") +
+          (history?.possible.size ? history.possible.size + " possible duplicates to review · " : "") + +
           newLists.length +
           " new lists · " +
           skipped.length +
@@ -182,7 +186,8 @@ function previewImport({ incoming, rows, us, letterboxd = false, lists = [], bad
       add
         .map(
           (e, i) =>
-            '<div class="preview-item"><input type="checkbox" checked aria-label="Include ' +
+            '<div class="preview-item"><input type="checkbox" ' +
+            (history?.possible.has(e.id) ? "" : "checked ") + 'aria-label="Include ' +
             esc(e.title) +
             '" data-import="' +
             i +
@@ -190,6 +195,7 @@ function previewImport({ incoming, rows, us, letterboxd = false, lists = [], bad
             esc(e.title) +
             "<small>" +
             (e.wl ? "Watchlist" : e.watched || "Undated") +
+            (history?.possible.has(e.id) ? " · Possible duplicate — review (" + esc(String(e.year)) + ")" : "") +
             "</small></span>" +
             (rows
               ? '<select aria-label="Type for ' +

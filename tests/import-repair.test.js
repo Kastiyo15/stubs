@@ -42,3 +42,47 @@ test("Sync favours manual edits and deletions after the repair base even when re
   assert.deepEqual(merge(data([repaired]),data([old])).entries,[repaired]);
   assert.deepEqual(merge(data([repaired]),data([],{a:20})).entries,[]);
 });
+
+test("Watched CSV is distinct from diary CSV; marked-watched dates are not viewing dates", async () => {
+  const { isWatchedHistory } = await import("../js/core/letterboxd.js");
+  const watchedRows = parseCSV("Date,Name,Year,Letterboxd URI\n2025-01-05,Predator,1987,https://boxd.it/2b84\n2026-11-29,8½,1963,https://boxd.it/a");
+  assert.equal(isWatchedHistory(watchedRows), true);
+  assert.equal(isWatchedHistory(parseCSV(csv)), false);
+  const entries = fromLetterboxd(watchedRows);
+  assert.equal(entries.length, 2);
+  assert.ok(entries.every(e => e.watched === ""));
+  assert.equal(entries[1].title, "8½");
+});
+
+test("Watch history deduplicates against existing titles regardless of viewing date and preserves them", async () => {
+  const { newWatchedHistory } = await import("../js/core/letterboxd.js");
+  const existing = [
+    {...old, title: "8", year: 1963, tmdb: 123},
+    {...old, id: "b", title: "La La Land", year: 2016, tmdb: 456},
+    {...old, id: "c", title: "Obsession", year: 2026, tmdb: 789},
+    {...old, id: "d", title: "Predator", year: 1987, wl: true},
+  ];
+  const backup = structuredClone(existing);
+  const incoming = [
+    {...old, id: "e", title: "8½", year: 1963, watched: ""},
+    {...old, id: "f", title: "LALALAnd", year: 2016, watched: ""},
+    {...old, id: "g", title: "Obsession", year: 2025, watched: ""},
+    {...old, id: "h", title: "Predator", year: 1987, watched: ""},
+    {...old, id: "i", title: "Predator", year: 1987, watched: ""},
+  ];
+  const out = newWatchedHistory(incoming, existing);
+  assert.deepEqual(out.add.map(x => x.id), ["g","h"]);
+  assert.deepEqual([...out.possible], ["g"]);
+  assert.equal(out.skipped.length, 3);
+  assert.deepEqual(existing, backup);
+  assert.equal(newWatchedHistory(incoming, [...existing, ...out.add]).add.length, 0);
+});
+
+test("Normalised titles and aliases link only if the release year and identity agree", () => {
+  const entry = {...old, title: "LALALAnd", year: 2016};
+  const result = {id: 42, title: "La La Land", release_date: "2016-12-01"};
+  assert.equal(exactImportMatch(entry,[result]),result);
+  assert.equal(exactImportMatch(entry,[{...result, title:"Different title", original_title:"La La Land"}]).id,42);
+  assert.equal(exactImportMatch(entry,[{...result,release_date:"2017-01-01"}]),null);
+  assert.equal(exactImportMatch(entry,[result,{...result,id:43}]),null);
+});

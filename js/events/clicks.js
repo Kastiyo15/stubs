@@ -1,4 +1,4 @@
-import { repairImported } from "../features/import-repair.js";
+import { repairImported, reviewUnlinked } from "../features/import-repair.js";
 import { handleFranchiseIntegration } from "../features/franchise-integrations.js";
 import { newFranchise, toggleFranchiseFollow } from "../pages/franchises.js";
 import { handleCollectionIntegration } from "../features/collection-integrations.js";
@@ -41,6 +41,7 @@ import { suggestionInfo } from "../features/suggestion-details.js";
 import { loadRecs, paintRecsCached } from "../features/recommendations.js";
 import { handleEditor, openSheet, paintTags, readForm } from "../features/review-editor.js";
 import { smartEdit } from "../features/smart-lists.js";
+import { doSearch } from "../features/title-search.js";
 import { handleDetails, openDetail } from "../features/title-details.js";
 import { tonight } from "../features/watch-tonight.js";
 import { handleCalendar } from "../pages/calendar.js";
@@ -154,6 +155,10 @@ function initClicks() {
     }
     if (a === "enrich-all") return enrichAll();
     if (a === "repair-import") return repairImported();
+    if (a === "review-import") return reviewUnlinked(id => {
+      openSheet(id);
+      void doSearch();
+    });
     if (a === "check-collections") {
       if (t.id === "collections-check" && !collectionScanBusy() && !appState.config.tmdb.trim()) return openSettings();
       return checkCollections(t, { refresh: renderCollectionOverview });

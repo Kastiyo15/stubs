@@ -1,4 +1,5 @@
 import { locationFromResult, locationText } from "../core/title-location.js";
+import { fallbackQueries, rankSearchRows, searchRelevance } from "../core/discover-search-ranking.js";
 import { IMG, TAGS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, yearOf } from "../core/format.js";
@@ -35,10 +36,21 @@ async function doSearch() {
     const yr = parseInt($("#f-year").value, 10),
       j = await tmdb("/search/multi", { query: title, include_adult: "false" });
     if (editor.draft !== d0 || my !== searchSeq) return;
-    editor.results = (j.results || [])
-      .filter((r) => r.media_type === "movie" || r.media_type === "tv")
-      .slice(0, 12);
-    if (yr) editor.results.sort((a, b) => (yearOf(b) === yr) - (yearOf(a) === yr));
+    const media = rows => (rows || []).filter(r => r.media_type === "movie" || r.media_type === "tv");
+    let results = media(j.results);
+    // Typo/spacing suggestions are only offered to the user, never auto-saved.
+    if (!results.some(r => searchRelevance(title, r) >= 4 && (!yr || yearOf(r) === yr))) {
+      for (const query of fallbackQueries(title)) {
+        const extra = await tmdb("/search/multi", { query, include_adult: "false" }).catch(() => ({}));
+        if (editor.draft !== d0 || my !== searchSeq) return;
+        if (cleanName($("#f-title").value) !== title) { btn.disabled = false; box.replaceChildren(); note.textContent = "Search again for the updated title."; return; }
+        results.push(...media(extra.results).filter(r => searchRelevance(title, r) > 0));
+      }
+    }
+    editor.results = rankSearchRows(title, results);
+    if (yr) editor.results.sort((a, b) =>
+      (yearOf(b) === yr && searchRelevance(title, b) > 0) -
+      (yearOf(a) === yr && searchRelevance(title, a) > 0));
     editor.results = editor.results.slice(0, 8);
     note.textContent = editor.results.length
       ? "Tap the right one."

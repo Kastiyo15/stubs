@@ -492,7 +492,7 @@ function buildOut(forceWl) {
     title: f.title,
     kind: f.kind,
     year: y >= 1888 && y <= 2100 ? y : 0,
-    watched: wl ? "" : f.watched || today(),
+    watched: wl ? "" : f.watched || (editor.draft._new ? today() : ""),
     rating: wl ? 0 : f.rating,
     review: wl ? "" : f.review,
     gp: wl ? {} : f.gp,

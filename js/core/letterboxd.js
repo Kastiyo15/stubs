@@ -1,4 +1,5 @@
 import { cleanName, uid } from "./format.js";
+import { importTitleKey, importedTitle } from "./import-match.js";
 import { norm } from "./library.js";
 import { okDate } from "./validation.js";
 
@@ -35,6 +36,33 @@ function parseCSV(text) {
   return rows;
 }
 
+// Letterboxd watched.csv records when a title was marked watched, not a viewing.
+export function isWatchedHistory(rows) {
+  const h = (rows[0] || []).map(x => x.trim().toLowerCase().replace(/^\ufeff/, ""));
+  return ["date", "name", "year", "letterboxd uri"].every(x => h.includes(x)) &&
+    !["watched date", "rating", "rewatch", "tags"].some(x => h.includes(x));
+}
+
+const historyKey = e => e.kind + "|" + importTitleKey(importedTitle(e)) + "|" + (e.year || 0);
+export function newWatchedHistory(incoming, existing) {
+  const seen = new Set(existing.filter(e => !e.wl).map(historyKey));
+  const add = [], skipped = [], possible = new Set();
+  const logged = existing.filter(e => !e.wl);
+  for (const e of incoming) {
+    const k = historyKey(e);
+    if (seen.has(k)) skipped.push(e.title);
+    else {
+      seen.add(k); add.push(e);
+      // A manual TMDB correction may have changed the release year. Don't
+      // silently add another copy, but allow the user to confirm a distinct film.
+      if (logged.some(x => x.kind === e.kind &&
+          importTitleKey(importedTitle(x)) === importTitleKey(importedTitle(e)) &&
+          (!x.year || !e.year || Math.abs(x.year - e.year) === 1))) possible.add(e.id);
+    }
+  }
+  return { add, skipped, possible };
+}
+
 function fromLetterboxd(rows) {
   if (!rows.length) return null;
   const head = rows[0].map((h) =>
@@ -51,6 +79,7 @@ function fromLetterboxd(rows) {
     iW = ix("watched date"),
     iD = ix("date");
   if (iN < 0 || (iW < 0 && iD < 0)) return null;
+  const history = isWatchedHistory(rows);
   return rows
     .slice(1)
     .filter((r) => r[iN] && r[iN].trim())
@@ -62,7 +91,7 @@ function fromLetterboxd(rows) {
         year: iY >= 0 ? +r[iY] || 0 : 0,
         rating: iR >= 0 ? +r[iR] || 0 : 0,
         rewatch: iRe >= 0 && /^yes$/i.test((r[iRe] || "").trim()),
-        watched: okDate((iW >= 0 && r[iW] || "").trim()) || okDate((iD >= 0 && r[iD] || "").trim()),
+        watched: history ? "" : okDate((iW >= 0 && r[iW] || "").trim()) || okDate((iD >= 0 && r[iD] || "").trim()),
       }),
     );
 }

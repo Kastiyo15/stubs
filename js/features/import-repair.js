@@ -1,5 +1,6 @@
-import { $ } from "../core/dom.js";
-import { exactImportMatch, importedTitle, missingImportPatch } from "../core/import-match.js";
+import { popup, tool } from "../components/dialog.js";
+import { $, esc } from "../core/dom.js";
+import { importMatches, importedTitle, missingImportPatch } from "../core/import-match.js";
 import { appState, editor, syncState } from "../core/state.js";
 import { render } from "../core/navigation.js";
 import { toast } from "../components/toast.js";
@@ -17,15 +18,27 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 async function lookup(entry) {
   const tv = entry.kind === "tv", kind = tv ? "tv" : "movie";
   const query = importedTitle(entry);
-  const params = { query, include_adult: "false", [tv ? "first_air_date_year" : "year"]: entry.year };
-  const result = await tmdb("/search/" + kind, params);
-  // Do not declare a unique match when there are unseen search pages.
-  if (result.total_pages > 1) return null;
-  let match = exactImportMatch(entry, result.results);
-  if (!match && query === "8½") {
-    const fallback = await tmdb("/search/" + kind, { ...params, query: "8 1/2" });
-    if (fallback.total_pages > 1) return null;
-    match = exactImportMatch(entry, fallback.results);
+  const path = "/search/" + kind;
+  const params = { query, include_adult: "false" };
+  const yearParams = { ...params, [tv ? "first_air_date_year" : "year"]: entry.year };
+  // Scan small result sets in full; never auto-link from a truncated set.
+  async function find(p) {
+    const first = await tmdb(path, p);
+    const pages = Math.max(1, Number(first.total_pages) || 1);
+    if (pages > 4) return null;
+    const rows = [...(first.results || [])];
+    for (let page = 2; page <= pages; page++) {
+      rows.push(...((await tmdb(path, { ...p, page })).results || []));
+    }
+    return importMatches(entry, rows);
+  }
+  const queries = [yearParams, params];
+  if (query === "8½") queries.push({ ...yearParams, query: "8 1/2" }, { ...params, query: "8 1/2" });
+  let match;
+  for (const p of queries) {
+    const matches = await find(p);
+    if (matches && matches.length > 1) return null;
+    if (matches?.length === 1) { match = matches[0]; break; }
   }
   if (!match) return null;
   const d = await tmdb("/" + kind + "/" + match.id, {
@@ -98,4 +111,22 @@ export async function repairImported(ids = null) {
     status("Repair stopped. Check your connection and try again.");
     toast("Repair stopped. Try again in Settings.");
   } finally { busy = false; }
+}
+
+// Manual review stays in the existing editor; the user confirms the title and
+// saves explicitly, including cases where search results have a different year.
+export function reviewUnlinked(openEntry) {
+  const rows = appState.store.entries.filter(eligible);
+  if (!rows.length) return toast("No unlinked entries with a release year to review.");
+  popup("Review unlinked films", '<p class="note">Choose an entry to search TMDB. Confirm the correct title and save it. Existing linked entries are excluded.</p>' +
+    '<div class="preview-rows">' + rows.map(e =>
+      '<button type="button" class="tool-row" data-repair-id="' + esc(e.id) +
+      '"><span>' + esc(e.title) + '<small>' + esc(String(e.year)) +
+      '</small></span><span>Review</span></button>').join("") + '</div>');
+  tool.querySelectorAll("[data-repair-id]").forEach(b => b.onclick = () => {
+    const id = b.dataset.repairId;
+    tool.close();
+    if (!appState.store.entries.some(e => e.id === id && eligible(e))) return toast("This entry is no longer unlinked.");
+    openEntry(id);
+  });
 }
