@@ -1,5 +1,5 @@
 import { languageCode, locationSummary } from "./title-location.js";
-import { union } from "./format.js";
+import { cleanName, union } from "./format.js";
 import { personal } from "./review-data.js";
 import { seasonIds } from "./season-data.js";
 import { appState } from "./state.js";
@@ -13,6 +13,7 @@ function norm(e) {
     nt = String(e.note || "") || (wl ? rv : "");
   return {
     ...personal(e),
+    ...(e.lbTitle && okYear(e.lbYear) ? { lbTitle: cleanName(e.lbTitle), lbYear: okYear(e.lbYear) } : {}),
     id: String(e.id),
     title: String(e.title || ""),
     kind: e.kind === "tv" ? "tv" : "film",

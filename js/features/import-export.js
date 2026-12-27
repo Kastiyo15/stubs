@@ -1,4 +1,5 @@
-import { parseCSV, fromLetterboxd, isWatchedHistory, newWatchedHistory } from "../core/letterboxd.js";
+import { parseCSV, fromLetterboxd, isWatchedHistory, newWatchedHistory, letterboxdKey } from "../core/letterboxd.js";
+import { previewCleanup } from "./import-cleanup.js";
 import { repairImported } from "./import-repair.js";
 import { noteExport } from "../myspace/recovery.js";
 import { option, popup, tool } from "../components/dialog.js";
@@ -98,8 +99,9 @@ async function doImport(file) {
       if (!incoming) throw Error();
       return previewImport({ incoming, letterboxd: true, watchedHistory: isWatchedHistory(rows), bad: rows.length - 1 - incoming.length });
     }
-    const j = JSON.parse(text),
-      a = Array.isArray(j) ? j : j.entries;
+    const j = JSON.parse(text);
+    if (j?.app === "stubs-import-cleanup") return previewCleanup(j);
+    const a = Array.isArray(j) ? j : j.entries;
     if (!Array.isArray(a)) throw Error();
     const incoming = a
       .filter((e) => e && cleanName(e.title))
@@ -126,17 +128,20 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
     key = (e) => kf(e) + "|" + e.watched + "|" + e.wl,
     seen = new Set(cur.map(key)),
     existing = new Set(cur.filter((e) => !e.wl).map((x) => x.title.toLowerCase()));
+  const diarySourceKey = e => letterboxdKey(e) ? letterboxdKey(e) + "|" + e.watched : "";
+  const diarySeen = new Set(cur.filter(e => !e.wl).map(diarySourceKey).filter(Boolean));
   const add = [],
     skipped = [];
   const history = watchedHistory ? newWatchedHistory(incoming, cur) : null;
   if (history) skipped.push(...history.skipped);
   for (const e of history ? history.add : incoming) {
-    if (!e.title || ids.has(e.id) || seen.has(key(e)) || (rows && existing.has(e.title.toLowerCase()))) {
+    if (!e.title || ids.has(e.id) || seen.has(key(e)) || (letterboxd && !watchedHistory && diarySeen.has(diarySourceKey(e))) || (rows && existing.has(e.title.toLowerCase()))) {
       skipped.push(e.title);
       continue;
     }
     ids.add(e.id);
     seen.add(key(e));
+    if (diarySourceKey(e)) diarySeen.add(diarySourceKey(e));
     add.push(e);
   }
   const listIds = new Set(appState.store.lists.map((l) => l.id)),

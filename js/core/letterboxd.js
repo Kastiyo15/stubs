@@ -44,15 +44,20 @@ export function isWatchedHistory(rows) {
 }
 
 const historyKey = e => e.kind + "|" + importTitleKey(importedTitle(e)) + "|" + (e.year || 0);
+// Preserve the imported identity even if TMDB later changes the title, year
+// or media type. Letterboxd diary URIs refer to logs, not watched-film URIs.
+export const letterboxdKey = e => e.lbTitle && e.lbYear ?
+  "film|" + importTitleKey(e.lbTitle) + "|" + e.lbYear : "";
+const historyKeys = e => [historyKey(e), letterboxdKey(e)].filter(Boolean);
 export function newWatchedHistory(incoming, existing) {
-  const seen = new Set(existing.filter(e => !e.wl).map(historyKey));
+  const seen = new Set(existing.filter(e => !e.wl).flatMap(historyKeys));
   const add = [], skipped = [], possible = new Set();
   const logged = existing.filter(e => !e.wl);
   for (const e of incoming) {
-    const k = historyKey(e);
-    if (seen.has(k)) skipped.push(e.title);
+    const keys = historyKeys(e);
+    if (keys.some(k => seen.has(k))) skipped.push(e.title);
     else {
-      seen.add(k); add.push(e);
+      keys.forEach(k => seen.add(k)); add.push(e);
       // A manual TMDB correction may have changed the release year. Don't
       // silently add another copy, but allow the user to confirm a distinct film.
       if (logged.some(x => x.kind === e.kind &&
@@ -88,6 +93,8 @@ function fromLetterboxd(rows) {
         id: uid(),
         title: cleanName(r[iN]),
         kind: "film",
+        lbTitle: cleanName(r[iN]),
+        lbYear: iY >= 0 ? +r[iY] || 0 : 0,
         year: iY >= 0 ? +r[iY] || 0 : 0,
         rating: iR >= 0 ? +r[iR] || 0 : 0,
         rewatch: iRe >= 0 && /^yes$/i.test((r[iRe] || "").trim()),

@@ -488,6 +488,7 @@ function buildOut(forceWl) {
     tvst = tvp ? editor.draft.status || "completed" : "";
   return {
     ...personal(editor.draft),
+    ...(editor.draft.lbTitle && editor.draft.lbYear ? { lbTitle: editor.draft.lbTitle, lbYear: editor.draft.lbYear } : {}),
     id: editor.draft.id,
     title: f.title,
     kind: f.kind,
