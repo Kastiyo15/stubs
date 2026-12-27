@@ -95,7 +95,7 @@ function titleHistory(rep, group) {
     runtime: Number(fallback("runtime")) || 0,
     year: Number(fallback("year")) || 0,
     rating: rep.wl ? 0 : rep.rating || 0,
-    views: diary.length,
+    views: diary.filter(e=>e.watched).length,
     seen: diary.length > 0,
     completed: !!diary.length && isCompleted(diary[0]),
     firstSeen: diary.reduce((first, e) => e.watched || first, ""),

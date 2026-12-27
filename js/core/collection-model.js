@@ -92,7 +92,7 @@ export function collectionProgress(collection, rows, asOf = today()) {
     // Future titles never affect completion. If there is no release date,
     // only an actual diary viewing establishes that the film was available.
     const release = part.date ? (part.date <= asOf ? "released" : "upcoming") : (watched ? "released" : "unknown");
-    return { ...part, release, watched, watchlisted, rating: local?.rating || 0, recordId: local?.record?.id || "", viewCount: local?.views.length || 0 };
+    return { ...part, release, watched, watchlisted, rating: local?.rating || 0, recordId: local?.record?.id || "", viewCount: local?.views.filter(e=>e.watched).length || 0 };
   });
   const released = parts.filter(p => p.release === "released");
   const watched = released.filter(p => p.watched);

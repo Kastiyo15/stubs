@@ -22,7 +22,7 @@ import { toast } from "../components/toast.js";
 import { $ } from "../core/dom.js";
 import { today } from "../core/format.js";
 import { handleSuggestions } from "../core/genres.js";
-import { all, raw, uniq, wlAll } from "../core/library.js";
+import { all, diaryEntries, raw, uniq, wlAll } from "../core/library.js";
 import { handleNavigation, render } from "../core/navigation.js";
 import { remember } from "../core/preferences.js";
 import { appState, editor, ui, viewState } from "../core/state.js";
@@ -129,7 +129,7 @@ function initClicks() {
     }
     if (t.id === "fab") {
       if (ui.view === "lists") return createList();
-      return ui.view === "watch" ? openSheet(null, { wl: true }) : openSheet();
+      return ui.view === "watch" ? openSheet(null, { wl: true }) : ui.view === "watched" ? openSheet(null, { watchedOnly: true }) : openSheet();
     }
     if (t.dataset.page) return goDiaryPage(+t.dataset.page);
     if (t.dataset.layout) {
@@ -227,7 +227,7 @@ function initClicks() {
     }
     if (handleStatistics(t, a) !== false) return;
 
-    if (a === "new") return ui.view === "watch" ? openSheet(null, { wl: true }) : openSheet();
+    if (a === "new") return ui.view === "watch" ? openSheet(null, { wl: true }) : ui.view === "watched" ? openSheet(null, { watchedOnly: true }) : openSheet();
     if (a === "login") {
       const it = wlAll().find((x) => x.id === t.dataset.id);
       return it && openSheet(null, { fromWl: it });
@@ -285,7 +285,8 @@ function initClicks() {
       if (d.all === "recs") return $("#v-discover").click();
       const a = all().sort((x, y) => y.watched.localeCompare(x.watched));
       const k = d.all;
-      let rows = k === "timeline" ? a : uniq(a, k === "recent" ? "latest" : "rated").sort((x, y) => y.last.localeCompare(x.last));
+      let rows = k === "timeline" ? diaryEntries(a) : uniq(a, k === "recent" ? "latest" : "rated").sort((x, y) => y.last.localeCompare(x.last));
+      if (k === "recent") rows = rows.filter(e => e.last);
       if (k === "favourites") rows = rows.filter((x) => x.fav);
       if (k === "resume") {
         const latest = latestTvIds();

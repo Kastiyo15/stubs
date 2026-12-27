@@ -8,6 +8,7 @@ const PHONE = matchMedia("(max-width: 640px)");
 
 const SETS = [
   { panel: "#df-panel", items: ["#sort", "#diary > .tb .vt"], more: "#diary-range .tb-more" },
+  { panel: "#seen-panel", items: ["#seensort"], more: "#seen-range .tb-more" },
   { panel: "#wf-panel", items: ["#wsort", "#watch > .tb .vt"], more: "#watch-range .tb-more" },
   {
     panel: "#sd-panel",

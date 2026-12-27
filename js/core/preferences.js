@@ -35,7 +35,7 @@ function initPreferences() {
   ui.extra = {};
   restoreFilters();
 
-  for (const k of ["wlayout", "sort", "wsort", "lsort", "collectionSort", "franchiseSort"]) {
+  for (const k of ["wlayout", "sort", "wsort", "seensort", "lsort", "collectionSort", "franchiseSort"]) {
     try {
       const saved = localStorage.getItem("stubs:" + k), v = LEGACY_SORTS[saved] || saved;
       if (

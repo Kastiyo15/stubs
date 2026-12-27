@@ -4,7 +4,7 @@ import { animate } from "./motion.js";
 import { renderFilters } from "../components/filters.js";
 import { diaryNav, watchLayout, watchNav } from "../components/pagination.js";
 import { $, RM } from "./dom.js";
-import { all, uniq, wlAll } from "./library.js";
+import { all, diaryEntries, uniq, watchedTitles, wlAll } from "./library.js";
 import { appState, editor, ui, viewState } from "./state.js";
 import { renderDiary } from "../pages/diary.js";
 import { closeDiscoverAutocomplete, renderDiscover } from "../pages/discover.js";
@@ -17,6 +17,7 @@ import { refreshTitleCollection } from "../features/collection-integrations.js";
 import { refreshCollectionPanel } from "../features/collection-panel.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
 import { renderStats } from "../pages/stats.js";
+import { renderWatched, watchedNav } from "../pages/watched.js";
 import { renderWatch } from "../pages/watchlist.js";
 
 function applyLayout() {
@@ -35,7 +36,7 @@ function applyLayout() {
 
 /* ---------- render ---------- */
 function render() {
-  const id = { diary: "list", watch: "wlist", lists: "llist" }[ui.view];
+  const id = { diary: "list", watched: "seen-grid", watch: "wlist", lists: "llist" }[ui.view];
   if (id && ui.view === lastView) return reflow(id, paint);
   return paint();
 }
@@ -57,7 +58,7 @@ function paint() {
     pageMoves.forEach((a) => a.cancel());
     pageMoves.length = 0;
   }
-  const diary = all(), n = uniq(diary).length;
+  const library = all(), diary = diaryEntries(library), n = uniq(diary, "rated", library).length;
   applyLayout();
   const wn = wlAll().length,
     ln = appState.store.lists.length,
@@ -66,6 +67,7 @@ function paint() {
     home: "Home",
     diary: "Your diary",
     watch: "Watchlist",
+    watched: "Watched",
     discover: "Discover",
     lists: "Lists",
     stats: "Stats",
@@ -76,7 +78,9 @@ function paint() {
       ? "Sync, keys and your data"
       : v === "discover"
         ? "Films and TV tailored to your diary"
-        : v === "watch"
+        : v === "watched"
+          ? watchedTitles(library).length + " titles watched"
+          : v === "watch"
           ? wn + (wn === 1 ? " title to watch" : " titles to watch")
           : v === "lists"
             ? ln + (ln === 1 ? " list" : " lists")
@@ -84,16 +88,17 @@ function paint() {
               ? ""
               : n + (n === 1 ? " title logged" : " titles logged") +
                 " · " + diary.length + (diary.length === 1 ? " viewing" : " viewings");
-  for (const k of ["home", "diary", "watch", "discover", "lists", "stats"]) {
+  if (v === "stats") $("#count").textContent = watchedTitles(library).length + " titles watched · " + diary.length + " logs";
+  for (const k of ["home", "diary", "watched", "watch", "discover", "lists", "stats"]) {
     $("#v-" + k).setAttribute("aria-pressed", String(v === k));
   }
-  for (const k of ["home", "diary", "watch", "discover", "lists", "stats", "settings"])
+  for (const k of ["home", "diary", "watched", "watch", "discover", "lists", "stats", "settings"])
     $("#" + k).hidden = v !== k;
   $("#menu").setAttribute("aria-pressed", String(v === "settings"));
   $("#menu2").setAttribute("aria-pressed", String(v === "settings"));
   $("#fab").hidden = v === "settings";
   $("#fab").textContent =
-    v === "watch" ? "+ Add a title" : v === "lists" ? "+ New list" : "+ Log a title";
+    v === "watched" ? "+ Add watched title" : v === "watch" ? "+ Add a title" : v === "lists" ? "+ New list" : "+ Log a title";
   // Add actions become a floating button on phones; edit actions stay in the header.
   $("#fab").toggleAttribute("data-add", true);
   document.documentElement.dataset.view = v;
@@ -107,7 +112,8 @@ function paint() {
   if (v === "diary") {
     renderFilters();
     renderDiary(switching);
-  } else if (v === "watch") renderWatch(switching);
+  } else if (v === "watched") renderWatched(switching);
+  else if (v === "watch") renderWatch(switching);
   else if (v === "discover") renderDiscover(switching);
   else if (v === "home") renderHome(switching);
   else if (v === "lists") renderLists(switching);
@@ -125,7 +131,7 @@ function paint() {
 
 let lastView = null;
 
-const order = ["home", "diary", "watch", "discover", "lists", "stats", "settings"];
+const order = ["home", "diary", "watched", "watch", "discover", "lists", "stats", "settings"];
 let pageMoves = [];
 // Keep the content visible throughout navigation. Individual card movement
 // belongs to changes inside a view, never to entering or restoring one.
@@ -148,6 +154,7 @@ function handleNavigation(t, a) {
     const NAV = {
       "v-home": "home",
       "v-diary": "diary",
+      "v-watched": "watched",
       "v-watch": "watch",
       "v-discover": "discover",
       "v-lists": "lists",
@@ -160,10 +167,11 @@ function handleNavigation(t, a) {
       }
       if (ui.view === "diary") diaryNav.scroll = pageScrollY();
       else if (ui.view === "watch") watchNav.scroll = pageScrollY();
+      else if (ui.view === "watched") watchedNav.scroll = pageScrollY();
       ui.view = NAV[t.id];
       render();
       scrollPage(
-        ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : 0,
+        ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : ui.view === "watched" ? watchedNav.scroll : 0,
       );
       return;
     }

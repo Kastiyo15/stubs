@@ -147,7 +147,7 @@ function openDetail(id, opts) {
     hist = e.wl
       ? []
       : all()
-          .filter((x) => kf(x) === kf(e))
+          .filter((x) => x.watched && kf(x) === kf(e))
           .sort(newestFirst);
   const meta = [
     e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : "") : "Film",
@@ -216,7 +216,7 @@ function openDetail(id, opts) {
             stars(e.rating) +
             "</span>"
           : '<span class="dmeta">Not rated</span>') +
-        (e.watched ? '<span class="dmeta">' + esc(fmtDate(e.watched)) + "</span>" : "") +
+        (e.watched ? '<span class="dmeta">' + esc(fmtDate(e.watched)) + "</span>" : '<span class="dmeta">Watched · No log date</span>') +
         "</div>") +
     (pills.length
       ? '<div class="pills">' + pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>"
@@ -243,8 +243,8 @@ function openDetail(id, opts) {
           : '<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>') +
         "</section>"
       : "");
-  if (hist.length > 1) {
-    h += '<button class="btn sm" id="compare-views">Compare viewings</button>';
+  if (hist.length > 1 || (!e.watched && hist.length)) {
+    if (hist.length > 1) h += '<button class="btn sm" id="compare-views">Compare viewings</button>';
     h += sec(
       "Viewing history (" + hist.length + ")",
       hist
@@ -298,7 +298,7 @@ function openDetail(id, opts) {
           : "") +
         '<button class="btn" data-act="d-again" data-id="' +
         id2 +
-        '" type="button" title="Log another viewing">Rewatch</button><button class="btn pri" data-act="d-edit" data-id="' +
+        '" type="button">' + (e.watched ? "Rewatch" : "Log a viewing") + '</button><button class="btn pri" data-act="d-edit" data-id="' +
         id2 +
         '" type="button">Edit</button>') +
     "</div></div>";
@@ -511,7 +511,7 @@ function handleDetails(t, a) {
   if (a === "d-again") {
     const src = all().find((x) => x.id === t.dataset.id);
     if (!src) return;
-    return openEntryWithCollectionReturn(() => openSheet(null, { again: src }));
+    return openEntryWithCollectionReturn(() => src.watched ? openSheet(null, { again: src }) : openSheet(src.id, { logHistory: true }));
   }
   if (a === "d-log") {
     const src = wlAll().find((x) => x.id === t.dataset.id);

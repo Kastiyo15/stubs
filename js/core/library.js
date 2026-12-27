@@ -80,6 +80,16 @@ function all() {
   return raw().filter((e) => !e.wl);
 }
 
+// Viewing logs have a valid watched date; undated records remain in the library.
+function diaryEntries(list = all()) {
+  return list.filter(e => !e.wl && !!okDate(e.watched));
+}
+
+function watchedTitles(list = all()) {
+  const pool = list.filter(e => !e.wl);
+  return uniq(pool, "rated", pool);
+}
+
 function wlAll() {
   return raw().filter((e) => e.wl);
 }
@@ -158,7 +168,11 @@ function uniq(list, mode = "rated", identityPool = list) {
     Object.assign(rep, locationSummary(grp, rep));
     rep.liked = grp.some((x) => x.liked);
     rep.fav = grp.some((x) => x.fav);
-    rep.views = grp.length;
+    const logs = diaryEntries(grp);
+    rep.views = logs.length;
+    rep.firstSeen = logs.at(-1)?.watched || "";
+    rep.po ||= grp.find(e => e.po)?.po || "";
+    rep.bd ||= grp.find(e => e.bd)?.bd || "";
     rep.last = latest.watched;
     rep.latestId = latest.id;
     rep.completed = isCompleted(latest);
@@ -166,4 +180,4 @@ function uniq(list, mode = "rated", identityPool = list) {
   });
 }
 
-export { all, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };
+export { all, diaryEntries, watchedTitles, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };

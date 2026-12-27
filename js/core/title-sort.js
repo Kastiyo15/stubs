@@ -22,6 +22,7 @@ const tail = ["score", "score-asc", "runtime", "runtime-desc"];
 // "manual" (custom list order or franchise watch order) is added by the page.
 const PAGE_SORTS = {
   diary: ["recent", "first", ...common, "rating", "rating-asc", ...tail],
+  watched: [...common, "rating", "rating-asc", "recent", "first", "views", ...tail],
   watch: ["added", "added-asc", ...common, ...tail],
   list: [...common, "rating", "rating-asc", ...tail, "recent", "first", "views"],
 };

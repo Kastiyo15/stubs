@@ -86,7 +86,7 @@ function openSheet(id, opts) {
     title: "",
     kind: "film",
     year: 0,
-    watched: okDate(opts.date) || today(),
+    watched: opts.watchedOnly ? "" : okDate(opts.date) || today(),
     rating: 0,
     review: "",
     genres: [],
@@ -130,6 +130,8 @@ function openSheet(id, opts) {
   } else editor.draft = blank;
   Object.assign(editor.draft, personal(editor.draft));
   if (opts.again) editor.draft.scores = {};
+  if (opts.logHistory && found && !found.watched && !found.wl) editor.draft.watched = today();
+  editor.draft._watchedOnly = !!(opts.watchedOnly || (opts.restore && opts.restore._watchedOnly));
   editor.draft._new = !found;
   editor.draft.sel = parseSeasons(editor.draft.seasons);
   editor.draft.gp = editor.draft.gp || {};
@@ -176,10 +178,10 @@ function openSheet(id, opts) {
       ? "Edit watchlist item"
       : "Add to watchlist"
     : found
-      ? "Edit entry"
+      ? opts.logHistory ? "Log a viewing" : found.watched ? "Edit entry" : "Edit watched title"
       : opts.again
         ? "Watched again"
-        : "Log a title";
+        : opts.watchedOnly ? "Add watched title" : "Log a title";
   const gpHtml = wl
     ? ""
     : '<details class="more" id="gp-more"' +
@@ -267,7 +269,7 @@ function openSheet(id, opts) {
       ? '<button class="btn dng" data-act="delete" id="del" type="button">Delete</button>'
       : "<span></span>") +
     '<div class="grp">' +
-    (found && !wl
+    (found && !wl && found.watched
       ? '<button class="btn" data-act="again" type="button">Watched again</button>'
       : "") +
     (found && wl
@@ -493,7 +495,7 @@ function buildOut(forceWl) {
     title: f.title,
     kind: f.kind,
     year: y >= 1888 && y <= 2100 ? y : 0,
-    watched: wl ? "" : f.watched || (editor.draft._new ? today() : ""),
+    watched: wl ? "" : f.watched || (editor.draft._new && !editor.draft._watchedOnly ? today() : ""),
     rating: wl ? 0 : f.rating,
     review: wl ? "" : f.review,
     gp: wl ? {} : f.gp,
@@ -543,6 +545,10 @@ async function doSave(asWl) {
       ex = pool
         .filter((x) => x.id !== out.id && kf(x) === kf(out))
         .sort((a, b) => b.watched.localeCompare(a.watched));
+    if (ex.length && !out.watched) {
+      toast("This title is already in Watched.");
+      return;
+    }
     if (ex.length) {
       showNotice(
         "<p>You’ve already logged <b>" +

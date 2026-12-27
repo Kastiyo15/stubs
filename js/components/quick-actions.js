@@ -105,7 +105,7 @@ function qBody() {
   const destructive = custom
     ? '<div class="qsep"></div>' + qItem("confirm", QIC.trash, handpickedLists().some(l=>l.franchise&&l.id===qm.collection)?"Remove from this franchise…":"Remove from this list…", " dng")
     : qm.context ? "" : '<div class="qsep"></div>' +
-        qItem("confirm", QIC.trash, e.wl ? "Remove from watchlist…" : "Delete viewing…", " dng");
+        qItem("confirm", QIC.trash, e.wl ? "Remove from watchlist…" : e.watched ? "Delete viewing…" : "Remove watched title…", " dng");
   if (qm.mode === "confirm") {
     const w = e.wl ? "Remove" : "Delete";
     return (
@@ -114,7 +114,7 @@ function qBody() {
       " <b>" +
       nm +
       "</b>" +
-      (e.wl ? " from your watchlist?" : " viewing? Other viewings and lists will stay unchanged.") +
+      (e.wl ? " from your watchlist?" : e.watched ? " viewing? Other viewings and lists will stay unchanged." : " from Watched? Other logs and lists will stay unchanged.") +
       '</p><div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button><button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">' +
       w +
       "</button></div>"
@@ -154,10 +154,10 @@ function qBody() {
   const fv = isFav(e);
   return (
     qItem("view", QIC.check, "View title") +
-    qItem("edit", QIC.edit, "Edit viewing") +
+    qItem("edit", QIC.edit, e.watched ? "Edit viewing" : "Edit watched title") +
     qItem("fav", QIC.crown, fv ? "Remove from favourites" : "Add to favourites", fv ? " on" : "") +
     qItem("like", QIC.heart, e.liked ? "Unlike viewing" : "Like viewing", e.liked ? " on" : "") +
-    qItem("again", QIC.again, "Log another viewing") +
+    qItem("again", QIC.again, e.watched ? "Log another viewing" : "Log a viewing") +
     qItem("lists", QIC.list, "Add to list…") +
     destructive
   );
@@ -330,7 +330,7 @@ function qAction(a, t) {
   }
   if (a === "again" && e && !e.wl) {
     closeQM(true);
-    return openSheet(null, { again: e });
+    return e.watched ? openSheet(null, { again: e }) : openSheet(id, { logHistory: true });
   }
   if (a === "fav" && e && !e.wl) {
     const on = !isFav(e);

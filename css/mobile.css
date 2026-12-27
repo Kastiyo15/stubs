@@ -166,7 +166,7 @@
     border-radius: 11px;
   }
   /* Pages with their own search field don't need the header search. */
-  html:is([data-view="diary"], [data-view="watch"], [data-view="discover"], [data-view="lists"]) #find-any {
+  html:is([data-view="diary"], [data-view="watched"], [data-view="watch"], [data-view="discover"], [data-view="lists"]) #find-any {
     display: none;
   }
 
@@ -204,7 +204,7 @@
   gap: 10px;
 }
 @media (max-width: 640px) {
-  .tb-compact :is(#diary, #watch) > .tb > .search,
+  .tb-compact :is(#diary, #watch, #watched) > .tb > .search,
   .tb-compact #smart-detail .smart-controls .search {
     flex: 1 1 0;
     order: 0;
@@ -829,4 +829,9 @@
   #diary .tb-quick .chip:not(.diary-icon-filter) {
     padding-inline: 6px;
   }
+}
+
+@media (max-width: 570px) {
+  .nav button { font-size: clamp(8.5px, 2.35vw, 11px); }
+  #seen-grid.grid.poster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }

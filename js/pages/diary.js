@@ -14,7 +14,7 @@ import { personalStars } from "../components/ratings.js";
 import { MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, parseDate } from "../core/format.js";
-import { all, keyer, uniq } from "../core/library.js";
+import { diaryEntries, keyer, uniq } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
 import { FAVI, favInfo } from "../features/favourites.js";
@@ -28,7 +28,7 @@ import { titleScore } from "../components/filter-panel.js";
 import { rememberFilters } from "../core/filter-memory.js";
 
 function latestTvIds() {
-  const list = all().filter((e) => e.kind === "tv"),
+  const list = diaryEntries().filter((e) => e.kind === "tv"),
     latest = uniq(list, "latest");
   return new Set(latest.map((e) => e.id));
 }
@@ -43,7 +43,7 @@ function cardProg(e) {
 function diaryItems() {
   const lt = ui.watching ? latestTvIds() : null,
     fi = ui.fav ? favInfo() : null;
-  let items = all().filter(
+  let items = diaryEntries().filter(
     (e) =>
       (ui.kind === "all" || e.kind === ui.kind) &&
       (!ui.liked || e.liked) &&
@@ -61,9 +61,9 @@ function diaryItems() {
   if (ui.facet && ["month", "day"].includes(ui.facet.f))
     items = items.filter((e) => facetMatch(e, ui.facet));
   else if (ui.facet) {
-    const kf = keyer(all()),
+    const kf = keyer(diaryEntries()),
       ok = new Set(
-        uniq(items, "rated", all())
+        uniq(items, "rated", diaryEntries())
           .filter((r) => facetMatch(r, ui.facet))
           .map(kf),
       );
@@ -78,7 +78,7 @@ function renderDiary(switching = false) {
 }
 
 function drawBody() {
-  const list = all(),
+  const list = diaryEntries(),
     cal = ui.layout === "calendar";
   columns.hidden = ui.layout !== "grid";
   drawFilters(list);
@@ -126,7 +126,7 @@ function drawBody() {
     fvi = favInfo();
   if (!list.length) {
     el.innerHTML =
-      '<div class="empty"><h2>Your diary is empty</h2><p>Log the last film or show you watched, or restore a backup in Settings.</p><button class="btn pri" data-act="new">Log something</button></div>';
+      '<div class="empty"><h2>Your diary is empty</h2><p>Log a film or show with a viewing date. Undated titles are in Watched.</p><button class="btn pri" data-act="new">Log something</button></div>';
     return;
   }
   if (!items.length) {

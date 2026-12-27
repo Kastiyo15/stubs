@@ -22,9 +22,9 @@ import {
 
 function statOverview(ctx) {
   const { u, list, rated, films, tv, mins, dated, streak } = ctx;
-  const runs = list.filter((e) => e.kind === "film" && e.runtime).length;
-  const metrics = [["Titles logged", u.length, list.length + " viewings", 0],
-    ["Completed", u.filter((e) => e.completed).length, "Latest log in selection", 2]];
+  const runs = dated.filter((e) => e.kind === "film" && e.runtime).length;
+  const metrics = [["Titles watched", u.length, dated.length + " dated viewings", 0],
+    ["Completed", u.filter((e) => e.completed).length, "Latest status in selection", 2]];
   if (ui.skind === "all")
     metrics.push(
       ["Films", films, statPct(films, u.length) + " of titles", 1],
@@ -43,7 +43,7 @@ function statOverview(ctx) {
   ]);
   if (ui.skind !== "tv")
     metrics.push([
-      "Film time",
+      "Logged film time",
       mins ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : "–",
       runs + " viewings with runtime",
       4,

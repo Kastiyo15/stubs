@@ -167,7 +167,7 @@ function statActivity(ctx) {
   }
   return (
     statMetrics([
-      ["Viewings", list.length, "Including rewatches", 0],
+      ["Viewings", dated.length, "Including rewatches", 0],
       ["Active days", days.size, "With a log date", 2],
       ["Longest streak", streak + "d", "Consecutive days", 4],
       ["Weekend", statPct(week[5] + week[6], dated.length), "Of dated viewings", 3],

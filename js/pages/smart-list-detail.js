@@ -106,6 +106,7 @@ function viewStatus(e, compact = false, franchise = false) {
     if (e.watchlisted) return "Watchlist";
   }
   if (!e.seen) return "Not logged";
+  if (!e.views) return "Watched";
   if (compact && e.kind !== "tv") return e.views + (e.views === 1 ? " view" : " views");
   if (e.kind === "tv") {
     const status = STATUS[e.status] || "Logged";

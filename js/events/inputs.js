@@ -18,6 +18,7 @@ import { renderDiary } from "../pages/diary.js";
 import { setListPageSize, smartPanel, updateSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
 import { setNote } from "../pages/settings.js";
+import { initWatched } from "../pages/watched.js";
 import { renderWatch, renderWatchList, watchPanel } from "../pages/watchlist.js";
 import { saveList } from "../services/writes.js";
 
@@ -36,6 +37,7 @@ function initInputs() {
   });
 
   watchPanel.init();
+  initWatched();
   smartPanel.init();
   document.addEventListener("change", (ev) => {
     const dd = ev.target.dataset || {};

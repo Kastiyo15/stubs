@@ -54,7 +54,7 @@ test("Sort selects in index.html match the shared lists", () => {
     const block = html.match(new RegExp('<select id="' + id + '"[^>]*>([\\s\\S]*?)</select\\s*>'))[1];
     return [...block.matchAll(/<option value="([^"]+)"([^>]*)>([^<]*)</g)].filter((m) => m[1] !== "manual");
   };
-  for (const [id, page] of [["sort", "diary"], ["wsort", "watch"], ["smart-sort", "list"]]) {
+  for (const [id, page] of [["sort", "diary"], ["wsort", "watch"], ["seensort", "watched"], ["smart-sort", "list"]]) {
     const options = read(id);
     assert.deepEqual(options.map((m) => m[1]), PAGE_SORTS[page], id);
     assert.deepEqual(options.map((m) => m[3]), PAGE_SORTS[page].map((k) => SORT_LABELS[k]), id);

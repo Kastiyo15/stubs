@@ -7,7 +7,7 @@ import { diaryNav } from "./pagination.js";
 import { stars } from "./ratings.js";
 import { MONTHS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
-import { all } from "../core/library.js";
+import { diaryEntries } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { ui } from "../core/state.js";
 import { renderDiary } from "../pages/diary.js";
@@ -24,7 +24,7 @@ function expandFilters(open) {
 function renderFilters() {
   const years = [
     ...new Set(
-      all()
+      diaryEntries()
         .map((e) => e.watched.slice(0, 4))
         .filter(Boolean),
     ),
@@ -85,6 +85,13 @@ function facetText(f) {
 
 function gotoFacet(f, v, fromStats) {
   if (!FACETS[f]) return;
+  if (!["day", "month"].includes(f) && (!fromStats || ui.year === "all")) {
+    Object.assign(ui, {seenq:"", seenkind:fromStats ? ui.skind : "all", seenstatus:"all",
+      seenextra:{}, seenFacet:{f, v:String(v)}, view:"watched"});
+    $("#seenq").value = "";
+    scrollPage(0);
+    return render();
+  }
   ui.extra = {};
   ui.facet = { f: f, v: String(v) };
   ui.q = "";
@@ -171,7 +178,7 @@ function initFilters() {
 
   dfToggle.onclick = () => {
     expandFilters(dfPanel.hidden);
-    drawFilters(all());
+    drawFilters(diaryEntries());
   };
 
   $("#extra-filters").onchange = ({ target: t }) => {

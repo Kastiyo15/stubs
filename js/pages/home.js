@@ -182,7 +182,7 @@ function renderHome(returning = false) {
   const monthLogs = list.filter((e) => e.watched.startsWith(ym)).length;
   $("#count").textContent =
     u.length +
-    (u.length === 1 ? " title logged" : " titles logged") +
+    (u.length === 1 ? " title watched" : " titles watched") +
     " · " +
     monthLogs +
     (monthLogs === 1 ? " log this month" : " logs this month") +
@@ -237,8 +237,8 @@ function renderHome(returning = false) {
       '<div class="home-tools"><button class="chip" data-new="calendar">Upcoming episodes</button><button class="chip" data-new="caught">Caught up · ' +
       tracked.filter((e) => e.status === "caught").length +
       "</button></div></div>";
-  const recent = latest.sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
-  h += homeShelf(
+  const recent = latest.filter(e => e.last).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
+  if (recent.length) h += homeShelf(
     "recent",
     "Recently logged",
     recent.map((e) => miniCard(e)),

@@ -75,7 +75,7 @@ function renderStats(entering = false) {
     rated,
     dated,
     years,
-    mins: list.reduce((n, e) => n + (e.kind === "film" ? e.runtime : 0), 0),
+    mins: dated.reduce((n, e) => n + (e.kind === "film" ? e.runtime : 0), 0),
     streak: longestStreak(dated.map((e) => e.watched)),
   };
   const toolbar =

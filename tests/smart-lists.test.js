@@ -72,7 +72,7 @@ test("Duplicate names are unique, case insensitive and bounded to 80 characters"
   assert.equal(copyName("x".repeat(80), []).length, 80);
 });
 
-test("Smart titles deduplicate repeat viewings and count the complete diary history", async () => {
+test("Smart titles deduplicate repeat viewings and count only dated diary viewings", async () => {
   const { smartIndex, smartTitles } = await import("../js/core/smart-list-model.js");
   const data = [
     entry("new", { title: "Same Film", tmdb: 100, watched: "2026-12-20", rating: 5, fav: true }),
@@ -84,14 +84,14 @@ test("Smart titles deduplicate repeat viewings and count the complete diary hist
   const rows = smartTitles({ fav: "yes" }, smartIndex(data));
   assert.equal(rows.length, 1);
   assert.equal(rows[0].id, "new");
-  assert.equal(rows[0].views, 3);
+  assert.equal(rows[0].views, 2);
   assert.equal(rows[0].firstSeen, "2022-04-05");
   assert.equal(rows[0].rating, 5);
   assert.equal(rows[0].seen, true);
   const wl = smartTitles({ source: "watch" }, smartIndex(data));
   assert.equal(wl.length, 1);
   assert.equal(wl[0].id, "wl"); // Actions still point at a matching watchlist record.
-  assert.equal(wl[0].views, 3);
+  assert.equal(wl[0].views, 2);
   assert.equal(wl[0].rating, 0); // A watchlist card opens the watchlist record, not an older diary rating.
   assert.deepEqual(data, before);
 });

@@ -6,7 +6,8 @@ import { motionField } from "../core/motion.js";
 import { diaryNav, watchNav } from "../components/pagination.js";
 import { diaryJSON } from "../core/diary-file.js";
 import { $, esc } from "../core/dom.js";
-import { raw } from "../core/library.js";
+import { raw, diaryEntries, watchedTitles } from "../core/library.js";
+import { watchedNav } from "./watched.js";
 import { render } from "../core/navigation.js";
 import { appState, syncState, ui } from "../core/state.js";
 import { saveCfg } from "../core/storage.js";
@@ -84,8 +85,9 @@ function setField(id, label, val, type, ph, note, extra) {
 
 function settingsHtml() {
   const rows = raw(),
-    logged = rows.filter((e) => !e.wl).length,
-    wl = rows.length - logged;
+    logged = diaryEntries(rows).length,
+    watched = watchedTitles(rows).length,
+    wl = rows.filter(e=>e.wl).length;
   return (
     '<div class="setpage"><div id="set-notice"></div>' +
     '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">Sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>' +
@@ -166,7 +168,8 @@ function settingsHtml() {
     '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and syncing to GitHub is optional.</p>' +
     '<div class="hl"><span>Logged</span><b>' +
     logged +
-    (logged === 1 ? " title" : " titles") +
+    (logged === 1 ? " viewing" : " viewings") +
+    '</b></div><div class="hl"><span>Watched</span><b>' + watched + (watched === 1 ? " title" : " titles") +
     '</b></div><div class="hl"><span>Watchlist</span><b>' +
     wl +
     (wl === 1 ? " title" : " titles") +
@@ -183,6 +186,7 @@ function settingsHtml() {
 function openSettings() {
   if (ui.view === "diary") diaryNav.scroll = pageScrollY();
   else if (ui.view === "watch") watchNav.scroll = pageScrollY();
+  else if (ui.view === "watched") watchedNav.scroll = pageScrollY();
   ui.view = "settings";
   scrollPage(0);
   render();

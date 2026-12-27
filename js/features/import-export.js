@@ -159,7 +159,7 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
   const snapshot = JSON.stringify(appState.store);
   popup(
     "Review import",
-    (watchedHistory ? statNote("Letterboxd watched history: only films not already logged will be added. The date marked watched is not a viewing date, so new films will be undated. Your existing entries will not change. Possible duplicate titles with a different year are unchecked for review.") : "") +
+    (watchedHistory ? statNote("Letterboxd watched history: only films not already logged will be added. The date marked watched is not a viewing date, so new films will appear in Watched, not your dated Diary. Your existing entries will not change. Possible duplicate titles with a different year are unchecked for review.") : "") +
     (rows
       ? '<label>Date order <select id="date-order">' +
         option("uk", "Day / month / year") +

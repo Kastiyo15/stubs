@@ -66,6 +66,11 @@
               <path d="M3.5 10h17M8 3v4M16 3v4" /></svg
             ><span>Diary</span>
           </button>
+          <button id="v-watched" aria-pressed="false">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+              <path d="m8 12 2.7 2.7L16 9" /></svg><span>Watched</span>
+          </button>
           <button id="v-watch" aria-pressed="false">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" /></svg
@@ -237,6 +242,35 @@
           <div id="list" class="grid"></div>
           <div id="cal" hidden></div>
           <nav id="diary-pages" class="diary-pages" aria-label="Diary pages" hidden></nav>
+        </section>
+        <section id="watched" hidden>
+          <div class="filters tb">
+            <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input type="search" id="seenq" placeholder="Search watched titles" aria-label="Search watched titles" /></label>
+            <button type="button" id="seen-toggle" class="btn" aria-expanded="false" aria-controls="seen-panel"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3" /><circle cx="9" cy="7" r="3" /><circle cx="15" cy="17" r="3" /></svg><span class="tb-label">Filters</span><span id="seen-num" class="tb-badge" hidden></span></button>
+            <select id="seensort" aria-label="Sort watched titles">
+              <option value="title">Title A–Z</option><option value="title-desc">Title Z–A</option>
+              <option value="year">Newest release</option><option value="year-asc">Oldest release</option>
+              <option value="rating">Highest rated</option><option value="rating-asc">Lowest rated</option>
+              <option value="recent">Recently logged</option><option value="first">Earliest logged</option><option value="views">Most logged</option>
+              <option value="score">Highest TMDB score</option><option value="score-asc">Lowest TMDB score</option>
+              <option value="runtime">Shortest runtime</option><option value="runtime-desc">Longest runtime</option>
+            </select>
+          </div>
+          <div id="seen-quick" class="tb-chips tb-quick" role="group" aria-label="Type">
+            <button type="button" class="chip" data-seen-kind="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-seen-kind="film" aria-pressed="false">Films</button>
+            <button type="button" class="chip" data-seen-kind="tv" aria-pressed="false">TV</button>
+          </div>
+          <dialog id="seen-panel" class="tb-panel" aria-label="Filters" hidden>
+            <fieldset class="tb-group"><legend>Diary status</legend><div class="tb-grid"><select id="seen-status" aria-label="Diary status"><option value="all">All watched titles</option><option value="logged">Logged in diary</option><option value="unlogged">Not logged in diary</option></select></div></fieldset>
+            <div id="seen-extra" class="tb-extra"></div>
+            <div class="tb-panel-foot"><button type="button" id="seen-clear" class="btn sm">Reset filters</button><button type="button" class="btn pri sm" data-close-panel>Done</button></div>
+          </dialog>
+          <div id="seen-active" class="frow tb-active"></div>
+          <div id="seen-facet"></div>
+          <div id="seen-range" class="tb-meta"><span id="seen-count" role="status" tabindex="-1"></span><details class="tb-more"><summary class="btn sm" aria-label="View options"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg><span>View</span></summary><div class="tb-more-menu"><label>Per page<select id="seen-size" aria-label="Watched titles per page"><option value="24">24 per page</option><option value="48" selected>48 per page</option><option value="96">96 per page</option></select></label></div></details></div>
+          <div id="seen-grid" class="grid poster"></div>
+          <nav id="seen-pages" class="diary-pages" aria-label="Watched pages" hidden></nav>
         </section>
         <section id="watch" hidden>
           <div class="filters tb">

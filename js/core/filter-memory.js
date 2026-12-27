@@ -12,6 +12,7 @@ const SCHEMA = {
   kind: oneOf(["all", "film", "tv"]), liked: flag, fav: flag, watching: flag,
   fy: text, fm: oneOf(["all", ...Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"))]),
   fr: oneOf(["any", "4", "3", "un"]), extra,
+  seenkind: oneOf(["all", "film", "tv"]), seenstatus: oneOf(["all", "logged", "unlogged"]), seenextra: extra,
   wkind: oneOf(["all", "film", "tv"]), wgenre: text, wextra: extra,
   collectionFilter: oneOf(["all", "in-progress", "completed", "not-started", "watchlisted"]),
   franchiseFilter: oneOf(["all", "in-progress", "completed", "not-started"]),
