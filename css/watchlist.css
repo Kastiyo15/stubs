@@ -76,3 +76,10 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.sug-excluded .c[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: currentColor;
+  text-decoration: line-through;
+}

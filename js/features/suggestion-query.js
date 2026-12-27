@@ -1,10 +1,11 @@
 import { today } from "../core/format.js";
 import { GM, GT } from "../core/genres.js";
+import { genreIds } from "../core/picker-filters.js";
 import { sug } from "./suggestions.js";
 
 function sugKinds() {
   const ks = sug.kind === "all" ? ["film", "tv"] : [sug.kind];
-  return ks.filter((k) => sug.genres.every((g) => (k === "tv" ? GT : GM)[g]));
+  return ks.filter((k) => (sug.availability !== "cinema" || k === "film") && sug.genres.every((g) => (k === "tv" ? GT : GM)[g]));
 }
 
 function sugGenreIds(kind) {
@@ -20,6 +21,8 @@ function sugParams(kind, page) {
     so === "new" ? df + ".desc" : so === "top" || so === "gem" ? "vote_average.desc" : "popularity.desc";
   const ids = sugGenreIds(kind);
   if (ids.length) p.with_genres = ids.join(",");
+  const excluded = genreIds(kind, sug.excludedGenres);
+  if (excluded.length) p.without_genres = excluded.join(",");
   if (sug.dec === "pre") p[df + ".lte"] = "1979-12-31";
   else if (sug.dec) {
     p[df + ".gte"] = sug.dec + "-01-01";

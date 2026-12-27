@@ -125,7 +125,7 @@ function openSheet(id, opts) {
   } else if (opts.fromWl) {
     editor.draft = JSON.parse(JSON.stringify(opts.fromWl));
     editor.draft.wl = false;
-    editor.draft.watched = today();
+    editor.draft.watched = opts.watchedOnly ? "" : today();
     editor.draft.rating = 0;
   } else editor.draft = blank;
   Object.assign(editor.draft, personal(editor.draft));
@@ -216,7 +216,9 @@ function openSheet(id, opts) {
         (editor.draft.year || "") +
         '"></div><div><label for="f-date">Date watched</label><input type="date" id="f-date" value="' +
         esc(editor.draft.watched) +
-        '"></div></div>' +
+        '"></div></div><div class="f"><label for="f-log-mode">Save to</label><select id="f-log-mode"><option value="diary"' +
+        (editor.draft.watched ? " selected" : "") + '>Diary + Watched</option><option value="watched"' +
+        (!editor.draft.watched ? " selected" : "") + '>Watched only (no date)</option></select><p class="hint" id="f-log-hint"></p></div>' +
         '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5">' +
         starRow +
         '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
@@ -280,6 +282,22 @@ function openSheet(id, opts) {
       : "") +
     '<button class="btn pri" data-act="save" type="button">Save</button></div></div>';
   $("#sheet").innerHTML = h;
+  if (!wl) {
+    const mode = $("#f-log-mode"), date = $("#f-date"), hint = $("#f-log-hint");
+    const update = () => {
+      const undated = mode.value === "watched";
+      date.disabled = undated;
+      date.required = !undated;
+      date.closest("div").hidden = undated;
+      hint.textContent = undated ? (found?.watched ? "This removes the date from this viewing only." : "Rate and review without creating a diary entry.") : "This viewing will appear in your dated Diary.";
+      $("#sheet [data-act=save]").textContent = undated ? "Save to Watched" : "Save to Diary";
+    };
+    mode.addEventListener("change", () => {
+      if (mode.value === "diary" && !date.value) date.value = today();
+      update();
+    });
+    update();
+  }
   paintKind();
   paintRate();
   paintGenres();
@@ -307,7 +325,8 @@ function readForm() {
     ...personal(editor.draft),
     title: cleanName(v("#f-title")),
     year: v("#f-year"),
-    watched: v("#f-date"),
+    watched: $("#f-log-mode")?.value === "watched" ? "" : v("#f-date"),
+    logMode: v("#f-log-mode"),
     runtime: v("#f-run"),
     review: v("#f-rev"),
     gp: PROMPTS.reduce((o, q) => {
@@ -495,7 +514,7 @@ function buildOut(forceWl) {
     title: f.title,
     kind: f.kind,
     year: y >= 1888 && y <= 2100 ? y : 0,
-    watched: wl ? "" : f.watched || (editor.draft._new && !editor.draft._watchedOnly ? today() : ""),
+    watched: wl ? "" : okDate(f.watched),
     rating: wl ? 0 : f.rating,
     review: wl ? "" : f.review,
     gp: wl ? {} : f.gp,
@@ -539,7 +558,12 @@ async function doSave(asWl) {
     $("#f-title").focus();
     return;
   }
-  if (!out.wl && editor.draft._new && !out.rewatch && !editor.draft.dupOk) {
+  if (!out.wl && $("#f-log-mode")?.value === "diary" && !out.watched) {
+    toast("Choose a viewing date, or save to Watched only.");
+    $("#f-date").focus();
+    return;
+  }
+  if (!out.wl && editor.draft._new && (!out.watched || !out.rewatch && !editor.draft.dupOk)) {
     const pool = all(),
       kf = keyer(pool.concat([out])),
       ex = pool
@@ -554,7 +578,7 @@ async function doSave(asWl) {
         "<p>You’ve already logged <b>" +
           esc(out.title) +
           "</b> (last on " +
-          fmtDate(ex[0].watched) +
+          (ex[0].watched ? fmtDate(ex[0].watched) : "an unknown date") +
           '). Is this a rewatch?</p><div class="nbtns"><button class="btn sm pri" data-act="dup-rewatch">Save as rewatch</button><button class="btn sm" data-act="dup-anyway">Save as new</button><button class="btn sm" data-act="keep">Cancel</button></div>',
       );
       return;
@@ -587,7 +611,7 @@ async function doSave(asWl) {
     closeEntryOrReturn();
     render();
     markCard(out.id);
-    toast(out.wl ? "Added to your watchlist." : "Saved.");
+    toast(out.wl ? "Added to your watchlist." : out.watched ? "Saved to Diary." : "Saved to Watched.");
   } else {
     render();
     complete(false);

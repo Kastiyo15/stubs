@@ -40,6 +40,7 @@ function suggestionInfo(input, opts = {}) {
     (known ? '<button type="button" class="btn" id="disc-view">View in library</button>' :
       '<button type="button" class="btn" id="disc-add">+ Watchlist</button>') +
     '<button type="button" class="btn pri" id="disc-log">' + label + '</button>' +
+    (!known || known.wl ? '<button type="button" class="btn" id="disc-watched">+ Watched</button>' : '') +
     '<button type="button" class="btn" id="disc-list">+ List</button>' +
     (opts.repeat ? '<button type="button" class="btn" id="reroll">Another pick</button>' : "") +
     '</div>' + (allowFeedback ?
@@ -106,6 +107,11 @@ function suggestionInfo(input, opts = {}) {
     openCandidateLog(current, meta);
     if (origin?.isConnected && !origin.closest("#tools")) editor.lastFocus = origin;
   };
+  $("#disc-watched")?.addEventListener("click", () => {
+    tool.close();
+    openCandidateLog(current, meta, { watchedOnly: true });
+    if (origin?.isConnected && !origin.closest("#tools")) editor.lastFocus = origin;
+  });
   $("#disc-list").onclick = (event) => {
     event.stopPropagation();
     const item = {...candidateTitle(current), releaseDate:current.date || current.releaseDate, gids:current.gids, adult:current.adult}, lists = handpickedLists();

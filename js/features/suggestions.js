@@ -12,9 +12,13 @@ import { suggestionRows } from "../components/suggestion-rows.js";
 import { profile, match } from "./discovery-taste.js";
 import { freshSuggestions, recSeeds, seedRecommendations } from "../services/recommendation-source.js";
 import { sugKinds, sugParams } from "./suggestion-query.js";
+import { matchesGenres, matchesAvailability } from "../core/picker-filters.js";
+import { loadProviders, regionCode } from "../services/streaming.js";
+import { request } from "../services/discovery-requests.js";
 import { tmdb } from "../services/tmdb.js";
 
 const SUGO = {
+  availability: [["", "Any availability"], ["stream", "Streamable / digital"], ["cinema", "In cinemas · not streamable"]],
   dec: [
     ["", "Any decade"],
     ["2020", "2020s"],
@@ -58,6 +62,7 @@ const SUGO = {
 };
 
 const SUGL = {
+  availability: "Availability",
   dec: "Decade",
   rate: "TMDB score",
   len: "Film length",
@@ -68,6 +73,8 @@ const SUGL = {
 const sugDef = () => ({
   kind: "all",
   genres: [],
+  excludedGenres: [],
+  availability: "",
   dec: "",
   rate: "",
   len: "",
@@ -82,6 +89,7 @@ function sugLoad() {
     const o = JSON.parse(localStorage.getItem(SUGK) || "{}");
     if (["all", "film", "tv"].includes(o.kind)) d.kind = o.kind;
     if (Array.isArray(o.genres)) d.genres = o.genres.filter((g) => GENRES.includes(g));
+    if (Array.isArray(o.excludedGenres)) d.excludedGenres = o.excludedGenres.filter(g => GENRES.includes(g) && !d.genres.includes(g));
     for (const k in SUGO) if (SUGO[k].some((x) => x[0] === o[k])) d[k] = o[k];
     if (o.mode === "rec") d.mode = "rec";
   } catch (e) {}
@@ -100,6 +108,8 @@ function saveSug() {
       JSON.stringify({
         kind: sug.kind,
         genres: sug.genres,
+        excludedGenres: sug.excludedGenres,
+        availability: sug.availability,
         dec: sug.dec,
         rate: sug.rate,
         len: sug.len,
@@ -140,12 +150,15 @@ function sugHtml() {
     tg("sk", "film", "Films") +
     tg("sk", "tv", "TV") +
     "</div></div>" +
-    '<div class="f"><span class="lab">Genres</span><div class="chips" style="margin-bottom:0">' +
+    '<div class="f"><span class="lab">Include genres</span><div class="chips" style="margin-bottom:0">' +
     GENRES.map(
       (g) =>
         '<button type="button" class="c" data-sg="' + g + '" aria-pressed="false">' + g + "</button>",
     ).join("") +
     "</div></div>" +
+    '<div class="f"><span class="lab">Exclude genres</span><div class="chips sug-excluded">' +
+    GENRES.map(g => '<button type="button" class="c" data-sg="' + g + '" data-sg-exclude aria-pressed="false">' + g + '</button>').join("") +
+    '</div></div>' +
     '<div class="sgrid">' +
     Object.keys(SUGO)
       .map(
@@ -170,6 +183,8 @@ function sugHtml() {
 
 function sugNote() {
   const b = [];
+  if (sug.availability) b.push("Availability uses " + regionCode() + " provider listings (subscription, free, rent or buy)." +
+      (sug.availability === "cinema" ? " Cinema results use TMDB’s regional now-playing list, not individual cinema schedules." : ""));
   if (sug.mode === "rec")
     b.push(
       "Uses your highly rated titles and More like this feedback, then applies the filters. Film length isn’t available here.",
@@ -206,7 +221,7 @@ function paintSug() {
     .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sk === sug.kind)));
   box
     .querySelectorAll("[data-sg]")
-    .forEach((b) => b.setAttribute("aria-pressed", String(sug.genres.includes(b.dataset.sg))));
+    .forEach((b) => b.setAttribute("aria-pressed", String((b.hasAttribute("data-sg-exclude") ? sug.excludedGenres : sug.genres).includes(b.dataset.sg))));
   for (const k in SUGO) {
     const s = $("#sg-" + k);
     if (s) s.value = sug[k];
@@ -216,12 +231,17 @@ function paintSug() {
   drawSug();
 }
 
+function invalidateSug() {
+  Object.assign(sug, {items: [], visible: [], msg: "", err: false, more: false, busy: false, page: 1, seq: sug.seq + 1});
+}
 function sugRead() {
   for (const k in SUGO) {
     const s = $("#sg-" + k);
     if (s) sug[k] = s.value;
   }
+  invalidateSug();
   saveSug();
+  drawSug();
   const n = $("#sug-note");
   if (n) n.textContent = sugNote();
 }
@@ -244,7 +264,7 @@ function drawSug() {
   sug.visible = freshSuggestions(sug.items).map(c => ({ ...c, match: match(c, taste, c.reason || "") }));
   if (sug.visible.length) h += suggestionRows(sug.visible, "sug", true);
   else if (sug.items.length && !sug.msg) h += '<p class="hint">No remaining matches. Try finding more.</p>';
-  if (sug.more && sug.items.length)
+  if (sug.more)
     h +=
       '<div class="eprow"><button type="button" class="btn sm" data-act="sug-more"' +
       (sug.busy ? " disabled" : "") +
@@ -272,19 +292,44 @@ function sugLocal(c) {
   if (sug.dec === "pre") {
     if (!(c.year && c.year < 1980)) return false;
   } else if (sug.dec && !(c.year >= +sug.dec && c.year <= +sug.dec + 9)) return false;
-  if (c.va < (sug.rate ? +sug.rate : 5.5)) return false;
+  if (c.va < (sug.rate ? +sug.rate : sug.sort === "top" || sug.sort === "gem" ? 7 : sug.mode === "rec" ? 5.5 : 0)) return false;
   if (sug.lang && c.lang !== sug.lang) return false;
   if (sug.sort === "gem" && !(c.va >= 7 && c.vc <= 2000)) return false;
   if (sug.sort === "new" && c.date > today()) return false;
-  return sug.genres.every((g) => {
-    const id = (c.kind === "tv" ? GT : GM)[g];
-    return id && c.gids.includes(id);
-  });
+  return matchesGenres(c, sug.genres, sug.excludedGenres);
 }
 
-async function sugDisc(page) {
+async function cinemaPage(page) {
+  const data = await request("/movie/now_playing", {region: regionCode(), page});
+  return {items: (data.results || []).map(r => sugItem(r, "film")), more: page < (data.total_pages || 1)};
+}
+async function availableItems(rows, mode, inCinema, active) {
+  if (!active()) return [];
+  if (!mode) return rows;
+  rows = freshSuggestions(rows);
+  const matched = [];
+  for (let i = 0; i < rows.length && active(); i += 5) {
+    const batch = await Promise.all(rows.slice(i, i + 5).map(async c => {
+      if (mode === "cinema" && (c.kind !== "film" || !inCinema.has(c.id))) return null;
+      if (mode === "cinema" && sug.len && sug.mode === "disc") {
+        const details = await request("/movie/" + c.id).catch(() => null);
+        if (!details?.runtime || details.runtime > +sug.len) return null;
+      }
+      const data = await loadProviders(c.kind, c.id).catch(() => null);
+      return matchesAvailability(mode, data, inCinema.has(c.id)) ? c : null;
+    }));
+    matched.push(...batch.filter(Boolean));
+  }
+  return matched;
+}
+async function sugDisc(page, active) {
   const ks = sugKinds();
-  if (!ks.length) return { items: [], msg: sugNote() || "Nothing matches those filters." };
+  if (!ks.length) return { items: [], msg: sug.availability === "cinema" && sug.kind === "tv" ? "Cinema availability is for films only. Select Films or Film or TV." : sugNote() || "Nothing matches those filters." };
+  if (sug.availability === "cinema") {
+    const r = await cinemaPage(page);
+    const rows = r.items.filter(sugLocal);
+    return {items: sugSort(await availableItems(rows, "cinema", new Set(rows.map(c=>c.id)), active)), more: r.more};
+  }
   const res = await Promise.all(
     ks.map((k) =>
       tmdb("/discover/" + (k === "tv" ? "tv" : "movie"), sugParams(k, page))
@@ -296,13 +341,24 @@ async function sugDisc(page) {
   if (!ok.length) throw res[0].e || new Error("Couldn’t reach TMDB.");
   const items = [];
   for (const r of ok) for (const it of r.j.results || []) items.push(sugItem(it, r.k));
-  return { items: sugSort(items) };
+  return { items: sugSort(await availableItems(items.filter(c => matchesGenres(c, sug.genres, sug.excludedGenres)), sug.availability, new Set(), active)), more: ok.some(r => page < (r.j.total_pages || 1)) };
 }
 
-async function sugRec() {
+async function sugRec(active) {
   const seeds = recSeeds();
   if (!seeds.length) return { items: [], msg: "Rate a few TMDB titles 4★ or higher, or choose More like this." };
-  const items = (await seedRecommendations(seeds)).filter(sugLocal);
+  let items = (await seedRecommendations(seeds)).filter(sugLocal);
+  const cinema = new Set();
+  if (sug.availability === "cinema") {
+    const first = await cinemaPage(1);
+    for (const c of first.items) cinema.add(c.id);
+    for (let page = 2; first.more && page <= 5 && active(); page++) {
+      const r = await cinemaPage(page);
+      for (const c of r.items) cinema.add(c.id);
+      if (!r.more) break;
+    }
+  }
+  items = await availableItems(items, sug.availability, cinema, active);
   if (sug.sort !== "pop") sugSort(items);
   return { items };
 }
@@ -321,12 +377,12 @@ async function sugRun(more) {
   }
   drawSug();
   try {
-    const r = sug.mode === "rec" ? await sugRec() : await sugDisc(sug.page);
+    const r = sug.mode === "rec" ? await sugRec(() => my === sug.seq) : await sugDisc(sug.page, () => my === sug.seq);
     if (my !== sug.seq) return;
     const fresh = freshSuggestions(r.items, { seen: sug.items.map(candidateKey) })
       .slice(0, sug.mode === "rec" ? 30 : 20);
     sug.items = sug.items.concat(fresh);
-    sug.more = sug.mode === "disc" && r.items.length > 0;
+    sug.more = sug.mode === "disc" && !!r.more;
     sug.msg = sug.items.length ? "" : r.msg || "Nothing new matched. Try loosening a filter.";
   } catch (e) {
     if (my !== sug.seq) return;
@@ -337,4 +393,4 @@ async function sugRun(more) {
   drawSug();
 }
 
-export { drawSug, nopeAdd, nopeSet, paintSug, saveSug, sug, sugDef, sugItem, sugRead, sugRun };
+export { invalidateSug, drawSug, nopeAdd, nopeSet, paintSug, saveSug, sug, sugDef, sugItem, sugRead, sugRun };

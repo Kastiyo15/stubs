@@ -4,7 +4,7 @@ import { render } from "./navigation.js";
 import { manageFeedback, rememberChoice } from "../features/discovery-taste.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
 import { addWl } from "../features/metadata.js";
-import { drawSug, nopeAdd, paintSug, saveSug, sug, sugDef, sugRun } from "../features/suggestions.js";
+import { invalidateSug, drawSug, nopeAdd, paintSug, saveSug, sug, sugDef, sugRun } from "../features/suggestions.js";
 
 /* ---------- watchlist suggestions ---------- */
 import { GM, GNAME, GT, NOPE, SUGK } from "./genre-ids.js";
@@ -21,19 +21,22 @@ function handleSuggestions(t, a) {
   }
   if (t.dataset.sm) {
     sug.mode = t.dataset.sm;
+    invalidateSug();
     saveSug();
     return paintSug();
   }
   if (t.dataset.sk) {
     sug.kind = t.dataset.sk;
+    invalidateSug();
     saveSug();
     return paintSug();
   }
   if (t.dataset.sg) {
-    const g = t.dataset.sg,
-      i = sug.genres.indexOf(g);
-    if (i >= 0) sug.genres.splice(i, 1);
-    else sug.genres.push(g);
+    const g = t.dataset.sg, excluded = t.hasAttribute("data-sg-exclude");
+    const key = excluded ? "excludedGenres" : "genres", other = excluded ? "genres" : "excludedGenres";
+    if (sug[key].includes(g)) sug[key] = sug[key].filter(x => x !== g);
+    else { sug[key].push(g); sug[other] = sug[other].filter(x => x !== g); }
+    invalidateSug();
     saveSug();
     return paintSug();
   }

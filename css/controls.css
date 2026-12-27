@@ -272,3 +272,7 @@ details.more {
   visibility: visible;
   transform: translate(-50%, 0);
 }
+
+#f-log-mode { width: 100%; }
+#f-log-hint { margin: 6px 0 0; }
+#sheet .two:has(#f-date:disabled) { grid-template-columns: 1fr; }
