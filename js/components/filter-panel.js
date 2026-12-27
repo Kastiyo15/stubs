@@ -3,6 +3,7 @@
 import { $, esc } from "../core/dom.js";
 import { FILTERS, activeFilters, filterOptions, matchesFilters } from "../core/title-filters.js";
 import { cachedScore, scorePath } from "../services/scores.js";
+import { createFilterChoiceSearch } from "../core/watched-cache.js";
 import { option } from "./dialog.js";
 
 const titleScore = (e) => (e.tmdb ? cachedScore(scorePath(e))?.vote_average : undefined);
@@ -67,12 +68,13 @@ function bindPanel(panel, toggle, shut) {
 }
 
 // Redraw the selects only when the row set changes, so an open select keeps focus.
-function drawExtraSelects(box, keys, rows, values, stamp) {
+function drawExtraSelects(box, keys, rows, values, stamp, searchable = []) {
   if (box.dataset.stamp !== stamp) {
     box.dataset.stamp = stamp;
     const focus = document.activeElement?.dataset?.extra;
-    const select = (k) =>
-      '<select aria-label="' + FILTERS[k] + '" data-extra="' + k + '">' + option("", FILTERS[k]) +
+    const select = (k) => searchable.includes(k)
+      ? '<details class="tb-person-picker" data-filter-picker="' + k + '"><summary></summary><div class="tb-person-body"><input type="search" data-picker-query aria-label="Search ' + FILTERS[k] + '" placeholder="Search ' + FILTERS[k] + '"><div data-picker-options></div></div></details>'
+      : '<select aria-label="' + FILTERS[k] + '" data-extra="' + k + '">' + option("", FILTERS[k]) +
       filterOptions(k, rows).map(([v, t]) => option(v, t)).join("") + "</select>";
     const groups = GROUPS.map(([name, list]) => [name, list.filter((k) => keys.includes(k))]).filter(([, list]) => list.length);
     const rest = keys.filter((k) => !groups.some(([, list]) => list.includes(k)));
@@ -86,7 +88,16 @@ function drawExtraSelects(box, keys, rows, values, stamp) {
       .join("");
     if (focus) box.querySelector('[data-extra="' + focus + '"]')?.focus({ preventScroll: true });
   }
-  for (const node of box.querySelectorAll("[data-extra]")) node.value = values[node.dataset.extra] || "";
+  for (const node of box.querySelectorAll("[data-extra]")) {
+    const value = values[node.dataset.extra] || "";
+    if (node.value !== value) node.value = value;
+  }
+  for (const picker of box.querySelectorAll("[data-filter-picker]")) {
+    const label = values[picker.dataset.filterPicker] || FILTERS[picker.dataset.filterPicker];
+    const summary = picker.querySelector("summary");
+    if (summary.textContent !== label) summary.textContent = label;
+    if (picker.open) picker.querySelectorAll("[data-picker-value]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pickerValue === (values[picker.dataset.filterPicker] || ""))));
+  }
 }
 
 function chipsHtml(active) {
@@ -110,14 +121,38 @@ function createFilterPanel(o) {
     setPanel(el("panel"), v);
     el("toggle").setAttribute("aria-expanded", String(v));
   };
+  let pickerPool, pickerSearch = new Map(), stampRows, stamp = "", stampRevision = 0, lastChips, chipsNode;
+  const pickerOptions = picker => {
+    const rows = o.rows(), k = picker.dataset.filterPicker;
+    if (pickerPool !== rows) { pickerPool = rows; pickerSearch.clear(); }
+    if (!pickerSearch.has(k)) pickerSearch.set(k, createFilterChoiceSearch(filterOptions(k, rows)));
+    const query = picker.querySelector("[data-picker-query]").value;
+    const {matches,count} = pickerSearch.get(k)(query);
+    const selected = (o.values() || {})[k] || "";
+    const optionBtn = (v,label) => '<button type="button" class="tb-person-option" data-picker-value="' + esc(v) +
+      '" aria-pressed="' + (selected === v) + '">' + esc(label) + '</button>';
+    picker.querySelector("[data-picker-options]").innerHTML = optionBtn("", "All " + (k === "cast" ? "actors" : "directors / creators")) +
+      matches.map(([v,label]) => optionBtn(v,label)).join("") +
+      '<p class="note tb-person-count">' + (count > matches.length ? "Showing " + matches.length + " of " + count + ". Type to narrow results." :
+      count ? count + " matches" : "No matches") + '</p>';
+  };
   const draw = () => {
-    const values = o.values() || {}, rows = o.rows(), extra = o.extra ? o.extra() : [];
-    if (!el("panel").hidden)
-      drawExtraSelects(el("box"), o.keys, rows, values, rows.map((e) => (e.id ?? e.key) + "@" + (e.u ?? "")).join("|"));
+    const values = o.values() || {}, extra = o.extra ? o.extra() : [];
+    if (!el("panel").hidden) {
+      const rows = o.rows();
+      // Cached read-only pools can use reference identity; the old revision
+      // fingerprint remains in place for existing Watchlist and Lists pools.
+      if (o.stableRows) {
+        if (stampRows !== rows) { stampRows = rows; stamp = "pool:" + (++stampRevision); }
+      } else stamp = rows.map((e) => (e.id ?? e.key) + "@" + (e.u ?? "")).join("|");
+      drawExtraSelects(el("box"), o.keys, rows, values, stamp, o.searchableKeys || []);
+    }
     const count = Object.keys(values).length + extra.length;
     el("badge").hidden = !count;
     el("badge").textContent = count;
-    el("chips").innerHTML = chipsHtml([...extra, ...activeFilters(values)]);
+    const chips = chipsHtml([...extra, ...activeFilters(values)]);
+    const target = el("chips");
+    if (target !== chipsNode || chips !== lastChips) { target.innerHTML = chips; lastChips = chips; chipsNode = target; }
   };
   const init = () => {
     el("toggle").onclick = () => {
@@ -135,6 +170,31 @@ function createFilterPanel(o) {
       else delete next[t.dataset.extra];
       o.apply(next);
     };
+    if (o.searchableKeys?.length) {
+      const box = el("box");
+      box.addEventListener("toggle", ev => {
+        const picker = ev.target;
+        if (!picker.matches?.("[data-filter-picker]") || !picker.open) return;
+        box.querySelectorAll("[data-filter-picker][open]").forEach(other => { if(other!==picker) other.open=false; });
+        pickerOptions(picker);
+        picker.querySelector("[data-picker-query]").focus({preventScroll:true});
+      }, true);
+      box.addEventListener("input", ev => {
+        const picker = ev.target.closest("[data-filter-picker]");
+        if (picker && ev.target.matches("[data-picker-query]")) pickerOptions(picker);
+      });
+      box.addEventListener("click", ev => {
+        const button = ev.target.closest("[data-picker-value]");
+        if (!button) return;
+        const picker = button.closest("[data-filter-picker]"), k = picker.dataset.filterPicker;
+        const next = {...(o.values() || {})};
+        if (button.dataset.pickerValue) next[k] = button.dataset.pickerValue; else delete next[k];
+        picker.open = false;
+        picker.querySelector("[data-picker-query]").value = "";
+        o.apply(next);
+        picker.querySelector("summary").focus({preventScroll:true});
+      });
+    }
     el("clear").onclick = () => (o.reset || (() => o.apply({})))();
     el("chips").onclick = (ev) => {
       const k = ev.target.closest("[data-remove-filter]")?.dataset.removeFilter;

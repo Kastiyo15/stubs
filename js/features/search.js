@@ -32,9 +32,20 @@ function listIndex(rows = raw()) {
   return (e) => index.get(idx.key(e)) || "";
 }
 
+// For interactive title pages, cache the expensive list membership index
+// and per-title search text for the lifetime of a coherent library snapshot.
+export function createSearchMatcher(rows = raw()) {
+  const index = listIndex(rows), texts = new WeakMap();
+  return q => {
+    const query = q.trim().toLowerCase();
+    return e => {
+      if (!texts.has(e)) texts.set(e, titleSearchText(e) + index(e).toLowerCase());
+      return texts.get(e).includes(query);
+    };
+  };
+}
 function makeSearch(q, rows = raw()) {
-  const index = listIndex(rows), query = q.trim().toLowerCase();
-  return (e) => (titleSearchText(e) + index(e).toLowerCase()).includes(query);
+  return createSearchMatcher(rows)(q);
 }
 
 function globalFind() {
