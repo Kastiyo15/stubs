@@ -162,6 +162,15 @@ async function runDiscoverSearch(q) {
   if (changedMode || (q && !searchView)) return renderDiscover(false, null, true);
   if (searchView && q) return searchView.search(q, filter);
 }
+// Global search can open an exact studio in the existing Discover browser.
+export function openDiscoverStudio(row) {
+  if (!row?.id || !row.name) return;
+  searchQ = row.name;
+  filter = "both";
+  ui.view = "discover";
+  render();
+  searchView?.openSuggestion({...row,media_type:"company"});
+}
 function closeDiscoverAutocomplete() {
   autocomplete?.reset();
   searchView?.invalidate();

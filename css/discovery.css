@@ -920,3 +920,20 @@ body:has(.toast.on) #change-undo {
   #discover .disc-search-wrap > .search { padding-inline: 10px; }
   .disc-suggestions { inset-inline-end: calc(-1 * (var(--tb-h) + 10px)); }
 }
+
+/* Watch Tonight shares Discover's suggestion rows, inside the scrollable
+   dialog. A full-width inline result list also works with the mobile keyboard. */
+#pick-controls .picker-field { min-width: 0; position: relative; }
+#pick-controls .picker-input { margin-top: 6px; }
+#pick-controls .picker-results {
+  position: relative; max-height: 238px; overflow-y: auto; overscroll-behavior: contain;
+  margin-top: 5px; padding: 4px; background: var(--surf);
+  border: 1px solid var(--line-hi); border-radius: var(--r-md);
+}
+.picker-status { color: var(--mute); padding: 8px 10px; font-size: 12px; }
+#pick-controls .picker-results .disc-suggest-option { min-height: 48px; padding-inline: 6px; }
+#pick-controls .picker-results .disc-suggest-art { width: 32px; height: 42px; }
+#pick-controls .picker-score { display: grid; gap: 4px; }
+#pick-controls .picker-score input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 38px; }
+#pick-controls .picker-score output { color: var(--ink); font-weight: 650; }
+#pick-controls .picker-score-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--mute); }

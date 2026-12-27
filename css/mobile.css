@@ -165,10 +165,7 @@
     height: 40px;
     border-radius: 11px;
   }
-  /* Pages with their own search field don't need the header search. */
-  html:is([data-view="diary"], [data-view="watched"], [data-view="watch"], [data-view="discover"], [data-view="lists"]) #find-any {
-    display: none;
-  }
+  /* Keep global TMDB search available even beside a page-specific filter. */
 
   .logbtn[data-add] {
     position: fixed;
