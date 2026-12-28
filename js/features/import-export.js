@@ -1,3 +1,4 @@
+import { isImportDuplicate } from "../core/import-identity.js";
 import { parseCSV, fromLetterboxd, isWatchedHistory, newWatchedHistory, letterboxdKey } from "../core/letterboxd.js";
 import { previewCleanup } from "./import-cleanup.js";
 import { repairImported } from "./import-repair.js";
@@ -110,6 +111,7 @@ async function doImport(file) {
       incoming,
       lists: Array.isArray(j.lists) ? j.lists : [],
       bad: a.length - incoming.length,
+      preserveViewingIds: j?.app === "stubs" && a.every(e => typeof e?.id === "string" && e.id.trim()),
     });
   } catch {
     popup(
@@ -121,7 +123,7 @@ async function doImport(file) {
   }
 }
 
-function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory = false, lists = [], bad = 0, collapsed = 0 }) {
+function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory = false, lists = [], bad = 0, collapsed = 0, preserveViewingIds = false }) {
   const cur = raw(),
     kf = keyer([...cur, ...incoming]),
     ids = new Set(cur.map((e) => e.id)),
@@ -135,7 +137,7 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
   const history = watchedHistory ? newWatchedHistory(incoming, cur) : null;
   if (history) skipped.push(...history.skipped);
   for (const e of history ? history.add : incoming) {
-    if (!e.title || ids.has(e.id) || seen.has(key(e)) || (letterboxd && !watchedHistory && diarySeen.has(diarySourceKey(e))) || (rows && existing.has(e.title.toLowerCase()))) {
+    if (!e.title || isImportDuplicate(e, ids, seen, key, preserveViewingIds) || (letterboxd && !watchedHistory && diarySeen.has(diarySourceKey(e))) || (rows && existing.has(e.title.toLowerCase()))) {
       skipped.push(e.title);
       continue;
     }
@@ -159,6 +161,7 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
   const snapshot = JSON.stringify(appState.store);
   popup(
     "Review import",
+    (preserveViewingIds ? statNote("Stubs backup: dated viewings are matched by their original IDs. Separate same-day viewings are preserved; existing IDs are never overwritten.") : "") +
     (watchedHistory ? statNote("Letterboxd watched history: only films not already logged will be added. The date marked watched is not a viewing date, so new films will appear in Watched, not your dated Diary. Your existing entries will not change. Possible duplicate titles with a different year are unchecked for review.") : "") +
     (rows
       ? '<label>Date order <select id="date-order">' +

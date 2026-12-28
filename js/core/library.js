@@ -163,7 +163,7 @@ function uniq(list, mode = "rated", identityPool = list) {
   return [...titleGroups(list, identityPool).values()].map((grp) => {
     const latest = grp[0];
     const rep = { ...(mode === "latest" ? latest : latestRated(grp)) };
-    for (const f of ["genres", "cast", "directors"])
+    for (const f of ["genres", "cast", "directors", "tags"])
       rep[f] = grp.reduce((a, x) => union(a, x[f] || []), []);
     Object.assign(rep, locationSummary(grp, rep));
     rep.liked = grp.some((x) => x.liked);
@@ -175,6 +175,7 @@ function uniq(list, mode = "rated", identityPool = list) {
     rep.bd ||= grp.find(e => e.bd)?.bd || "";
     rep.last = latest.watched;
     rep.latestId = latest.id;
+    rep.latestStatus = latest.status;
     rep.completed = isCompleted(latest);
     return rep;
   });

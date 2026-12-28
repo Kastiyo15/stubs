@@ -1,6 +1,8 @@
 import { toast } from "../components/toast.js";
 
-import { merge, sig } from "../core/merge.js";
+import { sig } from "../core/merge.js";
+import { mergeForSync } from "../core/sync-conflicts.js";
+import { getSyncBaseline, putSyncBaseline } from "./sync-baseline.js";
 
 import { appState, syncState } from "../core/state.js";
 import { canWriteStore, storeWriteStatus, persist } from "../core/storage.js";
@@ -46,10 +48,14 @@ async function sync() {
   syncState.message = "Syncing…";
   paintFoot();
   try {
+    let baseline = await getSyncBaseline(config);
+    if (config !== appState.config || !canWriteStore()) return;
     for (let n = 0; n < 3; n++) {
       const pulled = await ghPull();
       if (config !== appState.config || !canWriteStore()) return;
-      const merged = merge(appState.store, pulled.data),
+      if (baseline && !pulled.sha && (baseline.entries.length || baseline.lists.length))
+        throw new Error("The previously synced diary file is missing. Check your repo and path before syncing.");
+      const merged = mergeForSync(appState.store, pulled.data, baseline),
         mergedSig = sig(merged),
         same = mergedSig === sig(pulled.data);
       const old = appState.store;
@@ -71,16 +77,20 @@ async function sync() {
         if (config !== appState.config) return;
         if (result === "conflict") {
           if (n === 2) throw new Error("GitHub changed during sync. Try again.");
+          baseline = pulled.data;
           continue;
         }
         syncState.remoteBytes = result;
       }
+      const savedBase = await putSyncBaseline(config, merged);
+      if (config !== appState.config) return;
       if (version !== revision) {
         again = true;
         return;
       }
       syncState.message =
         "Synced at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ".";
+      if (!savedBase) syncState.message += " Conflict history could not be stored on this device.";
       dirty = false;
       break;
     }

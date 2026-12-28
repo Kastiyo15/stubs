@@ -158,3 +158,5 @@
     flex-wrap: wrap;
   }
 }
+
+#list.list .card-location-row { display:none; }

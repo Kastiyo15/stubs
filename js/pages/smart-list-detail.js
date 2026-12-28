@@ -6,13 +6,14 @@ import { availableWatchOrders, setFranchiseWatchMode, timelineFor, watchOrderLab
 import { editCatalogueWatchOrder } from "../features/catalogue-order-editor.js";
 import { toast } from "../components/toast.js";
 import { createFilterPanel, matchesExtra, titleScore } from "../components/filter-panel.js";
+import { PAGE_SORTS } from "../core/title-sort.js";
 import { TITLE_FILTERS } from "../core/title-filters.js";
 import { norm } from "../core/library.js";
 import { uid } from "../core/format.js";
 import { saveEntry, transaction } from "../services/writes.js";
-import { locationText } from "../core/title-location.js";
+import { titleArtwork, titleLocation, titleKind, titleFlags } from "../components/title-card.js";
+import { observeScores, tileScore } from "../services/scores.js";
 import { qaBtn, closeQM, qm } from "../components/quick-actions.js";
-import { personalStars } from "../components/ratings.js";
 import { diarySizes, renderPageControls } from "../components/pagination.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -39,11 +40,14 @@ const filters = ["all", "watched", "unwatched", "completed", "unfinished"];
 const franchiseFilters = ["remaining","watchlist","upcoming"];
 const smartPanel = createFilterPanel({
   ids: { toggle: "#sd-toggle", panel: "#sd-panel", box: "#sextra-filters", chips: "#smart-active", clear: "#sd-clear", badge: "#sd-num" },
-  keys: TITLE_FILTERS,
+  keys: ["cast","directors","tags","rating","liked","fav","status",...TITLE_FILTERS],
+  searchableKeys:["cast","directors"],
   rows: () => viewState.smartDetail?.pool || [],
   values: () => viewState.smartDetail?.extra,
   apply: (next) => updateSmartDetail({ extra: next }),
-  reset: () => updateSmartDetail({ extra: {}, kind: "all", genre: "" }),
+  reset: () => updateSmartDetail({ extra: {}, kind: "all", genre: "", filter:"all" }),
+  extra:()=>{const s=viewState.smartDetail;return s?[...(s.kind!=="all"?[["kind",s.kind==="film"?"Films":"TV"]]:[]),...(s.genre?[["genre",s.genre]]:[])]:[];},
+  clearExtra:k=>updateSmartDetail({[k]:k==="kind"?"all":""}),
 });
 
 const detailLists = state => state?.franchise ? availableFranchises() : state?.custom ? rawLists() : smartLists();
@@ -52,11 +56,13 @@ function openCollectionDetail(id, custom = false, franchise = false) {
   const list = detailLists({custom,franchise}).find(l => l.id === id);
   if (!list) return;
   const saved = readPref(franchise ? "franchiseLayout" : custom ? "customLayout" : "smartLayout", franchise ? "list" : "grid");
+  const fallbackSort=custom?"manual":smartLists().find(l=>l.id===id)?.rule?.viewCount?"views":"title";
+  const sort=readPref("listSort:"+id,fallbackSort);
   viewState.smartDetail = {
     id, custom, franchise,
     layout: layouts.includes(saved) ? saved : "grid",
     query: "",
-    sort: custom ? "manual" : smartLists().find((l) => l.id === id)?.rule?.viewCount ? "views" : "title",
+    sort: PAGE_SORTS.list.includes(sort) || custom && sort==="manual" ? sort : fallbackSort,
     filter: "all",
     kind: "all",
     genre: "",
@@ -117,31 +123,23 @@ function viewStatus(e, compact = false, franchise = false) {
 
 function titleCard(e, layout, custom = false, list) {
   const franchise = !!list.franchise;
-  const usePoster = layout === "poster" || layout === "list";
-  const path = usePoster ? e.po || e.bd : e.bd || e.po;
-  const size = path === e.po ? "w342" : "w780";
-  const art = path
-    ? '<img alt="" loading="lazy" decoding="async" class="' +
-      (path === e.po ? "smart-portrait" : "smart-landscape") + '" src="' + IMG + size + esc(path) + '">'
-    : "";
-  const kind = e.kind === "tv" ? "TV" : "Film";
-  const meta = (layout === "poster" ? [e.year || kind] : [kind, e.year, e.runtime ? e.runtime + " min" : ""])
-    .filter(Boolean).join(" · ");
-  const location = locationText(e, true);
-  const rating = e.rating ? '<span class="smart-personal-rating" title="' +
-    esc("Rating from " + (fmtDate(e.watched) || "an undated viewing")) + '">' + personalStars(e.rating) + '</span>' : "";
+  const {path,url}=titleArtwork(e,layout);
+  const art=path?'<img alt="" loading="lazy" decoding="async" class="'+(path===e.po?"smart-portrait":"smart-landscape")+'" src="'+esc(url)+'">':"";
+  const meta=titleKind(e)+(e.year?' · '+e.year:"")+(layout!=="poster"&&e.runtime?' · '+e.runtime+' min':"");
+  const location=titleLocation(e);
+  const rating=titleFlags(e,{summary:true,rewatch:false});
   const first = e.firstSeen
     ? '<span class="smart-first"><span>First logged</span> <b>' + esc(fmtDate(e.firstSeen)) + '</b></span>'
     : "";
   return '<article class="card smart-title-card" data-k="' + esc(e.key) + '">' +
     '<button type="button" class="cmain" ' + (e.id ? 'data-id="' + esc(e.id) + '"' : 'data-custom-item="' + e.itemIndex + '"') + '>' +
-    '<span class="cimg smart-title-art"' + (list.catalogue && !path ? ' data-catalogue-art="' + esc(catalogueKey(e)) + '" data-art-layout="' + layout + '"' : "") + '>' + art + (e.rank ? '<span class="custom-rank" aria-label="' + (franchise ? "Watch position " : "Rank ") + e.rank + '">' + e.rank + '</span>' : "") + '</span>' +
+    '<span class="cimg smart-title-art"' + (list.catalogue && !path ? ' data-catalogue-art="' + esc(catalogueKey(e)) + '" data-art-layout="' + layout + '"' : "") + '>' + art + tileScore(e) + (e.rank ? '<span class="custom-rank" aria-label="' + (franchise ? "Watch position " : "Rank ") + e.rank + '">' + e.rank + '</span>' : "") + '</span>' +
     '<span class="smart-title-body">' +
       '<span class="smart-title-info"><span class="title">' + esc(e.title) + '</span>' +
-      '<span class="smart-title-meta">' + esc(meta) + '</span>' + (location ? '<span class="smart-title-meta smart-title-location" title="' + esc(locationText(e)) + '">' + esc(location) + '</span>' : "") + "</span>" +
+      '<span class="smart-title-meta">' + meta + '</span>' + (location ? '<span class="smart-title-meta smart-title-location">' + location + '</span>' : "") + "</span>" +
       '<span class="smart-title-stats"><span class="smart-view-status' + ((franchise ? e.completed : e.seen) ? " seen" : franchise && e.seen ? " watching" : franchise && e.watchlisted ? " saved" : "") + '" title="' + esc(e.kind === "tv" && e.seen ? "Latest diary status: " + viewStatus(e,false,franchise) : viewStatus(e,false,franchise)) + '">' +
       ((franchise ? e.completed : e.seen) ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : "") +
-      esc(viewStatus(e, layout === "poster", franchise)) + '</span>' + (custom && !e.id ? '<span class="custom-log-label">View title</span>' : "") + rating + '</span>' + first +
+      esc(viewStatus(e, layout === "poster", franchise)) + '</span>' + (custom && !e.id ? '<span class="custom-log-label">View title</span>' : "") + (rating ? '<span class="smart-personal-rating">'+rating+'</span>' : "") + '</span>' + first +
     '</span></button>' + (e.id || custom && !list.catalogue ? qaBtn(e, { custom: custom && !list.catalogue, id: list.id, item: custom ? list.items[e.itemIndex] : null }) : '') + '</article>';
 }
 
@@ -246,8 +244,7 @@ function paintDetail(l) {
   $("#smart-genre").value = state.genre;
   $("#smart-kind").value = state.kind;
   state.pool = titles;
-  $("#sd-toggle").hidden = franchise;
-  if (franchise) $("#sd-panel").hidden = true;
+  $("#sd-toggle").hidden = false;
   smartPanel.draw();
   $("#smart-pages").setAttribute("aria-label", custom ? "Custom List pages" : "Smart List pages");
   $("#smart-detail .vt").setAttribute("aria-label", custom ? "Custom List layout" : "Smart List layout");
@@ -265,7 +262,7 @@ function paintDetail(l) {
   document.querySelectorAll("[data-smart-layout]").forEach((b) =>
     b.setAttribute("aria-pressed", String(b.dataset.smartLayout === state.layout)));
 
-  const extraValues = franchise ? {} : state.extra;
+  const extraValues = state.extra;
   let base = titles.filter(e => (state.kind === "all" || e.kind === state.kind) && (!state.genre || e.genres.includes(state.genre)) && matchesExtra(e, extraValues));
   if (franchise) {
     if (state.filter === "remaining") base = base.filter(e => !e.completed && !e.upcoming);
@@ -277,6 +274,7 @@ function paintDetail(l) {
   $("#smart-random").disabled = !results.length;
   const visible = resultPage(state, results), grid = $("#smart-titles");
   grid.className = "grid" + (state.layout === "grid" ? "" : " " + state.layout);
+  $("#smart-cols").closest("label").hidden = state.layout !== "grid";
   if (!titles.length) {
     grid.innerHTML = custom
       ? '<div class="empty"><h2>No titles yet</h2><p>Add films and TV shows to build your collection.</p><button type="button" class="btn" data-act="smart-edit">Add titles</button></div>'
@@ -287,6 +285,7 @@ function paintDetail(l) {
     grid.innerHTML = visible.map((e) => titleCard(e, state.layout, custom, l)).join("");
   }
   if (l.catalogue) observeCatalogueArtwork(grid);
+  observeScores();
   // Refresh a sheet's return target if its card was replaced by a live update.
   if (wasNext && editor.sheetKind) editor.lastFocus = $("#franchise-detail-extra [data-act=franchise-next]") || $("[data-act=smart-back]");
   else if (lastKey && editor.sheetKind)
@@ -306,11 +305,12 @@ function updateSmartDetail(change) {
   if (!state || ui.view !== "lists") return;
   if (change) {
     Object.assign(state, change);
+    if (Object.hasOwn(change,"sort")) writePref("listSort:"+state.id,state.sort);
     if (!Object.hasOwn(change, "page")) state.page = 1;
   }
   const l = detailLists(state).find((x) => x.id === state.id);
   if (!l) return closeSmartDetail();
-  if (!state.franchise) rememberDetailFilters(state.id, state);
+  rememberDetailFilters(state.id, state);
   renderSmartDetail(l);
 }
 

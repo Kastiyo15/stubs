@@ -369,7 +369,7 @@ html[data-motion="full"] .smart-cover img {
   overflow-clip-margin: 5px;
 }
 #smart-titles:not(.poster, .list) {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--diary-width,232px)), 1fr));
 }
 #smart-titles.poster {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));

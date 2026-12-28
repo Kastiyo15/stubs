@@ -372,3 +372,25 @@
   .suggestion-main { flex:1 1 100%; }
   .suggestion-actions { margin-left:50px; }
 }
+
+/* Shared card metadata; keep compact poster/list variants readable. */
+.library-card .cimg { width:100%; }
+.library-card .card-location-row, .card-location { color:var(--mute); font-size:12px; overflow-wrap:anywhere; }
+.library-card .card-location-row { margin-top:5px; }
+.library-card .rating-group, .smart-personal-rating { display:inline-flex; gap:5px; align-items:center; flex-wrap:wrap; }
+.library-card .row-kind { display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center; }
+#seen-grid:not(.poster,.list) { grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--diary-width,232px)),1fr)); gap:14px; }
+#seen-grid .cbody { padding:12px 14px; }
+#seen-grid.poster .cbody { padding:8px 10px 10px; }
+#seen-grid.list .cbody { padding:10px 48px 10px 12px; }
+#seen-grid.list .watched-art { flex:0 0 clamp(70px,18%,110px); min-height:92px; width:auto; }
+#seen-grid.list .qa { top:calc(50% - 18px); right:8px; }
+#seen-grid.list .tags { display:none; }
+#seen-grid .watched-art img.broken { opacity:0; }
+#seen-grid.poster .meta { font-size:12px; }
+#seen-grid .title { overflow-wrap:anywhere; }
+@media(max-width:640px) {
+  #seen-grid:not(.poster,.list) { grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr)); gap:10px; }
+  #seen-grid.list .cbody { padding-right:44px; }
+  #seen-grid.poster .card-location { font-size:11px; }
+}

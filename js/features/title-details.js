@@ -343,7 +343,7 @@ function openDetail(id, opts) {
   refreshTitleCollection();
   refreshTitleFranchises();
   if ($("#detail-extra")) enhanceDetail(e);
-  if ((preview || e.wl || ctx) && e.tmdb && appState.config.tmdb.trim()) showProviders(e);
+  if (e.tmdb && appState.config.tmdb.trim()) showProviders(e);
   if (preview && !$("#detail-extra") && ctx.candidate.ov) hero.insertAdjacentHTML("afterend", '<p class="synopsis">' + esc(ctx.candidate.ov) + "</p>");
 }
 

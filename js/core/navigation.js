@@ -29,7 +29,7 @@ function applyLayout() {
     .forEach((b) =>
       b.setAttribute(
         "aria-pressed",
-        String(b.dataset.layout === (b.closest("#watch") ? watchLayout() : ui.layout)),
+        String(b.dataset.layout === (b.closest("#watch") ? watchLayout() : b.closest("#watched") ? ui.seenlayout : ui.layout)),
       ),
     );
 }

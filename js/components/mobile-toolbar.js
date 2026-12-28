@@ -8,12 +8,12 @@ const PHONE = matchMedia("(max-width: 640px)");
 
 const SETS = [
   { panel: "#df-panel", items: ["#sort", "#diary > .tb .vt"], more: "#diary-range .tb-more" },
-  { panel: "#seen-panel", items: ["#seensort"], more: "#seen-range .tb-more" },
+  { panel: "#seen-panel", items: ["#seensort", "#watched > .tb .vt"], more: "#seen-range .tb-more" },
   { panel: "#wf-panel", items: ["#wsort", "#watch > .tb .vt"], more: "#watch-range .tb-more" },
   {
     panel: "#sd-panel",
     items: ["#smart-kind", "#smart-genre", "#smart-sort", "#smart-detail .smart-controls .vt"],
-    more: null,
+    more: "#smart-result-bar .tb-more",
   },
 ];
 

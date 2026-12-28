@@ -22,6 +22,7 @@ const ui = {
   seenextra: {},
   seenFacet: null,
   seensort: "title",
+  seenlayout: "poster",
   wq: "",
   wkind: "all",
   wgenre: "",

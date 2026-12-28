@@ -13,8 +13,8 @@ const matchesExtra = (e, values) => matchesFilters(e, values, titleScore);
 const GROUPS = [
   ["People", ["cast", "directors"]],
   ["Title", ["genres", "release", "runtime", "countries", "languages", "originalLanguage"]],
-  ["Your library", ["tags", "review", "status"]],
-  ["Scores", ["score"]],
+  ["Your library", ["tags", "review", "status", "liked", "fav"]],
+  ["Scores", ["rating", "score"]],
 ];
 
 // Panels are <dialog>s: inline below the toolbar on large screens, a modal bottom
@@ -121,10 +121,9 @@ function createFilterPanel(o) {
     setPanel(el("panel"), v);
     el("toggle").setAttribute("aria-expanded", String(v));
   };
-  let pickerPool, pickerSearch = new Map(), stampRows, stamp = "", stampRevision = 0, lastChips, chipsNode;
+  let pickerRows = [], pickerStamp, pickerSearch = new Map(), stampRows, stamp = "", stampRevision = 0, lastChips, chipsNode;
   const pickerOptions = picker => {
-    const rows = o.rows(), k = picker.dataset.filterPicker;
-    if (pickerPool !== rows) { pickerPool = rows; pickerSearch.clear(); }
+    const rows = pickerRows, k = picker.dataset.filterPicker;
     if (!pickerSearch.has(k)) pickerSearch.set(k, createFilterChoiceSearch(filterOptions(k, rows)));
     const query = picker.querySelector("[data-picker-query]").value;
     const {matches,count} = pickerSearch.get(k)(query);
@@ -145,6 +144,7 @@ function createFilterPanel(o) {
       if (o.stableRows) {
         if (stampRows !== rows) { stampRows = rows; stamp = "pool:" + (++stampRevision); }
       } else stamp = rows.map((e) => (e.id ?? e.key) + "@" + (e.u ?? "")).join("|");
+      if (pickerStamp !== stamp) { pickerRows = rows; pickerStamp = stamp; pickerSearch.clear(); }
       drawExtraSelects(el("box"), o.keys, rows, values, stamp, o.searchableKeys || []);
     }
     const count = Object.keys(values).length + extra.length;

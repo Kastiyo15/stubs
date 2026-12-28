@@ -1,5 +1,5 @@
 import { reflow } from "../core/reflow.js";
-import { cardAttr, cardImage } from "../components/artwork.js";
+import { libraryCard } from "../components/title-card.js";
 import {
   FACETS,
   columns,
@@ -9,20 +9,18 @@ import {
   matchesExtra,
 } from "../components/filters.js";
 import { cardPage, diaryArt } from "../components/pagination.js";
-import { qaBtn } from "../components/quick-actions.js";
-import { personalStars } from "../components/ratings.js";
 import { MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, parseDate } from "../core/format.js";
 import { diaryEntries, keyer, uniq } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
-import { FAVI, favInfo } from "../features/favourites.js";
+import { favInfo } from "../features/favourites.js";
 import { epProgress } from "../features/progress.js";
 import { makeSearch } from "../features/search.js";
 import { renderCal } from "./calendar.js";
 import { epsCached } from "../services/omdb.js";
-import { observeScores, tileScore } from "../services/scores.js";
+import { observeScores } from "../services/scores.js";
 import { compareDiaryDates, compareTitles } from "../core/title-sort.js";
 import { titleScore } from "../components/filter-panel.js";
 import { rememberFilters } from "../core/filter-memory.js";
@@ -81,6 +79,7 @@ function drawBody() {
   const list = diaryEntries(),
     cal = ui.layout === "calendar";
   columns.hidden = ui.layout !== "grid";
+  $("#diary-size").hidden = cal;
   drawFilters(list);
   rememberFilters();
   const count =
@@ -170,55 +169,13 @@ function drawBody() {
     }
     const day = d ? d.getDate() : "–",
       mon = d ? MONTHS[d.getMonth()].slice(0, 3) : "";
-    html +=
-      '<div class="card"><button class="cmain" style="--card-fy:' +
-      Number(e.focus ?? 25) +
-      '%" data-id="' +
-      esc(e.id) +
-      '"><div class="cimg"' +
-      (diaryArt ? ' data-art="' + esc(cardImage(e)) + '"' : cardAttr(e)) +
-      '><span class="cdate"><b>' +
-      day +
-      "</b> " +
-      mon +
-      "</span>" +
-      tileScore(e) +
-      '</div><div class="cbody">' +
-      '<div class="t"><span class="title">' +
-      esc(e.title) +
-      "</span>" +
-      (e.year ? '<span class="yr">' + e.year + "</span>" : "") +
-      "</div>" +
-      '<div class="meta"><span class="row-kind"><span class="kind ' +
-      e.kind +
-      '">' +
-      (e.kind === "tv" ? "TV" + (e.seasons ? " · " + esc(e.seasons) : "") : "Film") +
-      "</span>" +
-      (e.kind === "tv" && e.status && e.status !== "completed" && latestTv.has(e.id)
-        ? '<span class="st-' + e.status + '">' + STATUS[e.status] + cardProg(e) + "</span>"
-        : "") +
-      '</span><span class="rating-group">' +
-      personalStars(e.rating) +
-      (e.liked ? '<span class="heart" aria-label="Liked">♥</span>' : "") +
-      (fvi.set.has(fvi.kf(e))
-        ? '<span class="favi" aria-label="Favourite" title="Favourite">' + FAVI + "</span>"
-        : "") +
-      (e.rewatch ? '<span aria-label="Rewatch" title="Rewatch">↻</span>' : "") +
-      '</span></div><span class="row-date">' +
-      esc(fmtDate(e.watched) || "Undated") +
-      "</span>" +
-      (e.review ? '<p class="rev">' + esc(e.review) + "</p>" : "") +
-      (e.genres.length
-        ? '<div class="tags">' +
-          e.genres
-            .slice(0, 4)
-            .map((g) => '<span class="tag">' + esc(g) + "</span>")
-            .join("") +
-          "</div>"
-        : "") +
-      "</div></button>" +
-      qaBtn(e) +
-      "</div>";
+    html += libraryCard(e,{
+      mode:"diary",layout:ui.layout,lazyBackground:!!diaryArt,
+      dateBadge:'<span class="cdate"><b>'+day+'</b> '+mon+'</span>',
+      statusHtml:e.kind === "tv" && e.status && e.status !== "completed" && latestTv.has(e.id)
+        ? '<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+'</span>' : "",
+      favourite:fvi.set.has(fvi.kf(e)),summary:!!ui.facet&&!byView
+    });
   }
   el.innerHTML = html;
   observeScores();

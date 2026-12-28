@@ -348,3 +348,7 @@ html:has(#tools[open]) {
   place-items: center;
   flex-shrink: 0;
 }
+
+.backup-row { flex-wrap:wrap; }
+.backup-row > span { flex:1 0 100%; }
+#restore-confirm { display:block; margin-top:6px; width:100%; }

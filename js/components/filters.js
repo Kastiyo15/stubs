@@ -1,7 +1,7 @@
 import { scrollPage } from "../core/page-scroll.js";
 import { matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel } from "../core/title-location.js";
 import { FILTERS as FILTERS_ALL, activeFilters } from "../core/title-filters.js";
-import { bindPanel, chipsHtml, drawExtraSelects, matchesExtra as matchesSharedExtra, setPanel } from "./filter-panel.js";
+import { createFilterPanel, matchesExtra as matchesSharedExtra } from "./filter-panel.js";
 import { reflow } from "../core/reflow.js";
 import { diaryNav } from "./pagination.js";
 import { stars } from "./ratings.js";
@@ -12,15 +12,23 @@ import { render } from "../core/navigation.js";
 import { ui } from "../core/state.js";
 import { renderDiary } from "../pages/diary.js";
 
-const dfPanel = $("#df-panel"),
-  dfToggle = $("#df-toggle"),
-  columns = $("#diary-cols");
+const columns = $("#diary-cols");
 
-function expandFilters(open) {
-  setPanel(dfPanel, open);
-  dfToggle.setAttribute("aria-expanded", String(open));
-}
-
+const diaryPanel = createFilterPanel({
+  ids:{toggle:"#df-toggle",panel:"#df-panel",box:"#extra-filters",chips:"#active-filters",clear:"#df-clear",badge:"#df-num"},
+  keys:Object.keys(FILTERS_ALL).filter(k=>!["rating","liked","fav"].includes(k)),
+  rows:diaryEntries, searchableKeys:["cast","directors"], values:()=>ui.extra,
+  apply:next=>{ui.extra=next;renderDiary();},
+  reset:()=>{Object.assign(ui,{extra:{},facet:null,kind:"all",liked:false,watching:false,fav:false,fy:"all",fm:"all",fr:"any",cm:"",cd:""});renderFilters();renderDiary();},
+  extra:()=>{
+    const active=[];
+    if(ui.fy!=="all")active.push(["fy",ui.fy]);
+    if(ui.fm!=="all")active.push(["fm",MONTHS[+ui.fm-1]]);
+    if(ui.fr!=="any")active.push(["fr",$("#fr").selectedOptions[0]?.textContent || ui.fr]);
+    return active;
+  },
+  clearExtra:k=>{ui[k]=k==="fr"?"any":"all";ui.cm=ui.cd="";renderFilters();renderDiary();}
+});
 function renderFilters() {
   const years = [
     ...new Set(
@@ -110,48 +118,20 @@ function gotoFacet(f, v, fromStats) {
   render();
 }
 
-function drawFilters(list) {
-  const active = activeFilters(ui.extra);
-  if (!dfPanel.hidden)
-    drawExtraSelects($("#extra-filters"), Object.keys(FILTERS_ALL), list, ui.extra, list.map((e) => e.id + "@" + e.u).join("|"));
-  // Type and the Watching / Liked / Favourites chips are always visible in the toolbar.
-  if (ui.fy !== "all") active.push(["fy", ui.fy]);
-  if (ui.fm !== "all") active.push(["fm", MONTHS[+ui.fm - 1]]);
-  if (ui.fr !== "any") active.push(["fr", $("#fr").selectedOptions[0].textContent]);
-  $("#active-filters").innerHTML = chipsHtml(active);
-}
+function drawFilters() { diaryPanel.draw(); }
 
 function matchesExtra(e) {
   return matchesSharedExtra(e, ui.extra);
 }
 
 function initFilters() {
-  bindPanel(dfPanel, dfToggle, () => {
-    expandFilters(false);
-    dfToggle.focus();
-  });
-
-  $("#df-clear").onclick = () => {
-    ui.extra = {};
-    ui.facet = null;
-    Object.assign(ui, {
-      kind: "all",
-      liked: false,
-      watching: false,
-      fav: false,
-      fy: "all",
-      fm: "all",
-      fr: "any",
-      cm: "",
-      cd: "",
-    });
-    renderFilters();
-    renderDiary();
-  };
+  diaryPanel.init();
 
   for (const [key, id, target] of [
     ["gridColumns", "diary-cols", "list"],
     ["watchColumns", "watch-cols", "wlist"],
+    ["watchedColumns", "seen-cols", "seen-grid"],
+    ["listDetailColumns", "smart-cols", "smart-titles"],
     ["listColumns", "lists-cols", "llist"],
   ]) {
     const menu = $("#" + id);
@@ -176,27 +156,7 @@ function initFilters() {
     };
   }
 
-  dfToggle.onclick = () => {
-    expandFilters(dfPanel.hidden);
-    drawFilters(diaryEntries());
-  };
 
-  $("#extra-filters").onchange = ({ target: t }) => {
-    if (t.value) ui.extra[t.dataset.extra] = t.value;
-    else delete ui.extra[t.dataset.extra];
-    renderDiary();
-  };
-
-  $("#active-filters").onclick = (ev) => {
-    const k = ev.target.dataset.removeFilter;
-    if (!k) return;
-    if (k === "all") return $("#df-clear").click();
-    if (k in FILTERS_ALL) delete ui.extra[k];
-    else ui[k] = k === "fr" ? "any" : ["kind", "fy", "fm"].includes(k) ? "all" : false;
-    ui.cm = ui.cd = "";
-    renderFilters();
-    renderDiary();
-  };
 }
 
 export {

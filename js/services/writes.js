@@ -18,7 +18,7 @@ function saveRecord(collection, record, defer, repairBase) {
   const index = records.findIndex((item) => item.id === id);
   const previous = records[index];
   const removedAt = tomb[id];
-  const next = { ...record, u: Date.now() };
+  const next = { ...record, u: Math.max(Date.now(), (Number(previous?.u) || 0) + 1, (Number(removedAt) || 0) + 1) };
   delete next.repairBase;
   if (collection === "entries" && Number.isFinite(repairBase)) {
     next.repairBase = repairBase;
@@ -45,7 +45,7 @@ function removeRecord(collection, id) {
   const prior = structuredClone(appState.store);
   appState.store[collection] = appState.store[collection].filter((item) => item.id !== id);
   // Keep a deletion timestamp so another device cannot resurrect an older copy.
-  appState.store.tomb[id] = Date.now();
+  appState.store.tomb[id] = Math.max(Date.now(), (Number(prior[collection].find(x=>x.id===id)?.u) || 0)+1, (Number(prior.tomb[id]) || 0)+1);
   if (!persist()) {
     appState.store = prior;
     return false;

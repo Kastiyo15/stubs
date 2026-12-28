@@ -10,7 +10,7 @@ import { toast } from "./toast.js";
 import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { handpickedLists, withoutListItem } from "../core/lists.js";
-import { uid } from "../core/format.js";
+import { fmtDate, uid } from "../core/format.js";
 import { copyName } from "../core/smart-list-model.js";
 import { smartEdit, smartLists } from "../features/smart-lists.js";
 import { revealListType } from "../pages/lists.js";
@@ -156,7 +156,7 @@ function qBody() {
     qItem("view", QIC.check, "View title") +
     qItem("edit", QIC.edit, e.watched ? "Edit viewing" : "Edit watched title") +
     qItem("fav", QIC.crown, fv ? "Remove from favourites" : "Add to favourites", fv ? " on" : "") +
-    qItem("like", QIC.heart, e.liked ? "Unlike viewing" : "Like viewing", e.liked ? " on" : "") +
+    qItem("like", QIC.heart, (e.liked ? "Unlike viewing" : "Like viewing") + (qm.context && e.watched ? " · " + esc(fmtDate(e.watched)) : ""), e.liked ? " on" : "") +
     qItem("again", QIC.again, e.watched ? "Log another viewing" : "Log a viewing") +
     qItem("lists", QIC.list, "Add to list…") +
     destructive

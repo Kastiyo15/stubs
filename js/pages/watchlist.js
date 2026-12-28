@@ -1,8 +1,6 @@
-import { locationText } from "../core/title-location.js";
 import { reflow } from "../core/reflow.js";
-import { cardAttr, cardImage } from "../components/artwork.js";
+import { libraryCard } from "../components/title-card.js";
 import { cardPage, diaryArt, watchLayout } from "../components/pagination.js";
-import { qaBtn } from "../components/quick-actions.js";
 import { createFilterPanel, matchesExtra, titleScore } from "../components/filter-panel.js";
 import { compareTitles } from "../core/title-sort.js";
 import { TITLE_FILTERS } from "../core/title-filters.js";
@@ -11,7 +9,7 @@ import { wlAll } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { makeSearch } from "../features/search.js";
 import { paintSug } from "../features/suggestions.js";
-import { observeScores, tileScore } from "../services/scores.js";
+import { observeScores } from "../services/scores.js";
 import { rememberFilters } from "../core/filter-memory.js";
 
 /* ---------- watchlist ---------- */
@@ -22,7 +20,8 @@ function resetWatchFilters() {
 
 const watchPanel = createFilterPanel({
   ids: { toggle: "#wf-toggle", panel: "#wf-panel", box: "#wextra-filters", chips: "#watch-active", clear: "#wf-clear", badge: "#wf-num" },
-  keys: ["genres", ...TITLE_FILTERS],
+  keys: ["genres","cast","directors","tags", ...TITLE_FILTERS],
+  searchableKeys:["cast","directors"],
   rows: wlAll,
   values: () => ui.wextra,
   apply: (next) => {
@@ -91,44 +90,7 @@ function drawBody() {
             esc(date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })) +
             "</span>"
           : "";
-      return (
-        '<div class="card wl"><button class="cmain" style="--card-fy:' +
-        Number(e.focus ?? 25) +
-        '%" data-id="' +
-        esc(e.id) +
-        '"><div class="cimg"' +
-        (diaryArt ? ' data-art="' + esc(cardImage(e)) + '"' : cardAttr(e)) +
-        ">" +
-        added +
-        tileScore(e) +
-        '</div><div class="cbody"><div class="t"><span class="title">' +
-        esc(e.title) +
-        "</span></div>" +
-        '<div class="wl-meta"><span class="kind ' +
-        e.kind +
-        '">' +
-        (e.kind === "tv" ? "TV" : "Film") +
-        "</span>" +
-        (e.year ? " · " + e.year : "") +
-        (locationText(e, true) ? '<span class="wl-location" title="' + esc(locationText(e)) + '"> · ' + esc(locationText(e, true)) + "</span>" : "") +
-        "</div>" +
-        (e.note ? '<p class="rev">' + esc(e.note) + "</p>" : "") +
-        (e.genres.length
-          ? '<div class="tags">' +
-            e.genres
-              .slice(0, 3)
-              .map((g) => '<span class="tag">' + esc(g) + "</span>")
-              .join("") +
-            "</div>"
-          : "") +
-        '</div></button><button type="button" class="btn pri sm wl-act" data-act="login" data-id="' +
-        esc(e.id) +
-        '" aria-label="Log title · ' +
-        esc(e.title) +
-        '">Log title</button>' +
-        qaBtn(e) +
-        "</div>"
-      );
+      return libraryCard(e,{mode:"watch",layout:watchLayout(),lazyBackground:!!diaryArt,dateBadge:added});
     })
     .join("");
   observeScores();

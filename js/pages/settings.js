@@ -222,10 +222,18 @@ function saveSettings() {
     return;
   }
   const previous = appState.config;
+  const path = v("#c-path").replace(/^\/+/, "") || "diary.json", token = v("#c-token");
+  const targetChanged = repo.toLowerCase() !== previous.repo.trim().toLowerCase() || path !== previous.path.trim();
+  const hasData = appState.store.entries.length || appState.store.lists.length || Object.keys(appState.store.tomb).length;
+  if (repo && token && hasData && (targetChanged || !previous.token.trim()) &&
+      !window.confirm("Connect this diary to " + repo + "/" + path + "? This will merge the current local library (including deletions) with that file. Only continue if it belongs to you. To use another person's diary, use a separate browser profile. Export a backup first if unsure.")) {
+    setNote("", "Connection cancelled. No settings or diary changes were made.");
+    return;
+  }
   appState.config = {
     repo,
-    path: v("#c-path").replace(/^\/+/, "") || "diary.json",
-    token: v("#c-token"),
+    path,
+    token,
     tmdb: v("#c-tmdb"),
     omdb: v("#c-omdb"),
     region: /^[A-Za-z]{2}$/.test(v("#c-region")) ? v("#c-region").toUpperCase() : "GB",

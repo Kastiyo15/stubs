@@ -102,6 +102,8 @@ function titleHistory(rep, group) {
     status: diary[0]?.status || "",
     fav: diary.some((e) => e.fav),
     liked: diary.some((e) => e.liked),
+    cast: [...new Set(all.flatMap(e=>e.cast||[]))],
+    directors: [...new Set(all.flatMap(e=>e.directors||[]))],
     genres: [...new Set(all.flatMap((e) => e.genres))],
     tags: [...new Set(all.flatMap((e) => e.tags))],
   };

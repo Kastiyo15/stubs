@@ -1,9 +1,8 @@
 import { popup, tool } from "../components/dialog.js";
 import { $ } from "../core/dom.js";
-import { all, uniq } from "../core/library.js";
-import { appState, ui } from "../core/state.js";
+import { all, diaryEntries, wlAll } from "../core/library.js";
+import { appState, ui, viewState } from "../core/state.js";
 import { render } from "../core/navigation.js";
-import { renderDiary } from "../pages/diary.js";
 import { tmdb } from "./tmdb.js";
 
 // Fetch only nearby titles. Share pending requests across duplicate cards and detail sheets.
@@ -139,7 +138,10 @@ async function showPublicScore(e, box, data) {
 }
 
 async function loadScores() {
-  const todo = uniq(all()).filter((e) => e.tmdb && !cachedScore(scorePath(e)));
+  const origin = ui.view;
+  const rows = origin === "watch" ? wlAll() : origin === "lists" && viewState.smartDetail ? viewState.smartDetail.pool || [] : origin === "diary" ? diaryEntries() : all();
+  const paths = [...new Set(rows.filter(e => Number.isSafeInteger(e.tmdb) && e.tmdb > 0).map(scorePath))];
+  const todo = paths.filter(path => !cachedScore(path));
   popup(
     "TMDB scores",
     appState.config.tmdb.trim()
@@ -154,16 +156,15 @@ async function loadScores() {
     b.disabled = true;
     let ok = 0,
       fail = 0;
-    for (const e of todo) {
+    for (const path of todo) {
       if (!b.isConnected || !tool.open || fail >= 3) break;
       b.textContent = "Checking " + (ok + fail + 1) + " of " + todo.length;
-      if (await requestScore(scorePath(e), b)) ok++;
+      if (await requestScore(path)) ok++;
       else fail++;
       await new Promise((r) => setTimeout(r, 100));
     }
     b.textContent = "Loaded " + ok + " of " + todo.length;
-    if (ui.view === "diary") renderDiary();
-    else if (ui.view === "watch" || ui.view === "lists") render();
+    if (ui.view === origin && ["diary","watched","watch","lists"].includes(origin)) render();
   };
 }
 

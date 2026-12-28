@@ -35,11 +35,11 @@ function initPreferences() {
   ui.extra = {};
   restoreFilters();
 
-  for (const k of ["wlayout", "sort", "wsort", "seensort", "lsort", "collectionSort", "franchiseSort"]) {
+  for (const k of ["wlayout", "seenlayout", "sort", "wsort", "seensort", "lsort", "collectionSort", "franchiseSort"]) {
     try {
       const saved = localStorage.getItem("stubs:" + k), v = LEGACY_SORTS[saved] || saved;
       if (
-        k === "wlayout"
+        ["wlayout","seenlayout"].includes(k)
           ? ["grid", "list", "poster"].includes(v)
           : [...$("#" + k).options].some((o) => o.value === v)
       )

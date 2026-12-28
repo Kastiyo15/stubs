@@ -1,3 +1,4 @@
+import { watchedNav } from "../pages/watched.js";
 import { repairImported, reviewUnlinked } from "../features/import-repair.js";
 import { handleFranchiseIntegration } from "../features/franchise-integrations.js";
 import { newFranchise, toggleFranchiseFollow } from "../pages/franchises.js";
@@ -133,11 +134,11 @@ function initClicks() {
     }
     if (t.dataset.page) return goDiaryPage(+t.dataset.page);
     if (t.dataset.layout) {
-      const watch = !!t.closest("#watch"),
-        k = watch ? "wlayout" : "layout";
+      const watch = !!t.closest("#watch"), seen=!!t.closest("#watched"),
+        k = watch ? "wlayout" : seen ? "seenlayout" : "layout";
       if (t.dataset.layout !== ui[k]) {
-        (watch ? watchNav : diaryNav).scroll = 0;
-        if (!watch) ui.cm = ui.cd = "";
+        (watch ? watchNav : seen ? watchedNav : diaryNav).scroll = 0;
+        if (!watch && !seen) ui.cm = ui.cd = "";
       }
       ui[k] = t.dataset.layout;
       remember(k);

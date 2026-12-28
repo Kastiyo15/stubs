@@ -31,7 +31,13 @@ function prefer(a, b, entries) {
   }
   return timestamp(a) > timestamp(b);
 }
-const revision = (record) => record.id + ":" + timestamp(record);
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])]));
+  return value;
+}
+const revision = (record) => JSON.stringify(canonical(record));
 
 // Record order is irrelevant when deciding whether another sync is needed.
 function sig(data) {
@@ -44,4 +50,4 @@ function sig(data) {
   ]);
 }
 
-export { merge, sig };
+export { canonical, merge, sig };

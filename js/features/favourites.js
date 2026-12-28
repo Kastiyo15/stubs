@@ -28,7 +28,7 @@ function setFav(e, on) {
   const snap = appState.store.entries.slice(),
     now = Date.now();
   appState.store.entries = appState.store.entries.map((x) =>
-    ids.has(String(x.id)) ? Object.assign({}, x, { fav: !!on, u: now }) : x,
+    ids.has(String(x.id)) ? Object.assign({}, x, { fav: !!on, u: Math.max(now,(Number(x.u)||0)+1) }) : x,
   );
   if (persist()) {
     markDirty();
