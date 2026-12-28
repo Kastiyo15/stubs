@@ -18,3 +18,12 @@ export function newestFirst(a,b) {
     (b.u||0)-(a.u||0)||String(a.id).localeCompare(String(b.id));
 }
 export const isCompleted=e=>!e.wl&&(e.kind==="film"||e.status==="completed");
+
+const plainName = (t) => t.kind + "|" + String(t.title || "").trim().toLowerCase() + "|" + (Number(t.year) || "");
+// Answers "have I seen this?" for any number of titles after one look through
+// the library. A show still being watched counts as not seen.
+export function seenCheck(library) {
+  const seen = new Set();
+  for (const e of library) if (!e.wl && e.status !== "watching") { seen.add(plainName(e)); if (e.tmdb) seen.add(e.kind + "#" + e.tmdb); }
+  return (t) => (t.tmdb ? seen.has(t.kind + "#" + t.tmdb) : false) || seen.has(plainName(t));
+}

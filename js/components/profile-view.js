@@ -17,32 +17,43 @@ export function avatar(p, size = "") {
 export const profileHead = (p, extra = "") =>
   '<div class="profile-head">' + avatar(p, "big") + '<div><h2>' + esc(text(p.name)) + '</h2><p class="note">@' + esc(text(p.username)) + "</p>" +
   (text(p.bio) ? '<p class="profile-bio">' + esc(p.bio) + "</p>" : "") + extra + "</div></div>";
-export const posterRow = (titles) => '<ul class="profile-posters">' + rows(titles).map((t) => {
+// With `open`, a title is a button that opens its details.
+const opener = (t, open, body, extra = "") => (open && t.tmdb ? '<button type="button" class="title-open' + extra + '" data-title="' +
+  esc(JSON.stringify({ kind: t.kind === "tv" ? "tv" : "film", tmdb: Number(t.tmdb) || 0, title: text(t.title), year: Number(t.year) || "", po: safeImg(text(t.po)) || "" })) + '">' + body + "</button>" : body);
+// Covered when the reader hasn't seen the title, because it may give things away.
+export const reviewText = (review, covered) => (!text(review) ? "" : covered
+  ? '<details class="review-cover"><summary>Show review · not watched yet</summary><p class="profile-review">' + esc(review) + "</p></details>"
+  : '<p class="profile-review">' + esc(review) + "</p>");
+export const posterItems = (titles, open) => rows(titles).map((t) => {
   const po = safeImg(text(t.po)), name = text(t.title), year = Number(t.year) || 0;
-  return "<li>" + (po ? '<img alt="" loading="lazy" src="' + IMG + "w185" + po + '">' : '<span class="noposter" aria-hidden="true"></span>') +
-    "<span>" + esc(name) + (year ? " <small>" + year + "</small>" : "") + "</span></li>";
-}).join("") + "</ul>";
+  return "<li>" + opener(t, open, (po ? '<img alt="" loading="lazy" src="' + IMG + "w185" + po + '">' : '<span class="noposter" aria-hidden="true"></span>') +
+    "<span>" + esc(name) + (year ? " <small>" + year + "</small>" : "") + "</span>") + "</li>";
+}).join("");
+export const posterRow = (titles, open) => '<ul class="profile-posters">' + posterItems(titles, open) + "</ul>";
 const section = (title, body) => '<section class="profile-part"><h3>' + title + "</h3>" + body + "</section>";
 const count = (n, one, many) => number(n) + " " + (n === 1 ? one : many);
 
-function activityRow(a) {
+// opts: open (titles are buttons), covered(title), who (HTML naming the person).
+export function activityRow(a, opts = {}) {
   const po = safeImg(text(a.po)), rating = okRating(a.rating), year = Number(a.year) || 0;
   return '<li class="profile-log">' + (po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + po + '">' : '<span class="noposter" aria-hidden="true"></span>') +
-    "<div><b>" + esc(text(a.title)) + "</b>" + (year ? " <small>" + year + "</small>" : "") + '<p class="note">' + esc(fmtDate(okDate(a.watched))) +
+    "<div>" + (opts.who || "") + opener(a, opts.open, "<b>" + esc(text(a.title)) + "</b>" + (year ? " <small>" + year + "</small>" : ""), " text") + '<p class="note">' + esc(fmtDate(okDate(a.watched))) +
     (rating ? ' <span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : "") + "</p>" +
-    (text(a.review) ? '<p class="profile-review">' + esc(a.review) + "</p>" : "") + "</div></li>";
+    reviewText(a.review, opts.covered?.(a)) + "</div></li>";
 }
-export function profileView(v) {
+// opts.more adds buttons for the rest of each part; the others are as above.
+export function profileView(v, opts = {}) {
+  const more = (part, on, list = "") => (opts.more && on ? '<button type="button" class="btn sm profile-more" data-more="' + part + '" data-list="' + esc(list) + '">Show more</button>' : "");
   let out = profileHead(v);
   if (rows(v.favourites).length) for (const [kind, title] of [["film", "Favourite films"], ["tv", "Favourite shows"]]) {
     const picked = v.favourites.filter((t) => (t.kind === "tv" ? "tv" : "film") === kind);
-    if (picked.length) out += section(title, posterRow(picked));
+    if (picked.length) out += section(title, posterRow(picked, opts.open));
   }
   if (Array.isArray(v.activity)) out += section("Recent activity", '<p class="note">' + count(v.watched, "title", "titles") + " watched · " + count(v.rated, "rating", "ratings") +
     (Number.isFinite(v.reviewed) ? " · " + count(v.reviewed, "review", "reviews") : "") + "</p>" +
-    (v.activity.length ? '<ul class="profile-logs">' + v.activity.map(activityRow).join("") + "</ul>" : ""));
-  if (Array.isArray(v.watchlist)) out += section("Watchlist", '<p class="note">' + count(v.saved, "title", "titles") + (v.saved > v.watchlist.length ? ", first " + v.watchlist.length + " shown" : "") + "</p>" + posterRow(v.watchlist));
+    (v.activity.length ? '<ul class="profile-logs">' + v.activity.map((a) => activityRow(a, opts)).join("") + "</ul>" + more("activity", v.activity.length >= 30) : ""));
+  if (Array.isArray(v.watchlist)) out += section("Watchlist", '<p class="note">' + count(v.saved, "title", "titles") + (!opts.more && v.saved > v.watchlist.length ? ", first " + v.watchlist.length + " shown" : "") + "</p>" + posterRow(v.watchlist, opts.open) + more("watchlist", v.saved > v.watchlist.length));
   for (const l of rows(v.lists)) out += section(esc(text(l.name) || "Untitled list"), '<p class="note">' + count(l.count, "title", "titles") + "</p>" +
-    (text(l.desc) ? "<p>" + esc(l.desc) + "</p>" : "") + posterRow(l.items));
+    (text(l.desc) ? "<p>" + esc(l.desc) + "</p>" : "") + posterRow(l.items, opts.open) + more("list", l.count > rows(l.items).length, text(l.id)));
   return '<div class="profile-view">' + out + "</div>";
 }

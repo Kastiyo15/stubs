@@ -1,4 +1,4 @@
-// Friends, requests and blocks. Everything comes from the account each time, and
+// Friends, requests, blocks and what friends have shared. Everything comes from the account each time, and
 // nothing about other people is kept in the browser after the page closes.
 import { askAccount } from "./profile.js";
 
@@ -21,4 +21,13 @@ export const findPeople = async (words) => (await call("stubs_find_people", { wo
 export const viewPerson = (person) => call("stubs_view_person", { person });
 export const connectWith = (person, action) => call("stubs_connect", { person, action });
 export const requestCount = () => call("stubs_request_count", {});
+const callActivity = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-1C");
+// 30 viewings at a time, newest first. `last` is the last one already shown.
+export async function readFeed(last) {
+  const { items, people } = await callActivity("stubs_friend_feed", { after: last ? { watched: last.watched, person: last.person.id, id: last.id } : null, known: known() });
+  const who = new Map(people.map((p) => [p.id, withPhoto(p)]));
+  return items.map((x) => ({ ...x, person: who.get(x.person) || { id: x.person } }));
+}
+export const friendsOnTitle = async (media, title) => (await callActivity("stubs_title_friends", { media, title, known: known() })).map((x) => ({ ...x, person: withPhoto(x.person) }));
+export const morePerson = (person, part, after, list = null) => callActivity("stubs_person_more", { person, part, after, list });
 export const forgetPeople = () => photos.clear();

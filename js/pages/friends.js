@@ -1,18 +1,24 @@
 // Finding people, answering requests and opening a friend's profile. What anyone
 // can see is decided by the database; this page only shows what it is given.
 import { popup, tool } from "../components/dialog.js";
-import { avatar, profileView } from "../components/profile-view.js";
+import { activityRow, avatar, posterItems, profileView } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
+import { raw } from "../core/library.js";
+import { seenCheck } from "../core/title-identity.js";
 import { ui } from "../core/state.js";
 import { okDate } from "../core/validation.js";
+import { suggestionInfo } from "../features/suggestion-details.js";
+import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
-import { connectWith, findPeople, forgetPeople, readPeople, requestCount, viewPerson } from "../services/friends.js";
+import { connectWith, findPeople, forgetPeople, morePerson, readFeed, readPeople, requestCount, viewPerson } from "../services/friends.js";
 import { statNote } from "../stats/charts.js";
 
 // people: undefined until read, null when this account has no profile.
 let people, owner = "", problem = "", reading = false, painted = "", waiting = 0, changes = 0;
+// feed: undefined until read. `shown` grows as more is asked for.
+let feed, feedEnd = false, feedNote = "", shown = 6;
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
 const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
@@ -44,6 +50,7 @@ function html() {
   if (!people) return empty("Create a profile first", "Friends need a name to find and recognise you by. You choose what they can see.", '<button type="button" class="btn pri" id="friends-profile" data-friend="profile">Go to Profile</button>');
   const { friends, received, sent, blocked } = people;
   return '<div class="setpage">' + (received.length ? panel("fr-in", "Friend requests", list(received, "received") + '<p class="note">Accepting lets each of you see what the other shares with friends.</p>') : "") +
+    (friends.length ? panel("fr-feed", "What friends are watching", '<div id="friend-feed"></div>') : "") +
     panel("fr-find", "Find people", '<input type="text" inputmode="search" enterkeyhint="search" id="friend-q" placeholder="Name or username" aria-label="Find people by name or username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="50"><div id="friend-results" aria-live="polite"></div>') +
     panel("fr-all", "Your friends" + (friends.length ? " · " + friends.length : ""), friends.length ? list(friends, "friends", (p) => "Friends since " + esc(fmtDate(okDate(p.since)))) : '<p class="hint">No friends yet. Search for someone by name or username, or tell them yours.</p>') +
     (sent.length ? panel("fr-out", "Waiting for an answer", list(sent, "sent")) : "") +
@@ -52,6 +59,32 @@ function html() {
 function paintResults() {
   const box = $("#friend-results"), next = resultsHtml();
   if (box && box.innerHTML !== next) box.innerHTML = next;
+}
+const named = (p) => '<button type="button" class="feed-who" data-friend="open" data-person="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p, "small") + "<b>" + esc(p.name) + "</b></button>";
+// Reviews of titles the reader hasn't seen are covered.
+function unseen() { const seen = seenCheck(raw()); return (t) => !seen(t); }
+function paintFeed() {
+  const box = $("#friend-feed");
+  if (!box) return;
+  const covered = unseen();
+  const next = !feed ? '<p class="hint" role="status">' + (feedNote ? esc(feedNote) : "Loading…") + "</p>"
+    : !feed.length ? '<p class="hint">Nothing from the last year yet. Viewings appear here when friends log them with a date and share their activity.</p>'
+    : '<ul class="profile-logs">' + feed.slice(0, shown).map((x) => activityRow(x, { open: true, covered, who: named(x.person) })).join("") + "</ul>" +
+      (feedNote ? '<p class="hint">' + esc(feedNote) + "</p>" : "") + (feed.length > shown || !feedEnd ? '<button type="button" class="btn sm profile-more" data-friend="feed">Show more</button>' : "");
+  // Compared with what was drawn, so an opened review stays open.
+  if (box.drawn !== next) box.innerHTML = box.drawn = next;
+}
+async function loadFeed(last) {
+  const id = cloudState().accountId;
+  try {
+    const rows = await readFeed(last);
+    if (id !== cloudState().accountId) return;
+    feed = last ? feed.concat(rows) : rows;
+    feedEnd = rows.length < 30;
+    feedNote = "";
+    if (!last) shown = 6;
+  } catch (e) { feedNote = e.message; }
+  paintFeed();
 }
 function paint() {
   if (ui.view !== "friends") return;
@@ -66,6 +99,7 @@ function paint() {
     if (input && q) { q.focus({ preventScroll: true }); q.setSelectionRange(at, at); }
   }
   paintResults();
+  paintFeed();
 }
 function setWaiting(n) {
   waiting = Number(n) || 0;
@@ -93,6 +127,7 @@ async function load() {
   finally { reading = false; }
   if (again) return load();
   paint();
+  if (people?.friends.length && !problem) await loadFeed(); else feed = undefined;
 }
 export function renderFriends(switching) {
   if (switching) void load(); else paint();
@@ -110,9 +145,10 @@ async function check() {
 export function friendsAccountChanged() {
   const { accountId, live } = cloudState();
   if (owner !== accountId) {
-    people = undefined; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    people = feed = undefined; feedNote = ""; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
     searchTurn++;
     forgetPeople();
+    forgetTitleFriends();
     setWaiting(0);
   }
   if (live) void check();
@@ -162,6 +198,13 @@ function confirmPanel(action, p) {
     if (await act(action, p.id)) { if (yes.isConnected) tool.close(); } else yes.disabled = false;
   };
 }
+// Opens a friend's title in the usual details panel. True when it was one.
+function openTitle(ev) {
+  const b = ev.target.closest("[data-title]");
+  if (!b) return false;
+  suggestionInfo(JSON.parse(b.dataset.title), { feedback: false });
+  return true;
+}
 export async function openPerson(id, name = "Profile") {
   popup(name, '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");
   const box = tool.querySelector("#person-view");
@@ -171,10 +214,28 @@ export async function openPerson(id, name = "Profile") {
   if (!box.isConnected) return;
   if (!v) { box.innerHTML = statNote("This profile isn’t available."); return; }
   const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
-  const p = { id, name: v.name };
+  const p = { id, name: v.name }, view = { open: true, more: true, covered: v.connection === "self" ? null : unseen() };
   box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("remove", id, "Remove friend", v.name) : "") +
-    (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v) +
+    (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v, view) +
     (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
+  let end = v.activity?.at(-1);
+  box.onclick = async (ev) => {
+    if (openTitle(ev)) return;
+    const b = ev.target.closest("[data-more]"), part = b?.dataset.more;
+    if (!b) return;
+    const ul = b.previousElementSibling;
+    b.disabled = true;
+    try {
+      const rows = await morePerson(id, part, part === "activity" ? { watched: end.watched, id: end.id } : { skip: ul.children.length }, b.dataset.list || null);
+      if (!b.isConnected) return;
+      if (part === "activity" && rows.length) end = rows.at(-1);
+      const first = ul.children.length;
+      ul.insertAdjacentHTML("beforeend", part === "activity" ? rows.map((a) => activityRow(a, view)).join("") : posterItems(rows, true));
+      b.hidden = rows.length < (part === "activity" ? 30 : 60);
+      ul.children[first]?.querySelector("button")?.focus({ preventScroll: true });
+    } catch (e) { toast(e.message); }
+    b.disabled = false;
+  };
   box.querySelector(".person-acts").onclick = async (ev) => {
     const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend;
     if (!b) return;
@@ -187,12 +248,21 @@ export async function openPerson(id, name = "Profile") {
 export function initFriends(go) {
   const el = $("#friends");
   el.addEventListener("click", async (ev) => {
+    if (openTitle(ev)) return;
     const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend, id = b?.dataset.person;
     if (!b) return;
     if (action === "profile") return go("v-profile");
     if (action === "retry") { people = undefined; return void load(); }
     if (action === "open") return void openPerson(id, b.querySelector("b").textContent);
     b.disabled = true;
+    if (action === "feed") {
+      const had = shown;
+      shown += 12;
+      if (feed.length < shown && !feedEnd) await loadFeed(feed.at(-1)); else paintFeed();
+      $("#friend-feed")?.querySelectorAll(".profile-log")[had]?.querySelector("button")?.focus({ preventScroll: true });
+      if (b.isConnected) b.disabled = false;
+      return;
+    }
     await act(action, id);
     if (b.isConnected) b.disabled = false;
   });

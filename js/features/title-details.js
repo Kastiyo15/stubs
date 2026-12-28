@@ -39,6 +39,7 @@ import { regionCode, showProviders } from "../services/streaming.js";
 import { mediaDetails } from "../services/tmdb.js";
 import { saveEntry } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
+import { showTitleFriends } from "./title-friends.js";
 import { canLookUp } from "../services/film-access.js";
 
 /* ---------- detail view ---------- */
@@ -237,6 +238,7 @@ function openDetail(id, opts) {
       !e.wl && e.note ? '<p class="drev" id="entry-note">' + esc(e.note) + "</p>" : "",
     ) +
     sec("Reflections", refl) +
+    '<section class="dsec" id="detail-friends" hidden></section>' +
     (preview ? '<section class="dsec" id="detail-about"' + (aboutMarkup(e) ? "" : " hidden") + '>' + '<span class="lab">About</span><div>' + aboutMarkup(e) + "</div></section>" : sec("About", aboutMarkup(e))) +
     recommendationMarkup(ctx) +
     (e.tmdb && canLookUp()
@@ -342,6 +344,7 @@ function openDetail(id, opts) {
   refreshTitleFranchises();
   if ($("#detail-extra")) enhanceDetail(e);
   if (e.tmdb && canLookUp()) showProviders(e);
+  void showTitleFriends(e);
   if (preview && !$("#detail-extra") && ctx.candidate.ov) hero.insertAdjacentHTML("afterend", '<p class="synopsis">' + esc(ctx.candidate.ov) + "</p>");
 }
 

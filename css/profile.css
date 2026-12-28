@@ -80,3 +80,18 @@
 .nav-count { display: grid; place-items: center; min-width: 20px; height: 20px; margin-left: auto; padding: 0 6px; border-radius: 99px; background: var(--heart); color: var(--accent-ink); font: 700 12px/1 var(--body); }
 #mobile-more { position: relative; }
 #mobile-more .nav-count { position: absolute; top: 4px; right: 12px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
+
+/* Friends' activity */
+.avatar.small { width: 26px; height: 26px; font-size: 13px; }
+.feed-who { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; margin: 0 0 4px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--mute); font-size: 14px; text-align: left; }
+.feed-who b { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.title-open { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
+.title-open.text { width: auto; }
+:is(.title-open, .feed-who):hover :is(b, span) { text-decoration: underline; }
+.profile-more { margin-top: 14px; }
+.review-cover { margin-top: 6px; }
+.review-cover > summary { justify-content: flex-start; gap: 8px; min-height: 36px; color: var(--mute); font-size: 14px; cursor: pointer; }
+.title-friends { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.title-friend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.title-friend > :is(.profile-review, .review-cover) { flex: 1 1 100%; margin-top: 2px; overflow-wrap: anywhere; }
+#tools .review-cover > summary { line-height: 1.35; }
