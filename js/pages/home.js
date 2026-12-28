@@ -17,12 +17,13 @@ import { readPref, writePref } from "../core/preferences.js";
 import { nextAction } from "../features/continue-watching.js";
 import { FAVI } from "../features/favourites.js";
 import { epProgress } from "../features/progress.js";
+import { scopedKey } from "../core/library-scope.js";
 import { paintRecsCached } from "../features/recommendations.js";
 import { epsCached } from "../services/omdb.js";
 import { observeScores, tileScore } from "../services/scores.js";
 
 /* ---------- home + recommendations ---------- */
-const RECS = "stubs:recs";
+const RECS = scopedKey("recs");
 
 function shelfArrows(label, controls) {
   const arrow = (dir, name, path) =>

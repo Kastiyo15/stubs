@@ -77,6 +77,8 @@ export function createMySpace({appId, widgets, readContents, dataKey, configKey,
     account=next;
     for(const id of widgets) change(id,false);
   }
+  // Consent belongs to one library; opening another must ask again.
+  const revoke = () => Promise.all(widgets.map(id => change(id,false)));
   if (origin && window.parent !== window) window.addEventListener("message", event => {
     const msg = event.data;
     if (msg?.type !== "myspace:init" || !checkViewerEvent(event,{origin,source:window.parent,appId,sessionId:msg.sessionId,receiver:"child"})) return;
@@ -90,5 +92,5 @@ export function createMySpace({appId, widgets, readContents, dataKey, configKey,
   window.addEventListener("focus",refresh);
   window.addEventListener("storage",e => { if(e.key===configKey) accountChanged(); if(e.key===null || e.key===dataKey || e.key?.startsWith(consentKey+".")) { paint(); refresh(); } });
   refresh();
-  return {enabled, supported, refresh, paint, accountChanged};
+  return {enabled, supported, refresh, paint, accountChanged, revoke};
 }

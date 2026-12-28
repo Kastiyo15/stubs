@@ -68,5 +68,6 @@ const GNAME = {
 
 export { GM, GNAME, GT };
 
-export const SUGK = "stubs:sug";
+import { scopedKey } from "./library-scope.js";
+export const SUGK = scopedKey("sug");
 export { NOPE } from "./discovery-feedback.js";

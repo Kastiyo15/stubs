@@ -1,10 +1,10 @@
+import { PREFIX } from "./library-scope.js";
 // User preferences are separate from diary, API credentials, caches, drafts
 // and session filters. Keep the existing storage keys so upgrading is inert.
-const PREFIX="stubs:";
 const rawKeys=new Set(["layout","wlayout","seenlayout","sort","wsort","seensort","lsort","collectionSort","franchiseSort",
   "gridColumns","watchColumns","watchedColumns","listDetailColumns","listColumns","motion","spoil"]);
 const jsonKeys=new Set(["discoverPreferences","discoverKind","sections","hiddenCollections","followedFranchises",
-  "smartLayout","customLayout","franchiseLayout","watchedPageSize","discoveryFeedback"]);
+  "smartLayout","customLayout","franchiseLayout","watchedPageSize","discoveryFeedback","nope"]);
 const rawPattern=/^(pageSize|watchSize):(grid|list|poster)$/;
 const jsonPattern=/^(watchedPageSize|listPageSize):(grid|list|poster)$|^(listSort|franchiseOrder):.{1,512}$|^services-[A-Za-z]{2}$/;
 export function readPreferenceRaw(key, fallback=null, storage) {

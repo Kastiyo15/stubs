@@ -95,5 +95,18 @@ async function ghPush(data, sha) {
 
 export { ghPull, ghPush };
 
-// Existing snapshot provider remains the only diary sync provider in CLD-1.
-export const githubSyncProvider = Object.freeze({ pull: ghPull, push: ghPush });
+// The whole diary is one file, versioned by its Git blob SHA.
+export const githubProvider = Object.freeze({
+  id: "github",
+  label: "GitHub",
+  configured: () => !!(appState.config.token.trim() && appState.config.repo.trim()),
+  baselineKey: () => JSON.stringify([appState.config.repo.trim().toLowerCase(), appState.config.path.trim()]),
+  async pull() {
+    const { sha, data } = await ghPull();
+    return { data, version: sha, bytes: syncState.remoteBytes };
+  },
+  async push(data, pulled) {
+    const result = await ghPush(data, pulled.version);
+    return result === "conflict" ? { conflict: true } : { conflict: false, version: null, bytes: result };
+  },
+});

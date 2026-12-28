@@ -1,6 +1,7 @@
 // Read-only feedback model shared by recommendations and Discover.
 // No page imports: safe to use during application module initialization.
-export const NOPE = "stubs:nope";
+import { scopedKey } from "./library-scope.js";
+export const NOPE = scopedKey("nope");
 
 function read(key) {
   try {
@@ -11,7 +12,7 @@ function read(key) {
   }
 }
 export function feedback() {
-  return read("stubs:discoveryFeedback").filter((r) => r && r.key && (!r.until || r.until > Date.now()));
+  return read(scopedKey("discoveryFeedback")).filter((r) => r && r.key && (!r.until || r.until > Date.now()));
 }
 export function excluded() {
   return new Set(feedback().filter((r) => r.action !== "more").flatMap((r) => [r.key, ...(Array.isArray(r.parts) ? r.parts : [])]));

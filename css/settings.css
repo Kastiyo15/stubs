@@ -221,3 +221,11 @@ img.broken {
 #cloud-account-body .setrow {
   margin-top: 12px;
 }
+#cloud-account-body .cloud-advanced {
+  margin-top: 14px;
+}
+#cloud-account-body .cloud-advanced > summary {
+  min-height: 40px;
+  line-height: 40px;
+  cursor: pointer;
+}

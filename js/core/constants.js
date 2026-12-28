@@ -1,3 +1,5 @@
+import { scopedKey } from "./library-scope.js";
+
 const GENRES = [
   "Action",
   "Adventure",
@@ -42,8 +44,8 @@ const TAGS = {
   languages: { label: "Languages", ph: "Add a language" },
 };
 
-const LS = "stubs:v2",
-  CFG = "stubs:cfg",
+const LS = scopedKey("v2"),
+  CFG = scopedKey("cfg"),
   EPS = "stubs:eps:";
 
 const IMG = "https://image.tmdb.org/t/p/",

@@ -19,6 +19,7 @@ export function initMySpace() {
 }
 export function refreshMySpace(){integration?.refresh();}
 export function mySpaceAccountChanged(){integration?.accountChanged();}
+export function revokeWidgets(){return integration?.revoke();}
 export function widgetSettingsHtml(){
   const labels={"annual-progress":"Annual log count","watchlist":"Watchlist count","recently-watched":"Most recently watched title"};
   const toggles=widgets.map(id=>'<label class="switch"><span>'+labels[id]+'</span><input id="myspace-widget-'+id+'" type="checkbox"'+(integration?.enabled(id)?' checked':'')+(!integration?.supported&&!integration?.enabled(id)?' disabled':'')+'></label>').join("");

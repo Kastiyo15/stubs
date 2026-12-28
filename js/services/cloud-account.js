@@ -1,17 +1,23 @@
-// CLD-1: opt-in authentication only. This service never imports the diary,
-// credentials, backup, preference or GitHub sync modules.
-import { CLOUD_CONFIG_KEY, readCloudConfig, saveCloudConfig, validateCloudConfig, cloudSessionKey } from "./cloud-config.js";
+// Authentication and choosing which library is open. This service never reads or
+// uploads diary entries. The remembered account comes from the SDK's saved session,
+// so losing the connection (or an expired token) never looks like signing out.
+import { CLOUD_CONFIG_KEY, readCloudConfig, saveCloudConfig, validateCloudConfig, cloudSessionKey,
+  cloudProjectRef, isDefaultProject, rememberedAccount, forgetSession } from "./cloud-config.js";
+import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
 
 const tables = ["stubs_profiles", "stubs_titles", "stubs_records", "stubs_tv_progress",
-  "stubs_lists", "stubs_list_items", "stubs_preferences", "stubs_tombstones"];
-let config = null, client = null, subscription = null, session = null;
-let status = "", busy = false, blocked = false, notify = () => {};
+  "stubs_lists", "stubs_list_items", "stubs_preferences", "stubs_tombstones", "stubs_sync_state"];
+const OFFLINE = "Can’t reach your account right now. Your library still works, and this device will reconnect by itself.";
+const ENDED = "Your sign-in has ended. Sign in again to reconnect.";
+let config = null, client = null, subscription = null, account = null, live = false;
+let status = "", busy = false, blocked = false, leaving = false, notify = () => {};
 const supported = () => location.protocol === "https:" ||
   (location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname));
 const changed = () => notify();
 export const cloudState = () => ({
-  supported: supported(), config: config && { url: config.url }, email: session?.user?.email || "",
-  signedIn: !!session?.user?.id, ready: !!client, busy, status, blocked,
+  supported: supported(), config: config && { url: config.url, preset: isDefaultProject(config) },
+  email: account?.email || "", signedIn: !!account, live, ready: !!client, busy, status, blocked,
+  library: activeLibrary && { email: activeLibrary.email },
 });
 const returnUrl = () => location.origin + location.pathname;
 const errorMessage = (e) => {
@@ -19,6 +25,7 @@ const errorMessage = (e) => {
   const code = e?.code;
   if (code === "invalid_credentials") return "Email or password incorrect.";
   if (code === "email_not_confirmed") return "Confirm your email first, then sign in.";
+  if (code === "email_address_not_authorized") return "This project can’t send email to that address yet. Ask the project owner to set up an email provider.";
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || e?.status === 429) return "Too many requests. Please wait and try again.";
   if (code === "weak_password") return "Choose a stronger password.";
   if (code === "signup_disabled") return "New accounts are disabled for this project.";
@@ -26,7 +33,7 @@ const errorMessage = (e) => {
   return "Request failed. Check your connection, Supabase setup and account details.";
 };
 async function run(action, fallback) {
-  if (busy || blocked) return;
+  if (busy || blocked || leaving) return;
   busy = true;
   status = "";
   changed();
@@ -34,18 +41,59 @@ async function run(action, fallback) {
   catch (e) { status = fallback || errorMessage(e); }
   finally { busy = false; changed(); }
 }
+async function leave(library, notice) {
+  if (leaving) return;
+  leaving = true;
+  try { await switchLibrary(library, notice); }
+  catch (e) { leaving = false; throw e; }
+}
+// An open account library must never outlast a different person signing in.
+function closeForeignLibrary() {
+  if (!activeLibrary || !account || (account.id === activeLibrary.id && cloudProjectRef(config) === activeLibrary.project)) return;
+  void leave(null, "Signed in to a different account, so the previous account’s library was closed.").catch(() => {
+    blocked = true;
+    status = "The previous account’s library could not be closed. Check browser storage, then reload.";
+    changed();
+  });
+}
+function applySession(event, session) {
+  if (leaving) return;
+  if (session?.user?.id) {
+    account = { id: session.user.id, email: session.user.email || "" };
+    live = true;
+    if (status === OFFLINE || status === ENDED) status = "";
+  } else {
+    live = false;
+    if (account && (event === "SIGNED_OUT" || !rememberedAccount(config))) {
+      account = null;
+      if (!busy) status = ENDED;
+    }
+  }
+  closeForeignLibrary();
+}
+async function restore() {
+  if (!client) return;
+  const current = client;
+  const { data, error } = await current.auth.getSession().catch((e) => ({ error: e }));
+  if (client !== current || leaving) return;
+  // SDK token refresh fails for good only once it has removed the saved session.
+  applySession(error || !data?.session ? "RESTORE" : "RESTORED", data?.session);
+  if (error && account && !live) status ||= OFFLINE;
+  changed();
+}
 async function connectClient() {
   if (!config || !supported() || client) return;
+  account = rememberedAccount(config);
+  closeForeignLibrary();
   const { createClient } = await import("../vendor/supabase.js");
   // Separate session storage from portable preferences and all diary data.
   client = createClient(config.url, config.key, { auth: {
     storageKey: cloudSessionKey(config), persistSession: true, autoRefreshToken: true,
     flowType: "pkce", detectSessionInUrl: false
   } });
-  subscription = client.auth.onAuthStateChange((_event, next) => {
-    const previous = session?.user?.id;
-    session = next;
-    if (!busy && previous !== next?.user?.id) changed();
+  subscription = client.auth.onAuthStateChange((event, session) => {
+    applySession(event, session);
+    if (!busy) changed();
   }).data.subscription;
   // Confirm-email links use PKCE; do not feed tokens through the app's hash router.
   const url = new URL(location.href);
@@ -58,19 +106,21 @@ async function connectClient() {
     else {
       const result = await client.auth.exchangeCodeForSession(code);
       if (result.error) status = "Could not finish confirmation on this device. If your email is confirmed, sign in with your password.";
-      else { session = result.data.session; status = "Email confirmed. Account signed in."; }
+      else { applySession("SIGNED_IN", result.data.session); status = "Email confirmed. Account signed in."; }
     }
   }
-  // A restored session is only a local session; the database check verifies it online.
-  const restored = await client.auth.getSession();
-  if (!restored.error) session = restored.data.session;
-  else if (!status) status = "Could not restore the saved session. Check your connection and sign in again.";
+  // Not awaited: with an expired token and no connection the SDK retries for
+  // around 25 seconds, and the remembered account is already usable.
+  void restore();
 }
 export function initCloudAccount(onChange) {
   notify = onChange;
   if (!supported()) return;
   config = readCloudConfig();
-  if (config) void run(connectClient);
+  const notice = takeNotice();
+  if (config) void run(connectClient).then(() => { if (notice) { status ||= notice; changed(); } });
+  else if (notice) status = notice;
+  window.addEventListener("online", () => { if (account && !live) void restore(); });
   window.addEventListener("storage", ev => {
     if (ev.key === CLOUD_CONFIG_KEY || ev.key === null) {
       const next = readCloudConfig();
@@ -78,7 +128,8 @@ export function initCloudAccount(onChange) {
       blocked = true;
       subscription?.unsubscribe();
       client?.auth.stopAutoRefresh();
-      session = null;
+      account = null;
+      live = false;
       status = "Cloud connection changed in another tab. Reload this tab before using the account.";
       changed();
     }
@@ -97,42 +148,66 @@ export function configureCloud(url, key) {
 }
 export function retryCloud() { return run(connectClient); }
 export function authenticateCloud(action, email, password) {
-  if (!client || session || !["signin", "signup"].includes(action)) return;
+  if (!client || account || !["signin", "signup"].includes(action)) return;
   return run(async () => {
     const result = action === "signup"
       ? await client.auth.signUp({ email, password, options: { emailRedirectTo: returnUrl() } })
       : await client.auth.signInWithPassword({ email, password });
     if (result.error) throw result.error;
-    session = result.data.session;
-    status = session ? "Signed in. Your local library has not been uploaded." :
+    applySession("SIGNED_IN", result.data.session);
+    status = account ? "Signed in. Your library has not been uploaded." :
       "Check your email for a confirmation link, then sign in.";
   });
 }
 export function checkCloud() {
-  if (!client || !session) return;
+  if (!client || !account) return;
   return run(async () => {
     const { data, error } = await client.auth.getUser();
-    if (error || !data?.user || data.user.id !== session?.user?.id) throw Error("Account verification failed");
+    if (error || !data?.user || data.user.id !== account?.id) throw Error("Account verification failed");
     const id = data.user.id;
     // Only read the account ID column, and never retrieve another user's rows.
     for (const table of tables) {
       const result = await client.from(table).select("user_id").eq("user_id", id).limit(1);
-      if (result.error || session?.user?.id !== id || blocked) throw Error("Schema check failed");
+      if (result.error || account?.id !== id || blocked) throw Error("Schema check failed");
     }
-    status = "Account verified and database reachable. Diary sync is not enabled yet.";
-  }, "Could not verify the database. Check your connection, sign in again if needed, and run the CLD-1 SQL setup.");
+    status = "Account verified and database ready. Cloud sync is not enabled yet.";
+  }, "Could not verify the database. Check your connection, sign in again if needed, and make sure both SQL files (CLD-1, then CLD-2A) have been run.");
+}
+export function openAccountLibrary() {
+  if (!account || activeLibrary) return;
+  return run(() => leave({ project: cloudProjectRef(config), id: account.id, email: account.email },
+    "Account library open. This device’s own library is unchanged."), "Could not open the account library. Check browser storage.");
+}
+export function closeAccountLibrary() {
+  if (!activeLibrary) return;
+  return run(() => leave(null, "Back to this device’s own library. The account library is kept in this browser."),
+    "Could not close the account library. Check browser storage.");
 }
 export function signOutCloud() {
-  if (!client) return;
+  if (!client || !account) return;
   return run(async () => {
-    const { error } = await client.auth.signOut({ scope: "local" });
-    if (error) throw error;
-    session = null;
-    status = "Signed out on this device. Local diary and GitHub settings are unchanged.";
-  });
+    // Offline, the SDK can wait on retries or keep the session. Signing out of
+    // this device must always work, so remove the saved session directly.
+    const result = await Promise.race([
+      client.auth.signOut({ scope: "local" }).catch((error) => ({ error })),
+      new Promise((done) => setTimeout(done, 4000, { error: true })),
+    ]);
+    const done = "Signed out on this device. Nothing was deleted.";
+    if (result.error || activeLibrary) {
+      subscription?.unsubscribe();
+      await Promise.race([client.auth.stopAutoRefresh(), new Promise((r) => setTimeout(r, 1000))]);
+      forgetSession(config);
+      account = null;
+      live = false;
+      return leave(null, done);
+    }
+    account = null;
+    live = false;
+    status = done;
+  }, "Could not sign out completely. Check browser storage, then reload and try again.");
 }
 export function disconnectCloud() {
-  if (session || !config) return;
+  if (account || activeLibrary || !config) return;
   return run(async () => {
     if (client) {
       const { error } = await client.auth.signOut({ scope: "local" });

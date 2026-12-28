@@ -1,5 +1,6 @@
 import { popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
+import { PREFIX, scopedKey } from "../core/library-scope.js";
 import { raw } from "../core/library.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { editor } from "../core/state.js";
@@ -16,8 +17,8 @@ function pendingDrafts() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k.startsWith("stubs:draft-")) {
-        const x = readPref(k.slice(6), null);
+      if (k.startsWith(scopedKey("draft-"))) {
+        const x = readPref(k.slice(PREFIX.length), null);
         if (x?.data) list.push(x);
       }
     }
@@ -52,7 +53,7 @@ function saveDraft() {
 function clearDraft() {
   if (!editor.draft) return;
   try {
-    localStorage.removeItem("stubs:" + draftKey());
+    localStorage.removeItem(scopedKey(draftKey()));
   } catch {}
   $("#draft-alert").hidden = !pendingDrafts().length;
 }
@@ -80,7 +81,7 @@ function draftPanel() {
     (b) =>
       (b.onclick = () => {
         if (confirm("Discard this draft?")) {
-          localStorage.removeItem("stubs:draft-" + rows[b.dataset.forget].data.id);
+          localStorage.removeItem(scopedKey("draft-") + rows[b.dataset.forget].data.id);
           $("#draft-alert").hidden = !pendingDrafts().length;
           draftPanel();
         }

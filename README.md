@@ -19,7 +19,8 @@ You can also open index.html directly from the extracted folder. This uses gener
 | js/components/ | Shared controls and reusable UI |
 | js/events/ and js/features/ | User interactions and workflows |
 | js/core/ | State, browser storage, diary format, merge rules, credits and seasons |
-| js/services/ | GitHub and TMDB requests, sync, backups and writes |
+| js/services/ | GitHub and TMDB requests, sync, storage providers, cloud accounts, backups and writes |
+| supabase/ | Database migrations, run in file-name order, and account isolation checks |
 | js/data/ | Map geometry |
 | sw.js | Offline requests and cache lifecycle |
 | tests/ | Regression checks using synthetic data |

@@ -36,5 +36,20 @@ export function saveCloudConfig(config, storage = globalThis.localStorage) {
   return validated;
 }
 export function cloudSessionKey(config) {
-  return "stubs:cloud:auth:" + new URL(config.url).hostname.split(".")[0];
+  return "stubs:cloud:auth:" + cloudProjectRef(config);
+}
+export const cloudProjectRef = (config) => new URL(config.url).hostname.split(".")[0];
+export function isDefaultProject(config) {
+  try { return validateCloudConfig(cloudProject.url, cloudProject.key).url === config.url; } catch { return false; }
+}
+// Who this device is signed in as, without the network. The SDK keeps the saved
+// session while refreshes merely fail, and removes it when the server ends it.
+export function rememberedAccount(config, storage = globalThis.localStorage) {
+  try {
+    const { user, refresh_token } = JSON.parse(storage.getItem(cloudSessionKey(config)));
+    return user?.id && refresh_token ? { id: user.id, email: user.email || "" } : null;
+  } catch { return null; }
+}
+export function forgetSession(config, storage = globalThis.localStorage) {
+  for (const suffix of ["", "-code-verifier", "-user"]) storage.removeItem(cloudSessionKey(config) + suffix);
 }

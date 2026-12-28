@@ -1,9 +1,10 @@
 // Filters survive a reload within the same browser tab (sessionStorage), so a
 // stale filter never hides titles in a later visit. Search text is not kept.
+import { scopedKey } from "./library-scope.js";
 import { FILTERS } from "./title-filters.js";
 import { ui } from "./state.js";
 
-const KEY = "stubs:filters";
+const KEY = scopedKey("filters");
 const oneOf = (list) => (v) => list.includes(v);
 const flag = (v) => typeof v === "boolean";
 const text = (v) => typeof v === "string" && v.length < 80;

@@ -1,3 +1,4 @@
+-- CLD-1 layout only. After running the CLD-2A migration, use cld2a_isolation.sql instead.
 -- Run in SQL Editor as project administrator AFTER migration; rolls back all
 -- synthetic rows, roles and claim settings. Never substitutes real account IDs.
 begin;

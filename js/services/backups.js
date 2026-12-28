@@ -1,4 +1,5 @@
 import { noteRecovery } from "../myspace/recovery.js";
+import { scopedDatabase } from "../core/library-scope.js";
 import { today, uid } from "../core/format.js";
 
 // Keep snapshots separate from localStorage and exclude connection credentials.
@@ -9,7 +10,7 @@ let backupDB,
 
 function openBackups() {
   return (backupDB ??= new Promise((resolve, reject) => {
-    const r = indexedDB.open("stubs-history", 1);
+    const r = indexedDB.open(scopedDatabase("stubs-history"), 1);
     r.onupgradeneeded = () => r.result.createObjectStore("copies", { keyPath: "key" });
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);

@@ -11,6 +11,7 @@ import { raw, diaryEntries, watchedTitles } from "../core/library.js";
 import { watchedNav } from "./watched.js";
 import { render } from "../core/navigation.js";
 import { appState, syncState, ui, viewState } from "../core/state.js";
+import { activeLibrary } from "../core/library-scope.js";
 import { saveCfg } from "../core/storage.js";
 import { castQueue } from "../features/metadata.js";
 import { footText, dirty, syncing, sync, syncOn } from "../services/sync.js";
@@ -113,6 +114,7 @@ function settingsHtml() {
     '<div class="setpage"><nav class="settings-tabs" aria-label="Settings categories">'+settingsTabs.map(([key,label])=>'<button type="button" class="chip" data-settings-tab="'+key+'" aria-pressed="'+String(settingsTab===key)+'">'+label+'</button>').join("")+'</nav><div id="set-notice"></div>' +
     '<div data-settings-panel="connections"'+(settingsTab==="connections"?"":" hidden")+'>' +
     cloudAccountHtml() +
+    (activeLibrary ? '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">GitHub sync</h2><p class="hint">GitHub sync belongs to this device\u2019s own library and is not used here. Return to that library to change it.</p></section>' :
     '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">GitHub sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>' +
     setField(
       "c-repo",
@@ -131,7 +133,7 @@ function settingsHtml() {
       "github_pat_…",
       "Fine-grained token with Contents read and write, for that repo only.",
     ) +
-    "</section>" +
+    "</section>") +
     '<section class="panel setsec" aria-labelledby="s-keys"><h2 id="s-keys">API keys</h2><p class="hint">Free keys that unlock title lookups and episode ratings.</p>' +
     setField(
       "c-tmdb",
@@ -203,7 +205,7 @@ function settingsHtml() {
     '<p class="hint">This product uses the TMDB API but is not endorsed or certified by TMDB. Episode ratings come from OMDb.</p></section></div>' +
     '<div class="savebar"'+(!["general","connections"].includes(settingsTab)?" hidden":"")+'><p class="note" id="cfg-note" role="status" aria-live="polite">' +
     esc(syncOn() ? footText() : "Saved on this device only.") +
-    '</p><button class="btn pri" data-act="save-cfg" type="button">Save and sync</button></div></div>'
+    '</p><button class="btn pri" data-act="save-cfg" type="button">' + (activeLibrary ? 'Save' : 'Save and sync') + '</button></div></div>'
   );
 }
 
@@ -232,7 +234,8 @@ function setNote(cls, txt) {
 }
 
 function saveSettings() {
-  const v = (id) => $(id).value.trim();
+  // Account libraries have no GitHub fields.
+  const v = (id) => $(id)?.value.trim() ?? "";
   document
     .querySelectorAll("#settings [aria-invalid]")
     .forEach((i) => i.removeAttribute("aria-invalid"));
@@ -278,14 +281,16 @@ function saveSettings() {
     syncState.remoteBytes = null;
   syncState.message = "";
   syncState.failed = false;
-  $("#c-repo").value = appState.config.repo;
-  $("#c-path").value = appState.config.path;
+  if (!activeLibrary) {
+    $("#c-repo").value = appState.config.repo;
+    $("#c-path").value = appState.config.path;
+  }
   $("#c-region").value = appState.config.region;
   if (appState.config.token && appState.config.repo) {
     setNote("", "Saved. Syncing…");
     sync();
   } else {
-    setNote("ok", "Saved on this device. Add a repo and token above to sync.");
+    setNote("ok", activeLibrary ? "Saved on this device." : "Saved on this device. Add a repo and token above to sync.");
     paintFoot();
   }
 }

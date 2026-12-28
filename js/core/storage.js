@@ -1,11 +1,13 @@
 import { splitConfiguration, joinConfiguration } from "./preference-store.js";
 import { toast } from "../components/toast.js";
 import { BLANKCFG, CFG, LS } from "./constants.js";
+import { LIBRARY_KEY, libraryChanged } from "./library-scope.js";
 import { appState } from "./state.js";
 
 import { refreshMySpace, mySpaceAccountChanged } from "../myspace/stubs.js";
 
 let baseline, invalid = false, changed = false, held = false, pending = false, release, onReady = () => {}, onStatus = () => {};
+const LOCK = "myspace.stubs.diary.v1";
 const locks = () => globalThis.location?.protocol === "file:" ? null : globalThis.navigator?.locks;
 export function storeWriteStatus(includeFallback = true) {
   if(invalid) return "Diary storage is unreadable. Export a backup or recover it before editing.";
@@ -16,14 +18,14 @@ export function storeWriteStatus(includeFallback = true) {
 }
 function status() { onStatus(storeWriteStatus()); }
 export function canWriteStore() {
-  if(invalid || changed || (locks() && !held)) return false;
+  if(invalid || changed || libraryChanged() || (locks() && !held)) return false;
   try { if(localStorage.getItem(LS) === baseline) return true; } catch {}
   changed = true; status(); return false;
 }
 function acquire() {
-  if(!locks() || held || pending || invalid || changed) return;
+  if(!locks() || held || pending || invalid || changed || libraryChanged()) return;
   pending = true;
-  locks().request("myspace.stubs.diary.v1",{ifAvailable:true},async lock=>{
+  locks().request(LOCK,{ifAvailable:true},async lock=>{
     pending = false;
     if(!lock) { status(); return; }
     held = true;
@@ -35,7 +37,29 @@ function acquire() {
 }
 export function initStoreCoordination(ready, update) {
   onReady=ready; onStatus=update;
+  // Another tab opened or closed an account library. Reload rather than keep
+  // showing (or saving into) a library that is no longer the open one.
+  // Hide it at once and give up the editing lock, but reload only when visible
+  // and after the tab that switched has reopened with the lock, so that tab can
+  // keep editing.
+  const holder=async()=>(await locks()?.query())?.held.find(l=>l.name===LOCK)?.clientId;
+  let leaving=false;
+  const leaveOldLibrary=async()=>{
+    if(leaving || !libraryChanged()) return;
+    leaving=true;
+    document.documentElement.style.visibility="hidden";
+    if(release) {held=false; release();}
+    try {
+      const before=await holder(), until=Date.now()+8000;
+      for(let now=before; (!now || now===before) && Date.now()<until; now=await holder()) await new Promise(done=>setTimeout(done,150));
+    } catch {}
+    const reload=()=>{ if(!document.hidden) location.reload(); };
+    document.addEventListener("visibilitychange",reload);
+    reload();
+  };
+  window.addEventListener("pageshow",leaveOldLibrary);
   window.addEventListener("storage",e=>{
+    if(e.key===LIBRARY_KEY || e.key===null) leaveOldLibrary();
     if((e.key===LS || e.key===null) && e.storageArea===localStorage) {
       try { if(localStorage.getItem(LS)!==baseline) changed=true; } catch { changed=true; }
       status();
