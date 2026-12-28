@@ -1,3 +1,4 @@
+import { cloudAccountHtml } from "./cloud-account.js";
 import { publishRecovery, recoverySettingsHtml } from "../myspace/recovery.js";
 import { widgetSettingsHtml } from "../myspace/stubs.js";
 import { pageScrollY, scrollPage } from "../core/page-scroll.js";
@@ -111,7 +112,8 @@ function settingsHtml() {
   return (
     '<div class="setpage"><nav class="settings-tabs" aria-label="Settings categories">'+settingsTabs.map(([key,label])=>'<button type="button" class="chip" data-settings-tab="'+key+'" aria-pressed="'+String(settingsTab===key)+'">'+label+'</button>').join("")+'</nav><div id="set-notice"></div>' +
     '<div data-settings-panel="connections"'+(settingsTab==="connections"?"":" hidden")+'>' +
-    '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">Sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>' +
+    cloudAccountHtml() +
+    '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">GitHub sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>' +
     setField(
       "c-repo",
       "Data repo (owner/name)",

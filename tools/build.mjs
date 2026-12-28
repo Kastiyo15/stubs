@@ -11,6 +11,16 @@ async function emit(path, text) {
   if ((await readFile(path, "utf8")) !== text) throw Error(path + " is stale. Run npm run build.");
 }
 
+// Bundle the pinned browser SDK locally, with no runtime CDN dependency.
+await mkdir("js/vendor", { recursive: true });
+const supabase = await build({
+  absWorkingDir: process.cwd(),
+  stdin: { contents: 'export { createClient } from "@supabase/supabase-js";', resolveDir: process.cwd() },
+  bundle: true, platform: "browser", format: "esm", write: false,
+  target: "es2022", minify: true, legalComments: "inline",
+  banner: { js: "// Generated Supabase browser SDK. See THIRD-PARTY-NOTICES.md." },
+});
+await emit("js/vendor/supabase.js", supabase.outputFiles[0].text);
 const bundle = await build({
   absWorkingDir: process.cwd(),
   entryPoints: ["js/app.js"],

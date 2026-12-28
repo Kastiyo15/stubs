@@ -94,3 +94,6 @@ async function ghPush(data, sha) {
 }
 
 export { ghPull, ghPush };
+
+// Existing snapshot provider remains the only diary sync provider in CLD-1.
+export const githubSyncProvider = Object.freeze({ pull: ghPull, push: ghPush });

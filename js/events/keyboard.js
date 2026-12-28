@@ -67,6 +67,7 @@ function initKeyboard() {
       ev.key === "Enter" &&
       ev.target.closest &&
       ev.target.closest("#settings") &&
+      !ev.target.closest("#cloud-account") &&
       ev.target.tagName === "INPUT" &&
       ev.target.type !== "checkbox"
     ) {

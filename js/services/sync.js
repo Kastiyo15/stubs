@@ -8,7 +8,7 @@ import { appState, syncState } from "../core/state.js";
 import { canWriteStore, storeWriteStatus, persist } from "../core/storage.js";
 
 import { snapshot } from "./backups.js";
-import { ghPull, ghPush } from "./github.js";
+import { githubSyncProvider } from "./github.js";
 
 // Bind UI callbacks once at startup. Network and merge code know nothing about pages.
 let render, paintFoot;
@@ -51,7 +51,7 @@ async function sync() {
     let baseline = await getSyncBaseline(config);
     if (config !== appState.config || !canWriteStore()) return;
     for (let n = 0; n < 3; n++) {
-      const pulled = await ghPull();
+      const pulled = await githubSyncProvider.pull();
       if (config !== appState.config || !canWriteStore()) return;
       if (baseline && !pulled.sha && (baseline.entries.length || baseline.lists.length))
         throw new Error("The previously synced diary file is missing. Check your repo and path before syncing.");
@@ -73,7 +73,7 @@ async function sync() {
       if (sig(old) !== mergedSig) render();
       if (!same) {
         if(!canWriteStore()) return;
-        const result = await ghPush(merged, pulled.sha);
+        const result = await githubSyncProvider.push(merged, pulled.sha);
         if (config !== appState.config) return;
         if (result === "conflict") {
           if (n === 2) throw new Error("GitHub changed during sync. Try again.");

@@ -7,5 +7,10 @@
     "build": "node tools/build.mjs",
     "check": "node tools/build.mjs --check"
   },
-  "devDependencies": { "esbuild": "0.25.12" }
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  }
 }

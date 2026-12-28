@@ -1,3 +1,4 @@
+import { initCloudPanel } from "./pages/cloud-account.js";
 import { initRecovery } from "./myspace/recovery.js";
 import { initFinishing } from "./components/finishing.js";
 import { initMotion } from "./events/motion.js";
@@ -62,6 +63,7 @@ initMobileNavigation(handleNavigation);
 initGestures();
 initKeyboard();
 initInputs();
+initCloudPanel();
 initMobileToolbar();
 initMobileViewport();
 initPreferences();

@@ -202,3 +202,22 @@ img.broken {
   .settings-tabs {gap:6px}
   .settings-tabs .chip {flex:0 0 auto;padding-inline:10px;font-size:13px}
 }
+
+/* Cloud authentication is an independent immediate-action settings section. */
+#cloud-account-body [role="status"]:empty {
+  display: none;
+}
+#cloud-account-body [role="status"] {
+  margin-top: 10px;
+}
+#cloud-account-body > .note {
+  overflow-wrap: anywhere;
+}
+#cloud-account-body .cloud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#cloud-account-body .setrow {
+  margin-top: 12px;
+}
