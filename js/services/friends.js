@@ -32,4 +32,10 @@ export const friendsOnTitle = async (media, title) => (await callActivity("stubs
 export const morePerson = (person, part, after, list = null) => callActivity("stubs_person_more", { person, part, after, list });
 // null when there is nobody to compare with. With `skip`, only more titles.
 export const comparePeople = (person, skip = 0) => askAccount((client) => client.rpc("stubs_compare", { person, skip }), "SOC-2A");
+const callRecommend = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-2B");
+export const sendTitle = (people, { title, kind, year, tmdb, po }, note) => callRecommend("stubs_recommend", { people, title: { title, kind, year, tmdb, po }, note });
+// Friends who were already sent a title, or null without any friends.
+export const sentTo = (media, title) => callRecommend("stubs_recommended_to", { media, title });
+export const readRecommendations = async () => (await callRecommend("stubs_my_recommendations", { known: known() })).received.map((r) => ({ ...r, person: withPhoto(r.person) }));
+export const answerRecommendation = (recommendation) => callRecommend("stubs_answer_recommendation", { recommendation });
 export const forgetPeople = () => photos.clear();

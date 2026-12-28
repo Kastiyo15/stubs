@@ -47,7 +47,8 @@ export function activityRow(a, opts = {}) {
 }
 const more = (part, on, list = "") => (on ? '<button type="button" class="btn sm profile-more" data-more="' + part + '" data-list="' + esc(list) + '">Show more</button>' : "");
 export const listBody = (l, opts = {}) => '<p class="note">' + count(l.count, "title", "titles") + "</p>" + (text(l.desc) ? "<p>" + esc(l.desc) + "</p>" : "") +
-  posterRow(l.items, opts.open) + more("list", opts.more && l.count > rows(l.items).length, text(l.id));
+  posterRow(l.items, opts.open) + more("list", opts.more && l.count > rows(l.items).length, text(l.id)) +
+  (opts.copy && l.count ? '<button type="button" class="btn sm profile-more" data-copy="' + esc(text(l.id)) + '" aria-label="' + esc("Save a copy of " + text(l.name)) + '">Save a copy</button>' : "");
 // opts.more adds buttons for the rest of each part; the others are as above.
 export function profileView(v, opts = {}) {
   let out = profileHead(v);

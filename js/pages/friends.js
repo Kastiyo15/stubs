@@ -2,19 +2,23 @@
 // can see is decided by the database; this page only shows what it is given.
 import { popup, tool } from "../components/dialog.js";
 import { compareView } from "../components/compare-view.js";
-import { activityRow, avatar, listBody, posterItems, profileView } from "../components/profile-view.js";
+import { activityRow, avatar, listBody, posterItems, profileView, titleRow } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate } from "../core/format.js";
+import { fmtDate, uid } from "../core/format.js";
 import { render } from "../core/navigation.js";
 import { raw } from "../core/library.js";
+import { candidateFromItem } from "../core/title-candidates.js";
 import { seenCheck } from "../core/title-identity.js";
 import { ui } from "../core/state.js";
+import { normList } from "../core/lists.js";
 import { okDate } from "../core/validation.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
 import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
-import { comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readPeople, requestCount, viewPerson } from "../services/friends.js";
+import { addWl } from "../features/metadata.js";
+import { saveList } from "../services/writes.js";
+import { answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
 import { statNote } from "../stats/charts.js";
 
 // people: undefined until read, null when this account has no profile.
@@ -22,6 +26,8 @@ let people, owner = "", problem = "", reading = false, painted = "", waiting = 0
 // feed: undefined until read. `shown` grows as more is asked for.
 let feed, feedEnd = false, feedNote = "", shown = 6;
 const NOT_THERE = "This isn’t available. The link may be wrong, or it isn’t shared with you.";
+// recs: titles friends have sent that haven't been answered.
+let recs = [], recNote = "", recShown = 4;
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
 const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
@@ -43,6 +49,15 @@ function resultsHtml() {
   if (!found.length) return '<p class="hint">Nobody found. They need a profile, and to allow being found by searching.</p>';
   return list(found.map((p) => ({ ...p, connection: connectionOf(p.id) })), "", (p) => (p.connection === "friends" ? "Friend" : p.connection === "received" ? "Asked to be friends" : ""));
 }
+function recsHtml() {
+  if (!recs.length) return recNote ? panel("fr-rec", "Recommended to you", '<p class="hint">' + esc(recNote) + "</p>") : "";
+  const library = raw(), seen = seenCheck(library), wanted = new Set(library.filter((e) => e.wl && e.tmdb).map((e) => e.kind + "#" + e.tmdb));
+  return panel("fr-rec", "Recommended to you · " + recs.length, '<ul class="profile-logs">' + recs.slice(0, recShown).map((r) => {
+    const have = wanted.has(r.kind + "#" + r.tmdb) ? "On your watchlist" : seen(r) ? "You’ve watched this" : "";
+    return titleRow(r, (r.note ? '<p class="rec-note">“' + esc(r.note) + "”</p>" : "") + '<p class="note">' + esc(fmtDate(okDate(r.sent))) + (have ? " · " + have : "") + "</p>" +
+      '<div class="person-acts">' + (have ? "" : button("rec-add", r.id, "+ Watchlist", r.title, " pri")) + button("rec-dismiss", r.id, "Dismiss", r.title) + "</div>", true, named(r.person));
+  }).join("") + "</ul>" + (recs.length > recShown ? '<button type="button" class="btn sm profile-more" data-friend="rec-more">Show more</button>' : ""));
+}
 function html() {
   const s = cloudState();
   if (!s.supported || !s.config) return empty("Friends need an account", "Accounts aren’t available in this copy of Stubs. Your diary works without one.", "");
@@ -54,6 +69,7 @@ function html() {
   if (!people) return empty("Create a profile first", "Friends need a name to find and recognise you by. You choose what they can see.", '<button type="button" class="btn pri" id="friends-profile" data-friend="profile">Go to Profile</button>');
   const { friends, received, sent, blocked } = people;
   return '<div class="setpage">' + (received.length ? panel("fr-in", "Friend requests", list(received, "received") + '<p class="note">Accepting lets each of you see what the other shares with friends.</p>') : "") +
+    recsHtml() +
     (friends.length ? panel("fr-feed", "What friends are watching", '<div id="friend-feed"></div>') : "") +
     panel("fr-find", "Find people", '<input type="text" inputmode="search" enterkeyhint="search" id="friend-q" placeholder="Name or username" aria-label="Find people by name or username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="50"><div id="friend-results" aria-live="polite"></div>') +
     panel("fr-all", "Your friends" + (friends.length ? " · " + friends.length : ""), friends.length ? list(friends, "friends", (p) => "Friends since " + esc(fmtDate(okDate(p.since)))) : '<p class="hint">No friends yet. Search for someone by name or username, or tell them yours.</p>') +
@@ -107,7 +123,7 @@ function paint() {
 }
 function setWaiting(n) {
   waiting = Number(n) || 0;
-  const label = waiting + (waiting === 1 ? " friend request" : " friend requests");
+  const label = waiting + " new from friends";
   for (const node of document.querySelectorAll("[data-requests]")) {
     node.hidden = !waiting;
     node.textContent = waiting > 9 ? "9+" : String(waiting);
@@ -124,9 +140,9 @@ async function load() {
   let again = false;
   paint();
   try {
-    const before = changes, next = await readPeople();
+    const before = changes, [next, sent] = await Promise.all([readPeople(), readRecommendations().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message }))]);
     if (id !== cloudState().accountId || before !== changes) again = true;
-    else { people = next; owner = id; setWaiting(next?.received.length); }
+    else { people = next; owner = id; recs = next ? sent.rows : []; recNote = next && sent.note || ""; setWaiting(next ? next.received.length + recs.length : 0); }
   } catch (e) { if (people === undefined) problem = e.message; }
   finally { reading = false; }
   if (again) return load();
@@ -149,7 +165,7 @@ async function check() {
 export function friendsAccountChanged() {
   const { accountId, live } = cloudState();
   if (owner !== accountId) {
-    people = feed = undefined; feedNote = ""; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
     searchTurn++;
     forgetPeople();
     forgetTitleFriends();
@@ -188,6 +204,31 @@ async function act(action, id) {
   toast(ENDED[action] || DONE[result] || "Saved.");
   if (action === "block") found = found && found.filter((p) => p.id !== id);
   await load();
+  return true;
+}
+async function answer(action, id) {
+  const r = recs.find((x) => x.id === id);
+  if (!r) return;
+  if (action === "rec-add" && !addWl(candidateFromItem(r), { undo: false })) return;
+  try { await answerRecommendation(id); }
+  catch (e) { toast(e.message); return paint(); }
+  recs = recs.filter((x) => x !== r);
+  changes++;
+  setWaiting(waiting - 1);
+  toast(action === "rec-add" ? "Added to Watchlist." : "Dismissed.");
+  paint();
+}
+// A copy is an ordinary list in this library. It doesn't change when theirs does.
+async function copyList(person, name, l) {
+  const items = [...l.items];
+  while (items.length < l.count) {
+    const rows = await morePerson(person, "list", { skip: items.length }, l.id);
+    if (!rows.length) break;
+    items.push(...rows);
+  }
+  const from = " (from " + name + ")", copy = normList({ id: "l" + uid().slice(1), name: [...(l.name || "Untitled list")].slice(0, Math.max(20, 80 - from.length)).join("") + from, desc: l.desc, ranked: l.ranked, items });
+  if (!saveList(copy)) return false;
+  toast("Saved to your lists as “" + copy.name + "”.");
   return true;
 }
 function confirmPanel(action, p) {
@@ -230,6 +271,13 @@ function showRest(box, id, v, view, read = morePerson) {
   let end = v.activity?.at(-1);
   box.onclick = async (ev) => {
     if (openTitle(ev)) return;
+    const c = ev.target.closest("[data-copy]"), l = c && v.lists.find((x) => x.id === c.dataset.copy);
+    if (l) {
+      c.disabled = true;
+      try { if (await copyList(id, v.name, l)) c.textContent = "Saved"; else c.disabled = false; }
+      catch (e) { c.disabled = false; toast(e.message); }
+      return;
+    }
     const b = ev.target.closest("[data-more]"), part = b?.dataset.more;
     if (!b) return;
     const ul = b.previousElementSibling;
@@ -253,7 +301,7 @@ export async function openPerson(id, name = "Profile") {
   const v = await fetchPerson(box, id, () => openPerson(id, name));
   if (!v) return;
   const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
-  const p = { id, name: v.name }, view = { open: true, more: true, covered: v.connection === "self" ? null : unseen() };
+  const p = { id, name: v.name }, view = { open: true, more: true, copy: v.connection !== "self", covered: v.connection === "self" ? null : unseen() };
   box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("compare", id, "Compare", v.name, " pri") + button("remove", id, "Remove friend", v.name) : "") +
     (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v, view) +
     (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
@@ -282,7 +330,7 @@ async function openList(person, list) {
   const box = tool.querySelector("#person-view"), pick = (v) => v.lists?.find((l) => l.id === list);
   const v = await fetchPerson(box, person, () => openList(person, list), pick);
   if (!v) return;
-  const l = pick(v), view = { open: true, more: true };
+  const l = pick(v), view = { open: true, more: true, copy: v.connection !== "self" };
   tool.querySelector("#tools-title").textContent = l.name || "Untitled list";
   box.innerHTML = '<button type="button" class="feed-who" id="list-owner" aria-label="' + esc("Open " + v.name + "’s profile") + '">' + avatar(v, "small") + "<b>" + esc(v.name) + "</b></button>" + listBody(l, view);
   showRest(box, person, v, view);
@@ -329,6 +377,12 @@ export function initFriends(go) {
     if (action === "retry") { people = undefined; return void load(); }
     if (action === "open") return void openPerson(id, b.querySelector("b").textContent);
     b.disabled = true;
+    if (action === "rec-more") { recShown += 12; return paint(); }
+    if (action === "rec-add" || action === "rec-dismiss") {
+      await answer(action, id);
+      if (b.isConnected) b.disabled = false;
+      return;
+    }
     if (action === "feed") {
       const had = shown;
       shown += 12;

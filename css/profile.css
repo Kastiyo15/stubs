@@ -102,3 +102,17 @@
 /* Comparing */
 .compare-sum { margin: 16px 0 0; }
 .compare-scores { display: flex; flex-wrap: wrap; gap: 2px 14px; overflow-wrap: anywhere; }
+
+/* Recommending */
+.title-friends + #title-recommend { margin-top: 14px; }
+.rec-people { max-height: 40vh; margin: 0 0 14px; padding: 0; border: 0; overflow-y: auto; }
+.rec-person { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px dashed var(--line); cursor: pointer; }
+.rec-people legend + .rec-person { border-top: 0; }
+.rec-person input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+.rec-person > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.rec-person b { display: block; font-weight: 600; }
+.rec-person small, #tools .rec-person small { color: var(--mute); font-size: 13px; }
+.rec-person:has(:disabled) { opacity: .6; cursor: default; }
+.rec-note { margin: 4px 0 0; white-space: pre-line; font-size: 14px; }
+.profile-log .person-acts { margin-top: 8px; }
+.profile-more + .profile-more { margin-left: 8px; }

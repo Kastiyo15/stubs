@@ -3,7 +3,8 @@
   margin-bottom: 16px;
 }
 .f > label,
-.f > .lab {
+.f > .lab,
+.rec-people > .lab {
   display: block;
   font-weight: 600;
   font-size: 14px;

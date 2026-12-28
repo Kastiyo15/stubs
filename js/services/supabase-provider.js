@@ -129,6 +129,10 @@ export function createSupabaseProvider(client, userId) {
       if (people.error && people.error.code !== "PGRST202") fail(people.error, people.status);
       const names = (rows) => rows.map(({ name, username, since }) => ({ name, username, ...(since ? { since } : {}) }));
       if (people.data) other.friends = Object.fromEntries(Object.entries(people.data).map(([k, rows]) => [k, names(rows)]));
+      const sent = await client.rpc("stubs_my_recommendations", { whole: true });
+      if (sent.error && sent.error.code !== "PGRST202") fail(sent.error, sent.status);
+      const titles = (rows, who) => rows.map(({ title, kind, year, tmdb, note, sent: date, person }) => ({ [who]: person.username, title, kind, year, tmdb, note, date }));
+      if (sent.data?.received.length || sent.data?.sent.length) other.recommendations = { received: titles(sent.data.received, "from"), sent: titles(sent.data.sent, "to") };
       return { ...pulled.data, preferences: settings.profile || null, other };
     },
     // One small settings row per account: { version, library, profile }.

@@ -35,6 +35,8 @@ await shell.exec(await sql("migrations/202612280008_soc1c.sql"));
 export const soc1c = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280009_soc2a.sql"));
 export const soc2a = await shell.dumpDataDir("none");
+await shell.exec(await sql("migrations/202612280010_soc2b.sql"));
+export const soc2b = await shell.dumpDataDir("none");
 await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];
@@ -59,7 +61,9 @@ export function clientFor(db, user, { max = 1000, before, after } = {}) {
   };
   const value = (v) => (v && typeof v === "object" ? JSON.stringify(v) : v);
   return {
-    rpc: (name, args = {}) => answer(name, async () => (await as(`select public.${name}(${Object.keys(args).map((k, i) => `${k} => $${i + 1}`)}) as r`, Object.values(args).map((v) => (v && typeof v === "object" ? JSON.stringify(v) : v))))[0].r),
+    // Supabase turns a JSON list into a Postgres array where the function wants one
+    // (`people`), so this does too.
+    rpc: (name, args = {}) => answer(name, async () => (await as(`select public.${name}(${Object.keys(args).map((k, i) => `${k} => $${i + 1}`)}) as r`, Object.entries(args).map(([k, v]) => (k === "people" && Array.isArray(v) ? "{" + v + "}" : v && typeof v === "object" ? JSON.stringify(v) : v))))[0].r),
     from(table) {
       let columns = "", where = [], params = [], tail = "", skip = "", single = false, limit = max, verb = "select", set = "";
       const add = (op) => (c, v) => { params.push(v); where.push(`${c} ${op} $${params.length}`); return q; };

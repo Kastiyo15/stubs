@@ -15,6 +15,9 @@ const PROBLEMS = {
   stubs_person_missing: "That profile isn’t available any more.",
   stubs_request_gone: "That request is no longer there.",
   stubs_too_many_people: "You’ve reached the limit for this. Remove some first.",
+  stubs_slow_down_recommend: "You’ve sent a lot of recommendations today. Try again tomorrow.",
+  stubs_note_long: "That note is too long.",
+  stubs_title_invalid: "This title can’t be recommended, because it has no TMDB link.",
   stubs_slow_down_search: "That’s a lot of searches. Try again in a minute.",
   stubs_slow_down_ask: "That’s a lot of requests for one day. Try again tomorrow.",
 };
