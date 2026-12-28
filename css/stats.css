@@ -348,8 +348,7 @@
 }
 /* Score comparison: a true (0,0)–(10,10) agreement line, in plot coordinates. */
 .comparison-chart {
-  max-width: 820px;
-  margin: 26px auto;
+  margin: 26px 0;
   --higher: var(--tv);
   --equal: var(--accent);
   --lower: #ff968e;
@@ -402,8 +401,7 @@
 }
 .stat-plot {
   position: relative;
-  aspect-ratio: 1.7;
-  min-height: 230px;
+  height: clamp(280px, 32cqi, 440px);
   border: 1px solid var(--line);
   background:
     linear-gradient(var(--line) 1px, transparent 1px),
@@ -514,14 +512,19 @@
   border-top: 2px dashed var(--mute);
 }
 @container stats (max-width:580px) {
-  .comparison-frame { --plot-left: 45px; --plot-right: 9px; }
   .comparison-keys { gap: 6px; }
   .comparison-key { padding: 9px 7px; }
   .comparison-key > span { gap: 5px; font-size: 11px; }
   .comparison-key i { flex-basis: 7px; height: 7px; }
-  .stat-plot { aspect-ratio: 1; min-height: 190px; }
-  .stat-plot button { width: 9px; height: 9px; }
-  .stat-plot button.shared { width: 12px; height: 12px; }
+}
+/* Keep the comparison totals on phones, but hide the dense interactive plot
+   and its instructions until the viewport is tablet-sized. */
+@media (max-width: 767px) {
+  .comparison-chart > .hint,
+  .comparison-frame,
+  .comparison-caption {
+    display: none;
+  }
 }
 #stats .hint {
   line-height: 1.5;
