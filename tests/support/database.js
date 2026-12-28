@@ -29,6 +29,8 @@ await shell.exec(await sql("migrations/202612280005_cld3c.sql"));
 export const cld3c = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280006_soc1a.sql"));
 export const soc1a = await shell.dumpDataDir("none");
+await shell.exec(await sql("migrations/202612280007_soc1b.sql"));
+export const soc1b = await shell.dumpDataDir("none");
 await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];
@@ -47,7 +49,7 @@ export function clientFor(db, user, { max = 1000, before, after } = {}) {
     try { await before?.(name); } catch { return { data: null, error: { message: "Failed to fetch" }, status: 0 }; }
     let reply;
     try { reply = { data: await work(), error: null, status: 200 }; }
-    catch (e) { reply = { data: null, error: { code: e.code, message: e.message }, status: 400 }; }
+    catch (e) { reply = { data: null, error: { code: e.code === "42883" && e.message.startsWith(`function public.${name}(`) ? "PGRST202" : e.code, message: e.message }, status: 400 }; }
     try { await after?.(name); } catch { return { data: null, error: { message: "Failed to fetch" }, status: 0 }; }
     return reply;
   };

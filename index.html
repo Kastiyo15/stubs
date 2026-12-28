@@ -85,7 +85,7 @@
             ><span>Discover</span>
           </button>
           <button type="button" id="mobile-more" aria-label="More pages" aria-expanded="false" aria-controls="nav-overflow">
-            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="more-label">More</span>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="more-label">More</span><em class="nav-count" data-requests hidden></em>
           </button>
           <div id="nav-overflow" class="nav-overflow">
           <button id="v-watched" aria-pressed="false">
@@ -102,6 +102,12 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 20v-7M12 20V5M18 20v-10" /></svg
             ><span>Stats</span>
+          </button>
+          <button id="v-friends" aria-pressed="false">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8.5" r="3.5" />
+              <path d="M2.5 19.5c.8-3.5 3.3-5.2 6.5-5.2s5.7 1.7 6.5 5.2M15.5 5.3a3.5 3.5 0 0 1 0 6.4M18 14.800c1.900.8 3.100 2.400 3.500 4.700" /></svg
+            ><span>Friends</span><em class="nav-count" data-requests hidden></em>
           </button>
           <button id="v-profile" aria-pressed="false">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -374,6 +380,7 @@
           <div id="wsug"></div>
         </section>
         <section id="stats" hidden></section>
+        <section id="friends" hidden></section>
         <section id="profile" hidden></section>
         <section id="home" hidden></section>
         <section id="lists" hidden>

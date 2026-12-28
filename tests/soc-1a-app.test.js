@@ -54,6 +54,8 @@ test("Profile rules match the database's", () => {
   assert.deepEqual(pickable(rows).map((t) => t.title), ["Heat", "Casino"]);
   assert.deepEqual([shareable(rows), shareable(rows, "2026-01-01")], [{ ratings: 3, reviews: 2 }, { ratings: 1, reviews: 1 }]);
   assert.match(profileProblem({ code: "PGRST202" }, 404), /SOC-1A SQL/);
+  assert.match(profileProblem({ code: "PGRST202" }, 404, "SOC-1B"), /Friends.*SOC-1B SQL/);
+  for (const m of ["needs_profile", "person_missing", "request_gone", "too_many_people", "slow_down_search", "slow_down_ask"]) assert.doesNotMatch(profileProblem({ message: "stubs_" + m }, 400), /stubs_|couldn’t complete/i);
   assert.match(profileProblem({ message: "stubs_username_taken" }, 409), /taken/);
   assert.match(profileProblem({}, 0), /connection/);
 });

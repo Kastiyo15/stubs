@@ -1,6 +1,6 @@
 -- Run in the SQL Editor AFTER all the migrations, before inviting friends. It
--- works with or without CLD-3C (shared film lookups) and SOC-1A (profiles), and
--- checks those too.
+-- works with or without CLD-3C (shared film lookups), SOC-1A (profiles) and
+-- SOC-1B (friends), and checks those too.
 -- Checks that accounts can't read or change each other's data. It creates two
 -- made-up accounts, tries every route between them and undoes it all, so your
 -- own data is never touched. Success = every row in the result says PASS.
@@ -9,7 +9,7 @@ language plpgsql as $check$
 declare
   a constant text := 'a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1';
   b constant text := 'b2b2b2b2-b2b2-4b2b-82b2-b2b2b2b2b2b2';
-  tables text[]; hidden text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb;
+  tables text[]; hidden text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb; ida uuid; idb uuid;
   done text[] := '{}';
   snapshot constant text := 'select md5(coalesce(string_agg(x, ''|'' order by x), '''')) from (
     select to_jsonb(t)::text x from public.stubs_records t where user_id::text = %1$L union all
@@ -19,10 +19,10 @@ declare
     select to_jsonb(t)::text from public.stubs_sync_state t where user_id::text = %1$L) s';
 begin
   select array_agg(c.relname::text order by c.relname) into tables from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname <> 'stubs_invites' and c.relname not like 'stubs\_film\_%';
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname not in ('stubs_invites', 'stubs_friends', 'stubs_blocks', 'stubs_social_usage') and c.relname not like 'stubs\_film\_%';
   -- Nobody using the app may touch these at all, not even their own rows.
   select array_agg(c.relname::text order by c.relname) into hidden from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and (c.relname = 'stubs_invites' or c.relname like 'stubs\_film\_%');
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and (c.relname in ('stubs_invites', 'stubs_friends', 'stubs_blocks', 'stubs_social_usage') or c.relname like 'stubs\_film\_%');
   if coalesce(array_length(tables, 1), 0) < 9 then raise exception 'Run the four migration files first.'; end if;
 
   /* ---------- how the tables and functions are set up ---------- */
@@ -36,9 +36,10 @@ begin
   select string_agg(p.proname, ', ') into bad from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'stubs\_%'
       and (has_function_privilege('anon', p.oid, 'execute')
-        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_delete_profile', 'stubs_preview_profile'))
+        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_delete_profile', 'stubs_preview_profile',
+          'stubs_find_people', 'stubs_my_people', 'stubs_request_count', 'stubs_view_person', 'stubs_connect'))
         or (p.prosecdef and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)));
-  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving, film lookups, your own profile and account deletion can be called, and only when signed in');
+  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving, film lookups, profiles, friends and account deletion can be called, and only when signed in');
 
   /* ---------- two made-up accounts, undone at the end ---------- */
   begin
@@ -56,6 +57,33 @@ begin
     reset role;
     insert into public.stubs_tv_progress (user_id, record_id) values (a::uuid, 'e1');
     insert into public.stubs_list_items (user_id, list_id, item_id, title_key) values (a::uuid, 'l1', 'i1', 'k');
+    -- With SOC-1B, a friends-only library opens for a friend and nobody else.
+    if to_regprocedure('public.stubs_connect(uuid, text)') is not null then
+      bad := null;
+      set local role authenticated;
+      ida := (public.stubs_save_profile('{"username":"check_a_1a1a","name":"A","sharing":{"activity":"friends","reviews":"friends"}}') ->> 'public_id')::uuid;
+      perform set_config('request.jwt.claim.sub', b, true);
+      idb := (public.stubs_save_profile('{"username":"check_b_2b2b","name":"B"}') ->> 'public_id')::uuid;
+      if public.stubs_view_person(ida) ? 'activity' then bad := 'a stranger saw it'; end if;
+      perform public.stubs_connect(ida, 'ask');
+      begin
+        perform public.stubs_connect(ida, 'accept');
+        bad := concat_ws(', ', bad, 'someone accepted their own request');
+      exception when no_data_found then null; end;
+      if public.stubs_view_person(ida) ? 'activity' then bad := concat_ws(', ', bad, 'a request was enough'); end if;
+      perform set_config('request.jwt.claim.sub', a, true);
+      perform public.stubs_connect(idb, 'accept');
+      perform set_config('request.jwt.claim.sub', b, true);
+      if not public.stubs_view_person(ida) ? 'activity' then bad := concat_ws(', ', bad, 'a friend saw nothing'); end if;
+      perform set_config('request.jwt.claim.sub', a, true);
+      perform public.stubs_connect(idb, 'block');
+      perform set_config('request.jwt.claim.sub', b, true);
+      if public.stubs_view_person(ida) is not null or public.stubs_find_people('check_a_1a1a') <> '[]' then bad := concat_ws(', ', bad, 'a blocked person saw it'); end if;
+      perform public.stubs_delete_profile();
+      perform set_config('request.jwt.claim.sub', a, true);
+      reset role;
+      done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Friends-only details open for a friend, and not for a stranger, a request or someone blocked');
+    end if;
     -- With SOC-1A, the first account also has a profile that shares everything.
     if to_regprocedure('public.stubs_save_profile(jsonb)') is not null then
       set local role authenticated;
@@ -118,7 +146,7 @@ begin
         end;
       end loop;
     end loop;
-    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Rows can''t be handed over, limits can''t be reset, invitations and lookup records stay hidden');
+    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Rows can''t be handed over, limits can''t be reset, invitations, lookup records and friendships stay hidden');
 
     -- Someone else's profile can't be read, taken over or removed.
     if to_regprocedure('public.stubs_save_profile(jsonb)') is not null then
@@ -149,7 +177,8 @@ begin
     foreach attempt in array (select array_agg(format('select 1 from public.%I', t)) from unnest(tables || hidden) t)
       || array['select public.stubs_push(''[]'')', 'select public.stubs_delete_account()']
       || case when to_regprocedure('public.stubs_film_ask(text)') is null then '{}'::text[] else array['select public.stubs_film_ask(''/movie/1'')'] end
-      || case when to_regprocedure('public.stubs_save_profile(jsonb)') is null then '{}'::text[] else array['select public.stubs_save_profile(''{}'')', 'select public.stubs_preview_profile(true)', 'select public.stubs_delete_profile()'] end loop
+      || case when to_regprocedure('public.stubs_save_profile(jsonb)') is null then '{}'::text[] else array['select public.stubs_save_profile(''{}'')', 'select public.stubs_preview_profile(true)', 'select public.stubs_delete_profile()'] end
+      || case when to_regprocedure('public.stubs_connect(uuid, text)') is null then '{}'::text[] else array['select public.stubs_find_people(''check'')', 'select public.stubs_my_people()', 'select public.stubs_request_count()', 'select public.stubs_view_person(null)', 'select public.stubs_connect(null, ''ask'')'] end loop
       begin
         execute attempt;
         bad := concat_ws(', ', bad, attempt);

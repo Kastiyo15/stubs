@@ -60,3 +60,23 @@
 .pick-mark { flex: 0 0 24px !important; font-size: 20px; text-align: center; }
 #view-as { margin-top: 18px; }
 #share-lists > .hint { margin: 0 0 14px; }
+
+/* Friends */
+#friend-q { width: 100%; max-width: 420px; }
+.friend-confirm { margin-top: 14px; }
+#friend-results:not(:empty) { margin-top: 12px; }
+#friend-results .hint, #friends .setsec > .note { margin: 10px 0 0; }
+.people { margin: 0; padding: 0; list-style: none; }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px dashed var(--line); }
+.person:first-child { border-top: 0; }
+.person-main { display: flex; flex: 1 1 200px; align-items: center; gap: 12px; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: inherit; text-align: left; }
+.person-main > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.person-main b { display: block; font-weight: 600; }
+.person-main:hover b { text-decoration: underline; }
+.person-main small { color: var(--mute); font-size: 13px; }
+.person-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.person-acts:empty { display: none; }
+.person-acts.top { margin-bottom: 18px; }
+.nav-count { display: grid; place-items: center; min-width: 20px; height: 20px; margin-left: auto; padding: 0 6px; border-radius: 99px; background: var(--heart); color: var(--accent-ink); font: 700 12px/1 var(--body); }
+#mobile-more { position: relative; }
+#mobile-more .nav-count { position: absolute; top: 4px; right: 12px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }

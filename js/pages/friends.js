@@ -1,0 +1,207 @@
+// Finding people, answering requests and opening a friend's profile. What anyone
+// can see is decided by the database; this page only shows what it is given.
+import { popup, tool } from "../components/dialog.js";
+import { avatar, profileView } from "../components/profile-view.js";
+import { toast } from "../components/toast.js";
+import { $, esc } from "../core/dom.js";
+import { fmtDate } from "../core/format.js";
+import { ui } from "../core/state.js";
+import { okDate } from "../core/validation.js";
+import { cloudState } from "../services/cloud-account.js";
+import { connectWith, findPeople, forgetPeople, readPeople, requestCount, viewPerson } from "../services/friends.js";
+import { statNote } from "../stats/charts.js";
+
+// people: undefined until read, null when this account has no profile.
+let people, owner = "", problem = "", reading = false, painted = "", waiting = 0, changes = 0;
+let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
+const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
+const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
+
+const CHOICES = {
+  friends: () => "", none: (p) => button("ask", p.id, "Add friend", p.name, " pri"), sent: (p) => button("cancel", p.id, "Cancel request", p.name),
+  received: (p) => button("accept", p.id, "Accept", p.name, " pri") + button("decline", p.id, "Decline", p.name),
+};
+const card = (p, connection, note = "") => '<li class="person"><button type="button" class="person-main" data-friend="open" data-person="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p) +
+  "<span><b>" + esc(p.name) + "</b><small>@" + esc(p.username) + (note ? " · " + note : "") + "</small></span></button>" +
+  '<div class="person-acts">' + (CHOICES[connection]?.(p) || "") + "</div></li>";
+const list = (rows, connection, note) => '<ul class="people">' + rows.map((p) => card(p, connection || p.connection, note?.(p))).join("") + "</ul>";
+const panel = (id, title, body) => '<section class="panel setsec" aria-labelledby="' + id + '"><h2 id="' + id + '">' + title + "</h2>" + body + "</section>";
+
+const connectionOf = (id) => ["friends", "received", "sent"].find((k) => people?.[k].some((p) => p.id === id)) || "none";
+function resultsHtml() {
+  if (searchNote) return '<p class="hint">' + esc(searchNote) + "</p>";
+  if (!found) return "";
+  if (!found.length) return '<p class="hint">Nobody found. They need a profile, and to allow being found by searching.</p>';
+  return list(found.map((p) => ({ ...p, connection: connectionOf(p.id) })), "", (p) => (p.connection === "friends" ? "Friend" : p.connection === "received" ? "Asked to be friends" : ""));
+}
+function html() {
+  const s = cloudState();
+  if (!s.supported || !s.config) return empty("Friends need an account", "Accounts aren’t available in this copy of Stubs. Your diary works without one.", "");
+  if (!s.signedIn) return empty("See what friends are watching", "Sign in to your account to find friends.", '<button type="button" class="btn pri" data-act="welcome-signin">Sign in</button>');
+  if (people === undefined && !s.live) return '<p class="hint" role="status">Connecting to your account. Friends need an internet connection.</p>';
+  if (problem) return empty("Friends couldn’t be loaded", esc(problem), '<button type="button" class="btn pri" data-friend="retry">Try again</button>');
+  if (people === undefined) return '<p class="hint" role="status">Loading your friends…</p>';
+  if (!people) return empty("Create a profile first", "Friends need a name to find and recognise you by. You choose what they can see.", '<button type="button" class="btn pri" id="friends-profile" data-friend="profile">Go to Profile</button>');
+  const { friends, received, sent, blocked } = people;
+  return '<div class="setpage">' + (received.length ? panel("fr-in", "Friend requests", list(received, "received") + '<p class="note">Accepting lets each of you see what the other shares with friends.</p>') : "") +
+    panel("fr-find", "Find people", '<input type="text" inputmode="search" enterkeyhint="search" id="friend-q" placeholder="Name or username" aria-label="Find people by name or username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="50"><div id="friend-results" aria-live="polite"></div>') +
+    panel("fr-all", "Your friends" + (friends.length ? " · " + friends.length : ""), friends.length ? list(friends, "friends", (p) => "Friends since " + esc(fmtDate(okDate(p.since)))) : '<p class="hint">No friends yet. Search for someone by name or username, or tell them yours.</p>') +
+    (sent.length ? panel("fr-out", "Waiting for an answer", list(sent, "sent")) : "") +
+    (blocked.length ? '<section class="panel setsec"><details class="cloud-advanced" id="friend-blocked"><summary>Blocked · ' + blocked.length + "</summary>" + blocked.map((b) => '<div class="setrow"><div><b>' + esc(b.name || "Someone who removed their profile") + "</b>" + (b.username ? '<p class="note">@' + esc(b.username) + "</p>" : "") + "</div>" + button("unblock", b.id, "Unblock", b.name || "") + "</div>").join("") + "</details></section>" : "") + "</div>";
+}
+function paintResults() {
+  const box = $("#friend-results"), next = resultsHtml();
+  if (box && box.innerHTML !== next) box.innerHTML = next;
+}
+function paint() {
+  if (ui.view !== "friends") return;
+  const el = $("#friends"), next = html();
+  if (next !== painted || !el.firstChild) {
+    const had = el.contains(document.activeElement) ? document.activeElement : null, open = $("#friend-blocked")?.open;
+    const input = had?.id === "friend-q", at = input ? had.selectionStart : 0;
+    el.innerHTML = painted = next;
+    const q = $("#friend-q");
+    if (q) q.value = words;
+    if (open && $("#friend-blocked")) $("#friend-blocked").open = true;
+    if (input && q) { q.focus({ preventScroll: true }); q.setSelectionRange(at, at); }
+  }
+  paintResults();
+}
+function setWaiting(n) {
+  waiting = Number(n) || 0;
+  const label = waiting + (waiting === 1 ? " friend request" : " friend requests");
+  for (const node of document.querySelectorAll("[data-requests]")) {
+    node.hidden = !waiting;
+    node.textContent = waiting > 9 ? "9+" : String(waiting);
+    node.title = label;
+  }
+  $("#v-friends")?.setAttribute("aria-label", "Friends" + (waiting ? ", " + label : ""));
+}
+async function load() {
+  if (reading) return;
+  if (!cloudState().live) return paint();
+  reading = true;
+  problem = "";
+  const id = cloudState().accountId;
+  let again = false;
+  paint();
+  try {
+    const before = changes, next = await readPeople();
+    if (id !== cloudState().accountId || before !== changes) again = true;
+    else { people = next; owner = id; setWaiting(next?.received.length); }
+  } catch (e) { if (people === undefined) problem = e.message; }
+  finally { reading = false; }
+  if (again) return load();
+  paint();
+}
+export function renderFriends(switching) {
+  if (switching) void load(); else paint();
+}
+
+/* ---------- the count on the menu ---------- */
+let checked = 0;
+async function check() {
+  if (!cloudState().live || document.visibilityState === "hidden" || Date.now() - checked < 5 * 60000) return;
+  checked = Date.now();
+  const id = cloudState().accountId;
+  // Quiet: the app works without this, and the page itself explains problems.
+  try { const n = await requestCount(); if (id === cloudState().accountId) setWaiting(n); } catch {}
+}
+export function friendsAccountChanged() {
+  const { accountId, live } = cloudState();
+  if (owner !== accountId) {
+    people = undefined; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    searchTurn++;
+    forgetPeople();
+    setWaiting(0);
+  }
+  if (live) void check();
+  if (ui.view !== "friends") return;
+  if (live && people === undefined && !problem) void load(); else paint();
+}
+
+/* ---------- searching ---------- */
+async function search() {
+  clearTimeout(searchTimer);
+  const turn = ++searchTurn, q = words.trim().replace(/^@/, "");
+  if (q.length < 2) { found = null; searchNote = q ? "Type at least two letters." : ""; return paintResults(); }
+  try {
+    const next = await findPeople(q);
+    if (turn !== searchTurn) return;
+    found = next; searchNote = "";
+  } catch (e) {
+    if (turn !== searchTurn) return;
+    found = null; searchNote = e.message;
+  }
+  paintResults();
+}
+
+/* ---------- acting ---------- */
+const DONE = { sent: "Request sent.", friends: "You’re now friends.", blocked: "Blocked." };
+const ENDED = { cancel: "Request cancelled.", decline: "Request declined.", remove: "Friend removed.", unblock: "Unblocked." };
+// Resolves true once the account has the change.
+async function act(action, id) {
+  let result;
+  try { result = await connectWith(id, action); }
+  catch (e) { toast(e.message); await load(); return false; }
+  changes++;
+  toast(ENDED[action] || DONE[result] || "Saved.");
+  if (action === "block") found = found && found.filter((p) => p.id !== id);
+  await load();
+  return true;
+}
+function confirmPanel(action, p) {
+  const block = action === "block";
+  popup(block ? "Block " + p.name + "?" : "Remove " + p.name + "?", statNote(block ? "You won’t be able to find or see each other, and any friendship or request ends. They aren’t told. You can unblock them later from the Friends page."
+    : "You’ll both stop seeing what the other shares with friends. They aren’t told. Either of you can ask again.") +
+    '<div class="cloud-actions friend-confirm"><button type="button" class="btn danger" id="friend-yes">' + (block ? "Block" : "Remove friend") + '</button> <button type="button" class="btn" id="friend-no">Cancel</button></div>');
+  tool.querySelector("#friend-no").onclick = () => openPerson(p.id, p.name);
+  tool.querySelector("#friend-yes").onclick = async (ev) => {
+    const yes = ev.target;
+    yes.disabled = true;
+    if (await act(action, p.id)) { if (yes.isConnected) tool.close(); } else yes.disabled = false;
+  };
+}
+export async function openPerson(id, name = "Profile") {
+  popup(name, '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");
+  const box = tool.querySelector("#person-view");
+  let v;
+  try { v = await viewPerson(id); }
+  catch (e) { if (box.isConnected) box.innerHTML = statNote(esc(e.message)); return; }
+  if (!box.isConnected) return;
+  if (!v) { box.innerHTML = statNote("This profile isn’t available."); return; }
+  const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
+  const p = { id, name: v.name };
+  box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("remove", id, "Remove friend", v.name) : "") +
+    (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v) +
+    (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
+  box.querySelector(".person-acts").onclick = async (ev) => {
+    const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend;
+    if (!b) return;
+    if (action === "remove" || action === "block") return confirmPanel(action, p);
+    b.disabled = true;
+    await act(action, id);
+    if (box.isConnected) void openPerson(id, v.name);
+  };
+}
+export function initFriends(go) {
+  const el = $("#friends");
+  el.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend, id = b?.dataset.person;
+    if (!b) return;
+    if (action === "profile") return go("v-profile");
+    if (action === "retry") { people = undefined; return void load(); }
+    if (action === "open") return void openPerson(id, b.querySelector("b").textContent);
+    b.disabled = true;
+    await act(action, id);
+    if (b.isConnected) b.disabled = false;
+  });
+  el.addEventListener("input", (ev) => {
+    if (ev.target.id !== "friend-q") return;
+    words = ev.target.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(search, 400);
+  });
+  el.addEventListener("keydown", (ev) => { if (ev.target.id === "friend-q" && ev.key === "Enter") void search(); });
+  document.addEventListener("visibilitychange", () => void check());
+}

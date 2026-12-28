@@ -1,5 +1,5 @@
-// Your profile and who can see each part of it. In this version nobody else can
-// open a profile yet, so "View as" is the only way to see what would be shared.
+// Your profile and who can see each part of it. "View as" asks the
+// database for the same answer another person would get.
 import { popup, tool } from "../components/dialog.js";
 import { avatar, posterRow, profileHead, profileView } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
@@ -58,10 +58,10 @@ function html() {
   if (profile === undefined) return '<p class="hint" role="status">Loading your profile…</p>';
   if (!profile) return empty("Create your profile", "Choose a name, then decide who can see each part of your library. Nothing is shared until you do.", button("create", "Create profile", " pri"));
   return '<div class="setpage"><section class="panel setsec">' + profileHead({ ...profile, name: profile.display_name }) +
-    '<p class="note">Nobody else can open your profile yet. Finding and adding friends comes in the next update.</p>' +
+    '<p class="note">Find people and answer requests on the Friends page.</p>' +
     '<div class="cloud-actions">' + button("view", "View as a friend", " pri") + button("edit", "Edit profile") + "</div></section>" +
     favouritesHtml() + sharingHtml() +
-    '<section class="panel setsec">' + row("Remove profile", "Removes your profile and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " danger")) + "</section></div>";
+    '<section class="panel setsec">' + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " danger")) + "</section></div>";
 }
 function paint() {
   const el = $("#profile"), next = html();
@@ -232,7 +232,7 @@ async function viewPanel() {
   return show("friend");
 }
 function removePanel() {
-  popup("Remove your profile?", statNote("This removes your name, username, photo, bio, favourites and every sharing choice. Your library stays exactly as it is. Someone else could then take @" + esc(profile.username) + ".") +
+  popup("Remove your profile?", statNote("This removes your name, username, photo, bio, favourites and every sharing choice, and ends your friendships and requests. Your library stays exactly as it is. Someone else could then take @" + esc(profile.username) + ".") +
     '<p class="note err" id="remove-note" role="alert"></p><div class="cloud-actions"><button type="button" class="btn danger" id="remove-yes">Remove profile</button> <button type="button" class="btn" id="remove-no">Cancel</button></div>');
   tool.querySelector("#remove-no").onclick = () => tool.close();
   tool.querySelector("#remove-yes").onclick = async (ev) => {

@@ -7,6 +7,7 @@ import { footText, sync, syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
 import { exportAccount } from "../features/account-export.js";
 import { openSettings, paintFoot } from "./settings.js";
+import { friendsAccountChanged } from "./friends.js";
 import { profileAccountChanged } from "./profile.js";
 import { copyRows, copyAction, watchCopy } from "../features/library-copy.js";
 import { showPrivacy } from "../features/privacy.js";
@@ -167,6 +168,7 @@ function refresh() {
   paintWelcome();
   paintLookups();
   profileAccountChanged();
+  friendsAccountChanged();
   const node = document.getElementById("cloud-account-body");
   if (!node) return;
   // Keep form input values and keyboard focus during an in-flight operation.

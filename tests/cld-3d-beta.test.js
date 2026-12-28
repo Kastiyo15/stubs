@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { cld3b, cld3c, soc1a, open, sql } from "./support/database.js";
+import { cld3b, cld3c, soc1a, soc1b, open, sql } from "./support/database.js";
 import { cleanError } from "../js/core/clean-error.js";
 import { clearCachedDetails, setImportant } from "../js/core/cached-details.js";
 import { countryName, languageCode, languageName, locationSummary } from "../js/core/title-location.js";
@@ -15,7 +15,7 @@ const failed = (rows) => rows.filter((r) => r.result !== "PASS").map((r) => r.re
 
 /* ---------- live database check ---------- */
 test("The beta check passes and leaves real data exactly as it was", async () => {
- for (const installed of [cld3b, cld3c, soc1a]) {
+ for (const installed of [cld3b, cld3c, soc1a, soc1b]) {
   const db = await open(installed);
   await db.exec(`delete from auth.users;
     insert into auth.users values ('c3c3c3c3-c3c3-4c3c-83c3-c3c3c3c3c3c3', 'real@example.com');
@@ -23,7 +23,7 @@ test("The beta check passes and leaves real data exactly as it was", async () =>
     insert into stubs_records (user_id, record_id, record_data) values ('c3c3c3c3-c3c3-4c3c-83c3-c3c3c3c3c3c3', 'mine', '{"id":"mine"}')`);
   const all = async () => JSON.stringify(await Promise.all(["auth.users", "stubs_invites", "stubs_records", "stubs_sync_state"].map(async (t) => (await db.query("select * from " + t)).rows)));
   const before = await all(), rows = await run(db);
-  assert.equal(rows.length, installed === soc1a ? 12 : 11);
+  assert.equal(rows.length, installed === soc1b ? 13 : installed === soc1a ? 12 : 11);
   assert.deepEqual(failed(rows), []);
   assert.equal(await all(), before);
   await db.close();
@@ -35,18 +35,21 @@ test("The beta check notices real mistakes", async () => {
     ["create policy open_read on stubs_records for select to authenticated using (true)", /own rows.*sees none/s],
     ["create policy open_edit on stubs_preferences for update to authenticated using (true) with check (true); create policy open_seen on stubs_preferences for select to authenticated using (true)", /own rows.*change, delete or add/s],
     ["grant select on stubs_records to anon; create policy anon_read on stubs_records for select to anon using (true)", /signed in can't read/],
-    ["grant select on stubs_invites to authenticated", /invitations and lookup records stay hidden/],
+    ["grant select on stubs_invites to authenticated", /invitations, lookup records and friendships stay hidden/],
     ["grant execute on function stubs_check_invite(jsonb) to anon", /Only saving, film lookups/],
     ["grant update on stubs_sync_state to authenticated", /limits can't be reset/],
-    ["grant select on stubs_film_usage to authenticated", /lookup records stay hidden/],
-    ["grant insert on stubs_film_answers to authenticated; create policy plant on stubs_film_answers for insert to authenticated with check (true)", /lookup records stay hidden/],
+    ["grant select on stubs_film_usage to authenticated", /lookup records and friendships stay hidden/],
+    ["grant insert on stubs_film_answers to authenticated; create policy plant on stubs_film_answers for insert to authenticated with check (true)", /lookup records and friendships stay hidden/],
     ["grant execute on function stubs_film_store(text, jsonb, integer) to authenticated", /Only saving, film lookups/],
     ["grant execute on function stubs_film_ask(text) to anon", /Only saving, film lookups/],
     ["grant execute on function stubs_shared_view(uuid, integer) to authenticated", /Only saving, film lookups/],
     ["grant execute on function stubs_preview_profile(boolean) to anon", /Only saving, film lookups/],
+    ["grant execute on function stubs_viewer_level(uuid, uuid) to authenticated", /Only saving, film lookups/],
+    ["grant select on stubs_friends to authenticated", /friendships stay hidden/],
+    ["create or replace function stubs_viewer_level(viewer uuid, owner uuid) returns integer language sql stable set search_path = '' as 'select 2'", /FAIL a stranger saw it, a request was enough, a blocked person/],
     ["create policy open_profiles on stubs_profiles for select to authenticated using (true)", /own rows.*sees none/s],
   ]) {
-    const db = await open(soc1a);
+    const db = await open(soc1b);
     await db.exec("delete from auth.users;" + mistake);
     assert.match(failed(await run(db)).join("\n"), expected, mistake);
     await db.close();

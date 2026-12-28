@@ -124,6 +124,11 @@ export function createSupabaseProvider(client, userId) {
         }
         if (rows.length) other[table] = rows.map(({ user_id, ...row }) => row);
       }
+      // Friends, requests and blocks, if they are installed and in use.
+      const people = await client.rpc("stubs_my_people", {});
+      if (people.error && people.error.code !== "PGRST202") fail(people.error, people.status);
+      const names = (rows) => rows.map(({ name, username, since }) => ({ name, username, ...(since ? { since } : {}) }));
+      if (people.data) other.friends = Object.fromEntries(Object.entries(people.data).map(([k, rows]) => [k, names(rows)]));
       return { ...pulled.data, preferences: settings.profile || null, other };
     },
     // One small settings row per account: { version, library, profile }.
