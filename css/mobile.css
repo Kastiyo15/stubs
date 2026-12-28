@@ -841,19 +841,27 @@
   .nav #mobile-more {display:flex}
   .nav > button {font-size:clamp(10px,3vw,12px);min-height:50px;min-width:0;white-space:nowrap}
   .nav #mobile-more[data-current="true"] {background:var(--accent);color:var(--accent-ink)}
+  /* The overflow is portaled to body on phones. Keep it above the chrome,
+     outside iOS's fixed/animated footer and below modal sheets. */
+  .nav #mobile-more, .nav-overflow button {touch-action:manipulation}
+  .nav #mobile-more > *, .nav-overflow button > * {pointer-events:none}
   .nav-overflow {
-    display:none; position:absolute; right:max(8px,var(--stubs-safe-right));
-    bottom:calc(100% + 8px); width:min(260px,calc(100vw - 24px));
-    max-height:calc(100dvh - var(--mobile-nav-height) - 24px); overflow-y:auto;
+    display:none; position:fixed; z-index:38;
+    width:min(260px,calc(100vw - 24px)); overflow-y:auto;
     padding:6px; border:1px solid var(--line-hi); border-radius:var(--r-lg);
     background:#211631; box-shadow:0 12px 32px #0008;
-    transform-origin:bottom right;
+    transform-origin:bottom right; color:var(--ink);
+    overscroll-behavior:contain;
   }
   .nav-overflow.is-open {display:grid;gap:3px}
-  .nav .nav-overflow button, .nav .nav-overflow #menu {
-    display:flex; flex-direction:row; justify-content:flex-start; gap:12px;
-    width:100%; min-height:44px; padding:10px 12px; font-size:14px; text-align:left;
+  .nav-overflow button {
+    display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px;
+    width:100%; min-height:44px; padding:10px 12px; border:0; border-radius:12px;
+    background:transparent; color:var(--ink); font:600 14px/1 var(--body); text-align:left;
   }
+  .nav-overflow button[aria-pressed="true"] {background:var(--accent);color:var(--accent-ink)}
+  .nav-overflow button:active {background:var(--surf-2)}
+  .nav-overflow button[aria-pressed="true"]:active {background:var(--accent)}
   .headact #menu2 {display:none}
   body:has(.nav-overflow.is-open) .toast {
     bottom:min(calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 218px),calc(var(--mobile-viewport-height) - 100px));

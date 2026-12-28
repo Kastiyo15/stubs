@@ -99,7 +99,7 @@ function paint() {
   for (const k of ["home", "diary", "watched", "watch", "discover", "lists", "stats", "settings"])
     $("#" + k).hidden = v !== k;
   $("#menu").setAttribute("aria-pressed", String(v === "settings"));
-  for (const b of document.querySelectorAll(".nav button:not(#mobile-more)")) {
+  for (const b of document.querySelectorAll(".nav button:not(#mobile-more), #nav-overflow button")) {
     if (b.getAttribute("aria-pressed") === "true") b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
   }
