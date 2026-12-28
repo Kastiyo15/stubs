@@ -2,6 +2,9 @@
 // server rewrites. Only known internal pages are accepted.
 const pages = {home:"home",diary:"diary",watched:"watched",watch:"watchlist",discover:"discover",lists:"lists",stats:"stats",friends:"friends",profile:"profile",settings:"settings"};
 const listTypes = ["smart","custom","franchise"];
+const personId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+// A link to someone's profile, or to one of their lists.
+export const personHash = (person, list = "") => "#/friends/" + person + (list ? "/" + encodeURIComponent(list) : "");
 export function routeHash(view, detail = null) {
   if (!Object.hasOwn(pages, view)) return "#/home";
   if (view === "lists" && detail?.id) {
@@ -19,6 +22,14 @@ export function parseRoute(hash) {
   const view = Object.keys(pages).find(k => pages[k] === segments[0]);
   if (!view) return null;
   if (segments.length === 1) return {view};
+  if (view === "friends") {
+    if (segments.length > 3 || !personId.test(segments[1])) return null;
+    if (segments.length === 2) return {view, person:segments[1], list:""};
+    try {
+      const list = decodeURIComponent(segments[2]);
+      return list && list.length <= 512 ? {view, person:segments[1], list} : null;
+    } catch { return null; }
+  }
   if (view !== "lists" || segments.length !== 3 || !listTypes.includes(segments[1])) return null;
   try {
     const id = decodeURIComponent(segments[2]);

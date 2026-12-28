@@ -95,3 +95,6 @@
 .title-friend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .title-friend > :is(.profile-review, .review-cover) { flex: 1 1 100%; margin-top: 2px; overflow-wrap: anywhere; }
 #tools .review-cover > summary { line-height: 1.35; }
+.setrow > .btn[data-list] { flex: none; }
+#link-text { width: 100%; }
+#list-owner { margin-bottom: 8px; }

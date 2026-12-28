@@ -41,9 +41,11 @@ export function activityRow(a, opts = {}) {
     (rating ? ' <span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : "") + "</p>" +
     reviewText(a.review, opts.covered?.(a)) + "</div></li>";
 }
+const more = (part, on, list = "") => (on ? '<button type="button" class="btn sm profile-more" data-more="' + part + '" data-list="' + esc(list) + '">Show more</button>' : "");
+export const listBody = (l, opts = {}) => '<p class="note">' + count(l.count, "title", "titles") + "</p>" + (text(l.desc) ? "<p>" + esc(l.desc) + "</p>" : "") +
+  posterRow(l.items, opts.open) + more("list", opts.more && l.count > rows(l.items).length, text(l.id));
 // opts.more adds buttons for the rest of each part; the others are as above.
 export function profileView(v, opts = {}) {
-  const more = (part, on, list = "") => (opts.more && on ? '<button type="button" class="btn sm profile-more" data-more="' + part + '" data-list="' + esc(list) + '">Show more</button>' : "");
   let out = profileHead(v);
   if (rows(v.favourites).length) for (const [kind, title] of [["film", "Favourite films"], ["tv", "Favourite shows"]]) {
     const picked = v.favourites.filter((t) => (t.kind === "tv" ? "tv" : "film") === kind);
@@ -51,9 +53,8 @@ export function profileView(v, opts = {}) {
   }
   if (Array.isArray(v.activity)) out += section("Recent activity", '<p class="note">' + count(v.watched, "title", "titles") + " watched · " + count(v.rated, "rating", "ratings") +
     (Number.isFinite(v.reviewed) ? " · " + count(v.reviewed, "review", "reviews") : "") + "</p>" +
-    (v.activity.length ? '<ul class="profile-logs">' + v.activity.map((a) => activityRow(a, opts)).join("") + "</ul>" + more("activity", v.activity.length >= 30) : ""));
-  if (Array.isArray(v.watchlist)) out += section("Watchlist", '<p class="note">' + count(v.saved, "title", "titles") + (!opts.more && v.saved > v.watchlist.length ? ", first " + v.watchlist.length + " shown" : "") + "</p>" + posterRow(v.watchlist, opts.open) + more("watchlist", v.saved > v.watchlist.length));
-  for (const l of rows(v.lists)) out += section(esc(text(l.name) || "Untitled list"), '<p class="note">' + count(l.count, "title", "titles") + "</p>" +
-    (text(l.desc) ? "<p>" + esc(l.desc) + "</p>" : "") + posterRow(l.items, opts.open) + more("list", l.count > rows(l.items).length, text(l.id)));
+    (v.activity.length ? '<ul class="profile-logs">' + v.activity.map((a) => activityRow(a, opts)).join("") + "</ul>" + more("activity", opts.more && v.activity.length >= 30) : ""));
+  if (Array.isArray(v.watchlist)) out += section("Watchlist", '<p class="note">' + count(v.saved, "title", "titles") + (!opts.more && v.saved > v.watchlist.length ? ", first " + v.watchlist.length + " shown" : "") + "</p>" + posterRow(v.watchlist, opts.open) + more("watchlist", opts.more && v.saved > v.watchlist.length));
+  for (const l of rows(v.lists)) out += section(esc(text(l.name) || "Untitled list"), listBody(l, opts));
   return '<div class="profile-view">' + out + "</div>";
 }

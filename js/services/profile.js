@@ -2,7 +2,7 @@
 // so nothing here is kept in the browser.
 import { accountAccess } from "./cloud-account.js";
 
-const COLUMNS = "username,display_name,bio,photo,favourites,sharing,lists,shared_from,findable";
+const COLUMNS = "public_id,username,display_name,bio,photo,favourites,sharing,lists,shared_from,findable";
 const PROBLEMS = {
   stubs_username_taken: "That username is taken. Try another.",
   stubs_username_invalid: "Usernames use 3 to 20 letters, numbers or underscores.",

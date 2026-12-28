@@ -11,6 +11,7 @@ import { activeLibrary } from "../core/library-scope.js";
 import { handpickedLists } from "../core/lists.js";
 import { shrinkPhoto } from "../core/photo.js";
 import { BIO, LEVELS, PARTS, PER_KIND, STARTING, cleanUsername, favouriteKey, levelOf, okUsername, pickable, shareable, suggestUsername } from "../core/profile.js";
+import { personHash } from "../core/routes.js";
 import { ui } from "../core/state.js";
 import { cloudState } from "../services/cloud-account.js";
 import { deleteProfile, previewProfile, readProfile, saveProfile } from "../services/profile.js";
@@ -45,7 +46,8 @@ function sharingHtml() {
       (profile.shared_from ? '<input type="date" id="share-from" aria-label="Share viewings from" value="' + esc(profile.shared_from) + '">' : "") + "</div>") +
     '<label class="switch"><span>Let people find me by searching</span><input type="checkbox" id="share-find"' + (profile.findable ? " checked" : "") + "></label>" +
     (lists.length ? '<details class="cloud-advanced" id="share-lists"><summary>Lists · ' + (shared ? shared + " shared" : "none shared") + '</summary><p class="hint">Sharing a list includes its name, description and titles. Smart Lists can’t be shared yet.</p>' +
-      lists.map((l, i) => row(esc(l.name), n(l.items.length, "title", "titles"), levels("share-list-" + i, levelOf(profile.lists, l.id), l.name).replace("<select ", '<select data-list="' + esc(l.id) + '" '))).join("") + "</details>" : "") +
+      lists.map((l, i) => row(esc(l.name), n(l.items.length, "title", "titles"), (levelOf(profile.lists, l.id) === "me" ? "" : '<button type="button" class="btn sm" data-profile="link" data-list="' + esc(l.id) + '" aria-label="' + esc("Copy link: " + l.name) + '">Copy link</button>') +
+        levels("share-list-" + i, levelOf(profile.lists, l.id), l.name).replace("<select ", '<select data-list="' + esc(l.id) + '" '))).join("") + "</details>" : "") +
     '<p class="hint profile-never">Never shared: your email address, notes, guided reflections, tags, detailed scores and any viewing marked private.</p></section>';
 }
 function html() {
@@ -59,7 +61,7 @@ function html() {
   if (!profile) return empty("Create your profile", "Choose a name, then decide who can see each part of your library. Nothing is shared until you do.", button("create", "Create profile", " pri"));
   return '<div class="setpage"><section class="panel setsec">' + profileHead({ ...profile, name: profile.display_name }) +
     '<p class="note">Find people and answer requests on the Friends page.</p>' +
-    '<div class="cloud-actions">' + button("view", "View as a friend", " pri") + button("edit", "Edit profile") + "</div></section>" +
+    '<div class="cloud-actions">' + button("view", "View as a friend", " pri") + button("edit", "Edit profile") + button("link", "Copy link") + "</div></section>" +
     favouritesHtml() + sharingHtml() +
     '<section class="panel setsec">' + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " danger")) + "</section></div>";
 }
@@ -246,10 +248,20 @@ function removePanel() {
     paint();
   };
 }
+async function copyLink(list) {
+  const url = location.href.split(/[?#]/)[0] + personHash(profile.public_id, list);
+  const who = !list ? "Anyone signed in to Stubs can open it." : levelOf(profile.lists, list) === "friends" ? "Only your friends can open it." : "Anyone signed in to Stubs can open it.";
+  try { await navigator.clipboard.writeText(url); toast("Link copied. " + who); }
+  catch {
+    popup("Copy this link", '<input type="text" id="link-text" readonly aria-label="Link" value="' + esc(url) + '">' + statNote(who));
+    tool.querySelector("#link-text").select();
+  }
+}
 export function initProfile() {
   const el = $("#profile");
   el.addEventListener("click", (ev) => {
-    const action = ev.target.closest("[data-profile]")?.dataset.profile;
+    const b = ev.target.closest("[data-profile]"), action = b?.dataset.profile;
+    if (action === "link") return void copyLink(b.dataset.list || "");
     ({ create: editPanel, edit: editPanel, favourites: favouritesPanel, view: viewPanel, remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
   });
   el.addEventListener("change", (ev) => {

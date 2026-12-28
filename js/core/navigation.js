@@ -19,7 +19,7 @@ import { refreshTitleFranchises } from "../features/franchise-integrations.js";
 import { refreshTitleCollection } from "../features/collection-integrations.js";
 import { refreshCollectionPanel } from "../features/collection-panel.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
-import { renderFriends } from "../pages/friends.js";
+import { openFriendLink, renderFriends } from "../pages/friends.js";
 import { renderProfile } from "../pages/profile.js";
 import { renderStats } from "../pages/stats.js";
 import { renderWatched, watchedNav } from "../pages/watched.js";
@@ -196,6 +196,7 @@ function applyLocation(initial = false) {
   if (location.hash !== committedHash) {
     try { history.replaceState(null,"",committedHash); } catch {}
   }
+  if (route?.person) openFriendLink(route);
 }
 function initNavigation() {
   try { history.scrollRestoration = "manual"; } catch {}

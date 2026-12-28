@@ -1,10 +1,11 @@
 // Finding people, answering requests and opening a friend's profile. What anyone
 // can see is decided by the database; this page only shows what it is given.
 import { popup, tool } from "../components/dialog.js";
-import { activityRow, avatar, posterItems, profileView } from "../components/profile-view.js";
+import { activityRow, avatar, listBody, posterItems, profileView } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
+import { render } from "../core/navigation.js";
 import { raw } from "../core/library.js";
 import { seenCheck } from "../core/title-identity.js";
 import { ui } from "../core/state.js";
@@ -19,6 +20,7 @@ import { statNote } from "../stats/charts.js";
 let people, owner = "", problem = "", reading = false, painted = "", waiting = 0, changes = 0;
 // feed: undefined until read. `shown` grows as more is asked for.
 let feed, feedEnd = false, feedNote = "", shown = 6;
+const NOT_THERE = "This isn’t available. The link may be wrong, or it isn’t shared with you.";
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
 const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
@@ -43,6 +45,7 @@ function resultsHtml() {
 function html() {
   const s = cloudState();
   if (!s.supported || !s.config) return empty("Friends need an account", "Accounts aren’t available in this copy of Stubs. Your diary works without one.", "");
+  if (!s.signedIn && link) return empty("Sign in to open this link", "Profiles and lists are only shown to people with a Stubs account. This page opens it once you’re in.", '<button type="button" class="btn pri" data-act="welcome-signin">Sign in</button>');
   if (!s.signedIn) return empty("See what friends are watching", "Sign in to your account to find friends.", '<button type="button" class="btn pri" data-act="welcome-signin">Sign in</button>');
   if (people === undefined && !s.live) return '<p class="hint" role="status">Connecting to your account. Friends need an internet connection.</p>';
   if (problem) return empty("Friends couldn’t be loaded", esc(problem), '<button type="button" class="btn pri" data-friend="retry">Try again</button>');
@@ -151,7 +154,7 @@ export function friendsAccountChanged() {
     forgetTitleFriends();
     setWaiting(0);
   }
-  if (live) void check();
+  if (live) { void check(); followLink(); }
   if (ui.view !== "friends") return;
   if (live && people === undefined && !problem) void load(); else paint();
 }
@@ -205,19 +208,24 @@ function openTitle(ev) {
   suggestionInfo(JSON.parse(b.dataset.title), { feedback: false });
   return true;
 }
-export async function openPerson(id, name = "Profile") {
-  popup(name, '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");
-  const box = tool.querySelector("#person-view");
+// Fills in the window's own message when there is nothing to show. A missing,
+// private and blocked profile all read the same, and so do lists.
+async function fetchPerson(box, id, retry, usable = (v) => v) {
   let v;
   try { v = await viewPerson(id); }
-  catch (e) { if (box.isConnected) box.innerHTML = statNote(esc(e.message)); return; }
-  if (!box.isConnected) return;
-  if (!v) { box.innerHTML = statNote("This profile isn’t available."); return; }
-  const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
-  const p = { id, name: v.name }, view = { open: true, more: true, covered: v.connection === "self" ? null : unseen() };
-  box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("remove", id, "Remove friend", v.name) : "") +
-    (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v, view) +
-    (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
+  catch (e) {
+    if (!box.isConnected) return null;
+    box.innerHTML = statNote(esc(e.message)) + '<button type="button" class="btn sm profile-more" id="person-retry">Try again</button>';
+    box.querySelector("#person-retry").onclick = retry;
+    return null;
+  }
+  if (!box.isConnected) return null;
+  if (v && usable(v)) return v;
+  box.innerHTML = statNote(NOT_THERE + (v?.connection === "self" ? " Check that this list is still there and isn’t set to Only me." : ""));
+  return null;
+}
+// Opening a title, and the Show more buttons.
+function showRest(box, id, v, view) {
   let end = v.activity?.at(-1);
   box.onclick = async (ev) => {
     if (openTitle(ev)) return;
@@ -236,6 +244,18 @@ export async function openPerson(id, name = "Profile") {
     } catch (e) { toast(e.message); }
     b.disabled = false;
   };
+}
+export async function openPerson(id, name = "Profile") {
+  popup(name, '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");
+  const box = tool.querySelector("#person-view");
+  const v = await fetchPerson(box, id, () => openPerson(id, name));
+  if (!v) return;
+  const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
+  const p = { id, name: v.name }, view = { open: true, more: true, covered: v.connection === "self" ? null : unseen() };
+  box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("remove", id, "Remove friend", v.name) : "") +
+    (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v, view) +
+    (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
+  showRest(box, id, v, view);
   box.querySelector(".person-acts").onclick = async (ev) => {
     const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend;
     if (!b) return;
@@ -244,6 +264,48 @@ export async function openPerson(id, name = "Profile") {
     await act(action, id);
     if (box.isConnected) void openPerson(id, v.name);
   };
+}
+async function openList(person, list) {
+  popup("Shared list", '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");
+  const box = tool.querySelector("#person-view"), pick = (v) => v.lists?.find((l) => l.id === list);
+  const v = await fetchPerson(box, person, () => openList(person, list), pick);
+  if (!v) return;
+  const l = pick(v), view = { open: true, more: true };
+  tool.querySelector("#tools-title").textContent = l.name || "Untitled list";
+  box.innerHTML = '<button type="button" class="feed-who" id="list-owner" aria-label="' + esc("Open " + v.name + "’s profile") + '">' + avatar(v, "small") + "<b>" + esc(v.name) + "</b></button>" + listBody(l, view);
+  showRest(box, person, v, view);
+  box.querySelector("#list-owner").onclick = () => openPerson(person, v.name);
+}
+
+/* ---------- links ---------- */
+// A link waits here until the account is connected. Signing in reloads the page,
+// so it is kept for this tab until its window has been closed, for up to an hour.
+const LINK = "stubs:cloud:link";
+let link = null, linkOpen = false;
+try { link = JSON.parse(sessionStorage.getItem(LINK)); } catch {}
+if (!(Date.now() - link?.at < 3600000)) link = null;
+function keepLink(next) {
+  link = next;
+  try { if (next) sessionStorage.setItem(LINK, JSON.stringify(next)); else sessionStorage.removeItem(LINK); } catch {}
+}
+export function openFriendLink({ person, list }) {
+  keepLink({ person, list, at: Date.now() });
+  linkOpen = false;
+  followLink();
+  painted = "";
+  paint();
+}
+function followLink() {
+  if (!link || linkOpen || !cloudState().live) return;
+  linkOpen = true;
+  const now = link, open = () => {
+    if (link !== now) return;
+    if (ui.view !== "friends") { ui.view = "friends"; render(); }
+    tool.addEventListener("close", () => { if (link === now) keepLink(null); }, { once: true });
+    void (now.list ? openList(now.person, now.list) : openPerson(now.person));
+  };
+  // Never replaces a window someone is using.
+  if (tool.open) tool.addEventListener("close", () => setTimeout(open), { once: true }); else open();
 }
 export function initFriends(go) {
   const el = $("#friends");
