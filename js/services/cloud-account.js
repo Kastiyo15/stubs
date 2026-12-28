@@ -1,9 +1,11 @@
-// Authentication and choosing which library is open. This service never reads or
-// uploads diary entries. The remembered account comes from the SDK's saved session,
+// Authentication and choosing which library is open. Copying a library lives in
+// library-copy.js and only runs when the person confirms it. The remembered account comes from the SDK's saved session,
 // so losing the connection (or an expired token) never looks like signing out.
 import { CLOUD_CONFIG_KEY, readCloudConfig, saveCloudConfig, validateCloudConfig, cloudSessionKey,
   cloudProjectRef, isDefaultProject, rememberedAccount, forgetSession } from "./cloud-config.js";
 import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
+import { createSupabaseProvider } from "./supabase-provider.js";
+import { prepareLocalCopy, readLocalCopy } from "./library-copy.js";
 
 const tables = ["stubs_profiles", "stubs_titles", "stubs_records", "stubs_tv_progress",
   "stubs_lists", "stubs_list_items", "stubs_preferences", "stubs_tombstones", "stubs_sync_state"];
@@ -16,7 +18,7 @@ const supported = () => location.protocol === "https:" ||
 const changed = () => notify();
 export const cloudState = () => ({
   supported: supported(), config: config && { url: config.url, preset: isDefaultProject(config) },
-  email: account?.email || "", signedIn: !!account, live, ready: !!client, busy, status, blocked,
+  accountId: account?.id || "", email: account?.email || "", signedIn: !!account, live, ready: !!client, busy, status, blocked,
   library: activeLibrary && { email: activeLibrary.email },
 });
 const returnUrl = () => location.origin + location.pathname;
@@ -38,7 +40,7 @@ async function run(action, fallback) {
   status = "";
   changed();
   try { await action(); }
-  catch (e) { status = fallback || errorMessage(e); }
+  catch (e) { status = typeof fallback === "function" ? fallback(e) : fallback || errorMessage(e); }
   finally { busy = false; changed(); }
 }
 async function leave(library, notice) {
@@ -155,7 +157,7 @@ export function authenticateCloud(action, email, password) {
       : await client.auth.signInWithPassword({ email, password });
     if (result.error) throw result.error;
     applySession("SIGNED_IN", result.data.session);
-    status = account ? "Signed in. Your library has not been uploaded." :
+    status = account ? "Signed in. Nothing has been uploaded." :
       "Check your email for a confirmation link, then sign in.";
   });
 }
@@ -170,13 +172,35 @@ export function checkCloud() {
       const result = await client.from(table).select("user_id").eq("user_id", id).limit(1);
       if (result.error || account?.id !== id || blocked) throw Error("Schema check failed");
     }
-    status = "Account verified and database ready. Cloud sync is not enabled yet.";
+    status = "Account verified and database ready.";
   }, "Could not verify the database. Check your connection, sign in again if needed, and make sure both SQL files (CLD-1, then CLD-2A) have been run.");
 }
-export function openAccountLibrary() {
+const accountLibrary = () => ({ project: cloudProjectRef(config), id: account.id, email: account.email });
+// The signed-in account's storage, or null while signed out or not yet online.
+export function accountAccess() {
+  if (!client || !account || !live || leaving || blocked) return null;
+  return { provider: createSupabaseProvider(client, account.id), library: accountLibrary() };
+}
+// Downloads the latest account library, then opens it. Resolves "partial" when a
+// copy from another device is unfinished and the person should decide first.
+export async function openAccountLibrary(allowPartial = false) {
   if (!account || activeLibrary) return;
-  return run(() => leave({ project: cloudProjectRef(config), id: account.id, email: account.email },
-    "Account library open. This device’s own library is unchanged."), "Could not open the account library. Check browser storage.");
+  let partial = false;
+  await run(async () => {
+    const access = accountAccess(), library = accountLibrary();
+    let notice = "Account library open. This device’s own library is unchanged.";
+    try {
+      if (!access) throw new Error("Connect to the internet to open this account’s library here for the first time.");
+      const { differing } = await prepareLocalCopy(access.provider, library, { allowPartial });
+      if (differing) notice += " " + differing + (differing === 1 ? " item here differs" : " items here differ") + " from the account and was kept as it is in this browser.";
+    } catch (e) {
+      if (e.code === "partial") { partial = true; throw e; }
+      if (!readLocalCopy(library)) throw e;
+      notice = "Opened this browser’s copy of the account library. The latest version couldn’t be checked: " + e.message;
+    }
+    return leave(library, notice);
+  }, (e) => e.message);
+  return partial ? "partial" : undefined;
 }
 export function closeAccountLibrary() {
   if (!activeLibrary) return;

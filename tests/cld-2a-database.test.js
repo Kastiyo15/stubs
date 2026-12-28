@@ -2,62 +2,14 @@
 // sign-in. It is not a live Supabase project.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { PGlite } from "@electric-sql/pglite";
-import { createSupabaseProvider, wire } from "../js/services/supabase-provider.js";
+import { createSupabaseProvider } from "../js/services/supabase-provider.js";
+import { wire } from "../js/core/wire.js";
 import { canonical } from "../js/core/merge.js";
 
-const sql = (path) => readFile(new URL("../supabase/" + path, import.meta.url), "utf8");
-const A = "a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1", B = "b2b2b2b2-b2b2-4b2b-82b2-b2b2b2b2b2b2";
+import { A, B, cld1, cld2a, clientFor, open, sql } from "./support/database.js";
+
 const same = (a, b) => assert.deepEqual(canonical(a), canonical(b));
 const byId = (data) => ({ ...data, entries: data.entries.toSorted((a, b) => (a.id < b.id ? -1 : 1)) });
-
-const shell = new PGlite();
-await shell.exec(`create role anon; create role authenticated; create schema auth;
-  create table auth.users (id uuid primary key);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  grant usage on schema auth, public to anon, authenticated;
-  -- Supabase grants new tables and functions to both roles; the SQL must undo that.
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on functions to anon, authenticated;`);
-await shell.exec(await sql("migrations/202612280001_cld1.sql"));
-const cld1 = await shell.dumpDataDir("none");
-await shell.exec(await sql("migrations/202612280002_cld2a.sql"));
-await shell.exec(`insert into auth.users values ('${A}'), ('${B}')`);
-const cld2a = await shell.dumpDataDir("none");
-await shell.close();
-// An open engine keeps the test process alive.
-const opened = [];
-const open = async (dump) => { const db = await PGlite.create({ loadDataDir: dump }); opened.push(db); return db; };
-test.after(() => Promise.all(opened.map((db) => db.close())));
-
-// The few query-builder calls the provider makes, run as that signed-in user.
-// `max` imitates Supabase's cap on rows per response.
-function clientFor(db, user, { max = 1000, beforeRpc } = {}) {
-  const as = (query, params) => db.transaction(async (tx) => {
-    await tx.exec(`set local role authenticated; select set_config('request.jwt.claim.sub', '${user}', true)`);
-    return (await tx.query(query, params)).rows;
-  });
-  const answer = (promise) => promise.then((data) => ({ data, error: null, status: 200 }),
-    (e) => ({ data: null, error: { code: e.code, message: e.message }, status: 400 }));
-  return {
-    rpc: async (name, { changes }) => {
-      await beforeRpc?.();
-      return answer(as(`select public.${name}($1::jsonb) as r`, [JSON.stringify(changes)]).then((r) => r[0].r));
-    },
-    from(table) {
-      let columns, where = [], params = [], tail = "", single = false;
-      const add = (op) => (c, v) => { params.push(v); where.push(`${c} ${op} $${params.length}`); return q; };
-      const q = {
-        select: (c) => (columns = c, q), eq: add("="), gt: add(">"), lte: add("<="),
-        order: (c) => (tail = " order by " + c, q), limit: (n) => (max = Math.min(n, max), q), maybeSingle: () => (single = true, q),
-        then: (ok, bad) => answer(as(`select ${columns} from public.${table} where ${where.join(" and ")}${tail} limit ${max}`, params)
-          .then((rows) => (single ? rows[0] || null : rows))).then(ok, bad),
-      };
-      return q;
-    },
-  };
-}
 const empty = () => ({ entries: [], lists: [], tomb: {} });
 const film = (id, more) => ({ id, title: "Title " + id, kind: "film", u: 1700000000000, ...more });
 

@@ -229,3 +229,26 @@ img.broken {
   line-height: 40px;
   cursor: pointer;
 }
+.copy-progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 10px 0 14px;
+  accent-color: var(--accent);
+}
+#tools .copy-options {
+  margin: 12px 0;
+}
+#tools details > summary {
+  cursor: pointer;
+  min-height: 40px;
+  line-height: 40px;
+}
+#copy-retry, #copy-open, #copy-pause {
+  margin-top: 12px;
+}
+.tool-content .cloud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

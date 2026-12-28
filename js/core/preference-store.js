@@ -7,6 +7,7 @@ const jsonKeys=new Set(["discoverPreferences","discoverKind","sections","hiddenC
   "smartLayout","customLayout","franchiseLayout","watchedPageSize","discoveryFeedback","nope"]);
 const rawPattern=/^(pageSize|watchSize):(grid|list|poster)$/;
 const jsonPattern=/^(watchedPageSize|listPageSize):(grid|list|poster)$|^(listSort|franchiseOrder):.{1,512}$|^services-[A-Za-z]{2}$/;
+const portable=key=>rawKeys.has(key)||jsonKeys.has(key)||rawPattern.test(key)||jsonPattern.test(key);
 export function readPreferenceRaw(key, fallback=null, storage) {
   try { return (storage??globalThis.localStorage)?.getItem(PREFIX+key) ?? fallback; } catch {return fallback;}
 }
@@ -38,7 +39,7 @@ export function preferenceProfile(config={},storage) {
       const full=storage.key(i);
       if(!full?.startsWith(PREFIX)) continue;
       const key=full.slice(PREFIX.length);
-      if(!rawKeys.has(key)&&!jsonKeys.has(key)&&!rawPattern.test(key)&&!jsonPattern.test(key)) continue;
+      if(!portable(key)) continue;
       const value=storage.getItem(full);
       if(typeof value!=="string"||value.length>200000) continue;
       if(jsonKeys.has(key)||jsonPattern.test(key)) {
@@ -48,4 +49,13 @@ export function preferenceProfile(config={},storage) {
   } catch {}
   const {preferences}=splitConfiguration(config);
   return {version:1,settings:preferences,values};
+}
+// Fill in preferences a library does not have yet. The same allowlist applies on
+// the way in, so a stored profile can never write any other key.
+export function applyPreferenceProfile(profile,prefix,storage=globalThis.localStorage) {
+  for(const [key,value] of Object.entries(profile?.values||{})) {
+    if(!portable(key)||storage.getItem(prefix+key)!==null) continue;
+    const json=jsonKeys.has(key)||jsonPattern.test(key), text=json?JSON.stringify(value):value;
+    if(typeof text==="string"&&text.length<=200000) storage.setItem(prefix+key,text);
+  }
 }

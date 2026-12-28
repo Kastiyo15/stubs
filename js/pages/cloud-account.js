@@ -1,4 +1,5 @@
 import { esc } from "../core/dom.js";
+import { copyRows, copyAction, watchCopy } from "../features/library-copy.js";
 import { cloudState, initCloudAccount, configureCloud, authenticateCloud,
   checkCloud, signOutCloud, disconnectCloud, retryCloud, openAccountLibrary, closeAccountLibrary } from "../services/cloud-account.js";
 
@@ -19,14 +20,14 @@ function body() {
   if (!s.supported) return '<p class="hint">Cloud accounts require the hosted HTTPS app (or localhost). Local diary features still work.</p>';
   if (s.blocked) return message + button("reload", "Reload page");
   const library = s.library ? row("Account library open", esc(s.library.email || "Cloud account") +
-    ". Kept in this browser only until cloud sync arrives. This device’s own library is separate and unchanged.",
+    ". Changes made here stay in this browser until automatic sync arrives. This device’s own library is separate and unchanged.",
     button("close", "Use this device’s library")) : "";
   if (!s.config) return library + '<p class="hint">Accounts aren’t set up for this copy of Stubs yet. Your diary works without one.</p>' + message +
     advanced('<p class="hint">Connect your own Supabase project. Use the public project URL and publishable key only.</p>' + connectForm());
   const project = '<p class="note">Project: ' + esc(s.config.url) + '</p>';
   if (!s.ready) return library + message + button("retry","Retry connection") + (s.library || s.signedIn ? "" : advanced(project + button("disconnect","Remove connection")));
   if (s.signedIn) return row(s.live ? "Signed in" : "Signed in · offline", esc(s.email || "Cloud account"), button("signout","Sign out")) +
-    (library || row("Account library", "A separate library for this account. It starts empty and stays in this browser until cloud sync arrives.", button("open","Open account library"))) +
+    (library || copyRows(row, button) + row("Account library", "Open the library stored in this account. This device’s own library stays separate.", button("open","Open account library"))) +
     message + advanced(project + button("check","Check database"));
   return library + '<form data-cloud-form="auth">' +
     field("cloud-email", "Email", 'type="email" required autocomplete="email" autocapitalize="none"') +
@@ -37,10 +38,11 @@ function body() {
 }
 export function cloudAccountHtml() {
   return '<section class="panel setsec" id="cloud-account" aria-labelledby="s-cloud"><h2 id="s-cloud">Cloud account · preview</h2>' +
-    '<p class="hint">Account actions apply immediately. Cloud sync isn’t on yet: nothing is uploaded, and your library and GitHub sync stay as they are.</p>' +
+    '<p class="hint">Account actions apply immediately. You can copy a library into your account now. Automatic sync isn’t on yet, so later edits aren’t uploaded by themselves.</p>' +
     '<div id="cloud-account-body">' + body() + '</div></section>';
 }
 function refresh() {
+  watchCopy(refresh);
   const node = document.getElementById("cloud-account-body");
   if (!node) return;
   // Keep form input values and keyboard focus during an in-flight operation.
@@ -65,6 +67,11 @@ function refresh() {
       node.querySelector("button"))?.focus({preventScroll: true});
   }
   if (cloudState().busy) for (const el of node.querySelectorAll("input,button")) el.disabled = true;
+}
+async function openLibrary() {
+  if (await openAccountLibrary() === "partial" && window.confirm(
+    "A copy to this account hasn’t finished, so some titles may be missing. Open what has arrived so far?"))
+    await openAccountLibrary(true);
 }
 export function initCloudPanel() {
   initCloudAccount(refresh);
@@ -91,10 +98,10 @@ export function initCloudPanel() {
   });
   settings.addEventListener("click", ev => {
     const action = ev.target.closest("[data-cloud-action]")?.dataset.cloudAction;
-    if (!action) return;
+    if (!action || copyAction(action)) return;
     if (action === "signout" && cloudState().library && !window.confirm(
-      "Sign out and close this account’s library? It hasn’t synced to the cloud. It stays in this browser and opens again when you sign in to this account. Export a backup first if other people use this device.")) return;
-    const fn = { check: checkCloud, signout: signOutCloud, open: openAccountLibrary, close: closeAccountLibrary, disconnect: disconnectCloud,
+      "Sign out and close this account’s library? Changes made in it haven’t been uploaded. It stays in this browser and opens again when you sign in to this account. Export a backup first if other people use this device.")) return;
+    const fn = { check: checkCloud, signout: signOutCloud, open: openLibrary, close: closeAccountLibrary, disconnect: disconnectCloud,
       retry: retryCloud, reload: () => location.reload() }[action];
     fn?.();
   });

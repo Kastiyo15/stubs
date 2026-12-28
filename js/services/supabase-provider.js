@@ -1,23 +1,12 @@
 // Storage provider for an account library (contract: storage-providers.js).
-// Prepared and tested in CLD-2A but not connected: nothing calls it in the app yet.
-import { canonical } from "../core/merge.js";
+// Copying a library uses it now; automatic sync connects it later.
+import { wire, wireText as text } from "../core/wire.js";
 
 const PAGE = 500, BATCH = 200, BATCH_CHARS = 900000;
 const sources = [
   { name: "entries", table: "stubs_records", key: "record_id", data: "record_data" },
   { name: "lists", table: "stubs_lists", key: "list_id", data: "list_data" },
 ];
-// PostgreSQL rejects NUL characters and half of an emoji, which text shortened
-// mid-character can contain. One such review must not block a whole library.
-export function wire(value) {
-  if (typeof value === "string") return value.replaceAll("\u0000", "").toWellFormed();
-  if (Array.isArray(value)) return value.map(wire);
-  if (value && typeof value === "object")
-    return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined).map(([k, v]) => [wire(k), wire(v)]));
-  return value;
-}
-const text = (record) => JSON.stringify(canonical(wire(record)));
-
 function fail(error, status) {
   if (status === 401 || error?.code === "PGRST301") throw new Error("Your sign-in has expired. Sign in again to keep syncing.");
   if (["PGRST202", "PGRST205", "42P01", "42703"].includes(error?.code))
@@ -57,6 +46,8 @@ export function createSupabaseProvider(client, userId) {
             version[name][id] = row.rev;
             if (row.deleted_u != null) {
               rows.delete(id);
+              // Zero marks a cancelled upload, which is not a deletion.
+              if (!row.deleted_u) continue;
               data.tomb[id] = Math.max(data.tomb[id] || 0, row.deleted_u);
             } else rows.set(id, row[column]);
           }
@@ -82,18 +73,41 @@ export function createSupabaseProvider(client, userId) {
         const name = version.lists[id] ? "lists" : "entries";
         changes.push({ c: name, id, base: version[name][id] || 0, deleted: Math.floor(time) });
       }
-      while (changes.length) {
+      return this.apply(changes, version);
+    },
+    // Send prepared changes in batches. `onBatch(sent)` may return false to stop
+    // between batches; everything already sent stays saved.
+    async apply(changes, version, onBatch) {
+      const queue = [...changes];
+      while (queue.length) {
         const batch = [];
-        for (let size = 0; changes.length && batch.length < BATCH; ) {
-          size += JSON.stringify(changes[0]).length;
+        for (let size = 0; queue.length && batch.length < BATCH; ) {
+          size += JSON.stringify(queue[0]).length;
           if (batch.length && size > BATCH_CHARS) break;
-          batch.push(changes.shift());
+          batch.push(queue.shift());
         }
         const results = await ask(client.rpc("stubs_push", { changes: batch }));
         for (const r of results) if (r.ok) version[r.c][r.id] = r.rev;
         if (results.some((r) => !r.ok)) return { conflict: true };
+        if (onBatch?.(changes.length - queue.length) === false) return { conflict: false, stopped: true, version, bytes: null };
       }
       return { conflict: false, version, bytes: null };
+    },
+    // One small settings row per account: { version, library, profile }.
+    // `library` says whether a copy is still in progress; `profile` holds portable
+    // preferences only, never credentials.
+    async settings() {
+      const row = await ask(client.from("stubs_preferences").select("preference_data,rev").eq("user_id", userId).maybeSingle());
+      return { data: row?.preference_data || {}, rev: row?.rev || 0 };
+    },
+    // Saves only if nobody else changed it since it was read. Returns true or false.
+    async saveSettings(data, rev) {
+      const row = { preference_data: wire(data) };
+      if (rev) return (await ask(client.from("stubs_preferences").update(row).eq("user_id", userId).eq("rev", rev).select("rev"))).length === 1;
+      const { error, status } = await client.from("stubs_preferences").insert({ user_id: userId, ...row });
+      if (error?.code === "23505") return false;
+      if (error) fail(error, status);
+      return true;
     },
   });
 }
