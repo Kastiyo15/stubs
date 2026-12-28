@@ -1,5 +1,6 @@
 // Storage provider for an account library (contract: storage-providers.js).
 // Used by automatic sync and by copying a library into an account.
+import { limitMessage } from "../core/account-limits.js";
 import { wire, wireText as text } from "../core/wire.js";
 
 const PAGE = 500, BATCH = 200, BATCH_CHARS = 900000;
@@ -12,6 +13,7 @@ function fail(error, status) {
   if (["PGRST202", "PGRST205", "42P01", "42703"].includes(error?.code))
     throw new Error("The cloud database needs updating. Run the CLD-2A SQL file.");
   if (error?.code === "23514") throw new Error("An entry or list is too large to save to the cloud.");
+  if (error?.code === "54000" && limitMessage(error.message)) throw new Error(limitMessage(error.message));
   if (!status) throw new Error("Couldn’t reach the cloud. Check your connection.");
   throw new Error("The cloud couldn’t complete the request (" + (error?.code || status) + ").");
 }
@@ -76,6 +78,8 @@ export function createSupabaseProvider(client, userId) {
         const name = version.lists[id] ? "lists" : "entries";
         changes.push({ c: name, id, base: version[name][id] || 0, deleted: Math.floor(time) });
       }
+      // Deletions first: in a full account they make room for the rest.
+      changes.sort((a, b) => ("deleted" in b) - ("deleted" in a));
       return { sent: changes.length, ...(await this.apply(changes, version)) };
     },
     // Send prepared changes in batches. `onBatch(sent)` may return false to stop

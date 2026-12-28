@@ -5,6 +5,7 @@ import { CLOUD_CONFIG_KEY, readCloudConfig, saveCloudConfig, validateCloudConfig
   cloudProjectRef, isDefaultProject, rememberedAccount, forgetSession } from "./cloud-config.js";
 import { changePassword, finishRecovery, openRecovery, readAuthFragment, requestReset } from "./cloud-password.js";
 import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
+import { LIMITS } from "../core/account-limits.js";
 import { parseLibrary } from "../core/library-scope.js";
 import { createSupabaseProvider } from "./supabase-provider.js";
 import { prepareLocalCopy, readLocalCopy, removeLocalCopy } from "./library-copy.js";
@@ -34,6 +35,7 @@ const returnUrl = () => location.origin + location.pathname;
 const errorMessage = (e) => {
   if (e?.name === "AuthRetryableFetchError" || e instanceof TypeError) return "Unable to reach Supabase. Check your connection and try again.";
   const code = e?.code;
+  if (/invitation list/i.test(e?.message)) return "That email address isn’t on the invitation list. Check the spelling, or ask the person who runs Stubs to add it.";
   if (code === "invalid_credentials") return "Email or password incorrect.";
   if (code === "email_not_confirmed") return "Confirm your email first, then sign in.";
   if (code === "email_address_not_authorized") return "This project can’t send email to that address yet. Ask the project owner to set up an email provider.";
@@ -263,7 +265,13 @@ export function checkCloud() {
       const result = await client.from(table).select("user_id").eq("user_id", id).limit(1);
       if (result.error || account?.id !== id || blocked) throw Error("Schema check failed");
     }
-    status = "Account verified and database ready.";
+    // Added by CLD-3A. Stubs works without it, so this is a reminder, not a fault.
+    const usage = await client.from("stubs_sync_state").select("entries,lists,bytes").eq("user_id", id).maybeSingle();
+    if (usage.error && usage.error.code !== "42703") throw Error("Usage check failed");
+    const { entries = 0, lists = 0, bytes = 0 } = usage.data || {};
+    status = usage.error ? "Account verified. Account limits and invitations aren’t installed yet. Run the CLD-3A SQL file." :
+      "Account verified and database ready. Using " + entries.toLocaleString("en") + " of " + LIMITS.entries.toLocaleString("en") + " entries, " +
+      lists.toLocaleString("en") + " of " + LIMITS.lists.toLocaleString("en") + " lists and " + (bytes / 1048576).toFixed(1) + " of 50 MB.";
   }, "Could not verify the database. Check your connection, sign in again if needed, and make sure both SQL files (CLD-1, then CLD-2A) have been run.");
 }
 const accountLibrary = () => ({ project: cloudProjectRef(config), id: account.id, email: account.email });

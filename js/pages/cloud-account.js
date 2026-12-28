@@ -81,7 +81,8 @@ function body() {
     field("cloud-email", "Email", 'type="email" required autocomplete="email" autocapitalize="none" value="' + esc(s.lastEmail) + '"') +
     field("cloud-password", "Password", 'type="password" required autocomplete="current-password"') +
     '<div class="cloud-actions"><button type="submit" class="btn pri" value="signin">Sign in</button> ' +
-    '<button type="submit" class="btn" value="signup">Create account</button> ' + button("forgot", "Forgot password?") + '</div></form>' + message +
+    '<button type="submit" class="btn" value="signup">Create account</button> ' + button("forgot", "Forgot password?") + '</div></form>' +
+    (s.config.preset ? '<p class="note">New accounts are by invitation. Use the email address you were invited with.</p>' : "") + message +
     (s.unconfirmed ? button("resend", "Resend confirmation email") : "") +
     (s.library || s.config.preset ? "" : advanced(project + button("disconnect","Remove connection")));
 }

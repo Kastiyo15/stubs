@@ -1,8 +1,8 @@
-// Password recovery and account export: the real pinned SDK, simulated server.
+// Password recovery, account export and invitations: the real pinned SDK, simulated server.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { authServer } from "./support/auth-server.js";
-import { A, B, cld2a, clientFor, open } from "./support/database.js";
+import { A, B, cld3a, clientFor, open } from "./support/database.js";
 
 const KEY = "stubs:cloud:auth:proj", map = new Map(), notes = new Map();
 const store = (m) => ({ get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k) });
@@ -146,7 +146,7 @@ test("A full export holds the whole account and restores into an empty library",
   const { norm } = await import("../js/core/library.js");
   const { backupFile } = await import("../js/features/import-export.js");
   const { isImportDuplicate } = await import("../js/core/import-identity.js");
-  const db = await open(cld2a), film = (i) => ({ id: "e" + i, title: "Film " + (i % 900), kind: "film", year: 2000, wl: false, watched: "2024-01-01", rating: 4, review: "Review " + i, tags: ["t"], unknownField: i, u: i + 1 });
+  const db = await open(cld3a), film = (i) => ({ id: "e" + i, title: "Film " + (i % 900), kind: "film", year: 2000, wl: false, watched: "2024-01-01", rating: 4, review: "Review " + i, tags: ["t"], unknownField: i, u: i + 1 });
   const p = createSupabaseProvider(clientFor(db, A), A);
   const data = { entries: Array.from({ length: 1100 }, (_, i) => film(i)), lists: [{ id: "l", name: "Best", items: [{ title: "Film 1", kind: "film", year: 2000 }], u: 1 }], tomb: { gone: 5 } };
   await p.push(data, await p.pull());
@@ -177,4 +177,36 @@ test("A full export holds the whole account and restores into an empty library",
   assert.deepEqual(Object.fromEntries(["sort", "nope", "token", "cfg"].map((k) => [k, target.getItem("stubs:" + k)])), { sort: "rating", nope: '["n"]', token: "keep", cfg: null });
   target.setItem("stubs:cfg", JSON.stringify({ tmdb: "SECRET" }));
   assert.ok(!JSON.stringify(preferenceProfile({ region: "GB", tmdb: "SECRET", token: "SECRET" }, target)).includes("SECRET"));
+});
+
+test("An uninvited address is refused in plain words, and an invited one can join", async () => {
+  server.inviteOnly(["friend@example.com"]);
+  const cloud = await load();
+  await cloud.authenticateCloud("signup", "stranger@example.com", "long enough");
+  assert.match(cloud.cloudState().status, /isn’t on the invitation list/);
+  assert.equal(cloud.cloudState().unconfirmed, "", "there is no confirmation to resend");
+  await cloud.authenticateCloud("signup", "friend@example.com", "long enough");
+  assert.match(cloud.cloudState().status, /Check your email for a confirmation link/);
+  await cloud.authenticateCloud("signin", "anna@example.com", "old password");
+  assert.equal(cloud.cloudState().live, true, "existing accounts are not affected");
+});
+
+test("Check database shows usage, or says that CLD-3A is missing", async () => {
+  signIn(A);
+  let usage = { status: 200, body: [{ entries: 1234, lists: 5, bytes: 3 * 1048576 }] };
+  const { answer } = server;
+  server.answer = (method, url, ...rest) => (url.pathname.endsWith("/stubs_sync_state") && url.searchParams.get("select").includes("bytes") ? usage : answer(method, url, ...rest));
+  const cloud = await load();
+  await wait(() => cloud.cloudState().live);
+  await cloud.checkCloud();
+  assert.match(cloud.cloudState().status, /Using 1,234 of 20,000 entries, 5 of 2,000 lists and 3\.0 of 50 MB/);
+  usage = { status: 200, body: [] };
+  await cloud.checkCloud();
+  assert.match(cloud.cloudState().status, /Using 0 of 20,000/);
+  usage = { status: 400, body: { code: "42703", message: "column does not exist" } };
+  await cloud.checkCloud();
+  assert.match(cloud.cloudState().status, /Run the CLD-3A SQL file/);
+  usage = { status: 500, body: { code: "XX000", message: "broken" } };
+  await cloud.checkCloud();
+  assert.match(cloud.cloudState().status, /Could not verify/);
 });

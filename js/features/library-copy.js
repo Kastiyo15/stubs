@@ -2,6 +2,7 @@
 import { popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { activeLibrary } from "../core/library-scope.js";
+import { overLimit } from "../core/account-limits.js";
 import { compareLibraries, chosenRecords } from "../core/library-copy.js";
 import { fmtDate } from "../core/format.js";
 import { preferenceProfile } from "../core/preference-store.js";
@@ -95,7 +96,9 @@ async function preview() {
   const count = () => {
     const n = add.length + picked().size;
     button.textContent = n ? "Copy " + plural(n, "item") : unfinished ? "Finish copy" : "Nothing new to copy";
-    button.disabled = !n && !unfinished;
+    const full = n ? overLimit(chosenRecords(items, picked()), theirs) : "";
+    $("#copy-note").textContent = full;
+    button.disabled = !!full || (!n && !unfinished);
   };
   tool.querySelectorAll("[data-copy]").forEach((n) => (n.onchange = count));
   count();

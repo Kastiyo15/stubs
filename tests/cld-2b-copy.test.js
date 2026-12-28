@@ -1,7 +1,7 @@
 // Copying a library into an account, on the shipped SQL with simulated sign-in.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { A, B, cld2a, clientFor, open } from "./support/database.js";
+import { A, B, cld3a, clientFor, open } from "./support/database.js";
 
 const map = new Map();
 let quota = Infinity;
@@ -67,7 +67,7 @@ test("Comparison never decides a risky case by itself", () => {
   assert.ok(!all.entries.some((e) => e.id === "big"));
 });
 test("A library survives the copy unchanged, and running it again finds nothing new", async () => {
-  const db = await open(cld2a), device = library(230), untouched = structuredClone(device);
+  const db = await open(cld3a), device = library(230), untouched = structuredClone(device);
   map.set("stubs:v2", "device");
   const seen = [], { job } = await prepare(db, device);
   assert.equal((await copy.runJob(provider(db, { max: 60 }), lib(), job, { onProgress: (p) => seen.push(p) })).copied, 231);
@@ -83,11 +83,11 @@ test("A library survives the copy unchanged, and running it again finds nothing 
 test("Interrupted at every single request, before or after it is saved, it always resumes", async () => {
   const device = library(210); // two upload batches
   let steps = 0;
-  const base = await open(cld2a);
+  const base = await open(cld3a);
   await copy.runJob(provider(base, { before: () => void steps++ }), lib(), (await prepare(base, device)).job);
   assert.ok(steps >= 10);
   for (const when of ["before", "after"]) {
-    const db = await open(cld2a);
+    const db = await open(cld3a);
     for (let stop = 1; stop <= steps; stop++) {
       map.clear();
       await db.exec("delete from auth.users"); await db.exec(`insert into auth.users values ('${A}')`);
@@ -103,7 +103,7 @@ test("Interrupted at every single request, before or after it is saved, it alway
   }
 });
 test("Pausing, then cancelling, leaves the account exactly as it was", async () => {
-  const db = await open(cld2a), cloud = provider(db);
+  const db = await open(cld3a), cloud = provider(db);
   const existing = { ...empty(), entries: [film("keep"), film("e1", { rating: 1, u: 1 })] };
   await cloud.push(existing, await cloud.pull());
   const { job } = await prepare(db, library(260), (i) => i.type === "differ");
@@ -120,7 +120,7 @@ test("Pausing, then cancelling, leaves the account exactly as it was", async () 
   assert.equal((await cloud.pull()).data.entries.length, 261, "it can be copied again afterwards");
 });
 test("Changes made on another device are never overwritten", async () => {
-  const db = await open(cld2a), cloud = provider(db);
+  const db = await open(cld3a), cloud = provider(db);
   await cloud.push({ ...empty(), entries: [film("e1", { rating: 1 }), film("e2", { rating: 1 })] }, await cloud.pull());
   const { job } = await prepare(db, library(5), (i) => i.type === "differ");
   const p = await cloud.pull(), edited = structuredClone(p.data);
@@ -135,7 +135,7 @@ test("Changes made on another device are never overwritten", async () => {
   await assert.rejects(copy.runJob(cloud, lib(), second), { code: "review" });
 });
 test("Two devices cannot copy at the same time unless one takes over", async () => {
-  const db = await open(cld2a), cloud = provider(db);
+  const db = await open(cld3a), cloud = provider(db);
   const first = (await prepare(db, library(3))).job, second = (await prepare(db, { ...empty(), entries: [film("z")] })).job;
   let n = 0;
   await copy.runJob(cloud, lib(), first, { keepGoing: () => ++n < 1 });
@@ -145,14 +145,14 @@ test("Two devices cannot copy at the same time unless one takes over", async () 
   assert.deepEqual((await cloud.pull()).data.entries.map((e) => e.id), ["z"], "a replaced copy can no longer remove anything");
 });
 test("No room in this browser stops the copy before anything is sent", async () => {
-  const db = await open(cld2a), { job } = await prepare(db, library(20));
+  const db = await open(cld3a), { job } = await prepare(db, library(20));
   quota = 500;
   await assert.rejects(copy.runJob(provider(db), lib(), job), { code: "room" });
   assert.equal((await copy.readAccount(provider(db))).library, null);
   assert.ok(![...map.keys()].some((k) => k.includes("room-check")));
 });
 test("A second device downloads the library without losing its own unsent changes", async () => {
-  const db = await open(cld2a), cloud = provider(db);
+  const db = await open(cld3a), cloud = provider(db);
   await copy.runJob(cloud, lib(), (await prepare(db, library(4))).job);
   map.clear();
   assert.equal((await copy.prepareLocalCopy(cloud, lib())).entries, 4);
@@ -169,7 +169,7 @@ test("A second device downloads the library without losing its own unsent change
   assert.equal(map.get(`stubs:@proj.${A}:v2`), "{broken", "an unreadable copy is left for recovery");
 });
 test("Preferences travel by allowlist; keys and tokens never leave the browser", async () => {
-  const db = await open(cld2a), cloud = provider(db);
+  const db = await open(cld3a), cloud = provider(db);
   const profile = { version: 1, settings: { region: "US", home: true }, values: { layout: "grid", nope: ["film1"], cfg: "attack", "v2": "attack" } };
   const { job } = await prepare(db, library(1), undefined, { profile, keys: { tmdb: "SECRET-KEY" } });
   map.set(`stubs:@proj.${A}:layout`, "list");
@@ -185,7 +185,7 @@ test("Preferences travel by allowlist; keys and tokens never leave the browser",
   assert.equal(map.get(`stubs:@proj.${A}:layout`), "grid");
 });
 test("One account's copy is invisible to another", async () => {
-  const db = await open(cld2a);
+  const db = await open(cld3a);
   await copy.runJob(provider(db), lib(), (await prepare(db, library(3))).job);
   const other = await copy.readAccount(provider(db, {}, B));
   assert.deepEqual([other.pulled.data, other.library, other.profile], [empty(), null, null]);

@@ -1,3 +1,4 @@
+-- CLD-2A layout only. After running the CLD-3A migration, use cld3a_isolation.sql instead.
 -- Run in the SQL Editor AFTER both migrations. Uses two made-up accounts inside a
 -- transaction and rolls everything back. Replaces cld1_isolation.sql, which only
 -- fits the CLD-1 layout. Success = "Success. No rows returned" with no error.

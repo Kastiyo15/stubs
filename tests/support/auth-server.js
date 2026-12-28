@@ -2,7 +2,7 @@
 // changing a password ends every session except the one that changed it.
 export function authServer() {
   const users = new Map(), sessions = new Map(), log = [];
-  let next = 0, down = false;
+  let next = 0, down = false, invited = null;
   const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const profile = (u) => ({ id: u.id, email: u.email, aud: "authenticated" });
   function begin(u, seconds = 3600) {
@@ -24,6 +24,8 @@ export function authServer() {
     }
     if (path === "/token") return sessions.has(body.refresh_token) ? { status: 200, body: begin(sessions.get(body.refresh_token)) } : refuse(400, "refresh_token_not_found");
     if (path === "/recover" || path === "/resend") return { status: 200, body: {} };
+    // Same shape as a refusal from the "Before User Created" hook.
+    if (path === "/signup" && invited && !invited.includes(body.email)) return { status: 403, body: { code: "unknown", message: "This email address isn't on the Stubs invitation list." } };
     if (path === "/signup") return { status: 200, body: { id: "new", email: body.email, aud: "authenticated" } };
     if (path === "/user" && !me) return refuse(403, "session_not_found");
     if (path === "/user" && method === "PUT") {
@@ -43,5 +45,6 @@ export function authServer() {
     // What the emailed link opens.
     link: (u, seconds) => { const s = begin(u, seconds); return "#access_token=" + s.access_token + "&expires_at=" + s.expires_at + "&expires_in=3600&refresh_token=" + s.refresh_token + "&token_type=bearer&type=recovery"; },
     offline: (v) => (down = v),
+    inviteOnly: (emails) => (invited = emails),
   };
 }

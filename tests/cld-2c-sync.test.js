@@ -1,7 +1,7 @@
 // Automatic sync between simulated devices, on the shipped SQL and sync code.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { A, B, cld2a, clientFor, open } from "./support/database.js";
+import { A, B, cld3a, clientFor, open } from "./support/database.js";
 import { Device } from "./support/device.js";
 import { createSupabaseProvider } from "../js/services/supabase-provider.js";
 import { wireText } from "../js/core/wire.js";
@@ -22,7 +22,7 @@ async function settle(db, devices, user = A) {
   }
 }
 async function pair(...records) {
-  const db = await open(cld2a), one = new Device(db, A, { skew: 9e8 }), two = new Device(db, A, { skew: -9e8 });
+  const db = await open(cld3a), one = new Device(db, A, { skew: 9e8 }), two = new Device(db, A, { skew: -9e8 });
   for (const r of records) (r.items ? one.app.saveList : one.app.saveEntry)(r);
   await settle(db, [one, two]);
   return { db, one, two };
@@ -220,7 +220,7 @@ test("Random edits, deletions, crashes and lost connections always converge", as
   for (const seed of seeds) await t.test("seed " + seed, async () => {
     let x = seed * 2654435761 >>> 0;
     const rnd = () => ((x = (Math.imul(x ^ (x >>> 15), 2246822519) + 0x9e3779b9) >>> 0), ((x ^ (x >>> 13)) >>> 0) / 4294967296);
-    const pick = (a) => a[Math.floor(rnd() * a.length)], db = await open(cld2a);
+    const pick = (a) => a[Math.floor(rnd() * a.length)], db = await open(cld3a);
     const devices = [0, 4e9, -4e9].map((skew) => new Device(db, A, { skew }));
     const open_ = new Set(); let token = 0, name = 0;
     const value = () => { const v = "v" + ++token + "."; open_.add(v); return v; };
