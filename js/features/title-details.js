@@ -169,6 +169,7 @@ function openDetail(id, opts) {
       e.liked ? "♥ Liked viewing" : "",
       fv ? "♛ Favourite title" : "",
       e.rewatch ? "↻ Rewatch" : "",
+      e.priv ? "Private viewing" : "",
     ].filter(Boolean);
   const text = e.wl ? e.note : e.review,
     id2 = esc(e.id),

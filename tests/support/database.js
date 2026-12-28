@@ -27,6 +27,8 @@ await shell.exec(await sql("migrations/202612280004_cld3b.sql"));
 export const cld3b = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280005_cld3c.sql"));
 export const cld3c = await shell.dumpDataDir("none");
+await shell.exec(await sql("migrations/202612280006_soc1a.sql"));
+export const soc1a = await shell.dumpDataDir("none");
 await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];
@@ -51,7 +53,7 @@ export function clientFor(db, user, { max = 1000, before, after } = {}) {
   };
   const value = (v) => (v && typeof v === "object" ? JSON.stringify(v) : v);
   return {
-    rpc: (name, { changes }) => answer(name, async () => (await as(`select public.${name}($1::jsonb) as r`, [JSON.stringify(changes)]))[0].r),
+    rpc: (name, args = {}) => answer(name, async () => (await as(`select public.${name}(${Object.keys(args).map((k, i) => `${k} => $${i + 1}`)}) as r`, Object.values(args).map((v) => (v && typeof v === "object" ? JSON.stringify(v) : v))))[0].r),
     from(table) {
       let columns = "", where = [], params = [], tail = "", skip = "", single = false, limit = max, verb = "select", set = "";
       const add = (op) => (c, v) => { params.push(v); where.push(`${c} ${op} $${params.length}`); return q; };

@@ -17,7 +17,7 @@ import { readConflicts, writeConflicts } from "../services/account-sync.js";
 import { transaction, saveEntry, saveList } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
 
-const NAMES = { title: "Title", watched: "Viewing", progress: "Progress", rating: "Rating", review: "Review", note: "Note", fav: "Favourite", liked: "Liked",
+const NAMES = { title: "Title", watched: "Viewing", progress: "Progress", rating: "Rating", review: "Review", note: "Note", fav: "Favourite", liked: "Liked", priv: "Private viewing",
   tags: "Tags", scores: "Scores", epr: "Episode ratings", sr: "Season ratings", srev: "Season reviews", gp: "Guided reflection",
   name: "Name", desc: "Description", ranked: "Ranked", items: "Titles and order", rule: "Smart list rules", pinned: "Pinned" };
 const NONE = "Nothing";

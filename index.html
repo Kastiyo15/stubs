@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/details.css" />
     <link rel="stylesheet" href="css/settings.css" />
+    <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/patterns.css" />
     <link rel="stylesheet" href="css/motion.css" />
     <link rel="stylesheet" href="css/quick-actions.css" />
@@ -101,6 +102,12 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 20v-7M12 20V5M18 20v-10" /></svg
             ><span>Stats</span>
+          </button>
+          <button id="v-profile" aria-pressed="false">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6" /></svg
+            ><span>Profile</span>
           </button>
           <button id="menu" aria-label="Settings and sync" aria-pressed="false">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -367,6 +374,7 @@
           <div id="wsug"></div>
         </section>
         <section id="stats" hidden></section>
+        <section id="profile" hidden></section>
         <section id="home" hidden></section>
         <section id="lists" hidden>
           <div id="lists-overview">

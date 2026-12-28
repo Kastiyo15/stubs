@@ -1,5 +1,6 @@
 -- Run in the SQL Editor AFTER all the migrations, before inviting friends. It
--- works with or without CLD-3C (shared film lookups), and checks that too.
+-- works with or without CLD-3C (shared film lookups) and SOC-1A (profiles), and
+-- checks those too.
 -- Checks that accounts can't read or change each other's data. It creates two
 -- made-up accounts, tries every route between them and undoes it all, so your
 -- own data is never touched. Success = every row in the result says PASS.
@@ -14,6 +15,7 @@ declare
     select to_jsonb(t)::text x from public.stubs_records t where user_id::text = %1$L union all
     select to_jsonb(t)::text from public.stubs_lists t where user_id::text = %1$L union all
     select to_jsonb(t)::text from public.stubs_preferences t where user_id::text = %1$L union all
+    select to_jsonb(t)::text from public.stubs_profiles t where user_id::text = %1$L union all
     select to_jsonb(t)::text from public.stubs_sync_state t where user_id::text = %1$L) s';
 begin
   select array_agg(c.relname::text order by c.relname) into tables from pg_class c
@@ -34,9 +36,9 @@ begin
   select string_agg(p.proname, ', ') into bad from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'stubs\_%'
       and (has_function_privilege('anon', p.oid, 'execute')
-        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask'))
+        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_delete_profile', 'stubs_preview_profile'))
         or (p.prosecdef and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)));
-  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving, film lookups and account deletion can be called, and only when signed in');
+  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving, film lookups, your own profile and account deletion can be called, and only when signed in');
 
   /* ---------- two made-up accounts, undone at the end ---------- */
   begin
@@ -54,6 +56,12 @@ begin
     reset role;
     insert into public.stubs_tv_progress (user_id, record_id) values (a::uuid, 'e1');
     insert into public.stubs_list_items (user_id, list_id, item_id, title_key) values (a::uuid, 'l1', 'i1', 'k');
+    -- With SOC-1A, the first account also has a profile that shares everything.
+    if to_regprocedure('public.stubs_save_profile(jsonb)') is not null then
+      set local role authenticated;
+      perform public.stubs_save_profile('{"username":"check_a_1a1a","name":"A","sharing":{"activity":"everyone","reviews":"everyone","watchlist":"everyone","favourites":"everyone"},"lists":{"l1":"everyone"}}');
+      reset role;
+    end if;
     execute format(snapshot, a) into before;
 
     perform set_config('request.jwt.claim.sub', b, true), set_config('request.jwt.claims', jsonb_build_object('sub', b, 'role', 'authenticated')::text, true);
@@ -112,6 +120,20 @@ begin
     end loop;
     done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Rows can''t be handed over, limits can''t be reset, invitations and lookup records stay hidden');
 
+    -- Someone else's profile can't be read, taken over or removed.
+    if to_regprocedure('public.stubs_save_profile(jsonb)') is not null then
+      bad := null;
+      if public.stubs_preview_profile(true) is not null then bad := 'a profile was shown'; end if;
+      begin
+        perform public.stubs_save_profile('{"username":"check_a_1a1a","name":"B"}');
+        bad := concat_ws(', ', bad, 'a username was taken twice');
+      exception when unique_violation then null; end;
+      perform public.stubs_save_profile('{"username":"check_b_2b2b","name":"B","lists":{"l1":"everyone"}}');
+      if public.stubs_preview_profile(true)::text ~ 'Heat|private|check_a' then bad := concat_ws(', ', bad, 'a library was shown'); end if;
+      perform public.stubs_delete_profile();
+      done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Another account can''t see, copy or remove its profile, even one shared with everyone');
+    end if;
+
     -- Deleting account B, with a fresh password, must not touch account A.
     perform set_config('request.jwt.claims', jsonb_build_object('sub', b, 'role', 'authenticated', 'amr',
       jsonb_build_array(jsonb_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
@@ -126,7 +148,8 @@ begin
     bad := null;
     foreach attempt in array (select array_agg(format('select 1 from public.%I', t)) from unnest(tables || hidden) t)
       || array['select public.stubs_push(''[]'')', 'select public.stubs_delete_account()']
-      || case when to_regprocedure('public.stubs_film_ask(text)') is null then '{}'::text[] else array['select public.stubs_film_ask(''/movie/1'')'] end loop
+      || case when to_regprocedure('public.stubs_film_ask(text)') is null then '{}'::text[] else array['select public.stubs_film_ask(''/movie/1'')'] end
+      || case when to_regprocedure('public.stubs_save_profile(jsonb)') is null then '{}'::text[] else array['select public.stubs_save_profile(''{}'')', 'select public.stubs_preview_profile(true)', 'select public.stubs_delete_profile()'] end loop
       begin
         execute attempt;
         bad := concat_ws(', ', bad, attempt);

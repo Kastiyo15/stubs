@@ -86,6 +86,8 @@ function mergeRecord(collection, base, local, remote, now) {
     let next = mine;
     if (!same(theirs, old)) {
       if (FACTS.has(name)) continue;
+      // When in doubt a viewing stays private.
+      if (name === "priv") { out.priv = true; took ||= theirs.priv !== true; continue; }
       const v = MAPS.has(name) ? mergeMap(o[name], a[name], b[name]) : SETS.has(name) ? mergeSet(o[name], a[name], b[name])
         : name === "items" ? mergeItems(o.items, a.items, b.items) : null;
       if (v === null) { groups.push({ name, mine, theirs }); continue; }

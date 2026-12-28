@@ -1,6 +1,6 @@
 // Hash routes work on static hosts, offline installations and file:// without
 // server rewrites. Only known internal pages are accepted.
-const pages = {home:"home",diary:"diary",watched:"watched",watch:"watchlist",discover:"discover",lists:"lists",stats:"stats",settings:"settings"};
+const pages = {home:"home",diary:"diary",watched:"watched",watch:"watchlist",discover:"discover",lists:"lists",stats:"stats",profile:"profile",settings:"settings"};
 const listTypes = ["smart","custom","franchise"];
 export function routeHash(view, detail = null) {
   if (!Object.hasOwn(pages, view)) return "#/home";

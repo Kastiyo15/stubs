@@ -11,9 +11,15 @@ export function showPrivacy() {
     ]) +
     part("In your account", [
       "Your email address, diary, ratings, reviews, lists, watchlist, TV progress and some display preferences are stored with Supabase, the service that runs Stubs accounts.",
-      "Other people using Stubs can’t see your library.",
+      "Other people using Stubs can’t see your library unless you create a profile and share parts of it.",
       "The person who runs Stubs can technically read the database, including your library and email address. They can’t see your password.",
       "If you were invited, your email address is also on the invitation list.",
+    ]) +
+    part("If you create a profile", [
+      "Everyone signed in to Stubs can see your name, username, photo and bio. You choose who sees your favourites, activity, ratings, reviews, watchlist and each list.",
+      "Your email address, notes, guided reflections, tags, detailed scores and anything marked private are never shared.",
+      "Photos are made small on your device first, which also removes details such as where they were taken.",
+      "Changes apply at once. Remove your profile at any time, and your library stays as it is.",
     ]) +
     part("Other services", [
       "Film and TV details come from TMDB. When you’re signed in, searches go through the Stubs project at Supabase, which keeps TMDB’s answers for about a week without recording who asked, and counts how many lookups you make. With your own TMDB key, they go straight to TMDB.",
@@ -23,7 +29,7 @@ export function showPrivacy() {
     ]) +
     part("Leaving", [
       "Download everything in your account at any time under Settings, Account.",
-      "Delete account removes your account, its library and your invitation. Supabase may keep technical logs for a time.",
+      "Delete account removes your account, its library, your profile and your invitation. Supabase may keep technical logs for a time.",
       "Other devices keep their copy until you remove it there.",
     ]) + "</div>");
 }

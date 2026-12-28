@@ -9,7 +9,7 @@ import { readPreference, readPreferenceRaw, writePreference, writePreferenceRaw,
 import { diaryJSON, readDiary } from "../js/core/diary-file.js";
 
 test("Every main page has a reversible static-host route",()=>{
-  for(const view of ["home","diary","watched","watch","discover","lists","stats","settings"])
+  for(const view of ["home","diary","watched","watch","discover","lists","stats","profile","settings"])
     assert.deepEqual(parseRoute(routeHash(view)),{view});
   assert.equal(routeHash("watch"),"#/watchlist");
   for(const hash of ["", "#watched", "#/watched/left", "#/lists/custom/", "#/lists/custom/%zz", "#/lists/unknown/id", "#/constructor", "#/toString", "#/settings/foo"])

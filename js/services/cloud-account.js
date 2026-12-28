@@ -293,7 +293,7 @@ const accountLibrary = () => ({ project: cloudProjectRef(config), id: account.id
 // The signed-in account's storage, or null while signed out or not yet online.
 export function accountAccess() {
   if (!client || !account || !live || leaving || blocked) return null;
-  return { provider: createSupabaseProvider(client, account.id), library: accountLibrary() };
+  return { client, provider: createSupabaseProvider(client, account.id), library: accountLibrary() };
 }
 // What a shared film lookup needs to show who is asking, or null if that can't be
 // confirmed. The SDK renews an expired token first, which can hang when offline.

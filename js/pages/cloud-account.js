@@ -7,6 +7,7 @@ import { footText, sync, syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
 import { exportAccount } from "../features/account-export.js";
 import { openSettings, paintFoot } from "./settings.js";
+import { profileAccountChanged } from "./profile.js";
 import { copyRows, copyAction, watchCopy } from "../features/library-copy.js";
 import { showPrivacy } from "../features/privacy.js";
 import { paintWelcome } from "../features/welcome.js";
@@ -64,7 +65,7 @@ function changePasswordPanel() {
 }
 function deletePanel() {
   const s = cloudState(), left = s.library ? waiting() : 0;
-  popup("Delete account", statNote("This permanently deletes " + esc(s.email || "your account") + ", every entry, list and setting stored in it, and its copy in this browser. It can’t be undone.") +
+  popup("Delete account", statNote("This permanently deletes " + esc(s.email || "your account") + ", every entry, list and setting stored in it, your profile, and its copy in this browser. It can’t be undone.") +
     statNote("This device’s own library is kept. Other devices keep their copy until you remove it there." + (s.config.preset ? " To come back, you would need a new invitation." : "")) +
     (left ? '<p class="note err">' + left + (left === 1 ? " change hasn’t" : " changes haven’t") + " synced and will be lost. Use Export diary under Library to keep them.</p>" : "") +
     '<p class="cloud-actions">' + '<button type="button" class="btn" id="delete-export">Download account data first</button></p>' +
@@ -165,6 +166,7 @@ function refresh() {
   watchCopy(refresh);
   paintWelcome();
   paintLookups();
+  profileAccountChanged();
   const node = document.getElementById("cloud-account-body");
   if (!node) return;
   // Keep form input values and keyboard focus during an in-flight operation.

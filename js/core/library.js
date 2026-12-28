@@ -33,6 +33,9 @@ function norm(e) {
     originalLanguage: languageCode(e.originalLanguage),
     liked: !!e.liked,
     fav: !wl && !!e.fav,
+    // Never shared, whatever the profile says. Only present once it has been used,
+    // and only ever cleared with an explicit false (see writes.js).
+    ...(typeof e.priv === "boolean" ? { priv: e.priv } : {}),
     rewatch: !!e.rewatch,
     seasons: String(e.seasons || ""),
     status: st,

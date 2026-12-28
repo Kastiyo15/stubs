@@ -8,6 +8,7 @@ import { addUnique, canonGenre, cleanName, fmtDate, today, uid } from "../core/f
 import { all, keyer, raw, wlAll } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { palette, personal } from "../core/review-data.js";
+import { activeLibrary } from "../core/library-scope.js";
 import { seasonIds } from "../core/season-data.js";
 import { appState, editor } from "../core/state.js";
 import { STATUS, okDate } from "../core/validation.js";
@@ -224,7 +225,9 @@ function openSheet(id, opts) {
         '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
         '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false"><span class="heart-icon" aria-hidden="true">♥</span> Like viewing</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
         FAVI +
-        " Favourite title</button></div></div>" +
+        " Favourite title</button>" +
+        (activeLibrary || editor.draft.priv ? '<button class="tg" data-flag="priv" type="button" aria-pressed="false" title="Never shown on your profile, whatever its settings">Private viewing</button>' : "") +
+        "</div></div>" +
         '<div class="f" id="f-status-w"><span class="lab">Status</span><div class="toggles">' +
         Object.keys(STATUS)
           .map(
@@ -340,6 +343,7 @@ function readForm() {
     liked: editor.draft.liked,
     fav: !!editor.draft.fav,
     rewatch: editor.draft.rewatch,
+    priv: !!editor.draft.priv,
     ongoing: editor.draft.ongoing,
     status: editor.draft.status || "",
     prog: JSON.stringify([
@@ -528,6 +532,7 @@ function buildOut(forceWl) {
     originalLanguage: editor.draft.originalLanguage || "",
     liked: wl ? false : f.liked,
     fav: wl ? false : !!editor.draft.fav,
+    ...(typeof editor.draft.priv === "boolean" ? { priv: editor.draft.priv } : {}),
     rewatch: wl ? false : f.rewatch,
     seasons: f.kind === "tv" ? fmtSeasons(editor.draft.sel) : "",
     status: tvst,
