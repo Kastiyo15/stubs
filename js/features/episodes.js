@@ -1,3 +1,4 @@
+import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.js";
 import { animate, RM } from "../core/motion.js";
 import { accent } from "../components/review-motion.js";
 import { ratingOpts } from "../components/ratings.js";
@@ -20,7 +21,7 @@ import { readForm } from "./review-editor.js";
 import { paintSeasons } from "./seasons.js";
 import { openDetail } from "./title-details.js";
 import { loadEps } from "../services/omdb.js";
-import { saveEntry } from "../services/writes.js";
+import { saveProgress } from "../services/writes.js";
 
 const epCol = (r) =>
   "hsl(" + Math.round(Math.max(0, Math.min(1, (r - 5.5) / 4)) * 125) + " 70% 68%)";
@@ -33,7 +34,7 @@ let epsSeq = 0,
   epsT = null,
   spoil = (() => {
     try {
-      return localStorage.getItem("stubs:spoil") === "1";
+      return readPreferenceRaw("spoil") === "1";
     } catch (e) {
       return false;
     }
@@ -314,8 +315,15 @@ function epsCommit() {
   delete w.sel;
   w.seasons = fmtSeasons(t.sel);
   w.ongoing = w.status === "watching";
-  saveEntry(w);
+  if (!saveProgress(w.id,w,w.u)) {
+    const fresh=raw().find(x=>x.id===w.id);
+    if(fresh) {Object.assign(t,fresh,{sel:parseSeasons(fresh.seasons)});editor.detail=fresh;}
+    else closeEps();
+    return false;
+  }
   editor.detail = raw().find((x) => x.id === w.id) || editor.detail;
+  t.u = editor.detail.u;
+  return true;
 }
 
 function showEp(s, e) {
@@ -412,7 +420,7 @@ function handleEpisodes(t, a) {
   if (a === "ep-spoil") {
     spoil = !spoil;
     try {
-      localStorage.setItem("stubs:spoil", spoil ? "1" : "0");
+      writePreferenceRaw("spoil",spoil ? "1" : "0");
     } catch (e) {}
     return paintEps();
   }
@@ -420,7 +428,7 @@ function handleEpisodes(t, a) {
     const S = editor.epsData.seasons.find((x) => x.n === epsSel.s);
     if (S) {
       epToggle(epsT, S, epsSel.e);
-      epsCommit();
+      if (epsCommit()===false && !editor.epsOpen) return;
       paintEps('[data-act="ep"][data-sn="' + S.n + '"][data-en="' + epsSel.e + '"]');
     }
     return;
@@ -429,7 +437,7 @@ function handleEpisodes(t, a) {
     const S = editor.epsData.seasons.find((x) => x.n === +t.dataset.sn);
     if (S) {
       seasonToggle(epsT, S);
-      epsCommit();
+      if (epsCommit()===false && !editor.epsOpen) return;
       paintEps('[data-act="ep-season"][data-sn="' + S.n + '"]');
     }
     return;

@@ -1,3 +1,4 @@
+import { readPreferenceRaw } from "./preference-store.js";
 // Shared runtime state. Only the store and configuration are persisted as app data.
 
 /* ---------- state ---------- */
@@ -39,7 +40,7 @@ const ui = {
   skind: "all",
   layout: (() => {
     try {
-      const v = localStorage.getItem("stubs:layout");
+      const v = readPreferenceRaw("layout");
       return v === "list" || v === "poster" || v === "calendar" ? v : "grid";
     } catch (e) {
       return "grid";

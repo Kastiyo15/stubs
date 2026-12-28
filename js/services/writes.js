@@ -1,3 +1,5 @@
+import { patchEntryDomain, splitEntryDomains, joinEntryDomains } from "../core/entry-domains.js";
+import { toast } from "../components/toast.js";
 import { appState } from "../core/state.js";
 import { persist } from "../core/storage.js";
 
@@ -18,7 +20,9 @@ function saveRecord(collection, record, defer, repairBase) {
   const index = records.findIndex((item) => item.id === id);
   const previous = records[index];
   const removedAt = tomb[id];
-  const next = { ...record, u: Math.max(Date.now(), (Number(previous?.u) || 0) + 1, (Number(removedAt) || 0) + 1) };
+  const parts=collection==="entries" ? splitEntryDomains(record) : null;
+  const content=parts ? joinEntryDomains({...parts,extra:{...(previous?splitEntryDomains(previous).extra:{}),...parts.extra}}) : record;
+  const next = { ...content, u: Math.max(Date.now(), (Number(previous?.u) || 0) + 1, (Number(removedAt) || 0) + 1) };
   delete next.repairBase;
   if (collection === "entries" && Number.isFinite(repairBase)) {
     next.repairBase = repairBase;
@@ -58,6 +62,16 @@ function removeRecord(collection, id) {
 }
 
 const saveEntry = (entry, defer) => saveRecord("entries", entry, defer);
+// Only progress fields are written; a long-lived episode panel cannot
+// overwrite an entry changed by sync or a different editor.
+function saveProgress(id, patch, expectedRevision) {
+  const current = appState.store.entries.find(e=>String(e.id)===String(id));
+  if (!current || current.wl || current.kind!=="tv" || (expectedRevision!==undefined && (Number(current.u)||0)!==expectedRevision)) {
+    toast("This TV entry changed. Reopen it before editing progress.");
+    return false;
+  }
+  return saveRecord("entries",patchEntryDomain(current,"progress",patch),false);
+}
 const saveRepair = (entry, base) => saveRecord("entries", entry, true, base);
 const saveList = (list, defer) => saveRecord("lists", list, defer);
 const removeEntry = (id) => removeRecord("entries", id);
@@ -82,4 +96,4 @@ function transaction(write, label) {
   return true;
 }
 
-export { initWrites, removeEntry, removeList, saveEntry, saveList, saveRepair, transaction };
+export { initWrites, removeEntry, removeList, saveEntry, saveList, saveProgress, saveRepair, transaction };

@@ -21,7 +21,7 @@ import { IMG, PROMPTS } from "../core/constants.js";
 import { creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $, bump, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
-import { all, keyer, newestFirst, norm, raw, wlAll } from "../core/library.js";
+import { all, libraryDomains, norm, raw, wlAll } from "../core/library.js";
 import { handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
@@ -160,12 +160,8 @@ function openDetail(id, opts) {
   editor.sheetKind = "detail";
   const p = e.bd || e.po,
     img = p ? " style=\"--img:url('" + IMG + (e.bd ? "w780" : "w500") + p + "')\"" : "";
-  const kf = keyer(raw()),
-    hist = preview || e.wl
-      ? []
-      : all()
-          .filter((x) => x.watched && kf(x) === kf(e))
-          .sort(newestFirst);
+  const domains = libraryDomains(), kf = domains.key,
+    hist = preview || e.wl ? [] : (domains.history.get(kf(e))?.viewings || []);
   const fv = !preview && !e.wl && isFav(e),
     pills = [
       e.wl ? "On your watchlist" : "",

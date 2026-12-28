@@ -8,7 +8,8 @@ import { initMobileToolbar } from "./components/mobile-toolbar.js";
 import { initMobileViewport } from "./components/mobile-viewport.js";
 import { toast } from "./components/toast.js";
 import { $ } from "./core/dom.js";
-import { render } from "./core/navigation.js";
+import { initNavigation, render } from "./core/navigation.js";
+import { initMobileNavigation } from "./components/mobile-navigation.js";
 import { initPreferences } from "./core/preferences.js";
 import { appState, ui } from "./core/state.js";
 import { initStoreCoordination, loadCfg, loadStore } from "./core/storage.js";
@@ -32,7 +33,7 @@ initRecovery();
 
 appState.config = loadCfg();
 
-if (appState.config.home) ui.view = "home";
+if (appState.config.home || (!appState.store.entries.length && !appState.store.lists.length)) ui.view = "home";
 
 document.addEventListener(
   "error",
@@ -57,6 +58,7 @@ initFilters();
 initMotion();
 initFinishing();
 initClicks();
+initMobileNavigation();
 initGestures();
 initKeyboard();
 initInputs();
@@ -85,7 +87,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
 
 // Enable the initial controls only once their event handlers are registered.
 $("#app").inert = false;
-render();
+initNavigation();
 
 initStoreCoordination(sync, message => {
   const node = $("#store-guard");

@@ -453,3 +453,8 @@
   z-index: 1; font: 700 11px/1.45 var(--body); background: #123638; color: #89efda;
 }
 #home .recs-section .eprow { margin-top: 8px; }
+
+.onboarding-options {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin:16px 0}
+.onboarding-options > div {flex:1 1 260px}
+.onboarding-options h2 {font:700 18px/1.2 var(--body);margin:0 0 6px}
+.onboarding-options p {font-size:14px;line-height:1.5;color:var(--mute);margin:0}

@@ -1,3 +1,6 @@
+import { parseRoute, routeHash } from "./routes.js";
+import { closeMore, updateMore } from "../components/mobile-navigation.js";
+import { toast } from "../components/toast.js";
 import { pageScrollY, scrollPage } from "./page-scroll.js";
 import { reflow } from "./reflow.js";
 import { animate } from "./motion.js";
@@ -10,7 +13,7 @@ import { renderDiary } from "../pages/diary.js";
 import { closeDiscoverAutocomplete, renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
 import { rememberHomeRows } from "../components/home-scroll.js";
-import { closeSmartDetail } from "../pages/smart-list-detail.js";
+import { closeSmartDetail, openSmartDetail, openCustomDetail, openFranchiseDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
 import { refreshTitleFranchises } from "../features/franchise-integrations.js";
 import { refreshTitleCollection } from "../features/collection-integrations.js";
@@ -51,6 +54,7 @@ function paint() {
     $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   }
   const switching = previous !== ui.view;
+  if (switching) closeMore();
   if (switching && previous === "discover") closeDiscoverAutocomplete();
   if (switching && previous === "home") rememberHomeRows($("#home"));
   if (switching) document.documentElement.classList.remove("tb-sheet");
@@ -75,7 +79,7 @@ function paint() {
   }[v];
   $("#count").textContent =
     v === "settings"
-      ? "Sync, keys and your data"
+      ? "Preferences, connections and your data"
       : v === "discover"
         ? "Films and TV tailored to your diary"
         : v === "watched"
@@ -95,6 +99,11 @@ function paint() {
   for (const k of ["home", "diary", "watched", "watch", "discover", "lists", "stats", "settings"])
     $("#" + k).hidden = v !== k;
   $("#menu").setAttribute("aria-pressed", String(v === "settings"));
+  for (const b of document.querySelectorAll(".nav button:not(#mobile-more)")) {
+    if (b.getAttribute("aria-pressed") === "true") b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  }
+  updateMore(v);
   $("#menu2").setAttribute("aria-pressed", String(v === "settings"));
   $("#fab").hidden = v === "settings";
   $("#fab").textContent =
@@ -127,9 +136,66 @@ function paint() {
     lastView = v;
     enterView(v, previous);
   }
+  recordRoute();
 }
 
-let lastView = null;
+let lastView = null, routing = false, committedHash = "";
+const currentHash = () => routeHash(ui.view,viewState.smartDetail);
+function recordRoute() {
+  const hash = currentHash();
+  if (routing) return;
+  if (location.hash !== hash) {
+    try { history[committedHash ? "pushState" : "replaceState"](null,"",hash); } catch {}
+  }
+  committedHash = hash;
+}
+function rememberScroll() {
+  if (ui.view === "diary") diaryNav.scroll = pageScrollY();
+  else if (ui.view === "watch") watchNav.scroll = pageScrollY();
+  else if (ui.view === "watched") watchedNav.scroll = pageScrollY();
+}
+function restoreScroll() {
+  scrollPage(ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : ui.view === "watched" ? watchedNav.scroll : 0);
+}
+function applyLocation(initial = false) {
+  if (!initial && location.hash === committedHash) return;
+  // A browser Back gesture must not silently discard an open entry or tool.
+  if (!initial && (editor.sheetKind || $("#tools").open || document.querySelector(".tb-panel:modal"))) {
+    try { history.pushState(null,"",committedHash); } catch {}
+    toast("Close the open panel before changing pages.");
+    return;
+  }
+  if (!initial && ui.view==="settings" && viewState.settingsDirty && !confirm("Leave Settings without saving your changes?")) {
+    try { history.pushState(null,"",committedHash); } catch {}
+    return;
+  }
+  const route = parseRoute(location.hash);
+  const missing = !!location.hash && !route;
+  if (!initial) rememberScroll();
+  routing = true;
+  try {
+    if (route) ui.view = route.view;
+    else if (!initial) ui.view = appState.config.home ? "home" : "diary";
+    if (viewState.smartDetail) viewState.smartDetail = null;
+    if (route?.id) {
+      const open = ({smart:openSmartDetail,custom:openCustomDetail,franchise:openFranchiseDetail})[route.type];
+      if (!open(route.id)) { render(); if (!initial || appState.store.lists.length) toast("That list isn't available on this device."); }
+    } else render();
+    if (!initial && !route?.id) restoreScroll();
+    if (missing) toast("Page not found. Opened your default page.");
+  } finally { routing = false; }
+  committedHash = currentHash();
+  if (location.hash !== committedHash) {
+    try { history.replaceState(null,"",committedHash); } catch {}
+  }
+}
+function initNavigation() {
+  try { history.scrollRestoration = "manual"; } catch {}
+  window.addEventListener("popstate",()=>applyLocation());
+  window.addEventListener("hashchange",()=>applyLocation());
+  applyLocation(true);
+}
+
 
 const order = ["home", "diary", "watched", "watch", "discover", "lists", "stats", "settings"];
 let pageMoves = [];
@@ -149,6 +215,7 @@ function enterView(id, previous) {
 }
 
 function handleNavigation(t, a) {
+  if (t.id === "mobile-more") return;
   if (t.id === "menu" || t.id === "menu2") return openSettings();
   {
     const NAV = {
@@ -161,22 +228,19 @@ function handleNavigation(t, a) {
       "v-stats": "stats",
     };
     if (NAV[t.id]) {
+      if (ui.view==="settings" && viewState.settingsDirty && !confirm("Leave Settings without saving your changes?")) return;
       if (NAV[t.id] === ui.view) {
         if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
         return;
       }
-      if (ui.view === "diary") diaryNav.scroll = pageScrollY();
-      else if (ui.view === "watch") watchNav.scroll = pageScrollY();
-      else if (ui.view === "watched") watchedNav.scroll = pageScrollY();
+      rememberScroll();
       ui.view = NAV[t.id];
       render();
-      scrollPage(
-        ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : ui.view === "watched" ? watchedNav.scroll : 0,
-      );
+      restoreScroll();
       return;
     }
   }
   return false;
 }
 
-export { handleNavigation, render };
+export { handleNavigation, initNavigation, render };

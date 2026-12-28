@@ -1,3 +1,4 @@
+import { writePreferenceRaw } from "../core/preference-store.js";
 import { updateCollectionFilmSort } from "../features/collection-panel.js";
 import { updateCollectionOverview } from "../pages/collections.js";
 import { goDiaryPage, pageSizes, watchLayout, watchSizes } from "../components/pagination.js";
@@ -17,7 +18,7 @@ import { doSearch } from "../features/title-search.js";
 import { renderDiary } from "../pages/diary.js";
 import { setListPageSize, smartPanel, updateSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
-import { setNote } from "../pages/settings.js";
+import { markSettingsDirty } from "../pages/settings.js";
 import { initWatched } from "../pages/watched.js";
 import { renderWatch, renderWatchList, watchPanel } from "../pages/watchlist.js";
 import { saveList } from "../services/writes.js";
@@ -43,7 +44,7 @@ function initInputs() {
     const dd = ev.target.dataset || {};
     if (ev.target.id === "collection-film-sort") return updateCollectionFilmSort(ev.target.value);
     if (ev.target.id === "c-home") {
-      setNote("warn", "Unsaved changes.");
+      markSettingsDirty();
       return;
     }
     if (ev.target.id === "l-sort" && viewState.list) {
@@ -128,7 +129,7 @@ function initInputs() {
       const watch = id === "watch-size";
       (watch ? watchSizes : pageSizes)[layout] = size;
       try {
-        localStorage.setItem((watch ? "stubs:watchSize:" : "stubs:pageSize:") + layout, String(size));
+        writePreferenceRaw((watch ? "watchSize:" : "pageSize:") + layout,size);
       } catch {}
       if (id === "watch-size") renderWatchList();
       else renderDiary();
@@ -181,8 +182,8 @@ function initInputs() {
   });
 
   document.addEventListener("input", (ev) => {
-    if (ev.target.closest && ev.target.closest("#settings") && ev.target.id !== "imp") {
-      setNote("warn", "Unsaved changes.");
+    if (ev.target.matches?.("#c-repo,#c-path,#c-token,#c-tmdb,#c-omdb,#c-region,#c-home")) {
+      markSettingsDirty();
       return;
     }
     if (ev.target.id === "l-q" && viewState.list) {

@@ -10,7 +10,7 @@ import { personalStars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { $, RM, esc } from "../core/dom.js";
 import { parseDate, today } from "../core/format.js";
-import { all, uniq, wlAll } from "../core/library.js";
+import { libraryDomains, all, uniq, wlAll } from "../core/library.js";
 import { viewState } from "../core/state.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { readPref, writePref } from "../core/preferences.js";
@@ -160,10 +160,10 @@ function renderHome(returning = false) {
       '</h2><p>' +
       (watchCount
         ? "You have " + watchCount + (watchCount === 1 ? " title" : " titles") + " on your watchlist. Log a viewing to start your diary."
-        : "Log the last film or show you watched, or restore a backup in Settings.") +
+        : "Your private film and TV diary. Start logging or bring your existing watch history with you.") +
       '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log something</button>' +
-      (watchCount ? '<button type="button" class="btn" data-home-watchlist>View watchlist</button>' : "") +
-      "</div></div>";
+      (watchCount ? '<button type="button" class="btn" data-home-watchlist>View watchlist</button>' : '<button type="button" class="btn" data-act="onboard-import">Import watch history</button>') +
+      "</div></div>" + (!watchCount ? '<section class="panel onboarding-options"><div><h2>Make Stubs your own</h2><p>Log manually without an account, or connect TMDB for title search, artwork and cast. GitHub sync is optional; your diary is saved on this device by default.</p></div><button class="btn" data-act="onboard-connect">Set up connections</button></section>' : "");
     if (watchCount) {
       const welcome = el.firstElementChild;
       arrangeHome(el, list);
@@ -189,7 +189,8 @@ function renderHome(returning = false) {
     (rated.length ? " · " + avg + " avg ★" : "");
   let h = "";
   const latest = uniq(list, "latest");
-  const tracked = latest.filter((e) => e.kind === "tv" && ["watching", "caught"].includes(e.status));
+  const latestById=new Map(latest.map(e=>[e.id,e]));
+  const tracked = [...libraryDomains().tvProgress.values()].map(p=>latestById.get(p.recordId)||p.row).filter(e=>["watching","caught"].includes(e.status));
   const cont = tracked.filter((e) => e.status === "watching");
   const resume = cont.map((e) => {
     const d = e.imdb ? epsCached(e.imdb) : null,

@@ -9,7 +9,7 @@ import { $, esc } from "../core/dom.js";
 import { raw, diaryEntries, watchedTitles } from "../core/library.js";
 import { watchedNav } from "./watched.js";
 import { render } from "../core/navigation.js";
-import { appState, syncState, ui } from "../core/state.js";
+import { appState, syncState, ui, viewState } from "../core/state.js";
 import { saveCfg } from "../core/storage.js";
 import { castQueue } from "../features/metadata.js";
 import { footText, dirty, syncing, sync, syncOn } from "../services/sync.js";
@@ -21,7 +21,7 @@ function paintFoot() {
   const b = $("#syncbadge");
   if (!b) return;
   showStorage();
-  if (ui.view === "settings" && $("#cfg-note") && !$("#settings [aria-invalid]"))
+  if (ui.view === "settings" && $("#cfg-note") && !viewState.settingsDirty && !$("#settings [aria-invalid]"))
     setNote(syncState.failed ? "err" : syncing || dirty ? "" : "ok", footText());
   const msg = syncOn() && (syncState.failed || dirty || syncing) ? footText() : "";
   b.classList.toggle("is-syncing", syncing);
@@ -83,13 +83,34 @@ function setField(id, label, val, type, ph, note, extra) {
   );
 }
 
+const settingsTabs = [["general","General"],["connections","Connections"],["data","Library"],["integrations","Integrations"],["about","About"]];
+let settingsTab = "general";
+const panel = (key,html) => '<div data-settings-panel="'+key+'"'+(settingsTab===key?"":" hidden")+'>'+html+'</div>';
+function selectSettingsTab(tab) {
+  if (!settingsTabs.some(([key])=>key===tab)) return;
+  settingsTab = tab;
+  for (const node of document.querySelectorAll("[data-settings-panel]")) node.hidden = node.dataset.settingsPanel!==tab;
+  for (const button of document.querySelectorAll("[data-settings-tab]")) button.setAttribute("aria-pressed",String(button.dataset.settingsTab===tab));
+  updateSavebar();
+}
+function updateSavebar() {
+  const bar = $("#settings .savebar");
+  if (bar) bar.hidden = !viewState.settingsDirty && !["general","connections"].includes(settingsTab);
+}
+function markSettingsDirty() {
+  viewState.settingsDirty = true;
+  setNote("warn","Unsaved settings.");
+  updateSavebar();
+}
 function settingsHtml() {
   const rows = raw(),
     logged = diaryEntries(rows).length,
     watched = watchedTitles(rows).length,
     wl = rows.filter(e=>e.wl).length;
+  viewState.settingsDirty = false;
   return (
-    '<div class="setpage"><div id="set-notice"></div>' +
+    '<div class="setpage"><nav class="settings-tabs" aria-label="Settings categories">'+settingsTabs.map(([key,label])=>'<button type="button" class="chip" data-settings-tab="'+key+'" aria-pressed="'+String(settingsTab===key)+'">'+label+'</button>').join("")+'</nav><div id="set-notice"></div>' +
+    '<div data-settings-panel="connections"'+(settingsTab==="connections"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">Sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>' +
     setField(
       "c-repo",
@@ -126,10 +147,11 @@ function settingsHtml() {
       "",
       "IMDb episode ratings. Free at omdbapi.com.",
     ) +
-    "</section>" +
+    "</section></div>" +
+    '<div data-settings-panel="general"'+(settingsTab==="general"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-pref"><h2 id="s-pref">Preferences</h2>' +
     motionField() +
-    '<label class="switch"><span>Open on the Home page</span><input type="checkbox" id="c-home"' +
+    '<label class="switch"><span>Open Home when no page is specified</span><input type="checkbox" id="c-home"' +
     (appState.config.home ? " checked" : "") +
     "></label>" +
     '<div class="f" style="margin-top:12px">' +
@@ -143,19 +165,18 @@ function settingsHtml() {
       ' maxlength="2" autocapitalize="characters"',
     ).replace('<div class="f">', "<div>") +
     "</div>" +
-    "</section>" +
-    widgetSettingsHtml() +
-    recoverySettingsHtml() +
-    '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Data</h2><p class="hint">These act straight away. They don’t need Save.</p>' +
+    '</section><section class="panel setsec"><h2>Streaming preferences</h2><div class="setrow"><div><b>Services</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div></section></div>' +
+    panel("integrations",widgetSettingsHtml()+recoverySettingsHtml()) +
+    '<div data-settings-panel="data"'+(settingsTab==="data"?"":" hidden")+'>' +
+    '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Import, export and recovery</h2><p class="hint">These actions apply immediately. You don’t need to save Settings.</p>' +
     '<div class="setrow"><div><b>Recovery</b><p class="note" id="offline-status">' +
     (navigator.serviceWorker?.controller
       ? "Offline app ready on this device."
       : "Offline access requires an HTTPS installation and an initial online visit.") +
     '</p></div><button class="btn sm" data-new="backups">Backups</button><button class="btn sm" data-new="drafts">Drafts</button></div>' +
-    '<div class="setrow"><div><b>Streaming preferences</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div>' +
-    '<div class="setrow"><div><b>Library manager</b><p class="note">Bulk edit, review duplicates and check missing details.</p></div><button class="btn" data-new="manage">Manage</button></div>' +
     '<div class="setrow"><div><b>Export diary</b><p class="note">Download a backup of your diary and lists (JSON).</p></div><button class="btn" data-act="export" type="button">Export</button></div>' +
     '<div class="setrow"><div><b>Import from file</b><p class="note">Preview a Stubs backup, Letterboxd diary or watched history, or Netflix viewing history before importing.</p></div><button class="btn" data-act="pick" type="button">Import</button><input type="file" id="imp" accept=".json,.csv,application/json,text/csv" hidden></div>' +
+    '</section><section class="panel setsec" aria-labelledby="s-maintenance"><h2 id="s-maintenance">Library maintenance</h2><div class="setrow"><div><b>Library manager</b><p class="note">Bulk edit, review duplicates and check missing details.</p></div><button class="btn" data-new="manage">Manage</button></div>' +
     '<div class="setrow"><div><b>Full cast for People stats</b><p class="note" id="cast-note" role="status">Check ' +
     castQueue().length +
     ' linked titles for additional credits. Includes all TV seasons. Stay here while it runs. You can stop and resume.</p></div><button type="button" class="btn" data-act="full-cast">Update cast</button></div>' +
@@ -164,7 +185,8 @@ function settingsHtml() {
     '</p></div><button class="btn" data-act="check-collections" type="button">' + (collectionScanBusy() ? "Stop" : "Check collections") + '</button></div>' +
     '<div class="setrow"><div><b>Repair unlinked diary entries</b><p class="note" id="import-repair-note" role="status">Find reliable title and release-year matches. Already linked, edited or ambiguous entries are skipped.</p></div><button class="btn" data-act="repair-import" type="button">Repair</button><button class="btn" data-act="review-import" type="button">Review</button></div>' +
     '<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up missing countries, original language, genres, cast, IMDb links and artwork for linked titles (up to 200 per run).</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>' +
-    "</section>" +
+    "</section></div>" +
+    '<div data-settings-panel="about"'+(settingsTab==="about"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and syncing to GitHub is optional.</p>' +
     '<div class="hl"><span>Logged</span><b>' +
     logged +
@@ -176,20 +198,22 @@ function settingsHtml() {
     '</b></div><div class="hl"><span>Lists</span><b>' +
     appState.store.lists.length +
     '</b></div><div id="storage-info"></div>' +
-    '<p class="hint">This product uses the TMDB API but is not endorsed or certified by TMDB. Episode ratings come from OMDb.</p></section>' +
-    '<div class="savebar"><p class="note" id="cfg-note" role="status" aria-live="polite">' +
+    '<p class="hint">This product uses the TMDB API but is not endorsed or certified by TMDB. Episode ratings come from OMDb.</p></section></div>' +
+    '<div class="savebar"'+(!["general","connections"].includes(settingsTab)?" hidden":"")+'><p class="note" id="cfg-note" role="status" aria-live="polite">' +
     esc(syncOn() ? footText() : "Saved on this device only.") +
     '</p><button class="btn pri" data-act="save-cfg" type="button">Save and sync</button></div></div>'
   );
 }
 
-function openSettings() {
+function openSettings(tab) {
+  if (settingsTabs.some(([key])=>key===tab)) settingsTab = tab;
   if (ui.view === "diary") diaryNav.scroll = pageScrollY();
   else if (ui.view === "watch") watchNav.scroll = pageScrollY();
   else if (ui.view === "watched") watchedNav.scroll = pageScrollY();
   ui.view = "settings";
   scrollPage(0);
   render();
+  selectSettingsTab(settingsTab);
   const h = $("#ptitle");
   if (h) {
     h.setAttribute("tabindex", "-1");
@@ -215,6 +239,7 @@ function saveSettings() {
     .replace(/\.git$/, "")
     .replace(/\/+$/, "");
   if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    selectSettingsTab("connections");
     const r = $("#c-repo");
     r.setAttribute("aria-invalid", "true");
     r.focus();
@@ -231,6 +256,7 @@ function saveSettings() {
     return;
   }
   appState.config = {
+    ...previous,
     repo,
     path,
     token,
@@ -244,6 +270,8 @@ function saveSettings() {
     setNote("err", "Settings could not be saved. Check browser storage.");
     return;
   }
+  viewState.settingsDirty = false;
+  updateSavebar();
   if (appState.config.repo !== previous.repo || appState.config.path !== previous.path)
     syncState.remoteBytes = null;
   syncState.message = "";
@@ -260,6 +288,6 @@ function saveSettings() {
   }
 }
 
-export { openSettings, saveSettings, setNote, settingsHtml, showStorage };
+export { openSettings, saveSettings, selectSettingsTab, markSettingsDirty, setNote, settingsHtml, showStorage };
 
 export { paintFoot };

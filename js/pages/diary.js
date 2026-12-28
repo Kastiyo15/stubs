@@ -12,7 +12,7 @@ import { cardPage, diaryArt } from "../components/pagination.js";
 import { MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, parseDate } from "../core/format.js";
-import { diaryEntries, keyer, uniq } from "../core/library.js";
+import { diaryEntries, keyer, libraryDomains, uniq } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
 import { favInfo } from "../features/favourites.js";
@@ -26,9 +26,7 @@ import { titleScore } from "../components/filter-panel.js";
 import { rememberFilters } from "../core/filter-memory.js";
 
 function latestTvIds() {
-  const list = diaryEntries().filter((e) => e.kind === "tv"),
-    latest = uniq(list, "latest");
-  return new Set(latest.map((e) => e.id));
+  return new Set([...libraryDomains().tvProgress.values()].map(e=>e.recordId));
 }
 
 function cardProg(e) {

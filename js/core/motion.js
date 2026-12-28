@@ -1,9 +1,10 @@
+import { readPreferenceRaw, writePreferenceRaw } from "./preference-store.js";
 // One effective mode for CSS, scripted animations and smooth scrolling.
 const system = matchMedia("(prefers-reduced-motion: reduce)");
 const levels = { system: "System", full: "Full", reduced: "Reduced", off: "Off" };
 let preference = "system";
 try {
-  const stored = localStorage.getItem("stubs:motion");
+  const stored = readPreferenceRaw("motion");
   if (Object.hasOwn(levels, stored)) preference = stored;
 } catch {}
 const root = document.documentElement;
@@ -33,7 +34,7 @@ export function changeMotion(select) {
   preference = select.value;
   apply();
   try {
-    localStorage.setItem("stubs:motion", preference);
+    if (!writePreferenceRaw("motion",preference)) throw Error("Storage unavailable");
   } catch {
     document.querySelector("#motion-note").textContent = "Motion changed for this session only.";
   }

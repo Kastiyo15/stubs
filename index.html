@@ -66,11 +66,6 @@
               <path d="M3.5 10h17M8 3v4M16 3v4" /></svg
             ><span>Diary</span>
           </button>
-          <button id="v-watched" aria-pressed="false">
-            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
-              <path d="m8 12 2.7 2.7L16 9" /></svg><span>Watched</span>
-          </button>
           <button id="v-watch" aria-pressed="false">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" /></svg
@@ -81,6 +76,15 @@
               <circle cx="12" cy="12" r="9" />
               <path d="m16 8-2.5 5.5L8 16l2.5-5.5z" /></svg
             ><span>Discover</span>
+          </button>
+          <button type="button" id="mobile-more" aria-label="More pages" aria-expanded="false" aria-controls="nav-overflow">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="more-label">More</span>
+          </button>
+          <div id="nav-overflow" class="nav-overflow">
+          <button id="v-watched" aria-pressed="false">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+              <path d="m8 12 2.7 2.7L16 9" /></svg><span>Watched</span>
           </button>
           <button id="v-lists" aria-pressed="false">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -100,6 +104,7 @@
               /></svg
             ><span>Settings</span>
           </button>
+          </div>
         </nav>
       </aside>
       <main class="main">

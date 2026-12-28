@@ -50,7 +50,7 @@ import { latestTvIds, renderDiary } from "../pages/diary.js";
 import { customHome, homeNames } from "../pages/home.js";
 import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
-import { openSettings, saveSettings } from "../pages/settings.js";
+import { openSettings, saveSettings, selectSettingsTab } from "../pages/settings.js";
 import { handleStatistics } from "../pages/stats.js";
 import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.js";
 import { loadScores } from "../services/scores.js";
@@ -96,6 +96,10 @@ function initClicks() {
     const t = ev.target.closest("button");
     if (!t) return;
     const a = t.dataset.act;
+    if (t.dataset.settingsTab) return selectSettingsTab(t.dataset.settingsTab);
+    if (a === "onboard-import") { openSettings("data"); return $("#imp")?.click(); }
+    if (a === "onboard-connect") return openSettings("connections");
+
     if (t.dataset.new) return newAction(t);
     if (t.dataset.qa !== undefined) return openQM(t);
     if (t.dataset.qact !== undefined) return qAction(t.dataset.qact, t);
@@ -161,7 +165,7 @@ function initClicks() {
       void doSearch();
     });
     if (a === "check-collections") {
-      if (t.id === "collections-check" && !collectionScanBusy() && !appState.config.tmdb.trim()) return openSettings();
+      if (t.id === "collections-check" && !collectionScanBusy() && !appState.config.tmdb.trim()) return openSettings("connections");
       return checkCollections(t, { refresh: renderCollectionOverview });
     }
     if (a === "rec-feedback") return manageFeedback(paintRecsCached);
@@ -242,7 +246,7 @@ function initClicks() {
         editor.lastFocus = null;
         closeSheet();
       }
-      return openSettings();
+      return openSettings("connections");
     }
     if (handleEpisodes(t, a) !== false) return;
 

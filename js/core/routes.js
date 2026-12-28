@@ -1,0 +1,27 @@
+// Hash routes work on static hosts, offline installations and file:// without
+// server rewrites. Only known internal pages are accepted.
+const pages = {home:"home",diary:"diary",watched:"watched",watch:"watchlist",discover:"discover",lists:"lists",stats:"stats",settings:"settings"};
+const listTypes = ["smart","custom","franchise"];
+export function routeHash(view, detail = null) {
+  if (!Object.hasOwn(pages, view)) return "#/home";
+  if (view === "lists" && detail?.id) {
+    const type = detail.franchise ? "franchise" : detail.custom ? "custom" : "smart";
+    try {
+      if(String(detail.id).length<=512) return "#/lists/" + type + "/" + encodeURIComponent(detail.id);
+    } catch {}
+    return "#/lists";
+  }
+  return "#/" + pages[view];
+}
+export function parseRoute(hash) {
+  if (typeof hash !== "string" || !hash.startsWith("#/")) return null;
+  const segments = hash.slice(2).split("/");
+  const view = Object.keys(pages).find(k => pages[k] === segments[0]);
+  if (!view) return null;
+  if (segments.length === 1) return {view};
+  if (view !== "lists" || segments.length !== 3 || !listTypes.includes(segments[1])) return null;
+  try {
+    const id = decodeURIComponent(segments[2]);
+    return id && id.length <= 512 ? {view, type:segments[1], id} : null;
+  } catch { return null; }
+}

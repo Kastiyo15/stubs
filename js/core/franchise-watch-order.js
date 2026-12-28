@@ -1,3 +1,4 @@
+import { readPreference, writePreference } from "./preference-store.js";
 import { catalogueKey } from "./franchise-catalogue.js";
 import { franchiseTimelines } from "./franchise-timelines.js";
 
@@ -5,12 +6,12 @@ export const watchOrderLabels = { release: "Release", timeline: "Timeline", cust
 export const watchOrderDescription = { release: "release order", timeline: "timeline order", custom: "custom order" };
 export const timelineFor = l => l.catalogue && Object.hasOwn(franchiseTimelines,l.id) ? franchiseTimelines[l.id] : null;
 export const availableWatchOrders = l => timelineFor(l) ? ["release","timeline","custom"] : ["release","custom"];
-const prefKey = l => "stubs:franchiseOrder:" + l.id;
+const prefKey = l => "franchiseOrder:" + l.id;
 function savedOrder(l) {
-  try { return JSON.parse(localStorage.getItem(prefKey(l))) || {}; } catch { return {}; }
+  try { return readPreference(prefKey(l),{}) || {}; } catch { return {}; }
 }
 function writeOrder(l,value) {
-  try { localStorage.setItem(prefKey(l),JSON.stringify(value)); return true; } catch { return false; }
+  try { return writePreference(prefKey(l),value); } catch { return false; }
 }
 const stamp = e => e.releaseDate || (e.year ? String(e.year).padStart(4,"0") + "-12-31" : "9999-12-31");
 export const franchiseReleaseOrder = items => [...items].sort((a,b) => stamp(a).localeCompare(stamp(b)));

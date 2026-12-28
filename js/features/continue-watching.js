@@ -4,7 +4,7 @@ import { ratingOpts } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, today } from "../core/format.js";
-import { all, keyer, raw } from "../core/library.js";
+import { libraryDomains, raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { appState } from "../core/state.js";
 import { okDate } from "../core/validation.js";
@@ -12,7 +12,7 @@ import { epProgress, epToggle, fmtSeasons, parseSeasons } from "./progress.js";
 import { openDetail } from "./title-details.js";
 import { epsCached, loadEps } from "../services/omdb.js";
 import { tmdb } from "../services/tmdb.js";
-import { saveEntry } from "../services/writes.js";
+import { saveProgress } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
 
 // TV progress and upcoming episodes
@@ -73,7 +73,7 @@ async function nextEpisode(b) {
     after.status = "caught";
     after.ongoing = false;
   }
-  if (!saveEntry(after)) return;
+  if (!saveProgress(e.id, after, e.u)) return;
   render();
   const box = $("#undo-box"),
     key = n && n.s + "." + n.e;
@@ -103,7 +103,7 @@ async function nextEpisode(b) {
       const updated = structuredClone(after);
       if (+ev.target.value) updated.epr[key] = +ev.target.value;
       else delete updated.epr[key];
-      if (saveEntry(updated)) {
+      if (saveProgress(e.id, updated, version)) {
         version = appState.store.entries.find((x) => x.id === e.id).u;
         render();
       }
@@ -111,7 +111,7 @@ async function nextEpisode(b) {
   $("#undo-ep").onclick = () => {
     box.hidden = true;
     if (!valid()) return toast("This entry has changed. Reopen it.");
-    if (saveEntry(e)) {
+    if (saveProgress(e.id, e, version)) {
       render();
       toast("Change undone.");
     }
@@ -119,11 +119,7 @@ async function nextEpisode(b) {
 }
 
 async function calendarShows(caught) {
-  const a = all().filter((e) => e.kind === "tv"),
-    kf = keyer(a),
-    latest = new Map();
-  a.sort((a, b) => a.watched.localeCompare(b.watched)).forEach((e) => latest.set(kf(e), e));
-  const shows = [...latest.values()].filter(
+  const shows = [...libraryDomains().tvProgress.values()].map(p=>p.row).filter(
     (e) => e.status === "caught" || (!caught && e.status === "watching"),
   );
   popup(caught ? "Caught up" : "Upcoming episodes", '<div id="releases"></div>');

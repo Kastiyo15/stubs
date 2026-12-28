@@ -82,6 +82,7 @@ function openCollectionDetail(id, custom = false, franchise = false) {
   render();
   scrollPage(0);
   $("#ptitle").focus({ preventScroll: true });
+  return true;
 }
 const openSmartDetail = (id) => openCollectionDetail(id);
 const openCustomDetail = (id) => openCollectionDetail(id, true);

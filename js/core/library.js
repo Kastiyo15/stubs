@@ -1,3 +1,5 @@
+import { keyer, titleKey, newestFirst, isCompleted } from "./title-identity.js";
+import { buildLibraryDomains } from "./library-domains.js";
 import { languageCode, locationSummary } from "./title-location.js";
 import { cleanName, union } from "./format.js";
 import { personal } from "./review-data.js";
@@ -94,29 +96,18 @@ function wlAll() {
   return raw().filter((e) => e.wl);
 }
 
-const titleKey = (e) => e.kind + "|" + e.title.trim().toLowerCase() + "|" + (e.year || 0);
-
-/* Link legacy records only when the title/year has one unambiguous TMDB match. */
-function keyer(list) {
-  const m = new Map();
-  for (const e of list) if (e.tmdb) {
-    const k = titleKey(e);
-    if (!m.has(k)) m.set(k, new Set());
-    m.get(k).add(e.tmdb);
-  }
-  return (e) => {
-    const ids = m.get(titleKey(e));
-    const id = e.tmdb || (ids?.size === 1 ? [...ids][0] : 0);
-    return id ? e.kind + "|#" + id : titleKey(e);
-  };
+// Read-only cached projection. Every write replaces an entry or updates its
+// revision, including imports and sync. Never hand these rows to an editor.
+let domainCache;
+function libraryDomains(records,identityPool=records) {
+  if (records) return buildLibraryDomains(records,identityPool);
+  const source=appState.store.entries;
+  if (domainCache && source.length===domainCache.refs.length &&
+      source.every((r,i)=>r===domainCache.refs[i]&&r.u===domainCache.revs[i])) return domainCache.value;
+  const value=buildLibraryDomains(source.map(norm));
+  domainCache={refs:source.slice(),revs:source.map(r=>r.u),value};
+  return value;
 }
-
-// Same-date logs have a stable order; undated logs sort last.
-function newestFirst(a, b) {
-  return b.watched.localeCompare(a.watched) || (b.added || 0) - (a.added || 0) ||
-    (b.u || 0) - (a.u || 0) || String(a.id).localeCompare(String(b.id));
-}
-const isCompleted = (e) => !e.wl && (e.kind === "film" || e.status === "completed");
 
 function titleGroups(list, identityPool = list) {
   const key = keyer(identityPool.concat(list)), groups = new Map();
@@ -181,4 +172,4 @@ function uniq(list, mode = "rated", identityPool = list) {
   });
 }
 
-export { all, diaryEntries, watchedTitles, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };
+export { libraryDomains, all, diaryEntries, watchedTitles, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };

@@ -191,3 +191,14 @@
 img.broken {
   visibility: hidden;
 }
+
+.settings-tabs {
+  display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px;
+}
+.settings-tabs .chip {min-height:40px;white-space:nowrap}
+.settings-tabs .chip[aria-pressed="true"] {background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.setpage [data-settings-panel][hidden] {display:none!important}
+@media (max-width:640px) {
+  .settings-tabs {gap:6px}
+  .settings-tabs .chip {flex:0 0 auto;padding-inline:10px;font-size:13px}
+}

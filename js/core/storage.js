@@ -1,3 +1,4 @@
+import { splitConfiguration, joinConfiguration } from "./preference-store.js";
 import { toast } from "../components/toast.js";
 import { BLANKCFG, CFG, LS } from "./constants.js";
 import { appState } from "./state.js";
@@ -80,7 +81,7 @@ function persist() {
 
 function loadCfg() {
   try {
-    return Object.assign({}, BLANKCFG, JSON.parse(localStorage.getItem(CFG) || "{}"));
+    return joinConfiguration(splitConfiguration({...BLANKCFG,...JSON.parse(localStorage.getItem(CFG)||"{}")}));
   } catch (e) {
     return Object.assign({}, BLANKCFG);
   }
@@ -88,7 +89,7 @@ function loadCfg() {
 
 function saveCfg() {
   try {
-    localStorage.setItem(CFG, JSON.stringify(appState.config));
+    localStorage.setItem(CFG, JSON.stringify(joinConfiguration(splitConfiguration(appState.config))));
     mySpaceAccountChanged();
     return true;
   } catch {

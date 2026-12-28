@@ -1,3 +1,4 @@
+import { readPreferenceRaw } from "../core/preference-store.js";
 import { pageIndicator } from "./finishing.js";
 import { background, observeArtwork } from "./handoff.js";
 import { MONTHS } from "../core/constants.js";
@@ -157,14 +158,14 @@ function goDiaryPage(n) {
 function initPagination() {
   for (const layout of Object.keys(pageSizes)) {
     try {
-      const size = Number(localStorage.getItem("stubs:pageSize:" + layout));
+      const size = Number(readPreferenceRaw("pageSize:" + layout));
       if (diarySizes.includes(size)) pageSizes[layout] = size;
     } catch {}
   }
 
   for (const layout in watchSizes) {
     try {
-      const n = +localStorage.getItem("stubs:watchSize:" + layout);
+      const n = +readPreferenceRaw("watchSize:" + layout);
       if (diarySizes.includes(n)) watchSizes[layout] = n;
     } catch {}
   }

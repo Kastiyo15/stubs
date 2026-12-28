@@ -1,3 +1,4 @@
+import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.js";
 import { scrollPage } from "../core/page-scroll.js";
 import { matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel } from "../core/title-location.js";
 import { FILTERS as FILTERS_ALL, activeFilters } from "../core/title-filters.js";
@@ -136,7 +137,7 @@ function initFilters() {
   ]) {
     const menu = $("#" + id);
     try {
-      const v = localStorage.getItem("stubs:" + key);
+      const v = readPreferenceRaw(key);
       if (["3", "4", "5", "6"].includes(v)) menu.value = v;
     } catch {}
     function update() {
@@ -151,7 +152,7 @@ function initFilters() {
       if (target === "llist") reflow("smart-grid", () => reflow("franchise-grid", () => reflow(target, update)));
       else reflow(target, update);
       try {
-        localStorage.setItem("stubs:" + key, menu.value);
+        writePreferenceRaw(key,menu.value);
       } catch {}
     };
   }
