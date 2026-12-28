@@ -1,6 +1,7 @@
 -- Run in the SQL Editor AFTER all the migrations, before inviting friends. It
 -- works with or without CLD-3C (shared film lookups), SOC-1A (profiles),
--- SOC-1B (friends) and SOC-1C (activity), and checks those too.
+-- SOC-1B (friends), SOC-1C (activity) and SOC-2A (compare), and checks those
+-- too.
 -- Checks that accounts can't read or change each other's data. It creates two
 -- made-up accounts, tries every route between them and undoes it all, so your
 -- own data is never touched. Success = every row in the result says PASS.
@@ -9,7 +10,7 @@ language plpgsql as $check$
 declare
   a constant text := 'a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1';
   b constant text := 'b2b2b2b2-b2b2-4b2b-82b2-b2b2b2b2b2b2';
-  tables text[]; hidden text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb; ida uuid; idb uuid; late text; got text;
+  tables text[]; hidden text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb; ida uuid; idb uuid; late text; got text; both_ text; pair jsonb;
   activity constant text := 'select (public.stubs_friend_feed() -> ''items'')::text || public.stubs_title_friends(''film'', 949)::text || public.stubs_person_more($1, ''activity'', null)::text';
   done text[] := '{}';
   snapshot constant text := 'select md5(coalesce(string_agg(x, ''|'' order by x), '''')) from (
@@ -39,7 +40,7 @@ begin
       and (has_function_privilege('anon', p.oid, 'execute')
         or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_delete_profile', 'stubs_preview_profile',
           'stubs_find_people', 'stubs_my_people', 'stubs_request_count', 'stubs_view_person', 'stubs_connect',
-          'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more'))
+          'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more', 'stubs_compare'))
         or (p.prosecdef and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)));
   done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving, film lookups, profiles, friends and account deletion can be called, and only when signed in');
 
@@ -74,6 +75,11 @@ begin
         perform set_config('request.jwt.claim.sub', b, true);
         execute activity into got using ida;
         if got <> '[][][]' then late := 'a stranger saw it'; end if;
+        -- With SOC-2A, comparing shows nothing that the profile wouldn't.
+        if to_regprocedure('public.stubs_compare(uuid, integer)') is not null then
+          perform public.stubs_push(jsonb_build_array(jsonb_build_object('c', 'entries', 'id', 'e3', 'base', 0, 'data', jsonb_build_object('id', 'e3', 'title', 'Heat', 'kind', 'film', 'tmdb', 949, 'rating', 4))));
+          if public.stubs_compare(ida) ? 'seen' then both_ := 'a stranger saw it'; end if;
+        end if;
       end if;
       perform public.stubs_connect(ida, 'ask');
       begin
@@ -92,6 +98,11 @@ begin
       if to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is not null then
         execute activity into got using ida;
         if (select count(*) from regexp_matches(got, 'shown', 'g')) <> 3 then late := concat_ws(', ', late, 'a friend saw nothing'); end if;
+        if to_regprocedure('public.stubs_compare(uuid, integer)') is not null then
+          pair := public.stubs_compare(ida);
+          if pair ->> 'seen' is distinct from '1' then both_ := concat_ws(', ', both_, 'a friend saw nothing'); end if;
+          if pair::text like '%hush%' or pair ? 'watchlist' then both_ := concat_ws(', ', both_, 'something private was shared'); end if;
+        end if;
         if got like '%hush%' then late := concat_ws(', ', late, 'a private note was shared'); end if;
       end if;
       perform set_config('request.jwt.claim.sub', a, true);
@@ -101,6 +112,9 @@ begin
       if to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is not null then
         execute activity into got using ida;
         if got <> '[][][]' then late := concat_ws(', ', late, 'a blocked person saw it'); end if;
+        if to_regprocedure('public.stubs_compare(uuid, integer)') is not null then
+          if public.stubs_compare(ida) is not null then both_ := concat_ws(', ', both_, 'a blocked person saw it'); end if;
+        end if;
       end if;
       perform public.stubs_delete_profile();
       perform set_config('request.jwt.claim.sub', a, true);
@@ -109,6 +123,11 @@ begin
       if to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is not null then
         delete from public.stubs_records where user_id = a::uuid and record_id = 'e2';
         done := done || (coalesce('FAIL ' || late, 'PASS') || '~Recent activity and reviews reach friends only, without private notes');
+        if to_regprocedure('public.stubs_compare(uuid, integer)') is not null then
+          delete from public.stubs_records where user_id = b::uuid;
+          delete from public.stubs_sync_state where user_id = b::uuid;
+          done := done || (coalesce('FAIL ' || both_, 'PASS') || '~Comparing libraries shows a friend only what is shared with them');
+        end if;
       end if;
     end if;
     -- With SOC-1A, the first account also has a profile that shares everything.
@@ -206,7 +225,8 @@ begin
       || case when to_regprocedure('public.stubs_film_ask(text)') is null then '{}'::text[] else array['select public.stubs_film_ask(''/movie/1'')'] end
       || case when to_regprocedure('public.stubs_save_profile(jsonb)') is null then '{}'::text[] else array['select public.stubs_save_profile(''{}'')', 'select public.stubs_preview_profile(true)', 'select public.stubs_delete_profile()'] end
       || case when to_regprocedure('public.stubs_connect(uuid, text)') is null then '{}'::text[] else array['select public.stubs_find_people(''check'')', 'select public.stubs_my_people()', 'select public.stubs_request_count()', 'select public.stubs_view_person(null)', 'select public.stubs_connect(null, ''ask'')'] end
-      || case when to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is null then '{}'::text[] else array['select public.stubs_friend_feed()', 'select public.stubs_title_friends(''film'', 1)', 'select public.stubs_person_more(null, ''activity'', null)'] end loop
+      || case when to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is null then '{}'::text[] else array['select public.stubs_friend_feed()', 'select public.stubs_title_friends(''film'', 1)', 'select public.stubs_person_more(null, ''activity'', null)'] end
+      || case when to_regprocedure('public.stubs_compare(uuid, integer)') is null then '{}'::text[] else array['select public.stubs_compare(null)'] end loop
       begin
         execute attempt;
         bad := concat_ws(', ', bad, attempt);

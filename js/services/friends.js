@@ -30,4 +30,6 @@ export async function readFeed(last) {
 }
 export const friendsOnTitle = async (media, title) => (await callActivity("stubs_title_friends", { media, title, known: known() })).map((x) => ({ ...x, person: withPhoto(x.person) }));
 export const morePerson = (person, part, after, list = null) => callActivity("stubs_person_more", { person, part, after, list });
+// null when there is nobody to compare with. With `skip`, only more titles.
+export const comparePeople = (person, skip = 0) => askAccount((client) => client.rpc("stubs_compare", { person, skip }), "SOC-2A");
 export const forgetPeople = () => photos.clear();

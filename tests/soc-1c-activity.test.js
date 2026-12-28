@@ -146,5 +146,5 @@ test("What friends wrote can't become part of the page", () => {
   assert.doesNotMatch(html, /<img(?! alt="")|<[^>]*[^\\\w-]onerror=(?![^"]*")/);
   assert.equal((html.match(/data-more=/g) || []).length, 3);
   assert.deepEqual(JSON.parse(/data-title="([^"]+)"/.exec(html)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")), { kind: "film", tmdb: 5, title: bad, year: "", po: "" });
-  assert.doesNotMatch(profileView({ name: "x", watchlist: [t], saved: 9 }), /data-title|data-more/);
+  assert.doesNotMatch(profileView({ name: "x", activity: [t], watchlist: [t], saved: 9 }), /data-title|data-more/);
 });

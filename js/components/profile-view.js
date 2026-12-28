@@ -33,13 +33,17 @@ export const posterRow = (titles, open) => '<ul class="profile-posters">' + post
 const section = (title, body) => '<section class="profile-part"><h3>' + title + "</h3>" + body + "</section>";
 const count = (n, one, many) => number(n) + " " + (n === 1 ? one : many);
 
+// One title with its small poster, and whatever goes under its name.
+export function titleRow(t, body, open = true, before = "") {
+  const po = safeImg(text(t.po)), year = Number(t.year) || 0;
+  return '<li class="profile-log">' + (po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + po + '">' : '<span class="noposter" aria-hidden="true"></span>') +
+    "<div>" + before + opener(t, open, "<b>" + esc(text(t.title)) + "</b>" + (year ? " <small>" + year + "</small>" : ""), " text") + body + "</div></li>";
+}
 // opts: open (titles are buttons), covered(title), who (HTML naming the person).
 export function activityRow(a, opts = {}) {
-  const po = safeImg(text(a.po)), rating = okRating(a.rating), year = Number(a.year) || 0;
-  return '<li class="profile-log">' + (po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + po + '">' : '<span class="noposter" aria-hidden="true"></span>') +
-    "<div>" + (opts.who || "") + opener(a, opts.open, "<b>" + esc(text(a.title)) + "</b>" + (year ? " <small>" + year + "</small>" : ""), " text") + '<p class="note">' + esc(fmtDate(okDate(a.watched))) +
-    (rating ? ' <span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : "") + "</p>" +
-    reviewText(a.review, opts.covered?.(a)) + "</div></li>";
+  const rating = okRating(a.rating);
+  return titleRow(a, '<p class="note">' + esc(fmtDate(okDate(a.watched))) +
+    (rating ? ' <span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : "") + "</p>" + reviewText(a.review, opts.covered?.(a)), !!opts.open, opts.who || "");
 }
 const more = (part, on, list = "") => (on ? '<button type="button" class="btn sm profile-more" data-more="' + part + '" data-list="' + esc(list) + '">Show more</button>' : "");
 export const listBody = (l, opts = {}) => '<p class="note">' + count(l.count, "title", "titles") + "</p>" + (text(l.desc) ? "<p>" + esc(l.desc) + "</p>" : "") +

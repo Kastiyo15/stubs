@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { cld3b, cld3c, soc1a, soc1b, soc1c, open, sql } from "./support/database.js";
+import { cld3b, cld3c, soc1a, soc1b, soc1c, soc2a, open, sql } from "./support/database.js";
 import { cleanError } from "../js/core/clean-error.js";
 import { clearCachedDetails, setImportant } from "../js/core/cached-details.js";
 import { countryName, languageCode, languageName, locationSummary } from "../js/core/title-location.js";
@@ -15,7 +15,7 @@ const failed = (rows) => rows.filter((r) => r.result !== "PASS").map((r) => r.re
 
 /* ---------- live database check ---------- */
 test("The beta check passes and leaves real data exactly as it was", async () => {
- for (const installed of [cld3b, cld3c, soc1a, soc1b, soc1c]) {
+ for (const installed of [cld3b, cld3c, soc1a, soc1b, soc1c, soc2a]) {
   const db = await open(installed);
   await db.exec(`delete from auth.users;
     insert into auth.users values ('c3c3c3c3-c3c3-4c3c-83c3-c3c3c3c3c3c3', 'real@example.com');
@@ -23,7 +23,7 @@ test("The beta check passes and leaves real data exactly as it was", async () =>
     insert into stubs_records (user_id, record_id, record_data) values ('c3c3c3c3-c3c3-4c3c-83c3-c3c3c3c3c3c3', 'mine', '{"id":"mine"}')`);
   const all = async () => JSON.stringify(await Promise.all(["auth.users", "stubs_invites", "stubs_records", "stubs_sync_state"].map(async (t) => (await db.query("select * from " + t)).rows)));
   const before = await all(), rows = await run(db);
-  assert.equal(rows.length, installed === soc1c ? 14 : installed === soc1b ? 13 : installed === soc1a ? 12 : 11);
+  assert.equal(rows.length, installed === soc2a ? 15 : installed === soc1c ? 14 : installed === soc1b ? 13 : installed === soc1a ? 12 : 11);
   assert.deepEqual(failed(rows), []);
   assert.equal(await all(), before);
   await db.close();
@@ -49,10 +49,11 @@ test("The beta check notices real mistakes", async () => {
     ["create or replace function stubs_viewer_level(viewer uuid, owner uuid) returns integer language sql stable set search_path = '' as 'select 2'", /FAIL a stranger saw it, a request was enough, a blocked person/],
     ["grant execute on function stubs_shared_viewings(uuid, integer, text, bigint, date, text, integer) to authenticated", /Only saving, film lookups/],
     ["grant execute on function stubs_friend_feed(jsonb, jsonb) to anon", /Only saving, film lookups/],
-    ["create or replace function stubs_shared_title(d jsonb) returns jsonb language sql immutable set search_path = '' as 'select d'", /FAIL a private note was shared/],
+    ["create or replace function stubs_shared_title(d jsonb) returns jsonb language sql immutable set search_path = '' as 'select d'", /FAIL a private note was shared.*FAIL something private was shared/s],
+    ["grant execute on function stubs_compare(uuid, integer) to anon", /Only saving, film lookups/],
     ["create policy open_profiles on stubs_profiles for select to authenticated using (true)", /own rows.*sees none/s],
   ]) {
-    const db = await open(soc1c);
+    const db = await open(soc2a);
     await db.exec("delete from auth.users;" + mistake);
     assert.match(failed(await run(db)).join("\n"), expected, mistake);
     await db.close();

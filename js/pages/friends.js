@@ -1,6 +1,7 @@
 // Finding people, answering requests and opening a friend's profile. What anyone
 // can see is decided by the database; this page only shows what it is given.
 import { popup, tool } from "../components/dialog.js";
+import { compareView } from "../components/compare-view.js";
 import { activityRow, avatar, listBody, posterItems, profileView } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
@@ -13,7 +14,7 @@ import { okDate } from "../core/validation.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
 import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
-import { connectWith, findPeople, forgetPeople, morePerson, readFeed, readPeople, requestCount, viewPerson } from "../services/friends.js";
+import { comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readPeople, requestCount, viewPerson } from "../services/friends.js";
 import { statNote } from "../stats/charts.js";
 
 // people: undefined until read, null when this account has no profile.
@@ -210,9 +211,9 @@ function openTitle(ev) {
 }
 // Fills in the window's own message when there is nothing to show. A missing,
 // private and blocked profile all read the same, and so do lists.
-async function fetchPerson(box, id, retry, usable = (v) => v) {
+async function fetchPerson(box, id, retry, usable = (v) => v, read = viewPerson) {
   let v;
-  try { v = await viewPerson(id); }
+  try { v = await read(id); }
   catch (e) {
     if (!box.isConnected) return null;
     box.innerHTML = statNote(esc(e.message)) + '<button type="button" class="btn sm profile-more" id="person-retry">Try again</button>';
@@ -225,7 +226,7 @@ async function fetchPerson(box, id, retry, usable = (v) => v) {
   return null;
 }
 // Opening a title, and the Show more buttons.
-function showRest(box, id, v, view) {
+function showRest(box, id, v, view, read = morePerson) {
   let end = v.activity?.at(-1);
   box.onclick = async (ev) => {
     if (openTitle(ev)) return;
@@ -234,8 +235,9 @@ function showRest(box, id, v, view) {
     const ul = b.previousElementSibling;
     b.disabled = true;
     try {
-      const rows = await morePerson(id, part, part === "activity" ? { watched: end.watched, id: end.id } : { skip: ul.children.length }, b.dataset.list || null);
+      const rows = await read(id, part, part === "activity" ? { watched: end.watched, id: end.id } : { skip: ul.children.length }, b.dataset.list || null);
       if (!b.isConnected) return;
+      if (!rows) throw new Error(NOT_THERE);
       if (part === "activity" && rows.length) end = rows.at(-1);
       const first = ul.children.length;
       ul.insertAdjacentHTML("beforeend", part === "activity" ? rows.map((a) => activityRow(a, view)).join("") : posterItems(rows, true));
@@ -252,18 +254,28 @@ export async function openPerson(id, name = "Profile") {
   if (!v) return;
   const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
   const p = { id, name: v.name }, view = { open: true, more: true, covered: v.connection === "self" ? null : unseen() };
-  box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("remove", id, "Remove friend", v.name) : "") +
+  box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("compare", id, "Compare", v.name, " pri") + button("remove", id, "Remove friend", v.name) : "") +
     (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v, view) +
     (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
   showRest(box, id, v, view);
   box.querySelector(".person-acts").onclick = async (ev) => {
     const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend;
     if (!b) return;
+    if (action === "compare") return void openCompare(id, v.name);
     if (action === "remove" || action === "block") return confirmPanel(action, p);
     b.disabled = true;
     await act(action, id);
     if (box.isConnected) void openPerson(id, v.name);
   };
+}
+async function openCompare(id, name) {
+  popup("You and " + name, '<div id="person-view" aria-live="polite">' + statNote("Comparing…") + "</div>");
+  const box = tool.querySelector("#person-view");
+  const c = await fetchPerson(box, id, () => openCompare(id, name), undefined, comparePeople);
+  if (!c) return;
+  box.innerHTML = '<button type="button" class="btn sm" id="compare-back">‹ Profile</button>' + compareView(c);
+  showRest(box, id, c, {}, (person, part, { skip }) => comparePeople(person, skip));
+  box.querySelector("#compare-back").onclick = () => openPerson(id, name);
 }
 async function openList(person, list) {
   popup("Shared list", '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");

@@ -20,7 +20,7 @@ export function showPrivacy() {
       "Your email address, notes, guided reflections, tags, detailed scores and anything marked private are never shared.",
       "Photos are made small on your device first, which also removes details such as where they were taken.",
       "Friends are people you have both agreed to. A request on its own shows nothing extra. If you block someone, neither of you can find or see the other.",
-      "Friends see what you share on the Friends page, on your profile, and beside a title they open that you have also logged.",
+      "Friends see what you share on the Friends page, on your profile, and beside a title they open that you have also logged. They can also compare their library with what you share, including titles and ratings you have in common.",
       "A link to your profile or a list only opens for people who are signed in and allowed to see it. Anyone else is told it isn’t available.",
       "Who your friends are, and who you have blocked, is stored with your account and isn’t shown to other people.",
       "Changes apply at once. Remove your profile at any time, and your library stays as it is.",

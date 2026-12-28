@@ -98,3 +98,7 @@
 .setrow > .btn[data-list] { flex: none; }
 #link-text { width: 100%; }
 #list-owner { margin-bottom: 8px; }
+
+/* Comparing */
+.compare-sum { margin: 16px 0 0; }
+.compare-scores { display: flex; flex-wrap: wrap; gap: 2px 14px; overflow-wrap: anywhere; }
