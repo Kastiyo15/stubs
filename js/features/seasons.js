@@ -4,6 +4,7 @@ import { appState, editor } from "../core/state.js";
 import { fmtSeasons } from "./progress.js";
 import { epsCached, omdb } from "../services/omdb.js";
 import { detailsCache, tmdb } from "../services/tmdb.js";
+import { canLookUp } from "../services/film-access.js";
 
 function knownSeasons(t) {
   const ids = seasonIds(t.availableSeasons);
@@ -18,7 +19,7 @@ async function refreshSeasons(t, skipTMDB = false) {
     imdb = t.imdb;
   const active = () => editor.draft === t && t.kind === "tv" && id === t.tmdb && imdb === t.imdb;
   try {
-    if (!skipTMDB && id && appState.config.tmdb.trim()) {
+    if (!skipTMDB && id && canLookUp()) {
       const path = "/tv/" + id,
         hit = detailsCache.get(path);
       const d = hit && Date.now() - hit.time < 600000 ? hit.data : await tmdb(path, {});

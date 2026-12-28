@@ -2,8 +2,8 @@
 import { $ } from "../core/dom.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { render } from "../core/navigation.js";
-import { appState } from "../core/state.js";
 import { cloudState } from "../services/cloud-account.js";
+import { canLookUp } from "../services/film-access.js";
 
 const SKIP = "stubs:welcome";
 let skipped = false, painted = "";
@@ -27,7 +27,8 @@ export function welcomeHtml() {
     : hero("Welcome to Stubs", "Your private film and TV diary. Start logging or bring your existing watch history with you.", start)) +
     (now === "signed-in" ? option("You’re signed in", "This is this device’s own library, which doesn’t sync with your account.", "welcome-open", "Open account library") : "") +
     (now === "skipped" ? option("Use Stubs on another device?", "An account keeps your diary in step everywhere. You can copy this device’s diary to it whenever you like.", "welcome-signup", "Create account") : "") +
-    (appState.config.tmdb.trim() ? "" : option("Search titles as you log", "A free TMDB key adds title search, artwork and cast. You can log titles by hand without one.", "onboard-connect", "Add a key"));
+    (canLookUp() ? "" : option("Search titles as you log", cloudState().config && !cloudState().signedIn ? "An account includes title search, artwork and cast. So does a free TMDB key of your own. You can log titles by hand without either." :
+      "A free TMDB key adds title search, artwork and cast. You can log titles by hand without one.", "onboard-connect", "Add a key"));
 }
 // Signing in or out changes what the welcome should offer.
 export function paintWelcome() {

@@ -23,6 +23,8 @@ let config = null, client = null, subscription = null, account = null, live = fa
 let recovery = null, unconfirmed = "", lastEmail = "";
 // arrived: someone just signed in here, by password or by confirming their email.
 let arrived = false, onArrive = () => {};
+// Resolves once the account client has loaded, for lookups made while starting up.
+let connected, whenConnected = new Promise((done) => (connected = done));
 let status = "", busy = false, blocked = false, leaving = false, notify = () => {};
 const supported = () => location.protocol === "https:" ||
   (location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname));
@@ -112,6 +114,7 @@ async function connectClient() {
     storageKey: cloudSessionKey(config), persistSession: true, autoRefreshToken: true,
     flowType: "pkce", detectSessionInUrl: false
   } });
+  connected();
   subscription = client.auth.onAuthStateChange((event, session) => {
     applySession(event, session);
     if (!busy) changed();
@@ -291,6 +294,16 @@ const accountLibrary = () => ({ project: cloudProjectRef(config), id: account.id
 export function accountAccess() {
   if (!client || !account || !live || leaving || blocked) return null;
   return { provider: createSupabaseProvider(client, account.id), library: accountLibrary() };
+}
+// What a shared film lookup needs to show who is asking, or null if that can't be
+// confirmed. The SDK renews an expired token first, which can hang when offline.
+export async function filmSession() {
+  const within = (work, ms) => Promise.race([work, new Promise((done) => setTimeout(done, ms))]);
+  await within(whenConnected, 10000);
+  if (!client || !account || blocked || leaving) return null;
+  const { url, key } = config, result = await within(client.auth.getSession().catch(() => null), 10000);
+  const token = result?.data?.session?.access_token;
+  return token && account ? { url, key, token } : null;
 }
 // Downloads the latest account library, then opens it. Resolves "partial" when a
 // copy from another device is unfinished and the person should decide first.

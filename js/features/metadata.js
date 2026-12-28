@@ -17,11 +17,12 @@ import { openDetail } from "./title-details.js";
 import { scorePath } from "../services/scores.js";
 import { detailsFrom, tmdb } from "../services/tmdb.js";
 import { saveEntry, transaction } from "../services/writes.js";
+import { canLookUp, lookupHelp, lookupPause } from "../services/film-access.js";
 
 const enriching = new Set();
 
 async function enrichEntry(id, quiet, watchlistAddition = false) {
-  if (!appState.config.tmdb.trim() || enriching.has(id)) return false;
+  if (!canLookUp() || enriching.has(id)) return false;
   const e0 = raw().find((x) => x.id === id);
   if (!e0 || !e0.tmdb) return false;
   enriching.add(id);
@@ -113,7 +114,7 @@ function addWl(c, { undo = !editor.sheetKind } = {}) {
 async function autoFill() {
   const d0 = editor.draft;
   if (!d0) return;
-  if (!d0.tmdb || !appState.config.tmdb.trim()) return refreshSeasons(d0);
+  if (!d0.tmdb || !canLookUp()) return refreshSeasons(d0);
   const originalId = d0.tmdb,
     originalKind = d0.kind;
   if ((d0.genres.length || d0.cast.length || d0.directors.length) && d0.countries.length && d0.originalLanguage) return refreshSeasons(d0);
@@ -150,8 +151,8 @@ let enrichBusy = false;
 async function enrichAll() {
   const n = $("#enrich-note");
   if (enrichBusy || !n) return;
-  if (!appState.config.tmdb.trim()) {
-    n.textContent = "Add a TMDB API key first.";
+  if (!canLookUp()) {
+    n.textContent = lookupHelp("fill in details");
     return;
   }
   const todo = raw()
@@ -170,7 +171,7 @@ async function enrichAll() {
     const x = $("#enrich-note");
     if (x) x.textContent = "Filling in " + i + " of " + todo.length + "…";
     if (await enrichEntry(e.id, true)) done++;
-    await new Promise((r) => setTimeout(r, 200));
+    await lookupPause(200);
   }
   enrichBusy = false;
   render();
@@ -189,8 +190,8 @@ let castBusy = false;
 async function fillCast(button) {
   const note = $("#cast-note");
   if (castBusy || !note) return;
-  if (!appState.config.tmdb.trim()) {
-    note.textContent = "Save your TMDB key first.";
+  if (!canLookUp()) {
+    note.textContent = lookupHelp("update cast");
     return;
   }
   const jobs = castQueue();
@@ -237,7 +238,7 @@ async function fillCast(button) {
       }
       if (credits.complete) done++;
       else failed++;
-      await new Promise((r) => setTimeout(r, 200));
+      await lookupPause(200);
     }
     note.textContent =
       done +

@@ -5,7 +5,7 @@ import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { readPref, remember, writePref } from "../core/preferences.js";
 import { reflow } from "../core/reflow.js";
-import { appState, editor, ui, viewState } from "../core/state.js";
+import { editor, ui, viewState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { collectionId } from "../core/collection-model.js";
 import { collectionDisplayStatus, collectionFilters, collectionSorts, filterCollections, hiddenCollectionIds } from "../core/collection-overview.js";
@@ -13,6 +13,7 @@ import { collectionScanBusy, paintCollectionScanControls } from "../features/col
 import { openCollectionDetail } from "../features/collection-panel.js";
 import { collectionSnapshot } from "../services/collections.js";
 import { rememberFilters } from "../core/filter-memory.js";
+import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 const statusLabels = {
   "in-progress": "In progress",
@@ -85,14 +86,14 @@ export function groupCollectionCards(rows, hidden) {
 }
 
 function emptyHtml(s, total, hiddenCount) {
-  const key = appState.config.tmdb.trim();
+  const key = canLookUp();
   if (ui.collectionFilter === "hidden" && !hiddenCount) return '<div class="empty"><h2>No hidden collections</h2><p>Collections you hide can be restored here.</p><button type="button" class="btn" data-act="collections-clear">Show all collections</button></div>';
   if (s.found && (ui.collectionQuery || ui.collectionFilter !== "all"))
     return '<div class="empty"><h2>No matching collections</h2><p>Try a different search or status.</p><button type="button" class="btn" data-act="collections-clear">Clear filters</button></div>';
   if (s.found && !total) return '<div class="empty"><h2>All collections are hidden</h2><p>Restore the collections you want to track.</p><button type="button" class="btn" data-act="collections-hidden">View hidden collections</button></div>';
   if (collectionScanBusy()) return '<div class="empty collection-scanning"><span class="collection-spinner" aria-hidden="true"></span><h2>Finding your collections</h2><p>Checking TMDB for films in your diary and watchlist.</p></div>';
   if (!s.linked) return '<div class="empty"><h2>No linked films yet</h2><p>Log or watchlist films linked to TMDB to discover their collections.</p><button type="button" class="btn" data-act="collections-log">Log a film</button></div>';
-  if (!key) return '<div class="empty"><h2>Connect TMDB to find collections</h2><p>Save a TMDB API key in Settings to discover the collections in your library.</p></div>';
+  if (!key) return '<div class="empty"><h2>Find your collections</h2><p>' + lookupHelp("discover the collections in your library") + '</p></div>';
   if (s.pending) return '<div class="empty"><h2>Find your collections</h2><p>Check your library for related films and see how much of each collection you’ve watched.</p></div>';
   return '<div class="empty"><h2>No collections found</h2><p>No checked film belongs to a collection with at least two known films yet. New films may reveal more collections.</p></div>';
 }

@@ -3,6 +3,7 @@ import { all, raw, uniq } from "../core/library.js";
 import { combineSeedResults, eligibleCandidates, fromResult, recommendationSeeds } from "../core/title-candidates.js";
 import { match, profile } from "../features/discovery-taste.js";
 import { request } from "./discovery-requests.js";
+import { lookupFailed } from "./film-access.js";
 
 export function recSeeds() {
   return recommendationSeeds(uniq(all()), feedback());
@@ -27,7 +28,7 @@ export async function seedRecommendations(seeds = recSeeds()) {
     const j = await request(path, {});
     return { seed, items: (j.results || []).slice(0,20).map(r => fromResult(r, seed.kind)) };
   }));
-  if (results.every(r => r.status === "rejected")) throw Error("Couldn’t reach TMDB. Check your API key in Settings.");
+  if (results.every(r => r.status === "rejected")) throw Error(lookupFailed());
   const rows = combineSeedResults(results.filter(r => r.status === "fulfilled").map(r => r.value));
   // Retain eligible public candidates in the cache so undoing feedback can restore them.
   return rankRecommendations(eligibleCandidates(rows, raw()).filter(c => c.va >= 5.5));

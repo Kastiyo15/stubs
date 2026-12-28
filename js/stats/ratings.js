@@ -2,9 +2,10 @@ import { popup } from "../components/dialog.js";
 import { comparisonPair, comparisonGroup, comparisonSummary, comparisonPoints, signedDifference } from "./score-comparison.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { appState, ui } from "../core/state.js";
+import { ui } from "../core/state.js";
 import { cachedScore, requestScore, scorePath } from "../services/scores.js";
 import { statBars, statGrid, statMetrics, statNote, statPanel, statPct, tl } from "./charts.js";
+import { canLookUp, lookupHelp, lookupPause } from "../services/film-access.js";
 
 function statCompare(rated) {
   const linked = rated.filter((e) => e.tmdb > 0),
@@ -24,8 +25,8 @@ function statCompare(rated) {
       rated.length +
       " rated titles compared. Both scores use a 10-point scale. Only linked titles with public votes count.",
   );
-  if (!appState.config.tmdb.trim())
-    h += statNote("Add your TMDB key in Settings to load public ratings.");
+  if (!canLookUp())
+    h += statNote(lookupHelp("load public ratings"));
   else if (pending.length)
     h +=
       '<button class="btn sm" id="compare-load">Load ' +
@@ -134,7 +135,7 @@ function bindCompare(rated) {
           v = await requestScore(scorePath(e), btn);
         if (!v) fail++;
         progress.textContent = " " + ++done + " checked";
-        await new Promise((resolve) => setTimeout(resolve, 120));
+        await lookupPause(120);
       }
     }
     await Promise.all([worker(), worker(), worker()]);

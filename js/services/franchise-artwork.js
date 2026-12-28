@@ -1,10 +1,10 @@
 // Optional, lazy catalogue artwork. Membership and viewing progress work
 // offline without this cache; nothing here writes to the diary/watchlist.
 import { IMG } from "../core/constants.js";
-import { appState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { catalogueKey } from "../core/franchise-catalogue.js";
 import { request } from "./discovery-requests.js";
+import { canLookUp, lookupSource } from "./film-access.js";
 
 const storageKey = "stubs:franchise-artwork:v1";
 let cache, observer, active = 0, apiKey = "";
@@ -43,7 +43,7 @@ function install(node, record) {
   }
 }
 function pump() {
-  while (active < 3 && queue.size && appState.config?.tmdb?.trim()) {
+  while (active < 3 && queue.size && canLookUp()) {
     const [key,nodes] = queue.entries().next().value;
     queue.delete(key);
     const live = [...nodes].filter(node=>node.isConnected);
@@ -54,7 +54,7 @@ function pump() {
     active++;
     request("/" + (match[1] === "film" ? "movie" : "tv") + "/" + match[2], {}).then(data => {
       if (Number(data?.id) !== Number(match[2])) return;
-      const record = { po: safeImg(data.poster_path), bd: safeImg(data.backdrop_path) };
+      const record = { t: Date.now(), po: safeImg(data.poster_path), bd: safeImg(data.backdrop_path) };
       if (!record.po && !record.bd) return;
       artCache()[key] = record;
       try { localStorage.setItem(storageKey,JSON.stringify(cache)); } catch {}
@@ -74,7 +74,7 @@ function enqueue(node) {
   pump();
 }
 export function observeCatalogueArtwork(root) {
-  const key = appState.config?.tmdb?.trim() || "";
+  const key = lookupSource();
   if (key !== apiKey) {
     observer?.disconnect(); observing.clear(); queue.clear(); attempted.clear(); apiKey = key;
   }

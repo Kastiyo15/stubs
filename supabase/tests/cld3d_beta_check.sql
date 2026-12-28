@@ -1,4 +1,5 @@
--- Run in the SQL Editor AFTER all four migrations, before inviting friends.
+-- Run in the SQL Editor AFTER all the migrations, before inviting friends. It
+-- works with or without CLD-3C (shared film lookups), and checks that too.
 -- Checks that accounts can't read or change each other's data. It creates two
 -- made-up accounts, tries every route between them and undoes it all, so your
 -- own data is never touched. Success = every row in the result says PASS.
@@ -7,7 +8,7 @@ language plpgsql as $check$
 declare
   a constant text := 'a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1';
   b constant text := 'b2b2b2b2-b2b2-4b2b-82b2-b2b2b2b2b2b2';
-  tables text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb;
+  tables text[]; hidden text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb;
   done text[] := '{}';
   snapshot constant text := 'select md5(coalesce(string_agg(x, ''|'' order by x), '''')) from (
     select to_jsonb(t)::text x from public.stubs_records t where user_id::text = %1$L union all
@@ -16,7 +17,10 @@ declare
     select to_jsonb(t)::text from public.stubs_sync_state t where user_id::text = %1$L) s';
 begin
   select array_agg(c.relname::text order by c.relname) into tables from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname <> 'stubs_invites';
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname <> 'stubs_invites' and c.relname not like 'stubs\_film\_%';
+  -- Nobody using the app may touch these at all, not even their own rows.
+  select array_agg(c.relname::text order by c.relname) into hidden from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and (c.relname = 'stubs_invites' or c.relname like 'stubs\_film\_%');
   if coalesce(array_length(tables, 1), 0) < 9 then raise exception 'Run the four migration files first.'; end if;
 
   /* ---------- how the tables and functions are set up ---------- */
@@ -30,9 +34,9 @@ begin
   select string_agg(p.proname, ', ') into bad from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'stubs\_%'
       and (has_function_privilege('anon', p.oid, 'execute')
-        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account'))
+        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask'))
         or (p.prosecdef and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)));
-  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving and account deletion can be called, and only when signed in');
+  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving, film lookups and account deletion can be called, and only when signed in');
 
   /* ---------- two made-up accounts, undone at the end ---------- */
   begin
@@ -95,11 +99,18 @@ begin
       perform public.stubs_delete_account();
       bad := concat_ws(', ', bad, 'an account was deleted without a password');
     exception when insufficient_privilege then null; end;
-    begin
-      perform 1 from public.stubs_invites;
-      bad := concat_ws(', ', bad, 'the invitation list was readable');
-    exception when insufficient_privilege then null; end;
-    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Rows can''t be handed over, limits can''t be reset, invitations stay hidden');
+    foreach tbl in array hidden loop
+      foreach attempt in array array[format('select 1 from public.%I', tbl), format('delete from public.%I', tbl), format('insert into public.%I default values', tbl)] loop
+        begin
+          execute attempt;
+          bad := concat_ws(', ', bad, split_part(attempt, ' ', 1) || ' ' || tbl);
+        exception
+          when insufficient_privilege then null;
+          when others then bad := concat_ws(', ', bad, split_part(attempt, ' ', 1) || ' ' || tbl);
+        end;
+      end loop;
+    end loop;
+    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Rows can''t be handed over, limits can''t be reset, invitations and lookup records stay hidden');
 
     -- Deleting account B, with a fresh password, must not touch account A.
     perform set_config('request.jwt.claims', jsonb_build_object('sub', b, 'role', 'authenticated', 'amr',
@@ -113,8 +124,9 @@ begin
     perform set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '{"role":"anon"}', true);
     set local role anon;
     bad := null;
-    foreach attempt in array (select array_agg(format('select 1 from public.%I', t)) from unnest(tables || 'stubs_invites'::text) t)
-      || array['select public.stubs_push(''[]'')', 'select public.stubs_delete_account()'] loop
+    foreach attempt in array (select array_agg(format('select 1 from public.%I', t)) from unnest(tables || hidden) t)
+      || array['select public.stubs_push(''[]'')', 'select public.stubs_delete_account()']
+      || case when to_regprocedure('public.stubs_film_ask(text)') is null then '{}'::text[] else array['select public.stubs_film_ask(''/movie/1'')'] end loop
       begin
         execute attempt;
         bad := concat_ws(', ', bad, attempt);

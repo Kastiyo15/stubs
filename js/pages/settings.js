@@ -14,6 +14,8 @@ import { render } from "../core/navigation.js";
 import { appState, syncState, ui, viewState } from "../core/state.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { saveCfg } from "../core/storage.js";
+import { tmdbCredit } from "../components/tmdb-credit.js";
+import { cloudState } from "../services/cloud-account.js";
 import { castQueue } from "../features/metadata.js";
 import { footText, dirty, syncing, schedule, sync, syncOn, libraryStatus } from "../services/sync.js";
 
@@ -116,7 +118,8 @@ const keysHtml = () =>
       appState.config.tmdb,
       "password",
       "",
-      "Titles, cast and artwork. Free at themoviedb.org.",
+      cloudState().signedIn ? "Optional. Titles, cast and artwork already work while you’re signed in." :
+        "Titles, cast and artwork. Free at themoviedb.org." + (cloudState().config ? " Not needed once you sign in to an account." : ""),
     ) +
     setField(
       "c-omdb",
@@ -208,7 +211,7 @@ function settingsHtml() {
     '</b></div><div class="hl"><span>Lists</span><b>' +
     appState.store.lists.length +
     '</b></div><div id="storage-info"></div>' +
-    '<p class="hint">This product uses the TMDB API but is not endorsed or certified by TMDB. Episode ratings come from OMDb.</p></section></div>' +
+    '<p class="hint">Episode ratings come from OMDb.</p>' + tmdbCredit() + "</section></div>" +
     '<div class="savebar"'+(!["general","connections"].includes(settingsTab)?" hidden":"")+'><p class="note" id="cfg-note" role="status" aria-live="polite">' +
     esc(syncOn() ? footText() : "Saved on this device only.") +
     '</p><button class="btn pri" data-act="save-cfg" type="button">' + (activeLibrary ? 'Save' : 'Save and sync') + '</button></div></div>'

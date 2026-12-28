@@ -1,10 +1,11 @@
 import { $, esc } from "../core/dom.js";
-import { appState, ui, viewState } from "../core/state.js";
+import { ui, viewState } from "../core/state.js";
 import { RECS, wireShelves } from "../pages/home.js";
 import { rememberHomeRows, restoreHomeRows } from "../components/home-scroll.js";
 import { freshSuggestions, recSeeds, rankRecommendations, seedRecommendations } from "../services/recommendation-source.js";
 import { IMG } from "../core/constants.js";
 import { safeImg } from "../core/validation.js";
+import { canLookUp, lookupFailed, lookupHelp } from "../services/film-access.js";
 export { recSeeds };
 
 // One poster row: open details by tapping, add to Watchlist or hide with the corner buttons.
@@ -33,8 +34,8 @@ function paintRecsCached() {
   const box = $("#recs");
   if (!box) return;
   rememberHomeRows(box);
-  if (!appState.config.tmdb.trim()) {
-    box.innerHTML = '<p class="hint">Add a TMDB API key in <button type="button" class="plink" data-act="goto-settings">Settings</button> to get recommendations.</p>';
+  if (!canLookUp()) {
+    box.innerHTML = '<p class="hint">' + lookupHelp("get recommendations") + ' <button type="button" class="plink" data-act="goto-lookups">Open Settings</button></p>';
     return;
   }
   const seeds = recSeeds();
@@ -62,7 +63,7 @@ async function loadRecs() {
   const box = $("#recs");
   if (!box) return;
   const seeds = recSeeds();
-  if (!seeds.length || !appState.config.tmdb.trim()) return paintRecsCached();
+  if (!seeds.length || !canLookUp()) return paintRecsCached();
   const my = ++viewState.recommendationRequest;
   rememberHomeRows(box);
   box.innerHTML = '<p class="hint loading">Finding recommendations…</p><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div>';
@@ -73,7 +74,7 @@ async function loadRecs() {
     try { localStorage.setItem(RECS, JSON.stringify({ t: Date.now(), k: cacheKey(seeds), items })); } catch {}
     paintRecs(items);
   } catch {
-    if (current()) box.innerHTML = '<p class="hint err">Couldn’t reach TMDB. Check your API key in <button type="button" class="plink" data-act="goto-settings">Settings</button>.</p><button type="button" class="btn sm" data-act="recs-load">Try again</button>';
+    if (current()) box.innerHTML = '<p class="hint err">' + lookupFailed() + '</p><button type="button" class="btn sm" data-act="recs-load">Try again</button>';
   }
 }
 export { loadRecs, paintRecsCached };

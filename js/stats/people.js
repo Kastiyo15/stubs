@@ -1,11 +1,12 @@
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { avgOf, tally } from "../core/library.js";
-import { appState, ui, viewState } from "../core/state.js";
+import { ui, viewState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { renderStats, statSection } from "../pages/stats.js";
 import { tmdb } from "../services/tmdb.js";
 import { fxPerson, statGrid, statMore, statNote, statPanel, statRank } from "./charts.js";
+import { canLookUp } from "../services/film-access.js";
 
 function statPeople({ u }) {
   const cast = tally(u, "cast"),
@@ -137,7 +138,7 @@ function bindPeople(u) {
       v = v || JSON.parse(localStorage.getItem("stubs:face:" + name));
     } catch {}
     if (v && Date.now() - v.time < 30 * 864e5) return showFace(node, v.path);
-    if (!appState.config.tmdb.trim()) return;
+    if (!canLookUp()) return;
     if (facePending.has(name)) {
       facePending.get(name).nodes.push(node);
       return;

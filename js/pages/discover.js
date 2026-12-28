@@ -32,10 +32,12 @@ import { addWl } from "../features/metadata.js";
 import { nopeSet } from "../features/suggestions.js";
 import { loadProviders, provHtml, regionCode, services } from "../services/streaming.js";
 import { statNote } from "../stats/charts.js";
+import { tmdbCredit } from "../components/tmdb-credit.js";
 import { mountSearch } from "../features/discover-search.js";
 import { addClearButton } from "../components/finishing.js";
 import { bindDiscoverAutocomplete } from "../components/discover-autocomplete.js";
 import { openPerson } from "../features/people.js";
+import { canLookUp, lookupHelp, lookupSource } from "../services/film-access.js";
 
 function unseen(rows) {
   return freshSuggestions(rows);
@@ -93,7 +95,7 @@ function toolbar() {
   return ` <div class="disc-tabrow"><div class="seg disc-tabs" role="group" aria-label="Discover sections">${tabButtons}</div>
  <div class="disc-page-actions"><div class="tb-chips disc-kind" role="group" aria-label="Media type">${[["both", "All"], ["film", "Films"], ["tv", "TV"]].map(([id, name]) => `<button type="button" class="chip" data-disc-kind="${id}" aria-pressed="${id === filter}">${name}</button>`).join("")}</div>${mode === "personal" && !searchQ ? `<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">${shuffleIcon}Shuffle</button>` : ""}${mode === "stream" && !searchQ ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}</div></div>
  ${mode === "explore" && !searchQ ? '<div class="tb-chips categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
- ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-feed"></div>`;
+ ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-feed"></div>${tmdbCredit()}`;
 }
 function showFeature(box, items) {
   let index = 0;
@@ -202,7 +204,7 @@ async function renderDiscover(returning = false, outgoing = null, fromSearch = f
     returning === true && !searchQ &&
     retained?.signature === signature &&
     retained.until > Date.now() &&
-    retained.key === appState.config.tmdb &&
+    retained.key === lookupSource() &&
     retained.entries.length === entries.length &&
     retained.entries.every((entry, i) => entry === entries[i]) &&
     $("#discover-feed .disc-card")
@@ -212,7 +214,7 @@ async function renderDiscover(returning = false, outgoing = null, fromSearch = f
   retained = {
     signature,
     entries: entries.slice(),
-    key: appState.config.tmdb,
+    key: lookupSource(),
     until: Date.now() + 900000,
   };
   sizeObserver?.disconnect();
@@ -284,8 +286,8 @@ async function renderDiscover(returning = false, outgoing = null, fromSearch = f
   searchView?.stop();
   searchView = null;
   if (searchQ) {
-    if (!appState.config.tmdb.trim()) {
-      feed.innerHTML = statNote("Save a TMDB key in Settings to search.");
+    if (!canLookUp()) {
+      feed.innerHTML = statNote(lookupHelp("search"));
       return;
     }
     searchView = mountSearch(feed, { poster, suggestionInfo, addWl, rememberChoice, confirmAdd, openPerson, note: statNote });
@@ -305,8 +307,8 @@ async function renderDiscover(returning = false, outgoing = null, fromSearch = f
       page = 1;
       renderDiscover(false, feed.querySelector(".disc-feature[data-key]"));
     };
-  if (!appState.config.tmdb.trim()) {
-    feed.innerHTML = statNote("Save a TMDB key in Settings to discover titles.");
+  if (!canLookUp()) {
+    feed.innerHTML = statNote(lookupHelp("discover titles"));
     return;
   }
   if (mode === "stream" && !services().length) {

@@ -30,7 +30,7 @@ import { handleSuggestions } from "../core/genres.js";
 import { all, diaryEntries, raw, uniq, wlAll } from "../core/library.js";
 import { handleNavigation, render } from "../core/navigation.js";
 import { remember } from "../core/preferences.js";
-import { appState, editor, ui, viewState } from "../core/state.js";
+import { editor, ui, viewState } from "../core/state.js";
 import { artwork } from "../features/artwork-editor.js";
 import { backupPanel } from "../features/backup-panel.js";
 import { calendarShows, nextEpisode } from "../features/continue-watching.js";
@@ -61,6 +61,7 @@ import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.j
 import { loadScores } from "../services/scores.js";
 import { chooseServices } from "../services/streaming.js";
 import { openYearReview } from "../stats/year-review.js";
+import { canLookUp, lookupTab } from "../services/film-access.js";
 
 // Feature handlers return false only when the next handler should try this button.
 
@@ -179,7 +180,7 @@ function initClicks() {
       void doSearch();
     });
     if (a === "check-collections") {
-      if (t.id === "collections-check" && !collectionScanBusy() && !appState.config.tmdb.trim()) return openSettings("connections");
+      if (t.id === "collections-check" && !collectionScanBusy() && !canLookUp()) return openSettings(lookupTab());
       return checkCollections(t, { refresh: renderCollectionOverview });
     }
     if (a === "rec-feedback") return manageFeedback(paintRecsCached);
@@ -253,14 +254,14 @@ function initClicks() {
     }
     if (t.classList.contains("cmain")) return openDetail(t.dataset.id, {source:t});
     if (a === "save-cfg") return saveSettings();
-    if (a === "goto-settings") {
+    if (a === "goto-settings" || a === "goto-lookups") {
       if (editor.sheetKind) {
         if (editor.draft && JSON.stringify(readForm()) !== editor.draft._snap)
           return showNotice("<p>Save or discard your changes first, then open Settings.</p>");
         editor.lastFocus = null;
         closeSheet();
       }
-      return openSettings("connections");
+      return openSettings(a === "goto-lookups" ? lookupTab() : "connections");
     }
     if (handleEpisodes(t, a) !== false) return;
 

@@ -5,7 +5,6 @@ import { $, esc } from "../core/dom.js";
 import { cleanName, today, yearOf } from "../core/format.js";
 import { GM, GT, NOPE, SUGK } from "../core/genre-ids.js";
 import { raw, titleKey } from "../core/library.js";
-import { appState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { candidateKey, fromResult } from "../core/title-candidates.js";
 import { suggestionRows } from "../components/suggestion-rows.js";
@@ -16,6 +15,7 @@ import { matchesGenres, matchesAvailability } from "../core/picker-filters.js";
 import { loadProviders, regionCode } from "../services/streaming.js";
 import { request } from "../services/discovery-requests.js";
 import { tmdb } from "../services/tmdb.js";
+import { canLookUp, lookupFailed, lookupHelp } from "../services/film-access.js";
 
 const SUGO = {
   availability: [["", "Any availability"], ["stream", "Streamable / digital"], ["cinema", "In cinemas · not streamable"]],
@@ -249,9 +249,9 @@ function sugRead() {
 function drawSug() {
   const box = $("#sug-res");
   if (!box) return;
-  if (!appState.config.tmdb.trim()) {
+  if (!canLookUp()) {
     box.innerHTML =
-      '<p class="hint">Add a TMDB API key in <button type="button" class="plink" data-act="goto-settings">Settings</button> to get suggestions.</p>';
+      '<p class="hint">' + lookupHelp("get suggestions") + ' <button type="button" class="plink" data-act="goto-lookups">Open Settings</button></p>';
     return;
   }
   if (sug.busy && !sug.items.length) {
@@ -338,7 +338,7 @@ async function sugDisc(page, active) {
     ),
   );
   const ok = res.filter((r) => r.j);
-  if (!ok.length) throw res[0].e || new Error("Couldn’t reach TMDB.");
+  if (!ok.length) throw res[0].e || new Error(lookupFailed());
   const items = [];
   for (const r of ok) for (const it of r.j.results || []) items.push(sugItem(it, r.k));
   return { items: sugSort(await availableItems(items.filter(c => matchesGenres(c, sug.genres, sug.excludedGenres)), sug.availability, new Set(), active)), more: ok.some(r => page < (r.j.total_pages || 1)) };
@@ -365,7 +365,7 @@ async function sugRec(active) {
 
 async function sugRun(more) {
   if (sug.busy) return;
-  if (!appState.config.tmdb.trim()) return drawSug();
+  if (!canLookUp()) return drawSug();
   const my = ++sug.seq;
   sug.busy = true;
   sug.err = false;

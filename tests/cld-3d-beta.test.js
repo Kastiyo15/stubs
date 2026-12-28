@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { cld3b, open, sql } from "./support/database.js";
+import { cld3b, cld3c, open, sql } from "./support/database.js";
 import { cleanError } from "../js/core/clean-error.js";
 import { clearCachedDetails, setImportant } from "../js/core/cached-details.js";
 import { countryName, languageCode, languageName, locationSummary } from "../js/core/title-location.js";
@@ -15,7 +15,8 @@ const failed = (rows) => rows.filter((r) => r.result !== "PASS").map((r) => r.re
 
 /* ---------- live database check ---------- */
 test("The beta check passes and leaves real data exactly as it was", async () => {
-  const db = await open(cld3b);
+ for (const installed of [cld3b, cld3c]) {
+  const db = await open(installed);
   await db.exec(`delete from auth.users;
     insert into auth.users values ('c3c3c3c3-c3c3-4c3c-83c3-c3c3c3c3c3c3', 'real@example.com');
     insert into stubs_invites (email) values ('real@example.com');
@@ -25,6 +26,8 @@ test("The beta check passes and leaves real data exactly as it was", async () =>
   assert.equal(rows.length, 11);
   assert.deepEqual(failed(rows), []);
   assert.equal(await all(), before);
+  await db.close();
+ }
 });
 test("The beta check notices real mistakes", async () => {
   for (const [mistake, expected] of [
@@ -32,11 +35,15 @@ test("The beta check notices real mistakes", async () => {
     ["create policy open_read on stubs_records for select to authenticated using (true)", /own rows.*sees none/s],
     ["create policy open_edit on stubs_preferences for update to authenticated using (true) with check (true); create policy open_seen on stubs_preferences for select to authenticated using (true)", /own rows.*change, delete or add/s],
     ["grant select on stubs_records to anon; create policy anon_read on stubs_records for select to anon using (true)", /signed in can't read/],
-    ["grant select on stubs_invites to authenticated", /invitations stay hidden/],
-    ["grant execute on function stubs_check_invite(jsonb) to anon", /Only saving and account deletion/],
+    ["grant select on stubs_invites to authenticated", /invitations and lookup records stay hidden/],
+    ["grant execute on function stubs_check_invite(jsonb) to anon", /Only saving, film lookups and account deletion/],
     ["grant update on stubs_sync_state to authenticated", /limits can't be reset/],
+    ["grant select on stubs_film_usage to authenticated", /lookup records stay hidden/],
+    ["grant insert on stubs_film_answers to authenticated; create policy plant on stubs_film_answers for insert to authenticated with check (true)", /lookup records stay hidden/],
+    ["grant execute on function stubs_film_store(text, jsonb, integer) to authenticated", /Only saving, film lookups/],
+    ["grant execute on function stubs_film_ask(text) to anon", /Only saving, film lookups/],
   ]) {
-    const db = await open(cld3b);
+    const db = await open(cld3c);
     await db.exec("delete from auth.users;" + mistake);
     assert.match(failed(await run(db)).join("\n"), expected, mistake);
     await db.close();

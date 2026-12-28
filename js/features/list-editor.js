@@ -25,6 +25,7 @@ import { openDetail } from "./title-details.js";
 import { listStats, revealListType } from "../pages/lists.js";
 import { observeScores, tileScore } from "../services/scores.js";
 import { removeList, saveList } from "../services/writes.js";
+import { canLookUp } from "../services/film-access.js";
 
 function addToList(id, item) {
   const l = handpickedLists().find((x) => x.id === id);
@@ -103,7 +104,7 @@ function newList(item, { franchise = false, name = "" } = {}) {
     }).slice(0, franchise ? 12 : 8) : [];
     results.innerHTML = selected.length >= 500 ? '<p class="hint">A list can hold up to 500 titles.</p>' :
       matches.length ? matches.map((e, i) => row(e, "add", i, "Add")).join("") :
-      q ? '<p class="hint">' + (loading ? "Searching TMDB…" : searchError || (franchise && appState.config.tmdb.trim() ? "No matching titles." : "No more matching titles in your library.")) + '</p>' : "";
+      q ? '<p class="hint">' + (loading ? "Searching TMDB…" : searchError || (franchise && canLookUp() ? "No matching titles." : "No more matching titles in your library.")) + '</p>' : "";
   }
   function drawSelected() {
     $("#custom-selected-count").textContent = selected.length + (selected.length === 1 ? " title" : " titles") + " selected";
@@ -119,7 +120,7 @@ function newList(item, { franchise = false, name = "" } = {}) {
     clearTimeout(timer);
     const q = search.value.trim(), n = ++seq;
     remote = []; remoteQuery = q.toLowerCase(); searchError = "";
-    loading = franchise && q.length >= 2 && !!appState.config.tmdb.trim();
+    loading = franchise && q.length >= 2 && canLookUp();
     drawSearch();
     if (!loading) return;
     timer = setTimeout(async () => {

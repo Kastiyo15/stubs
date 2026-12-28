@@ -39,6 +39,7 @@ import { regionCode, showProviders } from "../services/streaming.js";
 import { mediaDetails } from "../services/tmdb.js";
 import { saveEntry } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
+import { canLookUp } from "../services/film-access.js";
 
 /* ---------- detail view ---------- */
 function tvBlock(e) {
@@ -203,7 +204,7 @@ function openDetail(id, opts) {
     '</b><div class="hero-info"><small class="hero-m">' +
     esc(detailMeta(e)) +
     '</small><span class="public-score" role="status">' +
-    (preview && Number(ctx.candidate.va) > 0 ? "TMDB <strong>" + Number(ctx.candidate.va).toFixed(1) + "/10</strong>" : e.tmdb && appState.config.tmdb.trim() ? "TMDB …" : "TMDB · Unavailable") +
+    (preview && Number(ctx.candidate.va) > 0 ? "TMDB <strong>" + Number(ctx.candidate.va).toFixed(1) + "/10</strong>" : e.tmdb && canLookUp() ? "TMDB …" : "TMDB · Unavailable") +
     "</span></div></div></div></div>" +
     '<p id="detail-location" class="dmeta"' + (loc ? "" : " hidden") + ">" + esc(loc) + "</p>" +
     (preview || e.wl
@@ -237,7 +238,7 @@ function openDetail(id, opts) {
     sec("Reflections", refl) +
     (preview ? '<section class="dsec" id="detail-about"' + (aboutMarkup(e) ? "" : " hidden") + '>' + '<span class="lab">About</span><div>' + aboutMarkup(e) + "</div></section>" : sec("About", aboutMarkup(e))) +
     recommendationMarkup(ctx) +
-    (e.tmdb && appState.config.tmdb.trim()
+    (e.tmdb && canLookUp()
       ? '<section class="dsec" id="d-prov">' +
         (preview || e.wl
           ? ""
@@ -321,7 +322,7 @@ function openDetail(id, opts) {
       "afterbegin",
       '<button class="btn sm go-back" data-new="back">‹ Back</button>',
     );
-  if (e.tmdb && appState.config.tmdb.trim()) {
+  if (e.tmdb && canLookUp()) {
     hero.insertAdjacentHTML("afterend", '<div id="detail-extra"></div>');
     $("#sheet .actions").before(
       Object.assign(document.createElement("div"), { id: "detail-tail" }),
@@ -339,7 +340,7 @@ function openDetail(id, opts) {
   refreshTitleCollection();
   refreshTitleFranchises();
   if ($("#detail-extra")) enhanceDetail(e);
-  if (e.tmdb && appState.config.tmdb.trim()) showProviders(e);
+  if (e.tmdb && canLookUp()) showProviders(e);
   if (preview && !$("#detail-extra") && ctx.candidate.ov) hero.insertAdjacentHTML("afterend", '<p class="synopsis">' + esc(ctx.candidate.ov) + "</p>");
 }
 

@@ -8,6 +8,7 @@ import { initPagination } from "./components/pagination.js";
 import { initMobileToolbar } from "./components/mobile-toolbar.js";
 import { initMobileViewport } from "./components/mobile-viewport.js";
 import { toast } from "./components/toast.js";
+import { dropOldDetails } from "./core/cached-details.js";
 import { $ } from "./core/dom.js";
 import { handleNavigation, initNavigation, render } from "./core/navigation.js";
 import { initMobileNavigation } from "./components/mobile-navigation.js";
@@ -24,14 +25,17 @@ import { initSearch } from "./features/search.js";
 import { snapshot } from "./services/backups.js";
 import { offerUndo } from "./features/undo.js";
 import { paintFoot } from "./pages/settings.js";
-import { accountAccess, cloudState } from "./services/cloud-account.js";
+import { accountAccess, cloudState, filmSession } from "./services/cloud-account.js";
 import { connectAccount } from "./services/storage-providers.js";
+import { connectFilmAccess } from "./services/film-access.js";
+import { startRenewal } from "./services/renewal.js";
 import { initWrites } from "./services/writes.js";
 import { connectSync, initSync, startSync, sync, syncOn } from "./services/sync.js";
 
 import { initMySpace } from "./myspace/stubs.js";
 
 initReport();
+try { dropOldDetails(); } catch {} // Storage can be blocked; the app says so itself.
 appState.store = loadStore();
 initMySpace();
 initRecovery();
@@ -58,6 +62,7 @@ window.addEventListener("online", () => {
 // Wire dependencies before registering UI events or running the initial sync.
 connectSync(render, paintFoot);
 connectAccount(accountAccess, cloudState);
+connectFilmAccess(cloudState, filmSession);
 initWrites(offerUndo);
 initPagination();
 initFilters();
@@ -103,3 +108,4 @@ initStoreCoordination(startSync, message => {
   paintFoot();
 });
 initSync();
+startRenewal();

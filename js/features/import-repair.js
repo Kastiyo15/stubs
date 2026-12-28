@@ -9,6 +9,7 @@ import { transaction, saveRepair } from "../services/writes.js";
 import { canWriteStore } from "../core/storage.js";
 import { snapshot } from "../services/backups.js";
 import { sync, syncOn, syncing } from "../services/sync.js";
+import { canLookUp, lookupHelp, lookupPause } from "../services/film-access.js";
 
 let busy = false;
 const eligible = e => !e.wl && !e.tmdb && e.title && e.year;
@@ -52,7 +53,7 @@ async function lookup(entry) {
 // is restricted to newly imported IDs. Stage all matches before committing.
 export async function repairImported(ids = null) {
   if (busy) { toast("A metadata repair is already running. Retry remaining entries in Settings."); return; }
-  if (!appState.config.tmdb.trim()) { status("Add a TMDB API key first."); toast("Add a TMDB API key in Settings to repair entries."); return; }
+  if (!canLookUp()) { status(lookupHelp("repair entries")); toast(lookupHelp("repair entries")); return; }
   if (!canWriteStore()) { status("This tab cannot safely write to the diary. Reload the active tab."); return; }
   busy = true;
   const config = appState.config;
@@ -74,7 +75,7 @@ export async function repairImported(ids = null) {
       status("Checking " + (++checked) + " of " + jobs.length + " · " + e.title);
       try {
         const k = JSON.stringify([e.kind, importedTitle(e), e.year]);
-        if (!cache.has(k)) { cache.set(k, await lookup(e)); await pause(180); }
+        if (!cache.has(k)) { cache.set(k, await lookup(e)); await lookupPause(180); }
         const metadata = cache.get(k);
         if (metadata) staged.push({ before: e, metadata });
         errors = 0;

@@ -7,13 +7,14 @@ import { cleanName, fmtDate } from "../core/format.js";
 import { keyer, raw } from "../core/library.js";
 import { normItem, handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
-import { appState, ui } from "../core/state.js";
+import { ui } from "../core/state.js";
 import { STATUS, okDate } from "../core/validation.js";
 import { enrichEntry } from "./metadata.js";
 import { openSheet } from "./review-editor.js";
 import { openDetail } from "./title-details.js";
 import { removeEntry, saveEntry, saveList, transaction } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
+import { canLookUp, lookupHelp, lookupPause } from "../services/film-access.js";
 
 function missing(e) {
   return [
@@ -283,8 +284,8 @@ function library(mode = "bulk") {
     const chosen = pool.filter((e) => selected.has(e.id)),
       note = $("#manager-note");
     if (!bulk) {
-      if (!appState.config.tmdb.trim()) {
-        note.textContent = "Add a TMDB key in Settings first.";
+      if (!canLookUp()) {
+        note.textContent = lookupHelp("look titles up");
         return;
       }
       const linked = chosen.filter((e) => e.tmdb);
@@ -295,7 +296,7 @@ function library(mode = "bulk") {
         if (!box.isConnected || !tool.open) break;
         note.textContent = "Checking " + ++i + " of " + linked.length;
         if (await enrichEntry(e.id, true)) n++;
-        await new Promise((r) => setTimeout(r, 200));
+        await lookupPause(200);
       }
       render();
       if (box.isConnected && tool.open) {

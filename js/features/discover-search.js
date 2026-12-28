@@ -9,6 +9,7 @@ import { fromResult, libraryMatch } from "../core/title-candidates.js";
 import { safeImg } from "../core/validation.js";
 import { request } from "../services/discovery-requests.js";
 import { loadDiscoverSearch } from "../services/discover-search-results.js";
+import { lookupFailed } from "../services/film-access.js";
 
 const idOf = (c) => c.kind + c.id;
 const COUNTRY = (code) => {
@@ -78,7 +79,7 @@ export function mountSearch(feed, deps) {
     if (!alive(my)) return;
     const {rows, failed} = data;
     if (failed && !rows.length) {
-      paint(note("Couldn’t search right now. Check your TMDB key in Settings and try again."));
+      paint(note(lookupFailed()));
       return data;
     }
     const people = rows.filter(r => r.media_type === "person").slice(0, 10);

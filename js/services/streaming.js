@@ -6,6 +6,7 @@ import { appState, editor, ui } from "../core/state.js";
 import { renderDiscover } from "../pages/discover.js";
 import { tmdb } from "./tmdb.js";
 import { statNote } from "../stats/charts.js";
+import { canLookUp, lookupHelp } from "./film-access.js";
 
 /* ---------- where to watch ---------- */
 function regionCode() {
@@ -82,7 +83,7 @@ async function chooseServices(onSaved) {
   popup("Streaming services", '<div id="service-list">Loading services for ' + esc(region) + "…</div>");
   const box = $("#service-list");
   try {
-    if (!appState.config.tmdb.trim()) throw Error("Save a TMDB key in Settings first.");
+    if (!canLookUp()) throw Error(lookupHelp("see services"));
     const responses = await Promise.all(
       ["movie", "tv"].map((k) => tmdb("/watch/providers/" + k, { watch_region: region })),
     );

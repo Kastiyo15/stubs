@@ -16,7 +16,7 @@ import { collectionChoice } from "../core/picker-search.js";
 import { fromResult, libraryMatch } from "../core/title-candidates.js";
 import { openDiscoverStudio } from "../pages/discover.js";
 import { suggestionInfo } from "./suggestion-details.js";
-import { appState, editor } from "../core/state.js";
+import { editor } from "../core/state.js";
 import { titleSearchText } from "../core/title-search-text.js";
 import { customTitles, smartIndex, smartTitles, matchesSearch } from "../core/smart-list-model.js";
 import { smartLists } from "./smart-lists.js";
@@ -25,6 +25,7 @@ import { openPerson } from "./people.js";
 import { openDetail } from "./title-details.js";
 import { safeImg } from "../core/validation.js";
 import { statNote } from "../stats/charts.js";
+import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 function listIndex(rows = raw()) {
   const lists = handpickedLists(), smart = smartLists(),
@@ -70,7 +71,7 @@ function globalFind() {
     smartMatches = smart.map(l => ({ l, rows: smartTitles(l.rule, smartIndex(rows)) })),
     collections = collectionSnapshot(rows).collections, franchises = availableFranchises(rows);
   const localTitles=$("#global-local-titles"), online=$("#global-online"), localMore=$("#global-local-more");
-  const matcher=createSearchMatcher(rows), identity=keyer(rows), connected=!!appState.config.tmdb.trim();
+  const matcher=createSearchMatcher(rows), identity=keyer(rows), connected=canLookUp();
   const people={cast:tally(rows,"cast"),directors:tally(rows,"directors")};
   let timer,seq=0, composing=false;
   q.focus({ preventScroll: true });
@@ -163,7 +164,7 @@ function globalFind() {
     }
     localMore.innerHTML=h;
     if(!v)online.innerHTML=localTitles.innerHTML?"":statNote("Search for a film, show, person or collection.");
-    else if(!connected)online.innerHTML=statNote("Add a TMDB key in Settings to search beyond your library.");
+    else if(!connected)online.innerHTML=statNote(lookupHelp("search beyond your library"));
     else if(v.length<2)online.innerHTML=statNote("Type at least two letters to search TMDB.");
     else {
       online.innerHTML='<p class="hint loading">Searching TMDB…</p>';

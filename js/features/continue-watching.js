@@ -14,6 +14,7 @@ import { epsCached, loadEps } from "../services/omdb.js";
 import { tmdb } from "../services/tmdb.js";
 import { saveProgress } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
+import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 // TV progress and upcoming episodes
 function nextAction(e, pr) {
@@ -166,7 +167,7 @@ async function calendarShows(caught) {
     draw(true);
     let text = "Link this show to TMDB",
       date = "";
-    if (e.tmdb && appState.config.tmdb.trim()) {
+    if (e.tmdb && canLookUp()) {
       try {
         const key = "stubs:air:" + e.tmdb;
         let v;
@@ -194,7 +195,7 @@ async function calendarShows(caught) {
       } catch {
         text = "Couldn’t check this show";
       }
-    } else if (!appState.config.tmdb.trim()) text = "Add a TMDB key in Settings";
+    } else if (!canLookUp()) text = lookupHelp("check air dates");
     rows.push({ e, text, date });
   }
   draw(false);

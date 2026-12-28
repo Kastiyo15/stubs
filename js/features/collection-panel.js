@@ -11,7 +11,7 @@ import { fmtDate, uid } from "../core/format.js";
 import { raw } from "../core/library.js";
 import { collectionId, collectionIndex } from "../core/collection-model.js";
 import { collectionAdditions, collectionFilmFilters, collectionFilmSorts, collectionTitleRecord, filterCollectionFilms } from "../core/collection-detail-model.js";
-import { appState, editor } from "../core/state.js";
+import { editor } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { render } from "../core/navigation.js";
 import { collectionDetail, loadCollectionDetails } from "../services/collections.js";
@@ -19,6 +19,7 @@ import { saveEntry, transaction } from "../services/writes.js";
 import { openSheet } from "./review-editor.js";
 import { suggestionInfo } from "./suggestion-details.js";
 import { openDetail } from "./title-details.js";
+import { canLookUp } from "../services/film-access.js";
 
 const plus = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const check = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
@@ -99,8 +100,8 @@ function loadNotice(state, c) {
     (c.parts ? "Showing cached details. Refresh unavailable." : "Couldn’t load collection details.") +
     '</span><button type="button" class="btn sm" data-act="cf-refresh">Retry</button></div>';
   if (!c.fresh) return '<div class="collection-panel-note collection-panel-retry"><span>' + (c.parts ? "Showing saved collection details." : "Collection details not loaded.") +
-    '</span><button type="button" class="btn sm" data-act="' + (appState.config.tmdb.trim() ? "cf-refresh" : "goto-settings") + '">' +
-    (appState.config.tmdb.trim() ? "Refresh" : "Set up TMDB") + '</button></div>';
+    '</span><button type="button" class="btn sm" data-act="' + (canLookUp() ? "cf-refresh" : "goto-lookups") + '">' +
+    (canLookUp() ? "Refresh" : "Set up TMDB") + '</button></div>';
   return "";
 }
 
@@ -187,7 +188,7 @@ export function refreshCollectionPanel({ force = false, focus = "" } = {}) {
 }
 
 async function refreshMetadata(state) {
-  if (state.loading || !appState.config.tmdb.trim()) return;
+  if (state.loading || !canLookUp()) return;
   state.loading = true;
   state.error = false;
   refreshCollectionPanel();
@@ -229,7 +230,7 @@ export function openCollectionDetail(id, { restore = null, source = null, ref = 
     '<div class="actions collection-panel-actions" id="collection-panel-actions">' + actionHtml(state, c) + '</div>';
   showSheet(restore?.focus ? "#sheet " + restore.focus : null);
   if (restore?.scroll) sBody().scrollTop = restore.scroll;
-  if (!c.fresh && appState.config.tmdb.trim()) refreshMetadata(state);
+  if (!c.fresh && canLookUp()) refreshMetadata(state);
 }
 
 function addFilms(state, singleId = null, metadata = {}) {

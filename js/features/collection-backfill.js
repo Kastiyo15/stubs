@@ -1,7 +1,8 @@
 import { $ } from "../core/dom.js";
 import { raw } from "../core/library.js";
-import { appState, ui, viewState } from "../core/state.js";
+import { ui, viewState } from "../core/state.js";
 import { collectionSnapshot, scanCollectionMetadata } from "../services/collections.js";
+import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 let active = null, lastMessage = "";
 
@@ -44,7 +45,7 @@ export function paintCollectionScanControls(snapshot) {
   for (const button of [settingsButton, overviewButton]) {
     if (!button) continue;
     button.disabled = !!active?.stop;
-    button.textContent = active ? "Stop" : button === overviewButton && !appState.config.tmdb.trim() ? "Set up TMDB" : "Check collections";
+    button.textContent = active ? "Stop" : button === overviewButton && !canLookUp() ? "Set up TMDB" : "Check collections";
   }
 }
 
@@ -58,8 +59,8 @@ export async function checkCollections(button, { refresh = () => {} } = {}) {
     paintCollectionScanControls();
     return;
   }
-  if (!appState.config.tmdb.trim()) {
-    note.textContent = "Save your TMDB key first.";
+  if (!canLookUp()) {
+    note.textContent = lookupHelp("check collections");
     return;
   }
   const job = { stop: false, message: "Checking collection metadata…" };

@@ -9,7 +9,6 @@ import { GM, GT, GNAME } from "../core/genre-ids.js";
 import { candidateFromItem, candidateKey, fromResult } from "../core/title-candidates.js";
 import { nopeSet } from "../core/discovery-feedback.js";
 import { keyer, raw, wlAll } from "../core/library.js";
-import { appState } from "../core/state.js";
 import { filterOptions, matchesFilter } from "../core/title-filters.js";
 import { matchesCountry, matchesOriginalLanguage } from "../core/title-location.js";
 import { availableFranchises } from "../core/franchise-library.js";
@@ -27,6 +26,7 @@ import { matchPerson } from "../core/person-profile.js";
 import { catalogueArtwork } from "../services/franchise-artwork.js";
 import { rankSearchRows, searchRelevance } from "../core/discover-search-ranking.js";
 import { createFilterChoiceSearch } from "../core/watched-cache.js";
+import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 const LIMIT = 5, lower = s => String(s || "").trim().toLocaleLowerCase();
 const path = c => "/" + (c.kind === "tv" ? "tv" : "movie") + "/" + (c.tmdb || c.id);
@@ -49,7 +49,7 @@ async function personCredits(name, role, id) {
 }
 
 function tonight({ choices: restoredChoices } = {}) {
-  const sv = services(), library = raw(), savedPool = library.filter(e=>e.wl), connected = !!appState.config.tmdb.trim();
+  const sv = services(), library = raw(), savedPool = library.filter(e=>e.wl), connected = canLookUp();
   const collections = collectionSnapshot(library).collections;
   const franchises = availableFranchises(library);
   const groupOptions = [
@@ -237,7 +237,7 @@ function tonight({ choices: restoredChoices } = {}) {
     button.disabled = true; result.textContent = "Choosing…";
     try {
       if ($("#pick-group").value.trim() && !group) throw Error("Choose a collection or franchise from the suggestions, or clear the search.");
-      if (!connected && (f.sv || source === "new")) throw Error("Add a TMDB key in Settings.");
+      if (!connected && (f.sv || source === "new")) throw Error(lookupHelp("pick something new"));
       let members = null;
       if (group) {
         if (group.groupType === "collection") {

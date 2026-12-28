@@ -6,7 +6,7 @@ import { $ } from "../core/dom.js";
 import { cleanName } from "../core/format.js";
 import { normList, handpickedLists } from "../core/lists.js";
 import { remember } from "../core/preferences.js";
-import { appState, editor, ui, viewState } from "../core/state.js";
+import { editor, ui, viewState } from "../core/state.js";
 import { okRating } from "../core/validation.js";
 import { epsCommit, epsT, paintEps } from "../features/episodes.js";
 import { doImport } from "../features/import-export.js";
@@ -22,6 +22,7 @@ import { markSettingsDirty } from "../pages/settings.js";
 import { initWatched } from "../pages/watched.js";
 import { renderWatch, renderWatchList, watchPanel } from "../pages/watchlist.js";
 import { saveList } from "../services/writes.js";
+import { canLookUp } from "../services/film-access.js";
 
 function initInputs() {
   // View menus (columns, page size, library) close on an outside click or Escape.
@@ -200,7 +201,7 @@ function initInputs() {
     }
     if (ev.target.id !== "f-title" || !editor.draft || editor.sheetKind !== "entry") return;
     clearTimeout(editor.searchTimer);
-    if (cleanName(ev.target.value).length < 2 || !appState.config.tmdb.trim()) return;
+    if (cleanName(ev.target.value).length < 2 || !canLookUp()) return;
     editor.searchTimer = setTimeout(doSearch, 500);
   });
 }

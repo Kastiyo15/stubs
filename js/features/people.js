@@ -10,13 +10,14 @@ import { all, raw } from "../core/library.js";
 import { matchPerson, personAge, personSummary, titleCredit } from "../core/person-profile.js";
 import { personFilmography } from "../core/person-filmography.js";
 import { render } from "../core/navigation.js";
-import { appState, editor, ui } from "../core/state.js";
+import { editor, ui } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { addWl } from "./metadata.js";
 import { suggestionInfo } from "./suggestion-details.js";
 import { openDetail } from "./title-details.js";
 import { statSection } from "../pages/stats.js";
 import { tmdb } from "../services/tmdb.js";
+import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 function openPerson(name, field, restore, opts = {}) {
   if (field !== "cast" && field !== "directors") return;
@@ -86,7 +87,7 @@ function openPerson(name, field, restore, opts = {}) {
   if (restore?.profile?.combined_credits) {
     paintProfile(ctx, restore.profile);
   } else {
-    ctx.profileState = appState.config.tmdb.trim() ? "loading" : "no-key";
+    ctx.profileState = canLookUp() ? "loading" : "no-key";
     paintFilmography(ctx);
     if (ctx.profileState === "loading") enrichProfile(ctx);
   }
@@ -157,7 +158,7 @@ function paintFilmography(ctx, focusKey) {
   if (wasRatingFocus) insight.querySelector("summary")?.focus({ preventScroll: true });
   const messages = {
     loading: '<p class="hint loading">Loading TMDB credits…</p>',
-    "no-key": '<p class="hint">Showing your library only. Add a TMDB API key in <button type="button" class="plink" data-act="goto-settings">Settings</button> to see more.</p>',
+    "no-key": '<p class="hint">Showing your library only. ' + lookupHelp("see more") + ' <button type="button" class="plink" data-act="goto-lookups">Open Settings</button></p>',
     unmatched: '<p class="hint">No unambiguous TMDB match. Showing your library only.</p><button type="button" class="btn sm" data-act="p-load">Try again</button>',
     error: '<p class="hint">TMDB credits unavailable. Showing your library only.</p><button type="button" class="btn sm" data-act="p-load">Try again</button>',
   };
@@ -247,7 +248,7 @@ function handlePerson(t, a) {
   }
   const ctx = editor.person;
   if (a === "p-load" && activePerson(ctx)) {
-    ctx.profileState = appState.config.tmdb.trim() ? "loading" : "no-key";
+    ctx.profileState = canLookUp() ? "loading" : "no-key";
     paintFilmography(ctx);
     if (ctx.profileState === "loading") return enrichProfile(ctx);
     return;

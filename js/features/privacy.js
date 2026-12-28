@@ -16,7 +16,8 @@ export function showPrivacy() {
       "If you were invited, your email address is also on the invitation list.",
     ]) +
     part("Other services", [
-      "Searches and title pages contact TMDB for details and artwork. Episode ratings come from OMDb if you add a key.",
+      "Film and TV details come from TMDB. When you’re signed in, searches go through the Stubs project at Supabase, which keeps TMDB’s answers for about a week without recording who asked, and counts how many lookups you make. With your own TMDB key, they go straight to TMDB.",
+      "Artwork always loads from TMDB, which can see your internet address. Episode ratings come from OMDb if you add a key.",
       "The app is delivered by its web host, and its fonts by Google Fonts. Like any website, these services can see your internet address.",
       "Stubs has no adverts and no tracking.",
     ]) +

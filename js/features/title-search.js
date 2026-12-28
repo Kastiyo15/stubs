@@ -4,11 +4,12 @@ import { IMG, TAGS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, yearOf } from "../core/format.js";
 import { seasonInfo } from "../core/season-data.js";
-import { appState, editor } from "../core/state.js";
+import { editor } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { paintGenres, paintKind, paintTags } from "./review-editor.js";
 import { paintSeasons, refreshSeasons } from "./seasons.js";
 import { detailsFrom, tmdb } from "../services/tmdb.js";
+import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 let searchSeq = 0;
 
@@ -22,8 +23,8 @@ async function doSearch() {
     note.textContent = "Enter a title first.";
     return;
   }
-  if (!appState.config.tmdb.trim()) {
-    note.textContent = "Add a TMDB API key in Settings to look titles up.";
+  if (!canLookUp()) {
+    note.textContent = lookupHelp();
     return;
   }
   const d0 = editor.draft,

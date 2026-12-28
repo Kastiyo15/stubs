@@ -11,7 +11,9 @@ import { copyRows, copyAction, watchCopy } from "../features/library-copy.js";
 import { showPrivacy } from "../features/privacy.js";
 import { paintWelcome } from "../features/welcome.js";
 import { activeLibrary } from "../core/library-scope.js";
-import { appState } from "../core/state.js";
+import { render } from "../core/navigation.js";
+import { appState, ui } from "../core/state.js";
+import { lookupSource } from "../services/film-access.js";
 import { waiting } from "../services/account-sync.js";
 import { cloudState, initCloudAccount, configureCloud, authenticateCloud,
   checkCloud, signOutCloud, disconnectCloud, retryCloud, openAccountLibrary, closeAccountLibrary, cancelRecovery, changeCloudPassword, deleteCloudAccount, removeAccountCopy,
@@ -146,7 +148,13 @@ function setMode(next) {
   refresh();
   document.getElementById("cloud-email")?.focus();
 }
-let wasLive = false;
+let wasLive = false, source;
+// Signing in or out can turn search and artwork on or off for the open page.
+function paintLookups() {
+  if (source === undefined || cloudState().busy || source === lookupSource()) return;
+  source = lookupSource();
+  if (ui.view !== "settings") render();
+}
 function refresh() {
   const { live, library, signedIn, busy } = cloudState();
   if (live && !wasLive && library) void sync();
@@ -156,6 +164,7 @@ function refresh() {
   if (alert) alert.hidden = !library || signedIn || busy;
   watchCopy(refresh);
   paintWelcome();
+  paintLookups();
   const node = document.getElementById("cloud-account-body");
   if (!node) return;
   // Keep form input values and keyboard focus during an in-flight operation.
@@ -226,6 +235,7 @@ async function leaveAccount() {
 }
 export function initCloudPanel() {
   const { notice, link: linked } = initCloudAccount(refresh, arrive) || {};
+  source = lookupSource();
   const settings = document.getElementById("settings");
   // Someone arriving from an emailed link should see what came of it. Any other
   // message is about a library that was just opened, closed or deleted.

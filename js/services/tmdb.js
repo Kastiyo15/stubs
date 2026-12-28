@@ -5,9 +5,10 @@ import { castKey, creditsFor } from "../core/credits.js";
 import { addUnique, canonGenre, cleanName, yearOf } from "../core/format.js";
 import { appState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
+import { sharedLookup } from "./film-access.js";
 import { net } from "./network.js";
 
-async function tmdb(path, params) {
+async function withOwnKey(path, params) {
   const k = appState.config.tmdb.trim(),
     u = new URL(TM + path),
     opt = {};
@@ -16,8 +17,11 @@ async function tmdb(path, params) {
   for (const p in params) u.searchParams.set(p, params[p]);
   const r = await net(u, opt, "TMDB");
   if (r.status === 401) throw new Error("TMDB rejected the API key.");
-  if (!r.ok) throw new Error("TMDB error " + r.status + ".");
-  const data = await r.json();
+  if (!r.ok) throw Object.assign(new Error("TMDB error " + r.status + "."), { status: r.status });
+  return r.json();
+}
+async function tmdb(path, params) {
+  const data = await (appState.config.tmdb.trim() ? withOwnKey : sharedLookup)(path, params);
   collectionCache.observe(path, data);
   return data;
 }

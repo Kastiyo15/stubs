@@ -8,14 +8,14 @@ export const sql = (path) => readFile(new URL("../../supabase/" + path, import.m
 export const A = "a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1", B = "b2b2b2b2-b2b2-4b2b-82b2-b2b2b2b2b2b2";
 
 const shell = new PGlite();
-await shell.exec(`create role anon; create role authenticated; create role supabase_auth_admin; create schema auth;
+await shell.exec(`create role anon; create role authenticated; create role supabase_auth_admin; create role service_role bypassrls; create schema auth;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
-  grant usage on schema auth, public to anon, authenticated;
-  -- Supabase grants new tables and functions to both roles; the SQL must undo that.
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on functions to anon, authenticated;`);
+  grant usage on schema auth, public to anon, authenticated, service_role;
+  -- Supabase grants new tables and functions to these roles; the SQL must undo that.
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`);
 await shell.exec(await sql("migrations/202612280001_cld1.sql"));
 export const cld1 = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280002_cld2a.sql"));
@@ -25,6 +25,8 @@ await shell.exec(await sql("migrations/202612280003_cld3a.sql"));
 export const cld3a = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280004_cld3b.sql"));
 export const cld3b = await shell.dumpDataDir("none");
+await shell.exec(await sql("migrations/202612280005_cld3c.sql"));
+export const cld3c = await shell.dumpDataDir("none");
 await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];

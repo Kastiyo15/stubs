@@ -1,6 +1,7 @@
 import { collectionId, collectionIndex, collectionProgress, linkedMovieIds } from "../core/collection-model.js";
 import { raw } from "../core/library.js";
 import { collectionCache } from "./collection-cache.js";
+import { lookupPause } from "./film-access.js";
 import { request as discoveryRequest } from "./discovery-requests.js";
 
 // A new snapshot always derives progress from today's diary/watchlist,
@@ -89,7 +90,7 @@ export async function loadCollectionDetails(id, { cache = collectionCache, reque
 export async function scanCollectionMetadata(rows, {
   cache = collectionCache, request = discoveryRequest, limit = 200,
   shouldStop = () => false, onProgress = () => {},
-  pause = () => new Promise(resolve => setTimeout(resolve, 150)),
+  pause = () => lookupPause(150),
 } = {}) {
   const ids = linkedMovieIds(rows), collectionQueue = new Set(), seen = new Set();
   let attempted = 0, succeeded = 0, failed = 0, consecutiveFailures = 0;

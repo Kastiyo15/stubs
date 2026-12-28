@@ -1,9 +1,10 @@
 import { popup, tool } from "../components/dialog.js";
 import { $ } from "../core/dom.js";
 import { all, diaryEntries, wlAll } from "../core/library.js";
-import { appState, ui, viewState } from "../core/state.js";
+import { ui, viewState } from "../core/state.js";
 import { render } from "../core/navigation.js";
 import { tmdb } from "./tmdb.js";
+import { canLookUp, lookupHelp, lookupPause } from "./film-access.js";
 
 // Fetch only nearby titles. Share pending requests across duplicate cards and detail sheets.
 const scoreJobs = new Map(),
@@ -70,7 +71,7 @@ function requestScore(path, node) {
 }
 
 function tileScore(e) {
-  if (!appState.config.tmdb.trim() || !Number.isSafeInteger(e.tmdb) || e.tmdb <= 0) return "";
+  if (!canLookUp() || !Number.isSafeInteger(e.tmdb) || e.tmdb <= 0) return "";
   return (
     '<span class="tile-score" data-score="' +
     scorePath(e) +
@@ -116,7 +117,7 @@ function observeScores() {
 }
 
 async function showPublicScore(e, box, data) {
-  if (!e.tmdb || !appState.config.tmdb.trim()) return;
+  if (!e.tmdb || !canLookUp()) return;
   try {
     const d = data || (await requestScore(scorePath(e)));
     if (!d) {
@@ -144,11 +145,11 @@ async function loadScores() {
   const todo = paths.filter(path => !cachedScore(path));
   popup(
     "TMDB scores",
-    appState.config.tmdb.trim()
+    canLookUp()
       ? "<p>" +
           todo.length +
           ' linked titles need scores. Scores are cached for one day.</p><button id="score-start" class="btn pri">Load scores</button>'
-      : "<p>Add your TMDB key in Settings first.</p>",
+      : "<p>" + lookupHelp("load scores") + "</p>",
   );
   const b = $("#score-start");
   if (!b) return;
@@ -161,7 +162,7 @@ async function loadScores() {
       b.textContent = "Checking " + (ok + fail + 1) + " of " + todo.length;
       if (await requestScore(path)) ok++;
       else fail++;
-      await new Promise((r) => setTimeout(r, 100));
+      await lookupPause(100);
     }
     b.textContent = "Loaded " + ok + " of " + todo.length;
     if (ui.view === origin && ["diary","watched","watch","lists"].includes(origin)) render();

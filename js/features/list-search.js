@@ -5,11 +5,12 @@ import { $, esc } from "../core/dom.js";
 import { cleanName, yearOf } from "../core/format.js";
 import { all, keyer, raw, titleKey, uniq, wlAll } from "../core/library.js";
 import { normItem, handpickedLists } from "../core/lists.js";
-import { appState, viewState } from "../core/state.js";
+import { viewState } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
 import { addToList, paintAddArea, paintListBody, showListNotice } from "./list-editor.js";
 import { recSeeds } from "./recommendations.js";
 import { tmdb } from "../services/tmdb.js";
+import { canLookUp, lookupFailed, lookupHelp, lookupPause } from "../services/film-access.js";
 
 let lSeq = 0;
 
@@ -149,8 +150,8 @@ async function loadSrc(sc) {
 
 async function listSuggest(ctx) {
   const my = ++lSeq;
-  if (!appState.config.tmdb.trim())
-    return drawAddResults("Add a TMDB API key in Settings to get suggestions.");
+  if (!canLookUp())
+    return drawAddResults(lookupHelp("get suggestions"));
   const l = handpickedLists().find((x) => x.id === ctx.id);
   if (!l) return;
   let seeds = l.items
@@ -171,7 +172,7 @@ async function listSuggest(ctx) {
     ),
   );
   if (viewState.list !== ctx || my !== lSeq) return;
-  if (!res.some(Boolean)) return drawAddResults("Couldn’t reach TMDB. Check your API key in Settings.");
+  if (!res.some(Boolean)) return drawAddResults(lookupFailed());
   const kf0 = keyer(raw().concat(l.items)),
     have = new Set(l.items.map(kf0)),
     m = new Map();
@@ -204,7 +205,7 @@ async function listSuggest(ctx) {
 async function tmdbAddSearch(q) {
   const ctx = viewState.list,
     my = ++lSeq;
-  if (!ctx || q.trim().length < 2 || !appState.config.tmdb.trim()) return;
+  if (!ctx || q.trim().length < 2 || !canLookUp()) return;
   try {
     const j = await tmdb("/search/multi", { query: q.trim(), include_adult: "false" });
     if (viewState.list !== ctx || my !== lSeq || viewState.listQuery !== q || !$("#l-res")) return;
@@ -270,7 +271,7 @@ async function pasteAdd() {
     const identify = keyer(pool), choices = new Set(local.map(identify));
     if (franchise && choices.size > 1) { miss.push(lines[n]); continue; }
     if (local.length) c = normItem(local[0]);
-    else if (appState.config.tmdb.trim() && !stop) {
+    else if (canLookUp() && !stop) {
       try {
         const j = await tmdb("/search/multi", { query: title, include_adult: "false" }),
           rs = (j.results || []).filter((r) => !r.adult && (r.media_type === "movie" || r.media_type === "tv")),
@@ -289,7 +290,7 @@ async function pasteAdd() {
       } catch (e) {
         stop = (e && e.message) || "TMDB search failed.";
       }
-      await new Promise((r) => setTimeout(r, 120));
+      await lookupPause(120);
     }
     if (viewState.list !== ctx) return;
     if (!c) {
@@ -325,8 +326,8 @@ async function pasteAdd() {
           miss.length +
           (stop ? " (" + esc(stop) + ")" : "") +
           "; they’re left in the box so you can fix them." +
-          (!appState.config.tmdb.trim()
-            ? " Add a TMDB key in Settings to look up titles that aren’t in your diary."
+          (!canLookUp()
+            ? " " + lookupHelp("find titles that aren’t in your diary")
             : "")
         : "") +
       "</p>",

@@ -1,5 +1,5 @@
-import { appState } from "../core/state.js";
 import { tmdb } from "./tmdb.js";
+import { lookupSource } from "./film-access.js";
 
 // Share short-lived requests across tabs and rerenders. Filter against the live diary afterwards.
 const requests = new Map();
@@ -25,9 +25,9 @@ async function cachedResults(path, params, id) {
   return data;
 }
 export function request(path, params = {}) {
-  if (key !== appState.config.tmdb) {
+  if (key !== lookupSource()) {
     requests.clear();
-    key = appState.config.tmdb;
+    key = lookupSource();
   }
   const id = JSON.stringify([path, params]);
   const hit = requests.get(id);
