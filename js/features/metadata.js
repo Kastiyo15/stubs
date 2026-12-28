@@ -66,7 +66,7 @@ async function enrichEntry(id, quiet, watchlistAddition = false) {
   }
 }
 
-function addWl(c) {
+function addWl(c, { undo = !editor.sheetKind } = {}) {
   if (libraryMatch(c, raw())) { toast("Already in your library."); return false; }
   const e = {
     ...candidateTitle(c),
@@ -76,7 +76,7 @@ function addWl(c) {
   };
   if (!saveEntry(e)) return false;
   const saved = appState.store.entries.find((x) => x.id === e.id);
-  if (!editor.sheetKind) {
+  if (undo) {
     const msg = $("#change-undo");
     viewState.undoTime = Date.now();
     msg.hidden = false;

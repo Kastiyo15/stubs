@@ -82,6 +82,7 @@ function closeSheet() {
   $("#fab").inert = false;
   editor.draft = null;
   editor.detail = null;
+  editor.suggestion = null;
   editor.episodeDraft = null;
   editor.person = null;
   editor.collection = null;
@@ -102,9 +103,9 @@ function openEntryWithCollectionReturn(open) {
   editor.lastFocus = null;
   closeSheet();
   const result = open();
-  if (point && editor.sheetKind === "entry") {
-    editor.collectionReturn = point;
-    editor.lastFocus = origin;
+  if (editor.sheetKind === "entry") {
+    if (point) editor.collectionReturn = point;
+    if (origin?.isConnected) editor.lastFocus = origin;
   }
   return result;
 }
@@ -137,12 +138,15 @@ function requestClose() {
     );
     return;
   }
+  const returnTo = editor.sheetKind === "detail" && !trail.length ? editor.suggestion?.opts.returnTo : null;
   closeEntryOrReturn();
+  returnTo?.();
 }
 
 function saveTrail() {
   trail.push({
     id: editor.detail?.id,
+    suggestion: editor.sheetKind === "detail" ? editor.suggestion : null,
     refocus: editor.sheetKind === "detail" && document.activeElement?.matches("[data-open-collection]") ? "[data-open-collection]" : undefined,
     kind: editor.sheetKind,
     collection: editor.sheetKind === "collection" ? captureCollectionPanel() : undefined,
@@ -166,7 +170,7 @@ function trailBack() {
   if (!prev) return;
   if (prev.kind === "person") openPerson(prev.name, prev.field, prev);
   else if (prev.kind === "collection" && prev.collection) openCollectionDetail(prev.collection.id, { restore: prev.collection });
-  else openDetail(prev.id, { refocus: prev.refocus });
+  else openDetail(prev.id, { refocus: prev.refocus, suggestion: prev.suggestion ?? null });
   sBody().scrollTop = prev.scroll;
   if (prev.kind === "detail" && $("#detail-extra"))
     $("#detail-extra").dataset.restore = prev.scroll;

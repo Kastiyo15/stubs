@@ -48,7 +48,7 @@ async function personCredits(name, role, id) {
     .map(c => fromResult(c, c.media_type === "tv" ? "tv" : "film"));
 }
 
-function tonight() {
+function tonight({ choices: restoredChoices } = {}) {
   const sv = services(), library = raw(), savedPool = library.filter(e=>e.wl), connected = !!appState.config.tmdb.trim();
   const collections = collectionSnapshot(library).collections;
   const franchises = availableFranchises(library);
@@ -191,6 +191,43 @@ function tonight() {
     if(!connected)$("#pick-src").value="wl";updateKind();updateScore();changed();
   };
   const taste = profile();
+  const paint = (choices, previous) => {
+    result.innerHTML =
+      choices
+        .map((c, i) =>
+          `<button class="tool-row" data-pick="${i}">${thumb(c)}<span>${esc(c.title)}<small>${c.wl ? "Watchlist" : "Discover"} · ${c.kind === "tv" ? "TV" : "Film"} · ${esc(c.year || "")}</small></span></button>`,
+        )
+        .join("") +
+      (choices.length > 1 ? '<button class="btn pri sm" id="decide">Pick for me</button>' : "");
+    result.querySelectorAll(".tool-row").forEach((row, i) => {
+      const y = previous ? previous.top - row.getBoundingClientRect().top : 8;
+      tween(
+        row,
+        [
+          { opacity: previous ? 1 : 0.35, translate: "0 " + y + "px", scale: ".97" },
+          { opacity: 1, translate: "0 0", scale: "1" },
+        ],
+        "--card-time",
+        i * 55,
+      );
+      if (previous) {
+        row.focus({ preventScroll: true });
+        row.classList.add("tonight-winner");
+      }
+    });
+    result
+      .querySelectorAll("[data-pick]")
+      .forEach((b) => (b.onclick = () => suggestionInfo(choices[b.dataset.pick].wl ? candidateFromItem(choices[b.dataset.pick]) : choices[b.dataset.pick], { repeat: tonight, redraw: tonight, returnTo: () => tonight({ choices }) })));
+    if ($("#decide"))
+      $("#decide").onclick = () => {
+        const winner = Math.floor(Math.random() * choices.length);
+        paint(
+          [choices[winner]],
+          result.querySelectorAll(".tool-row")[winner].getBoundingClientRect(),
+        );
+      };
+  };
+  if (restoredChoices?.length) { paint(restoredChoices); button.textContent = "Try another selection"; }
   button.onclick = async () => {
     const run = ++version, active = () => run === version && result.isConnected && result.closest("dialog")?.open;
     const f = read(); previous=f;
@@ -312,42 +349,6 @@ function tonight() {
       if(!active())return;
       const rows=interleavePicks(jobs[0].value||[],jobs[1].value||[],LIMIT);
       if(!rows.length)throw Error(jobs.find(j=>j.status==="rejected")?.reason?.message||"No matches found. Try loosening a filter or changing the source.");
-      const paint = (choices, previous) => {
-        result.innerHTML =
-          choices
-            .map((c, i) =>
-              `<button class="tool-row" data-pick="${i}">${thumb(c)}<span>${esc(c.title)}<small>${c.wl ? "Watchlist" : "Discover"} · ${c.kind === "tv" ? "TV" : "Film"} · ${esc(c.year || "")}</small></span></button>`,
-            )
-            .join("") +
-          (choices.length > 1 ? '<button class="btn pri sm" id="decide">Pick for me</button>' : "");
-        result.querySelectorAll(".tool-row").forEach((row, i) => {
-          const y = previous ? previous.top - row.getBoundingClientRect().top : 8;
-          tween(
-            row,
-            [
-              { opacity: previous ? 1 : 0.35, translate: "0 " + y + "px", scale: ".97" },
-              { opacity: 1, translate: "0 0", scale: "1" },
-            ],
-            "--card-time",
-            i * 55,
-          );
-          if (previous) {
-            row.focus({ preventScroll: true });
-            row.classList.add("tonight-winner");
-          }
-        });
-        result
-          .querySelectorAll("[data-pick]")
-          .forEach((b) => (b.onclick = () => suggestionInfo(choices[b.dataset.pick].wl ? candidateFromItem(choices[b.dataset.pick]) : choices[b.dataset.pick], { repeat: tonight, redraw: tonight })));
-        if ($("#decide"))
-          $("#decide").onclick = () => {
-            const winner = Math.floor(Math.random() * choices.length);
-            paint(
-              [choices[winner]],
-              result.querySelectorAll(".tool-row")[winner].getBoundingClientRect(),
-            );
-          };
-      };
       paint(rows);
       button.textContent = "Try another selection";
     } catch (error) {

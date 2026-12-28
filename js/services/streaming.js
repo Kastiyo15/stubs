@@ -62,10 +62,10 @@ async function showProviders(e) {
   box.innerHTML = '<span class="lab">Where to watch</span><p class="hint loading">Checking…</p>';
   try {
     const d = await loadProviders(e.kind, e.tmdb);
-    if (editor.sheetKind !== "detail" || !editor.detail || editor.detail.id !== e.id) return;
+    if (!box.isConnected || editor.sheetKind !== "detail" || editor.detail !== e) return;
     box.innerHTML = provHtml(d);
   } catch (err) {
-    if (editor.sheetKind === "detail" && editor.detail && editor.detail.id === e.id)
+    if (box.isConnected && editor.sheetKind === "detail" && editor.detail === e)
       box.innerHTML =
         '<span class="lab">Where to watch</span><p class="hint err">' +
         esc((err && err.message) || "Couldn’t load.") +

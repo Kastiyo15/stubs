@@ -62,6 +62,7 @@ const editor = {
   collection: null,
   collectionReturn: null,
   detail: null,
+  suggestion: null,
 };
 
 const syncState = { message: "", failed: false, remoteBytes: null };

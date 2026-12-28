@@ -1,3 +1,5 @@
+import { suggestionPreview } from "../core/suggestion-preview.js";
+import { handleSuggestionDetail, previewActions, recommendationMarkup, suggestionListItem, updateSuggestion } from "./suggestion-details.js";
 import { refreshTitleFranchises } from "./franchise-integrations.js";
 import { refreshTitleCollection } from "./collection-integrations.js";
 import { fillLocation, locationFromResult, locationText } from "../core/title-location.js";
@@ -125,36 +127,46 @@ function prow(label, vals, field) {
     : "";
 }
 
+function detailMeta(e) {
+  return [e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : e.ns ? " · " + e.ns + (e.ns === 1 ? " season" : " seasons") : "") : "Film",
+    e.year || "", e.runtime ? e.runtime + " min" : ""].filter(Boolean).join(" · ");
+}
+function aboutMarkup(e) {
+  return (e.genres.length ? '<div class="tags" style="margin:0 0 6px">' +
+    e.genres.map(g => '<span class="tag">' + esc(g) + "</span>").join("") + "</div>" : "") +
+    prow(e.kind === "tv" ? "Created by" : "Directed by", e.directors, "directors") +
+    prow("Cast", e.cast.slice(0, 8), "cast");
+}
+
 function openDetail(id, opts) {
   opts = opts || {};
-  const e = raw().find((x) => x.id === id);
+  const ctx = Object.hasOwn(opts, "suggestion") ? opts.suggestion :
+    (editor.sheetKind === "detail" && editor.detail?.id === id ? editor.suggestion : null);
+  const preview = !!ctx?.preview;
+  const e = preview ? suggestionPreview(ctx.candidate, ctx.metadata) : raw().find((x) => x.id === id);
   if (!e) return;
   const re =
       editor.sheetKind === "detail" &&
       editor.detail &&
-      editor.detail.id === id &&
+      editor.detail.id === e.id &&
       $("#sheet").classList.contains("on"),
     keep = re ? sBody().scrollTop : 0;
   if (!editor.sheetKind) {
-    editor.lastFocus = document.activeElement;
+    editor.lastFocus = opts.source?.isConnected ? opts.source : document.activeElement;
     trail.length = 0;
   }
   editor.detail = e;
+  editor.suggestion = ctx;
   editor.sheetKind = "detail";
   const p = e.bd || e.po,
     img = p ? " style=\"--img:url('" + IMG + (e.bd ? "w780" : "w500") + p + "')\"" : "";
   const kf = keyer(raw()),
-    hist = e.wl
+    hist = preview || e.wl
       ? []
       : all()
           .filter((x) => x.watched && kf(x) === kf(e))
           .sort(newestFirst);
-  const meta = [
-    e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : "") : "Film",
-    e.year || "",
-    e.runtime ? e.runtime + " min" : "",
-  ].filter(Boolean);
-  const fv = !e.wl && isFav(e),
+  const fv = !preview && !e.wl && isFav(e),
     pills = [
       e.wl ? "On your watchlist" : "",
       e.liked ? "♥ Liked viewing" : "",
@@ -184,14 +196,6 @@ function openDetail(id, opts) {
           )
           .join("")
       : "";
-  const about =
-    (e.genres.length
-      ? '<div class="tags" style="margin:0 0 6px">' +
-        e.genres.map((g) => '<span class="tag">' + esc(g) + "</span>").join("") +
-        "</div>"
-      : "") +
-    prow(e.kind === "tv" ? "Created by" : "Directed by", e.directors, "directors") +
-    prow("Cast", e.cast.slice(0, 8), "cast");
   let h =
     '<h2 class="dh"><span id="sh-title" class="sr">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
     '<div class="hero tall' +
@@ -201,12 +205,12 @@ function openDetail(id, opts) {
     '><div class="hero-t"><div><b>' +
     esc(e.title) +
     '</b><div class="hero-info"><small class="hero-m">' +
-    esc(meta.join(" · ")) +
+    esc(detailMeta(e)) +
     '</small><span class="public-score" role="status">' +
-    (e.tmdb && appState.config.tmdb.trim() ? "TMDB …" : "TMDB · Unavailable") +
+    (preview && Number(ctx.candidate.va) > 0 ? "TMDB <strong>" + Number(ctx.candidate.va).toFixed(1) + "/10</strong>" : e.tmdb && appState.config.tmdb.trim() ? "TMDB …" : "TMDB · Unavailable") +
     "</span></div></div></div></div>" +
     '<p id="detail-location" class="dmeta"' + (loc ? "" : " hidden") + ">" + esc(loc) + "</p>" +
-    (e.wl
+    (preview || e.wl
       ? ""
       : '<div class="drate">' +
         (e.rating
@@ -224,8 +228,8 @@ function openDetail(id, opts) {
     (e.kind === "film" && e.tmdb ? '<div class="detail-collection" id="detail-collection" hidden></div>' : "") +
     '<div id="detail-franchises" class="franchise-member-links" hidden></div>' +
     sec("", e.tags.length ? '<div class="frow">' + tagPills(e) + "</div>" : "") +
-    sec("Detailed ratings", !e.wl ? scoreBreakdown(e) : "") +
-    sec("", tvBlock(e)) +
+    sec("Detailed ratings", !preview && !e.wl ? scoreBreakdown(e) : "") +
+    sec("", preview ? "" : tvBlock(e)) +
     sec(
       e.wl ? "Your note" : "Your review",
       text ? '<p class="drev" id="entry-review">' + esc(text) + "</p>" : "",
@@ -235,10 +239,11 @@ function openDetail(id, opts) {
       !e.wl && e.note ? '<p class="drev" id="entry-note">' + esc(e.note) + "</p>" : "",
     ) +
     sec("Reflections", refl) +
-    sec("About", about) +
+    (preview ? '<section class="dsec" id="detail-about"' + (aboutMarkup(e) ? "" : " hidden") + '>' + '<span class="lab">About</span><div>' + aboutMarkup(e) + "</div></section>" : sec("About", aboutMarkup(e))) +
+    recommendationMarkup(ctx) +
     (e.tmdb && appState.config.tmdb.trim()
       ? '<section class="dsec" id="d-prov">' +
-        (e.wl
+        (preview || e.wl
           ? ""
           : '<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>') +
         "</section>"
@@ -269,7 +274,7 @@ function openDetail(id, opts) {
         .join(""),
     );
   }
-  h +=
+  h += preview ? previewActions() :
     '<div class="actions"><div class="lgrp"><button class="btn" data-act="d-list" data-id="' +
     id2 +
     '" type="button" aria-label="Add to list" title="Add to list">+ List</button>' +
@@ -288,7 +293,7 @@ function openDetail(id, opts) {
         "</button>") +
     '</div><div class="grp">' +
     (e.wl
-      ? '<button class="btn" data-act="d-edit" data-id="' +
+      ? (ctx ? '<button class="btn" data-act="suggestion-watched" type="button">+ Watched</button>' : '') + '<button class="btn" data-act="d-edit" data-id="' +
         id2 +
         '" type="button">Edit</button><button class="btn pri" data-act="d-log" data-id="' +
         id2 +
@@ -338,7 +343,8 @@ function openDetail(id, opts) {
   refreshTitleCollection();
   refreshTitleFranchises();
   if ($("#detail-extra")) enhanceDetail(e);
-  if (e.wl && e.tmdb && appState.config.tmdb.trim()) showProviders(e);
+  if ((preview || e.wl || ctx) && e.tmdb && appState.config.tmdb.trim()) showProviders(e);
+  if (preview && !$("#detail-extra") && ctx.candidate.ov) hero.insertAdjacentHTML("afterend", '<p class="synopsis">' + esc(ctx.candidate.ov) + "</p>");
 }
 
 function trailerLink(d) {
@@ -356,17 +362,36 @@ async function enhanceDetail(e) {
   const box = $("#detail-extra"),
     tail = $("#detail-tail"),
     score = $("#sheet .public-score");
-  box.innerHTML = statNote("Loading title information…");
+  const ctx = editor.suggestion, preview = !!ctx?.preview;
+  const initialOverview = preview && ctx.candidate.ov ? '<p class="synopsis">' + esc(ctx.candidate.ov) + "</p>" : "";
+  const live = () => box.isConnected && editor.sheetKind === "detail" && editor.detail === e;
+  box.innerHTML = initialOverview + statNote("Loading title information…");
   try {
     const d = await mediaDetails(scorePath(e));
-    if (!box.isConnected) return;
+    if (!live()) return;
+    updateSuggestion(ctx, d);
+    if (preview) {
+      Object.assign(e, suggestionPreview(ctx.candidate, ctx.metadata));
+      const hero = $("#sheet .hero"), p = e.bd || e.po;
+      hero.classList.toggle("noimg", !p);
+      if (p) hero.style.setProperty("--img", "url('" + IMG + (e.bd ? "w780" : "w500") + p + "')");
+      const poster = hero.querySelector(".detail-poster");
+      if (poster && e.po) poster.src = IMG + "w185" + e.po;
+      else if (e.po) hero.querySelector(".hero-t").insertAdjacentHTML("afterbegin", '<img class="detail-poster" alt="" src="' + IMG + "w185" + e.po + '">');
+      hero.querySelector(".hero-t b").textContent = e.title;
+      hero.querySelector(".hero-m").textContent = detailMeta(e);
+      const about = $("#detail-about");
+      about.querySelector("div").innerHTML = aboutMarkup(e);
+      about.hidden = !aboutMarkup(e);
+    }
     refreshTitleCollection();
+    refreshTitleFranchises();
     const locMeta = locationFromResult(d);
     const locEntry = { ...e };
     fillLocation(locEntry, locMeta);
     const locLine = $("#detail-location");
     if (locLine) { locLine.textContent = locationText(locEntry); locLine.hidden = !locLine.textContent; }
-    if (editor.detail === e && editor.sheetKind === "detail") {
+    if (!preview && live()) {
       const current = appState.store.entries.find((x) => x.id === e.id);
       if (current && Number(current.u || 0) === e.u) {
         const next = norm(current);
@@ -392,8 +417,8 @@ async function enhanceDetail(e) {
       '<div class="frow">' +
       (cert ? '<span class="tag">' + esc(region + " " + cert) + "</span>" : "") +
       trailerLink(d) +
-      '<button class="btn sm" data-new="art">Change artwork</button></div>' +
-      (d.overview ? '<p class="synopsis">' + esc(d.overview) + "</p>" : "");
+      (preview ? "" : '<button class="btn sm" data-new="art">Change artwork</button>') + "</div>" +
+      (d.overview ? '<p class="synopsis">' + esc(d.overview) + "</p>" : initialOverview);
     const cast = (d.credits?.cast?.length ? d.credits.cast : d.aggregate_credits?.cast || []).slice(
       0,
       12,
@@ -425,15 +450,17 @@ async function enhanceDetail(e) {
     queueRelated(e, d, tail);
     if (box.dataset.restore) sBody().scrollTop = +box.dataset.restore;
   } catch {
-    if (!box.isConnected) return;
+    if (!live()) return;
     box.innerHTML =
-      statNote("Title information unavailable.") +
-      '<button class="btn sm" data-new="art">Change artwork</button>';
+      initialOverview + statNote("Title information unavailable.") +
+      (preview ? "" : '<button class="btn sm" data-new="art">Change artwork</button>');
     showPublicScore(e, score);
   }
 }
 
 function handleDetails(t, a) {
+  const suggestion = handleSuggestionDetail(t, a);
+  if (suggestion !== false) return suggestion;
   if (a === "d-prov" && editor.detail && editor.detail.tmdb) return showProviders(editor.detail);
   if (a === "d-list" && editor.detail) {
     const ls = handpickedLists();
@@ -455,7 +482,7 @@ function handleDetails(t, a) {
     );
   }
   if (a === "d-list-add" && editor.detail) {
-    const r = addToList(t.dataset.l, editor.detail),
+    const r = addToList(t.dataset.l, suggestionListItem(editor.suggestion, editor.detail)),
       nm = (handpickedLists().find((x) => x.id === t.dataset.l) || {}).name || "list";
     clearNotice();
     if (r === "failed") return;
@@ -470,7 +497,7 @@ function handleDetails(t, a) {
     );
   }
   if (["d-list-new","d-franchise-new"].includes(a) && editor.detail) {
-    const it = editor.detail;
+    const it = suggestionListItem(editor.suggestion, editor.detail);
     editor.lastFocus = null;
     closeSheet();
     return newList(it,{franchise:a === "d-franchise-new"});
