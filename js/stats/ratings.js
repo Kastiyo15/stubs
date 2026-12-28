@@ -1,3 +1,5 @@
+import { popup } from "../components/dialog.js";
+import { comparisonPair, comparisonGroup, comparisonSummary, comparisonPoints, signedDifference } from "./score-comparison.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { appState, ui } from "../core/state.js";
@@ -11,9 +13,9 @@ function statCompare(rated) {
   for (const e of linked) {
     const v = cachedScore(scorePath(e));
     if (!v) pending.push(e);
-    else if (v.vote_count !== 0 && v.vote_average > 0 && v.vote_average <= 10) {
-      const pub = +v.vote_average.toFixed(1);
-      pairs.push({ e, pub, mine: e.rating * 2, diff: +(e.rating * 2 - pub).toFixed(1) });
+    else {
+      const pair = comparisonPair(e, v);
+      if (pair) pairs.push(pair);
     }
   }
   let h = statNote(
@@ -66,39 +68,58 @@ function statCompare(rated) {
             "</strong></button>",
         )
         .join("") || statNote("No titles in this group.");
+    h += comparisonChart(pairs);
     h += statGrid(statPanel("You rated higher", side(1)) + statPanel("You rated lower", side(-1)));
-    h +=
-      "<h3>How your scores compare</h3>" +
-      statNote(
-        "TMDB runs left to right. Your score runs bottom to top. Dots above the diagonal are titles you rated higher.",
-      ) +
-      '<div class="stat-plot">' +
-      pairs
-        .map(({ e, pub, mine, diff }) => {
-          const label = esc(e.title) + " · You " + mine + " / TMDB " + pub;
-          return (
-            '<button title="' +
-            label +
-            '" aria-label="' +
-            label +
-            '" data-detail="' +
-            esc(e.id) +
-            '" style="left:' +
-            pub * 10 +
-            "%;bottom:" +
-            mine * 10 +
-            "%;background:" +
-            (diff > 0 ? "var(--tv)" : diff < 0 ? "#ff968e" : "var(--accent)") +
-            '"></button>'
-          );
-        })
-        .join("") +
-      "<span>0</span><span>10</span><span>10</span></div>";
   }
   return statPanel("You vs TMDB", h, true);
 }
 
+function comparisonChart(pairs) {
+  const counts = comparisonSummary(pairs);
+  const legend = [["higher", "Rated higher"], ["equal", "Same score"], ["lower", "Rated lower"]]
+    .map(([key, label]) =>
+      '<div class="comparison-key ' + key + '"><span><i aria-hidden="true"></i>' + label +
+      '</span><strong>' + statPct(counts[key], pairs.length) + '</strong><small>' +
+      counts[key] + (counts[key] === 1 ? " title" : " titles") + '</small></div>').join("");
+  const ticks = [0, 2, 4, 6, 8, 10];
+  const dots = comparisonPoints(pairs).map(({ entries, pub, mine, diff }) => {
+    const shared = entries.length > 1;
+    const score = "You " + mine.toFixed(1) + "/10 · TMDB " + pub.toFixed(1) + "/10 · Difference " + signedDifference(diff);
+    const names = entries.slice(0, 2).map(e => e.title).join(", ") +
+      (entries.length > 2 ? " +" + (entries.length - 2) + " more" : "");
+    const label = (shared ? entries.length + " titles: " : "") + names + " · " + score;
+    return '<button type="button" class="comparison-point ' + comparisonGroup(diff) + (shared ? " shared" : "") +
+      '" title="' + esc(label) + '" aria-label="' + esc(label + (shared ? ". Select to see all titles." : ". Open title.")) + '"' +
+      (shared ? ' data-comparison-ids="' + esc(JSON.stringify(entries.map(e => e.id))) + '" data-comparison-score="' + esc(score) + '"' :
+        ' data-detail="' + esc(entries[0].id) + '"') +
+      ' style="left:' + (pub * 10) + '%;bottom:' + (mine * 10) + '%"></button>';
+  }).join("");
+  return '<section class="comparison-chart"><h3>How your scores compare</h3>' +
+    statNote("Your ratings are converted to /10. The dashed line marks equal ratings; dots above it are titles you rated higher, and dots below it are titles you rated lower.") +
+    '<div class="comparison-keys">' + legend + '</div>' +
+    '<div class="comparison-frame" role="group" aria-label="Your ratings compared with TMDB from zero to ten">' +
+    '<span class="comparison-y-label">Your rating /10</span><div class="stat-plot">' +
+    '<svg class="comparison-diagonal" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path d="M0 100 L100 0" vector-effect="non-scaling-stroke"/></svg>' +
+    dots + '</div>' +
+    '<div class="comparison-y-ticks" aria-hidden="true">' + ticks.map(v => '<span style="bottom:' + v * 10 + '%">' + v + '</span>').join("") + '</div>' +
+    '<div class="comparison-x-ticks" aria-hidden="true">' + ticks.map(v => '<span style="left:' + v * 10 + '%">' + v + '</span>').join("") + '</div>' +
+    '<span class="comparison-x-label">TMDB rating /10</span></div>' +
+    '<div class="comparison-caption"><span><i aria-hidden="true"></i> Equal ratings</span><span>Hover for scores; select to view titles. Ringed dots contain multiple titles.</span></div></section>';
+}
+
 function bindCompare(rated) {
+  const entries = new Map(rated.map(e => [e.id, e]));
+  for (const point of document.querySelectorAll("#stats [data-comparison-ids]")) {
+    point.onclick = () => {
+      const rows = JSON.parse(point.dataset.comparisonIds).map(id => entries.get(id)).filter(Boolean);
+      popup(rows.length + " titles with these ratings",
+        statNote(esc(point.dataset.comparisonScore)) + rows.map(e =>
+          '<button type="button" class="tool-row" data-open-entry="' + esc(e.id) + '">' +
+          (e.po ? '<img class="tiny" loading="lazy" alt="" src="' + IMG + "w92" + e.po + '">' : "") +
+          '<span>' + esc(e.title) + '<small>' + esc(e.year || "") + '</small></span></button>').join(""));
+    };
+  }
   const btn = $("#compare-load");
   if (!btn) return;
   btn.onclick = async () => {
