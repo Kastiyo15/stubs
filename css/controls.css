@@ -269,6 +269,7 @@ details.more {
   max-width: min(90vw, 420px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
+.toast[popover] { top: auto; right: auto; margin: 0; border: 0; }
 .toast.on {
   opacity: 1;
   visibility: visible;

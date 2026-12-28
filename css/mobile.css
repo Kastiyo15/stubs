@@ -863,7 +863,7 @@
   .nav-overflow button:active {background:var(--surf-2)}
   .nav-overflow button[aria-pressed="true"]:active {background:var(--accent)}
   .headact #menu2 {display:none}
-  body:has(.nav-overflow.is-open) .toast {
-    bottom:min(calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 218px),calc(var(--mobile-viewport-height) - 100px));
+  body:has(.nav-overflow.is-open) :is(.toast, #undo-box, #change-undo) {
+    bottom:min(calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 308px),calc(var(--mobile-viewport-height) - 100px));
   }
 }

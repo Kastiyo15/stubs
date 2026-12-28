@@ -18,7 +18,8 @@ import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
-import { answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
+import { answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readGroups, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
+import { groupsHtml, initGroups, invitesHtml } from "./shared-lists.js";
 import { statNote } from "../stats/charts.js";
 
 // people: undefined until read, null when this account has no profile.
@@ -28,6 +29,9 @@ let feed, feedEnd = false, feedNote = "", shown = 6;
 const NOT_THERE = "This isn’t available. The link may be wrong, or it isn’t shared with you.";
 // recs: titles friends have sent that haven't been answered.
 let recs = [], recNote = "", recShown = 4;
+// groups: shared watchlists. groupNote is why they couldn't be read.
+const noGroups = { joined: [], invited: [] };
+let groups = noGroups, groupNote = "";
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
 const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
@@ -69,7 +73,9 @@ function html() {
   if (!people) return empty("Create a profile first", "Friends need a name to find and recognise you by. You choose what they can see.", '<button type="button" class="btn pri" id="friends-profile" data-friend="profile">Go to Profile</button>');
   const { friends, received, sent, blocked } = people;
   return '<div class="setpage">' + (received.length ? panel("fr-in", "Friend requests", list(received, "received") + '<p class="note">Accepting lets each of you see what the other shares with friends.</p>') : "") +
+    (groups.invited.length ? panel("fr-inv", "Shared watchlist invitations", invitesHtml(groups.invited) + '<p class="note">Everyone on the list will see your name, username and photo, and which titles you add.</p>') : "") +
     recsHtml() +
+    (friends.length || groups.joined.length ? panel("fr-groups", "Shared watchlists", groupNote ? '<p class="hint">' + esc(groupNote) + "</p>" : groupsHtml(groups.joined)) : "") +
     (friends.length ? panel("fr-feed", "What friends are watching", '<div id="friend-feed"></div>') : "") +
     panel("fr-find", "Find people", '<input type="text" inputmode="search" enterkeyhint="search" id="friend-q" placeholder="Name or username" aria-label="Find people by name or username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="50"><div id="friend-results" aria-live="polite"></div>') +
     panel("fr-all", "Your friends" + (friends.length ? " · " + friends.length : ""), friends.length ? list(friends, "friends", (p) => "Friends since " + esc(fmtDate(okDate(p.since)))) : '<p class="hint">No friends yet. Search for someone by name or username, or tell them yours.</p>') +
@@ -140,9 +146,10 @@ async function load() {
   let again = false;
   paint();
   try {
-    const before = changes, [next, sent] = await Promise.all([readPeople(), readRecommendations().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message }))]);
+    const before = changes, [next, sent, shared] = await Promise.all([readPeople(), readRecommendations().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message })),
+      readGroups().then((found) => ({ found }), (e) => ({ found: noGroups, note: e.message }))]);
     if (id !== cloudState().accountId || before !== changes) again = true;
-    else { people = next; owner = id; recs = next ? sent.rows : []; recNote = next && sent.note || ""; setWaiting(next ? next.received.length + recs.length : 0); }
+    else { people = next; owner = id; recs = next ? sent.rows : []; recNote = next && sent.note || ""; groups = next ? shared.found : noGroups; groupNote = shared.note || ""; setWaiting(next ? next.received.length + recs.length + groups.invited.length : 0); }
   } catch (e) { if (people === undefined) problem = e.message; }
   finally { reading = false; }
   if (again) return load();
@@ -165,7 +172,7 @@ async function check() {
 export function friendsAccountChanged() {
   const { accountId, live } = cloudState();
   if (owner !== accountId) {
-    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; groups = noGroups; groupNote = ""; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
     searchTurn++;
     forgetPeople();
     forgetTitleFriends();
@@ -369,6 +376,7 @@ function followLink() {
 }
 export function initFriends(go) {
   const el = $("#friends");
+  initGroups(() => { changes++; return load(); });
   el.addEventListener("click", async (ev) => {
     if (openTitle(ev)) return;
     const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend, id = b?.dataset.person;

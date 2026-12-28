@@ -38,4 +38,17 @@ export const sendTitle = (people, { title, kind, year, tmdb, po }, note) => call
 export const sentTo = (media, title) => callRecommend("stubs_recommended_to", { media, title });
 export const readRecommendations = async () => (await callRecommend("stubs_my_recommendations", { known: known() })).received.map((r) => ({ ...r, person: withPhoto(r.person) }));
 export const answerRecommendation = (recommendation) => callRecommend("stubs_answer_recommendation", { recommendation });
+const callGroups = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-2C");
+// joined and invited. With a title, `has` says which lists already hold it.
+export async function readGroups(media = null, title = null) {
+  const all = await callGroups("stubs_my_group_lists", { known: known(), media, title });
+  return { joined: all.joined.map((l) => ({ ...l, people: l.people.map(withPhoto) })), invited: all.invited.map((l) => ({ ...l, person: withPhoto(l.person) })) };
+}
+export async function readGroup(which) {
+  const l = await callGroups("stubs_group_list", { which, known: known() });
+  return l && { ...l, people: l.people.map(withPhoto) };
+}
+export const saveGroup = (which, name) => callGroups("stubs_group_save", { which, name });
+export const groupAct = (which, action, person = null) => callGroups("stubs_group_act", { which, action, person });
+export const groupItem = (which, { title, kind, year, tmdb, po }, present) => callGroups("stubs_group_item", { which, title: { title, kind, year, tmdb, po }, present });
 export const forgetPeople = () => photos.clear();

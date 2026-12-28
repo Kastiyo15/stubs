@@ -133,6 +133,14 @@ export function createSupabaseProvider(client, userId) {
       if (sent.error && sent.error.code !== "PGRST202") fail(sent.error, sent.status);
       const titles = (rows, who) => rows.map(({ title, kind, year, tmdb, note, sent: date, person }) => ({ [who]: person.username, title, kind, year, tmdb, note, date }));
       if (sent.data?.received.length || sent.data?.sent.length) other.recommendations = { received: titles(sent.data.received, "from"), sent: titles(sent.data.sent, "to") };
+      const groups = await client.rpc("stubs_my_group_lists", {});
+      if (groups.error && groups.error.code !== "PGRST202") fail(groups.error, groups.status);
+      for (const { id } of groups.data?.joined || []) {
+        const l = await ask(client.rpc("stubs_group_list", { which: id }));
+        if (!l) continue;
+        const who = new Map(l.people.map((p) => [p.id, p.username]));
+        (other.shared_watchlists ||= []).push({ name: l.name, people: [...who.values()], titles: l.items.map(({ title, kind, year, tmdb, added, by }) => ({ title, kind, year, tmdb, added, by: who.get(by) || null })) });
+      }
       return { ...pulled.data, preferences: settings.profile || null, other };
     },
     // One small settings row per account: { version, library, profile }.

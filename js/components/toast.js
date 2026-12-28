@@ -18,6 +18,12 @@ function toast(t) {
       ],
       "--release-time",
     );
+  // A window opened with showModal covers everything else, so the message joins it on top.
+  el.removeAttribute("popover");
+  if (el.showPopover && document.querySelector("dialog:modal")) {
+    el.setAttribute("popover", "manual");
+    el.showPopover();
+  }
   el.textContent = t;
   el.classList.add("on");
   clearTimeout(toast.t);

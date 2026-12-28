@@ -104,7 +104,7 @@
 .compare-scores { display: flex; flex-wrap: wrap; gap: 2px 14px; overflow-wrap: anywhere; }
 
 /* Recommending */
-.title-friends + #title-recommend { margin-top: 14px; }
+.title-friends + .person-acts { margin-top: 14px; }
 .rec-people { max-height: 40vh; margin: 0 0 14px; padding: 0; border: 0; overflow-y: auto; }
 .rec-person { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px dashed var(--line); cursor: pointer; }
 .rec-people legend + .rec-person { border-top: 0; }
@@ -116,3 +116,10 @@
 .rec-note { margin: 4px 0 0; white-space: pre-line; font-size: 14px; }
 .profile-log .person-acts { margin-top: 8px; }
 .profile-more + .profile-more { margin-left: 8px; }
+
+/* Shared watchlists */
+.group-people { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
+#group-q { width: 100%; }
+#group-found:not(:empty) { margin: 8px 0 18px; }
+#group-items { margin-top: 16px; }
+#group-people > .person, #group-people > .people { margin-top: 8px; }

@@ -24,6 +24,7 @@ export function showPrivacy() {
       "A link to your profile or a list only opens for people who are signed in and allowed to see it. Anyone else is told it isn’t available.",
       "Who your friends are, and who you have blocked, is stored with your account and isn’t shown to other people.",
       "A title you recommend is stored with your note until either of you leaves or you stop being friends. Your friend sees both, and you aren’t told whether they add or dismiss it.",
+      "Everyone on a shared watchlist can see its titles, who is on it and who added what. When you leave, your titles stay without your name. If the owner deletes the list, their profile or their account, it goes for everyone.",
       "Changes apply at once. Remove your profile at any time, and your library stays as it is.",
     ]) +
     part("Other services", [

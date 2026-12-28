@@ -9,6 +9,7 @@ import { raw } from "../core/library.js";
 import { editor } from "../core/state.js";
 import { okDate, okRating } from "../core/validation.js";
 import { openRecommend } from "./recommend.js";
+import { openAddToGroup } from "../pages/shared-lists.js";
 import { openPerson } from "../pages/friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { friendsOnTitle, sentTo } from "../services/friends.js";
@@ -26,7 +27,7 @@ function row(x, covered) {
 function paint(box, e, { rows, sent }) {
   const covered = !seenCheck(raw())(e);
   const next = rows.length || sent ? '<span class="lab">Friends</span>' + (rows.length ? '<ul class="title-friends">' + rows.map((x) => row(x, covered)).join("") + "</ul>" : "") +
-    (sent ? '<button type="button" class="btn sm" id="title-recommend">Recommend to a friend</button>' : "") : "";
+    (sent ? '<div class="person-acts"><button type="button" class="btn sm" id="title-recommend">Recommend to a friend</button><button type="button" class="btn sm" id="title-group">Add to a shared watchlist</button></div>' : "") : "";
   if (box.innerHTML !== next) box.innerHTML = next;
   box.hidden = !next;
 }
@@ -37,6 +38,7 @@ export async function showTitleFriends(e) {
   const kind = e.kind === "tv" ? "tv" : "film", key = accountId + kind + e.tmdb;
   box.onclick = (ev) => {
     if (ev.target.closest("#title-recommend")) return void openRecommend(e, last.sent, (sent) => { if (last.key === key) last.sent = sent; });
+    if (ev.target.closest("#title-group")) return void openAddToGroup(e);
     const b = ev.target.closest("[data-title-friend]");
     if (b) void openPerson(b.dataset.titleFriend, b.querySelector("b").textContent);
   };
