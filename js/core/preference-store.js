@@ -51,11 +51,11 @@ export function preferenceProfile(config={},storage) {
   const {preferences}=splitConfiguration(config);
   return {version:1,settings:preferences,values};
 }
-// Fill in preferences a library does not have yet. The same allowlist applies on
+// Fill in preferences a library does not have yet, or replace them all on request. The same allowlist applies on
 // the way in, so a stored profile can never write any other key.
-export function applyPreferenceProfile(profile,prefix,storage=globalThis.localStorage) {
+export function applyPreferenceProfile(profile,prefix,storage=globalThis.localStorage,replace=false) {
   for(const [key,value] of Object.entries(profile?.values||{})) {
-    if(!portable(key)||storage.getItem(prefix+key)!==null) continue;
+    if(!portable(key)||(!replace&&storage.getItem(prefix+key)!==null)) continue;
     const json=isJsonPreference(key), text=json?JSON.stringify(value):value;
     if(typeof text==="string"&&text.length<=200000) storage.setItem(prefix+key,text);
   }

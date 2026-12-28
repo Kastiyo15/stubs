@@ -5,10 +5,12 @@ import { pendingDrafts } from "../features/drafts.js";
 import { doExport } from "../features/import-export.js";
 import { footText, sync, syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
-import { paintFoot } from "./settings.js";
+import { exportAccount } from "../features/account-export.js";
+import { openSettings, paintFoot } from "./settings.js";
 import { copyRows, copyAction, watchCopy } from "../features/library-copy.js";
 import { cloudState, initCloudAccount, configureCloud, authenticateCloud,
-  checkCloud, signOutCloud, disconnectCloud, retryCloud, openAccountLibrary, closeAccountLibrary } from "../services/cloud-account.js";
+  checkCloud, signOutCloud, disconnectCloud, retryCloud, openAccountLibrary, closeAccountLibrary, cancelRecovery, changeCloudPassword,
+  requestPasswordReset, resendConfirmation, resetCloudPassword, verifyRecovery } from "../services/cloud-account.js";
 
 const button = (action, label, primary = false) =>
   '<button type="button" class="btn' + (primary ? ' pri' : '') + '" data-cloud-action="' + action + '">' + label + '</button>';
@@ -20,6 +22,41 @@ const connectForm = () => '<form data-cloud-form="connect">' +
   '<button type="submit" class="btn pri">Connect project</button></form>';
 const advanced = html => '<details class="cloud-advanced"><summary>Advanced</summary>' + html + '</details>';
 const row = (title, note, control) => '<div class="setrow"><div><b>' + title + '</b><p class="note">' + note + '</p></div>' + control + '</div>';
+const passwordForm = (kind, email, extra) => '<form data-cloud-form="' + kind + '"><input type="text" hidden autocomplete="username" value="' + esc(email) + '">' + extra +
+  field("cloud-new", "New password", 'type="password" required minlength="8" autocomplete="new-password"') +
+  field("cloud-again", "New password again", 'type="password" required autocomplete="new-password"') +
+  '<div class="cloud-actions"><button type="submit" class="btn pri">Save password</button> ' + (kind === "recover" ? button("recover-cancel", "Cancel") : "") + "</div></form>";
+// The typed password, or null after pointing out what is wrong with it.
+function newPassword(form) {
+  const again = form.querySelector("#cloud-again"), value = form.querySelector("#cloud-new").value;
+  if (value === again.value) return value;
+  again.setCustomValidity("The two passwords don’t match.");
+  again.reportValidity();
+  again.setCustomValidity("");
+  return null;
+}
+function changePasswordPanel() {
+  popup("Change password", passwordForm("change", cloudState().email, field("cloud-current", "Current password", 'type="password" required autocomplete="current-password"')) +
+    '<p class="note" id="password-note" role="status"></p>');
+  const form = tool.querySelector("form");
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const password = newPassword(form);
+    if (password === null) return;
+    const note = tool.querySelector("#password-note"), button = form.querySelector("[type=submit]");
+    button.disabled = true;
+    note.textContent = "Saving…";
+    const done = await changeCloudPassword(form.querySelector("#cloud-current").value, password);
+    if (!form.isConnected) return;
+    if (done) { tool.close(); return toast(cloudState().status); }
+    button.disabled = false;
+    note.textContent = cloudState().status || "Another account action is running. Try again in a moment.";
+  };
+}
+function forgotPassword() {
+  const input = document.getElementById("cloud-email");
+  if (input.reportValidity()) return requestPasswordReset(input.value.trim());
+}
 function body() {
   const s = cloudState();
   const message = '<p class="note" role="status" aria-live="polite">' +
@@ -32,15 +69,20 @@ function body() {
   if (!s.config) return library + '<p class="hint">Accounts aren’t set up for this copy of Stubs yet. Your diary works without one.</p>' + message +
     advanced('<p class="hint">Connect your own Supabase project. Use the public project URL and publishable key only.</p>' + connectForm());
   const project = '<p class="note">Project: ' + esc(s.config.url) + '</p>';
+  if (s.recovery) return library + row("Choose a new password", s.recovery.email ? "For " + esc(s.recovery.email) + ". Your other devices will need to sign in again. Nothing in any library changes." : "Checking your reset link…", "") +
+    (s.recovery.email ? passwordForm("recover", s.recovery.email, "") : button("recover-retry", "Try again") + " " + button("recover-cancel", "Cancel")) + message;
   if (!s.ready) return library + message + button("retry","Retry connection") + (s.library || s.signedIn ? "" : advanced(project + button("disconnect","Remove connection")));
   if (s.signedIn) return row(s.live ? "Signed in" : "Signed in · offline", esc(s.email || "Cloud account"), button("signout","Sign out")) +
+    row("Password", "Other devices need to sign in again after a change.", button("password", "Change password")) +
     (library || copyRows(row, button) + row("Account library", "Open the library stored in this account. This device’s own library stays separate.", button("open","Open account library"))) +
+    row("Your account data", "Download everything stored in your account as one file. Import it in any Stubs library to restore it.", button("export", "Download")) +
     message + advanced(project + button("check","Check database"));
   return library + '<form data-cloud-form="auth">' +
-    field("cloud-email", "Email", 'type="email" required autocomplete="email" autocapitalize="none"') +
+    field("cloud-email", "Email", 'type="email" required autocomplete="email" autocapitalize="none" value="' + esc(s.lastEmail) + '"') +
     field("cloud-password", "Password", 'type="password" required autocomplete="current-password"') +
     '<div class="cloud-actions"><button type="submit" class="btn pri" value="signin">Sign in</button> ' +
-    '<button type="submit" class="btn" value="signup">Create account</button></div></form>' + message +
+    '<button type="submit" class="btn" value="signup">Create account</button> ' + button("forgot", "Forgot password?") + '</div></form>' + message +
+    (s.unconfirmed ? button("resend", "Resend confirmation email") : "") +
     (s.library || s.config.preset ? "" : advanced(project + button("disconnect","Remove connection")));
 }
 export function cloudAccountHtml() {
@@ -55,10 +97,12 @@ export function paintAccountSync() {
 }
 let wasLive = false;
 function refresh() {
-  const { live, library } = cloudState();
+  const { live, library, signedIn, busy } = cloudState();
   if (live && !wasLive && library) void sync();
   wasLive = live;
   if (library) paintFoot();
+  const alert = document.getElementById("signin-alert");
+  if (alert) alert.hidden = !library || signedIn || busy;
   watchCopy(refresh);
   const node = document.getElementById("cloud-account-body");
   if (!node) return;
@@ -109,11 +153,16 @@ async function leaveAccount() {
 export function initCloudPanel() {
   initCloudAccount(refresh);
   const settings = document.getElementById("settings");
+  // Someone arriving from a reset link should see the form, wherever they were.
+  if (cloudState().recovery) setTimeout(() => openSettings("connections"));
   settings.addEventListener("submit", ev => {
     const type = ev.target.dataset.cloudForm;
     if (!type) return;
     ev.preventDefault();
-    if (type === "connect") configureCloud(ev.target.querySelector("#cloud-url").value, ev.target.querySelector("#cloud-key").value);
+    if (type === "recover") {
+      const password = newPassword(ev.target);
+      if (password !== null) resetCloudPassword(password);
+    } else if (type === "connect") configureCloud(ev.target.querySelector("#cloud-url").value, ev.target.querySelector("#cloud-key").value);
     else {
       const email = ev.target.querySelector("#cloud-email").value.trim();
       const pass = ev.target.querySelector("#cloud-password");
@@ -133,7 +182,8 @@ export function initCloudPanel() {
     const action = ev.target.closest("[data-cloud-action]")?.dataset.cloudAction;
     if (!action || copyAction(action)) return;
     const fn = { check: checkCloud, signout: leaveAccount, sync, open: openLibrary, close: closeAccountLibrary, disconnect: disconnectCloud,
-      retry: retryCloud, reload: () => location.reload() }[action];
+      password: changePasswordPanel, forgot: forgotPassword, resend: resendConfirmation, export: exportAccount,
+      "recover-retry": verifyRecovery, "recover-cancel": cancelRecovery, retry: retryCloud, reload: () => location.reload() }[action];
     fn?.();
   });
 }

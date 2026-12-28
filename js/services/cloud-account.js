@@ -3,6 +3,7 @@
 // so losing the connection (or an expired token) never looks like signing out.
 import { CLOUD_CONFIG_KEY, readCloudConfig, saveCloudConfig, validateCloudConfig, cloudSessionKey,
   cloudProjectRef, isDefaultProject, rememberedAccount, forgetSession } from "./cloud-config.js";
+import { changePassword, finishRecovery, openRecovery, readAuthFragment, requestReset } from "./cloud-password.js";
 import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
 import { parseLibrary } from "../core/library-scope.js";
 import { createSupabaseProvider } from "./supabase-provider.js";
@@ -14,8 +15,11 @@ const tables = ["stubs_profiles", "stubs_titles", "stubs_records", "stubs_tv_pro
 const REMOVE = "stubs:cloud:remove";
 const OFFLINE = "Can’t reach your account right now. Your library still works, and this device will reconnect by itself.";
 const KEPT = "Signed out. This browser’s copy of the account library was kept because it has changes that haven’t synced.";
+const EXPIRED = "That email link has expired or was already used. Sign in, or ask for a new link.";
 const ENDED = "Your sign-in has ended. Sign in again to reconnect.";
 let config = null, client = null, subscription = null, account = null, live = false;
+// recovery: an emailed reset link being used now, { tokens } then { client, id, email }.
+let recovery = null, unconfirmed = "", lastEmail = "";
 let status = "", busy = false, blocked = false, leaving = false, notify = () => {};
 const supported = () => location.protocol === "https:" ||
   (location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname));
@@ -24,6 +28,7 @@ export const cloudState = () => ({
   supported: supported(), config: config && { url: config.url, preset: isDefaultProject(config) },
   accountId: account?.id || "", email: account?.email || "", signedIn: !!account, live, ready: !!client, busy, status, blocked,
   library: activeLibrary && { email: activeLibrary.email },
+  recovery: recovery && { email: recovery.email || "" }, unconfirmed, lastEmail: activeLibrary?.email || lastEmail,
 });
 const returnUrl = () => location.origin + location.pathname;
 const errorMessage = (e) => {
@@ -32,7 +37,9 @@ const errorMessage = (e) => {
   if (code === "invalid_credentials") return "Email or password incorrect.";
   if (code === "email_not_confirmed") return "Confirm your email first, then sign in.";
   if (code === "email_address_not_authorized") return "This project can’t send email to that address yet. Ask the project owner to set up an email provider.";
-  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || e?.status === 429) return "Too many requests. Please wait and try again.";
+  if (code === "over_email_send_rate_limit") return "The email limit has been reached. Wait an hour, then try again.";
+  if (code === "same_password") return "That is already the password. Choose a different one.";
+  if ( code === "over_request_rate_limit" || e?.status === 429) return "Too many requests. Please wait and try again.";
   if (code === "weak_password") return "Choose a stronger password.";
   if (code === "signup_disabled") return "New accounts are disabled for this project.";
   if (e?.status === 401 || e?.status === 403) return "Access refused. Check your project configuration and account.";
@@ -43,9 +50,11 @@ async function run(action, fallback) {
   busy = true;
   status = "";
   changed();
-  try { await action(); }
+  let done = false;
+  try { await action(); done = true; }
   catch (e) { status = typeof fallback === "function" ? fallback(e) : fallback || errorMessage(e); }
   finally { busy = false; changed(); }
+  return done;
 }
 async function leave(library, notice) {
   if (leaving) return;
@@ -71,6 +80,7 @@ function applySession(event, session) {
   } else {
     live = false;
     if (account && (event === "SIGNED_OUT" || !rememberedAccount(config))) {
+      lastEmail = account.email;
       account = null;
       if (!busy) status = ENDED;
     }
@@ -108,7 +118,7 @@ async function connectClient() {
   if (code || callbackError) {
     for (const key of ["code", "error", "error_code", "error_description"]) url.searchParams.delete(key);
     history.replaceState(history.state, "", url);
-    if (callbackError) status = "Email confirmation link failed or expired. Try signing in again.";
+    if (callbackError) status = EXPIRED;
     else {
       const result = await client.auth.exchangeCodeForSession(code);
       if (result.error) status = "Could not finish confirmation on this device. If your email is confirmed, sign in with your password.";
@@ -133,9 +143,13 @@ export function initCloudAccount(onChange) {
   notify = onChange;
   if (!supported()) return;
   config = readCloudConfig();
-  const notice = takeNotice();
+  // Read and remove a link's tokens before anything else can see the address.
+  const link = readAuthFragment(location.hash || "");
+  if (link) history.replaceState(null, "", location.pathname + location.search + "#/settings");
+  if (link?.tokens && config) recovery = { tokens: link.tokens };
+  const notice = link?.failed ? EXPIRED : link?.other ? "Email confirmed. Sign in with your password." : takeNotice();
   void finishRemoval();
-  if (config) void run(connectClient).then(() => { if (notice) { status ||= notice; changed(); } });
+  if (config) void run(connectClient).then(() => recovery && verifyRecovery()).then(() => { if (notice) { status ||= notice; changed(); } });
   else if (notice) status = notice;
   window.addEventListener("online", () => { if (account && !live) void restore(); });
   window.addEventListener("storage", ev => {
@@ -163,13 +177,75 @@ export function configureCloud(url, key) {
   }
   return run(connectClient);
 }
-export function retryCloud() { return run(connectClient); }
+// The link's tokens live in memory only and are dropped once used or refused.
+export function verifyRecovery() {
+  if (!recovery?.tokens) return;
+  return run(async () => {
+    try { recovery = await openRecovery(config, recovery.tokens); }
+    catch (e) {
+      if (e?.name === "AuthRetryableFetchError" || e instanceof TypeError) throw e;
+      recovery = null;
+      throw new Error("Link refused");
+    }
+  }, (e) => (recovery ? errorMessage(e) : EXPIRED));
+}
+export function cancelRecovery() {
+  recovery = null;
+  status = "Password not changed.";
+  changed();
+}
+export function resetCloudPassword(password) {
+  if (!recovery?.client) return;
+  return run(async () => {
+    const { id, email } = recovery;
+    await finishRecovery(recovery, password);
+    recovery = null;
+    lastEmail = email;
+    if (account && account.id !== id) status = "Password changed for " + email + ". You’re still signed in as " + account.email + ".";
+    else if (account) await renewSession(email, password);
+    else status = "Password changed. Sign in with your new password.";
+  });
+}
+// The change ended this browser's own session too, so start a new one.
+async function renewSession(email, password) {
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error) { status = "Password changed. Sign in again with your new password."; return; }
+  applySession("SIGNED_IN", data.session);
+  status = "Password changed. Other devices need to sign in again.";
+}
+export function requestPasswordReset(email) {
+  if (!config || account) return;
+  return run(async () => {
+    await requestReset(config, email, returnUrl());
+    lastEmail = email;
+    status = "If " + email + " has an account, a reset link is on its way. You can open it in any browser, but only once.";
+  });
+}
+export function changeCloudPassword(current, password) {
+  if (!client || !account) return;
+  return run(async () => {
+    const { id, email } = account;
+    await changePassword(config, { id, email }, current, password);
+    await renewSession(email, password);
+  }, (e) => (e?.code === "invalid_credentials" ? "Your current password is incorrect." : errorMessage(e)));
+}
+export function resendConfirmation() {
+  if (!client || account || !unconfirmed) return;
+  return run(async () => {
+    const { error } = await client.auth.resend({ type: "signup", email: unconfirmed, options: { emailRedirectTo: returnUrl() } });
+    if (error) throw error;
+    status = "Confirmation email sent again to " + unconfirmed + ". Check your spam folder too.";
+  });
+}
+export function retryCloud() { return run(connectClient).then(() => verifyRecovery()); }
 export function authenticateCloud(action, email, password) {
   if (!client || account || !["signin", "signup"].includes(action)) return;
   return run(async () => {
     const result = action === "signup"
       ? await client.auth.signUp({ email, password, options: { emailRedirectTo: returnUrl() } })
       : await client.auth.signInWithPassword({ email, password });
+    lastEmail = email;
+    unconfirmed = result.error?.code === "email_not_confirmed" || (action === "signup" && !result.error && !result.data.session) ? email : "";
     if (result.error) throw result.error;
     applySession("SIGNED_IN", result.data.session);
     status = account ? (activeLibrary ? "Signed in. Syncing your account library." : "Signed in. Nothing has been uploaded.") :

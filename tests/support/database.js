@@ -46,17 +46,18 @@ export function clientFor(db, user, { max = 1000, before, after } = {}) {
   return {
     rpc: (name, { changes }) => answer(name, async () => (await as(`select public.${name}($1::jsonb) as r`, [JSON.stringify(changes)]))[0].r),
     from(table) {
-      let columns = "", where = [], params = [], tail = "", single = false, limit = max, verb = "select", set = "";
+      let columns = "", where = [], params = [], tail = "", skip = "", single = false, limit = max, verb = "select", set = "";
       const add = (op) => (c, v) => { params.push(v); where.push(`${c} ${op} $${params.length}`); return q; };
       const q = {
         select: (c) => (columns = c, q), eq: add("="), gt: add(">"), lte: add("<="),
-        order: (c) => (tail = " order by " + c, q), limit: (n) => (limit = Math.min(n, max), q), maybeSingle: () => (single = true, q),
+        order: (c) => (tail += (tail ? ", " : " order by ") + c, q), limit: (n) => (limit = Math.min(n, max), q),
+        range: (from, to) => (skip = " offset " + from, limit = Math.min(to - from + 1, max), q), maybeSingle: () => (single = true, q),
         insert: (row) => { verb = "insert"; params = Object.values(row).map(value); set = `(${Object.keys(row)}) values (${params.map((_, i) => "$" + (i + 1))})`; return q; },
         update: (row) => { verb = "update"; set = Object.entries(row).map(([k, v]) => { params.push(value(v)); return `${k} = $${params.length}`; }).join(); return q; },
         then: (ok, bad) => answer(verb + " " + table, async () => {
           const rows = await as(verb === "insert" ? `insert into public.${table} ${set}`
             : verb === "update" ? `update public.${table} set ${set} where ${where.join(" and ")} returning ${columns}`
-            : `select ${columns} from public.${table} where ${where.join(" and ")}${tail} limit ${limit}`, params);
+            : `select ${columns} from public.${table} where ${where.join(" and ")}${tail} limit ${limit}${skip}`, params);
           return single ? rows[0] || null : rows;
         }).then(ok, bad),
       };

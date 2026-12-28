@@ -96,6 +96,32 @@ export function createSupabaseProvider(client, userId) {
       }
       return { conflict: false, version, bytes: null };
     },
+    // Everything stored, for a full export. Changes made while reading are
+    // fetched again until nothing moved, so the file is one consistent copy.
+    async everything() {
+      let pulled = await this.pull();
+      for (let i = 0; ; i++) {
+        const next = await this.pull(pulled);
+        const settled = next.version?.rev === pulled.version?.rev;
+        pulled = next;
+        if (settled) break;
+        if (i >= 5) throw new Error("Your account is changing on another device. Try again in a moment.");
+      }
+      const { data: settings } = await this.settings(), other = {};
+      // Not used by the app today, but they are part of the account.
+      for (const [table, key] of [["stubs_profiles", "user_id"], ["stubs_titles", "title_key"], ["stubs_tv_progress", "record_id"], ["stubs_list_items", "list_id,item_id"]]) {
+        const rows = [];
+        for (;;) {
+          let query = client.from(table).select("*").eq("user_id", userId);
+          for (const column of key.split(",")) query = query.order(column);
+          const page = await ask(query.range(rows.length, rows.length + PAGE - 1));
+          rows.push(...page);
+          if (page.length < PAGE) break;
+        }
+        if (rows.length) other[table] = rows.map(({ user_id, ...row }) => row);
+      }
+      return { ...pulled.data, preferences: settings.profile || null, other };
+    },
     // One small settings row per account: { version, library, profile }.
     // `library` says whether a copy is still in progress; `profile` holds portable
     // preferences only, never credentials.

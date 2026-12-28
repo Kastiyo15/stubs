@@ -68,6 +68,8 @@ function newAction(b) {
       return tonight();
     case "backups":
       return backupPanel();
+    case "signin":
+      return openSettings("connections");
     case "conflicts":
       return showConflicts();
     case "drafts":

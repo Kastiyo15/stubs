@@ -11,30 +11,31 @@ import { keyer, norm, raw } from "../core/library.js";
 import { normList } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, viewState } from "../core/state.js";
+import { PREFIX } from "../core/library-scope.js";
+import { applyPreferenceProfile, preferenceProfile } from "../core/preference-store.js";
+import { saveCfg } from "../core/storage.js";
 import { okDate } from "../core/validation.js";
 import { toolFailure } from "./library-manager.js";
 import { saveEntry, saveList, transaction } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
 
 /* ---------- backup ---------- */
-function doExport() {
-  const payload = {
-    app: "stubs",
-    version: 3,
-    exported: new Date().toISOString(),
-    entries: raw(),
-    lists: appState.store.lists.map(normList),
-  };
+const backupFile = (content) => ({ app: "stubs", version: 3, exported: new Date().toISOString(), ...content });
+function download(payload, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
   );
-  a.download = "stubs-diary-" + today() + ".json";
+  a.download = name + "-" + today() + ".json";
   document.body.appendChild(a);
   a.click();
   a.remove();
   noteExport();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function doExport() {
+  // Preferences come from the portable allowlist, so never include keys or tokens.
+  download(backupFile({ entries: raw(), lists: appState.store.lists.map(normList), preferences: preferenceProfile(appState.config) }), "stubs-diary");
 }
 
 // Staged imports: parse and review before a single write.
@@ -86,7 +87,8 @@ function netflix(rows, us) {
 
 async function doImport(file) {
   if (!file) return;
-  if (file.size > 10 * 1024 * 1024) return toast("File exceeds 10 MB.");
+  // Spaced-out JSON is much larger than the diary it holds.
+  if (file.size > 40 * 1024 * 1024) return toast("File exceeds 40 MB.");
   try {
     const text = (await file.text()).replace(/^\ufeff/, "");
     if (/\.csv$/i.test(file.name) || file.type === "text/csv") {
@@ -111,6 +113,7 @@ async function doImport(file) {
       incoming,
       lists: Array.isArray(j.lists) ? j.lists : [],
       bad: a.length - incoming.length,
+      preferences: j?.app === "stubs" && j.preferences?.values ? j.preferences : null,
       preserveViewingIds: j?.app === "stubs" && a.every(e => typeof e?.id === "string" && e.id.trim()),
     });
   } catch {
@@ -123,7 +126,7 @@ async function doImport(file) {
   }
 }
 
-function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory = false, lists = [], bad = 0, collapsed = 0, preserveViewingIds = false }) {
+function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory = false, lists = [], bad = 0, collapsed = 0, preserveViewingIds = false, preferences = null }) {
   const cur = raw(),
     kf = keyer([...cur, ...incoming]),
     ids = new Set(cur.map((e) => e.id)),
@@ -153,10 +156,13 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
       newLists.push(normList(l));
       listIds.add(String(l.id));
     }
-  if (add.length > 3000 || newLists.length > 100 || lists.some((l) => l?.items?.length > 500))
+  // A Stubs backup must always be restorable, however large the library was.
+  const most = preserveViewingIds ? 20000 : 3000, mostLists = preserveViewingIds ? 2000 : 100;
+  const shown = preserveViewingIds ? add.slice(0, 500) : add;
+  if (add.length > most || newLists.length > mostLists || lists.some((l) => l?.items?.length > 500))
     return popup(
       "Import too large",
-      statNote("Use up to 3,000 new entries, 100 new lists and 500 titles per list."),
+      statNote("Use up to " + most.toLocaleString() + " new entries, " + mostLists.toLocaleString() + " new lists and 500 titles per list."),
     );
   const snapshot = JSON.stringify(appState.store);
   popup(
@@ -191,7 +197,7 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
           "</details>"
         : "") +
       '<div class="preview-rows">' +
-      add
+      shown
         .map(
           (e, i) =>
             '<div class="preview-item"><input type="checkbox" ' +
@@ -218,8 +224,11 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
             "</div>",
         )
         .join("") +
+      (add.length > shown.length ? "<p>And " + (add.length - shown.length).toLocaleString() + " more entries, all included.</p>" : "") +
       newLists.map((l) => "<p>List · " + esc(l.name) + "</p>").join("") +
-      '</div><button class="btn pri" id="confirm-import">Import selected</button>',
+      "</div>" +
+      (preferences ? '<label class="preview-item"><input type="checkbox" id="import-prefs"><span>Restore preferences too<small>Replaces this library’s sorting, layout, sections and discovery choices.</small></span></label>' : "") +
+      '<button class="btn pri" id="confirm-import">Import selected</button>',
   );
   if (rows) {
     $("#date-order").value = us ? "us" : "uk";
@@ -228,7 +237,9 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
       previewImport({ ...netflix(rows, us), rows, us });
     };
   }
-  $("#confirm-import").disabled = !add.length && !newLists.length;
+  const ready = () => { $("#confirm-import").disabled = !add.length && !newLists.length && !$("#import-prefs")?.checked; };
+  if (preferences) $("#import-prefs").onchange = ready;
+  ready();
   $("#confirm-import").onclick = () => {
     if (JSON.stringify(appState.store) !== snapshot) return toolFailure();
     const selected = [...tool.querySelectorAll("[data-import]:checked")].map((b) => {
@@ -236,7 +247,8 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
       return rows
         ? norm({ ...e, kind: b.parentElement.querySelector("select").value, status: "hold" })
         : e;
-    });
+    }).concat(add.slice(shown.length));
+    const restore = preferences && $("#import-prefs").checked;
     if (
       !transaction(() => {
         selected.forEach((e) => saveEntry(e, true));
@@ -244,12 +256,20 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
       }, "import")
     )
       return toolFailure();
+    if (restore) restorePreferences(preferences);
     tool.close();
     viewState.settingsBuilt = false;
     render();
-    toast("Imported " + selected.length + " entries and " + newLists.length + " lists.");
+    toast("Imported " + selected.length + " entries and " + newLists.length + " lists." + (restore ? " Reload to see every restored preference." : ""));
     if (letterboxd && selected.length) void repairImported(selected.map(e => e.id));
   };
 }
 
-export { doExport, doImport, previewImport };
+function restorePreferences(profile) {
+  try { applyPreferenceProfile(profile, PREFIX, undefined, true); } catch { toast("Some preferences couldn’t be saved."); }
+  const { region, home } = profile.settings || {};
+  appState.config = { ...appState.config, ...(/^[A-Z]{2}$/.test(region) ? { region } : {}), ...(typeof home === "boolean" ? { home } : {}) };
+  saveCfg();
+}
+
+export { backupFile, doExport, doImport, download, previewImport };
