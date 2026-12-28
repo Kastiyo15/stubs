@@ -1,17 +1,28 @@
 // Country and original language are independent. Search/discover movie rows
 // often have no country until the details endpoint is loaded; never infer it.
-const names = {};
+// Browser name lookups are slow and every page asks for the same few codes for
+// every title, so answers are kept. Codes have at most three letters.
+const names = {}, known = new Map(), codes = new Map();
 function displayName(code, type) {
+  const key = type + ":" + code;
+  if (known.has(key)) return known.get(key);
+  let name = code;
   try {
     names[type] ||= new Intl.DisplayNames(["en-GB"], { type, fallback: "code" });
-    return names[type].of(code) || code;
-  } catch { return code; }
+    name = names[type].of(code) || code;
+  } catch {}
+  known.set(key, name);
+  return name;
 }
 export function languageCode(value) {
   const code = String(value || "").trim().toLowerCase();
   if (!/^[a-z]{2,3}$/.test(code) || ["xx", "und", "mul", "mis", "zxx"].includes(code)) return "";
   // Normalize ISO 639-2 aliases (e.g. eng → en) before language matching.
-  try { return new Intl.Locale(code).language || ""; } catch { return code; }
+  if (codes.has(code)) return codes.get(code);
+  let language = code;
+  try { language = new Intl.Locale(code).language || ""; } catch {}
+  codes.set(code, language);
+  return language;
 }
 export function languageName(value) {
   const code = languageCode(value);

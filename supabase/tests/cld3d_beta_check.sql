@@ -1,0 +1,136 @@
+-- Run in the SQL Editor AFTER all four migrations, before inviting friends.
+-- Checks that accounts can't read or change each other's data. It creates two
+-- made-up accounts, tries every route between them and undoes it all, so your
+-- own data is never touched. Success = every row in the result says PASS.
+create or replace function pg_temp.stubs_beta_check() returns table (result text, checked text)
+language plpgsql as $check$
+declare
+  a constant text := 'a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1';
+  b constant text := 'b2b2b2b2-b2b2-4b2b-82b2-b2b2b2b2b2b2';
+  tables text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb;
+  done text[] := '{}';
+  snapshot constant text := 'select md5(coalesce(string_agg(x, ''|'' order by x), '''')) from (
+    select to_jsonb(t)::text x from public.stubs_records t where user_id::text = %1$L union all
+    select to_jsonb(t)::text from public.stubs_lists t where user_id::text = %1$L union all
+    select to_jsonb(t)::text from public.stubs_preferences t where user_id::text = %1$L union all
+    select to_jsonb(t)::text from public.stubs_sync_state t where user_id::text = %1$L) s';
+begin
+  select array_agg(c.relname::text order by c.relname) into tables from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname <> 'stubs_invites';
+  if coalesce(array_length(tables, 1), 0) < 9 then raise exception 'Run the four migration files first.'; end if;
+
+  /* ---------- how the tables and functions are set up ---------- */
+  select string_agg(c.relname, ', ') into bad from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and not c.relrowsecurity;
+  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Every Stubs table has row security on');
+  select string_agg(p.tablename || '.' || p.policyname, ', ') into bad from pg_policies p
+    where p.schemaname = 'public' and p.tablename like 'stubs\_%' and p.tablename <> 'stubs_invites'
+      and (p.roles <> '{authenticated}' or coalesce(p.qual, p.with_check) !~ 'uid\(\).*= user_id' or coalesce(p.with_check, p.qual) !~ 'uid\(\).*= user_id');
+  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Every rule limits people to their own rows');
+  select string_agg(p.proname, ', ') into bad from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.proname like 'stubs\_%'
+      and (has_function_privilege('anon', p.oid, 'execute')
+        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account'))
+        or (p.prosecdef and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)));
+  done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving and account deletion can be called, and only when signed in');
+
+  /* ---------- two made-up accounts, undone at the end ---------- */
+  begin
+    insert into auth.users (id, email) values (a::uuid, 'check.a@example.com'), (b::uuid, 'check.b@example.com');
+    insert into public.stubs_invites (email) values ('check.a@example.com');
+    insert into public.stubs_profiles (user_id, display_name) values (a::uuid, 'A');
+    insert into public.stubs_titles (user_id, title_key, media_type) values (a::uuid, 'k', 'film');
+    insert into public.stubs_tombstones (user_id, domain, entity_id, deleted_at) values (a::uuid, 'record', 'gone', now());
+    perform set_config('request.jwt.claim.sub', a, true), set_config('request.jwt.claims', jsonb_build_object('sub', a, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    reply := public.stubs_push('[{"c":"entries","id":"e1","base":0,"data":{"id":"e1","title":"Heat","review":"private"}},{"c":"lists","id":"l1","base":0,"data":{"id":"l1","name":"Private","items":[]}}]');
+    insert into public.stubs_preferences (user_id, preference_data) values (a::uuid, '{"version":1}');
+    select count(*) into n from public.stubs_records;
+    done := done || (case when reply #>> '{0,ok}' = 'true' and reply #>> '{1,ok}' = 'true' and n = 1 then 'PASS' else 'FAIL ' || reply::text end || '~An account can save and read its own library');
+    reset role;
+    insert into public.stubs_tv_progress (user_id, record_id) values (a::uuid, 'e1');
+    insert into public.stubs_list_items (user_id, list_id, item_id, title_key) values (a::uuid, 'l1', 'i1', 'k');
+    execute format(snapshot, a) into before;
+
+    perform set_config('request.jwt.claim.sub', b, true), set_config('request.jwt.claims', jsonb_build_object('sub', b, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    bad := null;
+    foreach tbl in array tables loop
+      execute format('select count(*) from public.%I', tbl) into n;
+      if n <> 0 then bad := concat_ws(', ', bad, tbl); end if;
+    end loop;
+    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Another account sees none of its rows, in any table');
+
+    -- Each attempt must be refused or change nothing.
+    bad := null;
+    foreach tbl in array tables loop
+      foreach attempt in array array[
+        format('update public.%I set user_id = user_id where user_id::text = %L', tbl, a),
+        format('delete from public.%I where user_id::text = %L', tbl, a),
+        format('insert into public.%I (user_id) values (%L)', tbl, a)] loop
+        begin
+          execute attempt;
+          get diagnostics n = row_count;
+          if n <> 0 then bad := concat_ws(', ', bad, split_part(attempt, ' ', 1) || ' ' || tbl); end if;
+        exception
+          when insufficient_privilege then null;
+          -- Any other error means the attempt got past the permission checks.
+          when others then bad := concat_ws(', ', bad, split_part(attempt, ' ', 1) || ' ' || tbl);
+        end;
+      end loop;
+    end loop;
+    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Another account can''t change, delete or add to its rows');
+
+    reply := public.stubs_push('[{"c":"entries","id":"e1","base":1,"data":{"id":"e1","title":"Changed"}},{"c":"lists","id":"l1","base":2,"deleted":1}]');
+    bad := null;
+    begin
+      update public.stubs_records set user_id = a::uuid, record_id = 'planted' where user_id::text = b;
+      bad := 'a row was handed over';
+    exception when insufficient_privilege then null; end;
+    begin
+      update public.stubs_sync_state set rev = 0, bytes = 0;
+      bad := concat_ws(', ', bad, 'the counters were changed');
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.stubs_delete_account();
+      bad := concat_ws(', ', bad, 'an account was deleted without a password');
+    exception when insufficient_privilege then null; end;
+    begin
+      perform 1 from public.stubs_invites;
+      bad := concat_ws(', ', bad, 'the invitation list was readable');
+    exception when insufficient_privilege then null; end;
+    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Rows can''t be handed over, limits can''t be reset, invitations stay hidden');
+
+    -- Deleting account B, with a fresh password, must not touch account A.
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', b, 'role', 'authenticated', 'amr',
+      jsonb_build_array(jsonb_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform public.stubs_delete_account();
+    reset role;
+    execute format(snapshot, a) into after;
+    select count(*) into n from auth.users where id::text in (a, b);
+    done := done || (case when before = after and n = 1 then 'PASS' else 'FAIL' end || '~After all that, the first account is exactly as it was');
+
+    perform set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '{"role":"anon"}', true);
+    set local role anon;
+    bad := null;
+    foreach attempt in array (select array_agg(format('select 1 from public.%I', t)) from unnest(tables || 'stubs_invites'::text) t)
+      || array['select public.stubs_push(''[]'')', 'select public.stubs_delete_account()'] loop
+      begin
+        execute attempt;
+        bad := concat_ws(', ', bad, attempt);
+      exception when insufficient_privilege then null; end;
+    end loop;
+    reset role;
+    done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Someone who isn''t signed in can''t read or save anything');
+    done := done || (case when public.stubs_check_invite('{"user":{"email":"Check.A@example.com"}}') = '{}'
+      and public.stubs_check_invite('{"user":{"email":"check.stranger@example.com"}}') #>> '{error,http_code}' = '403'
+      then 'PASS' else 'FAIL' end || '~The invitation check accepts invited addresses only');
+    raise exception 'undo' using errcode = 'P0U0U';
+  exception when sqlstate 'P0U0U' then null; end;
+
+  select count(*) into n from auth.users where id::text in (a, b);
+  done := done || (case when n = 0 then 'PASS' else 'FAIL' end || '~The made-up accounts are gone again');
+  return query select split_part(d, '~', 1), split_part(d, '~', 2) from unnest(done) d;
+end
+$check$;
+select * from pg_temp.stubs_beta_check();

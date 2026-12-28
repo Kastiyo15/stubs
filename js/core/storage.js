@@ -1,5 +1,6 @@
 import { splitConfiguration, joinConfiguration } from "./preference-store.js";
 import { toast } from "../components/toast.js";
+import { setImportant } from "./cached-details.js";
 import { BLANKCFG, CFG, LS } from "./constants.js";
 import { LIBRARY_KEY, libraryChanged } from "./library-scope.js";
 import { appState } from "./state.js";
@@ -93,7 +94,7 @@ function persist() {
   try {
     if (!canWriteStore()) { toast(storeWriteStatus() || "This diary cannot be saved safely."); return false; }
     const next = JSON.stringify(appState.store);
-    localStorage.setItem(LS, next);
+    setImportant(LS, next);
     baseline = next;
     refreshMySpace();
     return true;

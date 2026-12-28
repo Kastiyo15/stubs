@@ -3,6 +3,7 @@
 // between the saved diary and the last copy both sides agreed on, so an edit
 // that reached this device's storage can't be forgotten, even after a crash.
 import { countWaiting, identical, json, mergeAccount, openConflicts, outgoing } from "../core/account-merge.js";
+import { setImportant } from "../core/cached-details.js";
 import { mergeProfiles } from "../core/preference-sync.js";
 import { scopedKey } from "../core/library-scope.js";
 import { isJsonPreference, preferenceProfile, writePreference, writePreferenceRaw } from "../core/preference-store.js";
@@ -23,7 +24,7 @@ export function readConflicts() {
   } catch { return []; }
 }
 export function writeConflicts(items) {
-  if (items.length) localStorage.setItem(CONFLICTS, JSON.stringify(items));
+  if (items.length) setImportant(CONFLICTS, JSON.stringify(items));
   else if (localStorage.getItem(CONFLICTS) !== null) localStorage.removeItem(CONFLICTS);
 }
 function addConflicts(found) {

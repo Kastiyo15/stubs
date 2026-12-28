@@ -197,7 +197,7 @@ function settingsHtml() {
     '<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up missing countries, original language, genres, cast, IMDb links and artwork for linked titles (up to 200 per run).</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>' +
     "</section></div>" +
     '<div data-settings-panel="about"'+(settingsTab==="about"?"":" hidden")+'>' +
-    '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and in your account if you use one. <button type="button" class="textbtn" data-act="privacy">Privacy</button></p>' +
+    '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and in your account if you use one. <button type="button" class="textbtn" data-act="privacy">Privacy</button> · <button type="button" class="textbtn" data-act="report">Report a problem</button></p>' +
     '<div class="hl"><span>Logged</span><b>' +
     logged +
     (logged === 1 ? " viewing" : " viewings") +

@@ -19,6 +19,7 @@ import { initGestures } from "./events/gestures.js";
 import { initInputs } from "./events/inputs.js";
 import { initKeyboard } from "./events/keyboard.js";
 import { initDrafts, pendingDrafts } from "./features/drafts.js";
+import { initReport } from "./features/report.js";
 import { initSearch } from "./features/search.js";
 import { snapshot } from "./services/backups.js";
 import { offerUndo } from "./features/undo.js";
@@ -30,6 +31,7 @@ import { connectSync, initSync, startSync, sync, syncOn } from "./services/sync.
 
 import { initMySpace } from "./myspace/stubs.js";
 
+initReport();
 appState.store = loadStore();
 initMySpace();
 initRecovery();

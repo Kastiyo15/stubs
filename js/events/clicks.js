@@ -1,5 +1,6 @@
 import { openLibrary, showAccount } from "../pages/cloud-account.js";
 import { showPrivacy } from "../features/privacy.js";
+import { showReport } from "../features/report.js";
 import { skipWelcome } from "../features/welcome.js";
 import { watchedNav } from "../pages/watched.js";
 import { repairImported, reviewUnlinked } from "../features/import-repair.js";
@@ -111,6 +112,7 @@ function initClicks() {
     if (a === "welcome-skip") return skipWelcome();
     if (a === "welcome-open") return openLibrary(true);
     if (a === "privacy") return showPrivacy();
+    if (a === "report") return showReport();
 
     if (t.dataset.new) return newAction(t);
     if (t.dataset.qa !== undefined) return openQM(t);

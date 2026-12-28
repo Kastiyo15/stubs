@@ -4,6 +4,7 @@
 import { addMissing, newTombstones } from "../core/library-copy.js";
 import { wireText, wire } from "../core/wire.js";
 import { identical } from "../core/account-merge.js";
+import { setImportant } from "../core/cached-details.js";
 import { libraryPrefix } from "../core/library-scope.js";
 import { fillProfile } from "../core/preference-sync.js";
 import { applyPreferenceProfile } from "../core/preference-store.js";
@@ -42,7 +43,7 @@ export function readLocalCopy(library, storage = localStorage) {
   return { entries: v.entries, lists: v.lists || [], tomb: v.tomb || {} };
 }
 function writeLocalCopy(library, data, key = "v2", storage = localStorage) {
-  try { storage.setItem(libraryPrefix(library) + key, JSON.stringify(data)); }
+  try { setImportant(libraryPrefix(library) + key, JSON.stringify(data), storage); }
   catch { throw new CopyError("room", "This browser doesn’t have room for a second copy of the library. Your device library is unchanged."); }
 }
 function checkRoom(library, data) {

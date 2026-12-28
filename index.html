@@ -2,6 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- Only these places may supply code, styles, pictures or data. Add a host here when the app starts using one.
+         file: is for opening the app from disk. Styles need 'unsafe-inline' because cards carry their own artwork. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' file: data: https://image.tmdb.org; connect-src 'self' https://api.themoviedb.org https://www.omdbapi.com https://api.github.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
     <title>Stubs – film and TV diary</title>
     <meta name="theme-color" content="#17102A" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
