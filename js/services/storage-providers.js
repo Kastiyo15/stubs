@@ -10,9 +10,16 @@
 import { activeLibrary } from "../core/library-scope.js";
 import { githubProvider } from "./github.js";
 
+// Supplied at startup, because signing in depends on much of the app.
+let accountAccess = () => null;
+export let accountStatus = () => ({ live: false, signedIn: false });
+export function connectAccount(access, status) { accountAccess = access; accountStatus = status; }
 export function providerFor(library) {
-  // The Supabase provider is connected here once migration and sync are enabled.
-  if (library) return null;
+  if (library) {
+    // Only while signed in to the same account that owns the open library.
+    const access = accountAccess();
+    return access?.library.id === library.id && access.library.project === library.project ? access.provider : null;
+  }
   return githubProvider.configured() ? githubProvider : null;
 }
 export const activeProvider = () => providerFor(activeLibrary);

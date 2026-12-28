@@ -1,5 +1,5 @@
 // Storage provider for an account library (contract: storage-providers.js).
-// Copying a library uses it now; automatic sync connects it later.
+// Used by automatic sync and by copying a library into an account.
 import { wire, wireText as text } from "../core/wire.js";
 
 const PAGE = 500, BATCH = 200, BATCH_CHARS = 900000;
@@ -49,7 +49,10 @@ export function createSupabaseProvider(client, userId) {
               // Zero marks a cancelled upload, which is not a deletion.
               if (!row.deleted_u) continue;
               data.tomb[id] = Math.max(data.tomb[id] || 0, row.deleted_u);
-            } else rows.set(id, row[column]);
+            } else {
+              rows.set(id, row[column]);
+              delete data.tomb[id];
+            }
           }
           from = page.at(-1).rev;
         }
@@ -73,7 +76,7 @@ export function createSupabaseProvider(client, userId) {
         const name = version.lists[id] ? "lists" : "entries";
         changes.push({ c: name, id, base: version[name][id] || 0, deleted: Math.floor(time) });
       }
-      return this.apply(changes, version);
+      return { sent: changes.length, ...(await this.apply(changes, version)) };
     },
     // Send prepared changes in batches. `onBatch(sent)` may return false to stop
     // between batches; everything already sent stays saved.

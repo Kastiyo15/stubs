@@ -30,6 +30,7 @@ import { appState, editor, ui, viewState } from "../core/state.js";
 import { artwork } from "../features/artwork-editor.js";
 import { backupPanel } from "../features/backup-panel.js";
 import { calendarShows, nextEpisode } from "../features/continue-watching.js";
+import { showConflicts } from "../features/sync-conflicts.js";
 import { draftPanel } from "../features/drafts.js";
 import { handleEpisodes } from "../features/episodes.js";
 import { doExport } from "../features/import-export.js";
@@ -67,6 +68,8 @@ function newAction(b) {
       return tonight();
     case "backups":
       return backupPanel();
+    case "conflicts":
+      return showConflicts();
     case "drafts":
       return draftPanel();
     case "services":

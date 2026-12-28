@@ -23,8 +23,10 @@ import { initSearch } from "./features/search.js";
 import { snapshot } from "./services/backups.js";
 import { offerUndo } from "./features/undo.js";
 import { paintFoot } from "./pages/settings.js";
+import { accountAccess, cloudState } from "./services/cloud-account.js";
+import { connectAccount } from "./services/storage-providers.js";
 import { initWrites } from "./services/writes.js";
-import { connectSync, initSync, sync, syncOn } from "./services/sync.js";
+import { connectSync, initSync, startSync, sync, syncOn } from "./services/sync.js";
 
 import { initMySpace } from "./myspace/stubs.js";
 
@@ -53,6 +55,7 @@ window.addEventListener("online", () => {
 
 // Wire dependencies before registering UI events or running the initial sync.
 connectSync(render, paintFoot);
+connectAccount(accountAccess, cloudState);
 initWrites(offerUndo);
 initPagination();
 initFilters();
@@ -91,7 +94,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
 $("#app").inert = false;
 initNavigation();
 
-initStoreCoordination(sync, message => {
+initStoreCoordination(startSync, message => {
   const node = $("#store-guard");
   node.hidden = !message;
   node.textContent = message;

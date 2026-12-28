@@ -3,6 +3,7 @@
 // closing the page, losing the connection or a failed request can be resumed.
 import { addMissing, newTombstones } from "../core/library-copy.js";
 import { wireText, wire } from "../core/wire.js";
+import { identical } from "../core/account-merge.js";
 import { libraryPrefix } from "../core/library-scope.js";
 import { applyPreferenceProfile } from "../core/preference-store.js";
 
@@ -58,6 +59,35 @@ function applyExtras(library, profile, keys = {}) {
     for (const name of ["tmdb", "omdb"]) if (keys[name] && !next[name]) next[name] = keys[name];
     if (Object.keys(next).length) localStorage.setItem(prefix + "cfg", JSON.stringify(next));
   } catch {} // Preferences are a convenience; the diary itself is already safe.
+}
+
+/* ---------- removing this browser's copy ---------- */
+function lastSynced(library) {
+  return new Promise((resolve) => {
+    const open = indexedDB.open("stubs-sync-baseline@" + library.project + "." + library.id, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("bases");
+    open.onerror = () => resolve(null);
+    open.onsuccess = () => {
+      const db = open.result, request = db.transaction("bases").objectStore("bases").get(JSON.stringify(["supabase", library.id]));
+      const finish = () => { db.close(); resolve(request.result?.data || null); };
+      request.onsuccess = finish;
+      request.onerror = finish;
+    };
+  });
+}
+// Removes the copy only if the account already has everything in it. Resolves
+// true when it is gone (or never existed), false when it was kept.
+export async function removeLocalCopy(library, storage = localStorage) {
+  const prefix = libraryPrefix(library), keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((k) => k?.startsWith(prefix));
+  if (!keys.length) return true;
+  if (keys.some((k) => k === prefix + "conflicts" || k.startsWith(prefix + "draft-"))) return false;
+  try {
+    const local = readLocalCopy(library, storage), synced = local && await lastSynced(library);
+    if (local && !(synced && identical(local, synced))) return false;
+  } catch { return false; }
+  for (const k of keys) storage.removeItem(k);
+  for (const name of ["stubs-history", "stubs-sync-baseline"]) indexedDB.deleteDatabase(name + "@" + library.project + "." + library.id);
+  return true;
 }
 
 /* ---------- account state ---------- */

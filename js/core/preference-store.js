@@ -8,6 +8,7 @@ const jsonKeys=new Set(["discoverPreferences","discoverKind","sections","hiddenC
 const rawPattern=/^(pageSize|watchSize):(grid|list|poster)$/;
 const jsonPattern=/^(watchedPageSize|listPageSize):(grid|list|poster)$|^(listSort|franchiseOrder):.{1,512}$|^services-[A-Za-z]{2}$/;
 const portable=key=>rawKeys.has(key)||jsonKeys.has(key)||rawPattern.test(key)||jsonPattern.test(key);
+export const isJsonPreference=key=>jsonKeys.has(key)||jsonPattern.test(key);
 export function readPreferenceRaw(key, fallback=null, storage) {
   try { return (storage??globalThis.localStorage)?.getItem(PREFIX+key) ?? fallback; } catch {return fallback;}
 }
@@ -42,7 +43,7 @@ export function preferenceProfile(config={},storage) {
       if(!portable(key)) continue;
       const value=storage.getItem(full);
       if(typeof value!=="string"||value.length>200000) continue;
-      if(jsonKeys.has(key)||jsonPattern.test(key)) {
+      if(isJsonPreference(key)) {
         try {values[key]=JSON.parse(value);}catch{}
       } else values[key]=value;
     }
@@ -55,7 +56,7 @@ export function preferenceProfile(config={},storage) {
 export function applyPreferenceProfile(profile,prefix,storage=globalThis.localStorage) {
   for(const [key,value] of Object.entries(profile?.values||{})) {
     if(!portable(key)||storage.getItem(prefix+key)!==null) continue;
-    const json=jsonKeys.has(key)||jsonPattern.test(key), text=json?JSON.stringify(value):value;
+    const json=isJsonPreference(key), text=json?JSON.stringify(value):value;
     if(typeof text==="string"&&text.length<=200000) storage.setItem(prefix+key,text);
   }
 }

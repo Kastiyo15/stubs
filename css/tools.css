@@ -352,3 +352,40 @@ html:has(#tools[open]) {
 .backup-row { flex-wrap:wrap; }
 .backup-row > span { flex:1 0 100%; }
 #restore-confirm { display:block; margin-top:6px; width:100%; }
+.conflict {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.conflict h3 {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.conflict-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.conflict-side {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.conflict-side dl {
+  margin: 8px 0 0;
+}
+.conflict-side dt {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.conflict-side dd {
+  margin: 0 0 8px;
+  max-height: 11em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.conflict > .cloud-actions {
+  margin-top: 12px;
+}

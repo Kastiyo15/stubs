@@ -1,4 +1,11 @@
+import { popup, tool } from "../components/dialog.js";
+import { toast } from "../components/toast.js";
 import { esc } from "../core/dom.js";
+import { pendingDrafts } from "../features/drafts.js";
+import { doExport } from "../features/import-export.js";
+import { footText, sync, syncNow } from "../services/sync.js";
+import { statNote } from "../stats/charts.js";
+import { paintFoot } from "./settings.js";
 import { copyRows, copyAction, watchCopy } from "../features/library-copy.js";
 import { cloudState, initCloudAccount, configureCloud, authenticateCloud,
   checkCloud, signOutCloud, disconnectCloud, retryCloud, openAccountLibrary, closeAccountLibrary } from "../services/cloud-account.js";
@@ -20,8 +27,8 @@ function body() {
   if (!s.supported) return '<p class="hint">Cloud accounts require the hosted HTTPS app (or localhost). Local diary features still work.</p>';
   if (s.blocked) return message + button("reload", "Reload page");
   const library = s.library ? row("Account library open", esc(s.library.email || "Cloud account") +
-    ". Changes made here stay in this browser until automatic sync arrives. This device’s own library is separate and unchanged.",
-    button("close", "Use this device’s library")) : "";
+    ". Changes sync with your account by themselves. This device’s own library is separate and unchanged.",
+    button("close", "Use this device’s library")) + row("Sync", '<span id="account-sync-status">' + esc(footText()) + "</span>", button("sync", "Sync now")) : "";
   if (!s.config) return library + '<p class="hint">Accounts aren’t set up for this copy of Stubs yet. Your diary works without one.</p>' + message +
     advanced('<p class="hint">Connect your own Supabase project. Use the public project URL and publishable key only.</p>' + connectForm());
   const project = '<p class="note">Project: ' + esc(s.config.url) + '</p>';
@@ -38,10 +45,20 @@ function body() {
 }
 export function cloudAccountHtml() {
   return '<section class="panel setsec" id="cloud-account" aria-labelledby="s-cloud"><h2 id="s-cloud">Cloud account · preview</h2>' +
-    '<p class="hint">Account actions apply immediately. You can copy a library into your account now. Automatic sync isn’t on yet, so later edits aren’t uploaded by themselves.</p>' +
+    '<p class="hint">Account actions apply immediately. An open account library syncs by itself on every device where you are signed in. This device’s own library is never uploaded unless you copy it.</p>' +
     '<div id="cloud-account-body">' + body() + '</div></section>';
 }
+// Sync status changes often; update only that line so a form keeps its focus.
+export function paintAccountSync() {
+  const node = document.getElementById("account-sync-status");
+  if (node && node.textContent !== footText()) node.textContent = footText();
+}
+let wasLive = false;
 function refresh() {
+  const { live, library } = cloudState();
+  if (live && !wasLive && library) void sync();
+  wasLive = live;
+  if (library) paintFoot();
   watchCopy(refresh);
   const node = document.getElementById("cloud-account-body");
   if (!node) return;
@@ -73,6 +90,22 @@ async function openLibrary() {
     "A copy to this account hasn’t finished, so some titles may be missing. Open what has arrived so far?"))
     await openAccountLibrary(true);
 }
+async function leaveAccount() {
+  if (!cloudState().library) return signOutCloud(true);
+  // Sync waits while a window is open, so check first and ask afterwards.
+  toast("Checking that everything has synced…");
+  const synced = await syncNow(), drafts = pendingDrafts().length;
+  if (!cloudState().library) return;
+  const choices = '<p class="note" id="leave-note" role="status"></p><div class="cloud-actions">';
+  if (synced && !drafts) popup("Sign out?", statNote("Everything in this library is in your account. Its copy, including any API keys entered in it, is removed from this browser and downloads again when you sign in. This device’s own library is not touched.") +
+    choices + '<button type="button" class="btn pri" id="leave-go">Sign out</button> <button type="button" class="btn" id="leave-stay">Cancel</button></div>');
+  else popup("Some changes haven’t synced", statNote(esc(drafts && synced ? "There are unfinished entries in this library." : footText())) +
+    statNote("Stay signed in to let them sync. If you sign out now, this browser keeps its copy of the library so nothing is lost. Anyone using this browser profile could read it.") +
+    choices + '<button type="button" class="btn pri" id="leave-stay">Stay signed in</button> <button type="button" class="btn" id="leave-export">Download backup</button> <button type="button" class="btn" id="leave-go">Sign out and keep this copy</button></div>');
+  document.getElementById("leave-stay").onclick = () => tool.close();
+  if (document.getElementById("leave-export")) document.getElementById("leave-export").onclick = doExport;
+  document.getElementById("leave-go").onclick = () => { tool.close(); void signOutCloud(synced && !drafts); };
+}
 export function initCloudPanel() {
   initCloudAccount(refresh);
   const settings = document.getElementById("settings");
@@ -99,9 +132,7 @@ export function initCloudPanel() {
   settings.addEventListener("click", ev => {
     const action = ev.target.closest("[data-cloud-action]")?.dataset.cloudAction;
     if (!action || copyAction(action)) return;
-    if (action === "signout" && cloudState().library && !window.confirm(
-      "Sign out and close this account’s library? Changes made in it haven’t been uploaded. It stays in this browser and opens again when you sign in to this account. Export a backup first if other people use this device.")) return;
-    const fn = { check: checkCloud, signout: signOutCloud, open: openLibrary, close: closeAccountLibrary, disconnect: disconnectCloud,
+    const fn = { check: checkCloud, signout: leaveAccount, sync, open: openLibrary, close: closeAccountLibrary, disconnect: disconnectCloud,
       retry: retryCloud, reload: () => location.reload() }[action];
     fn?.();
   });

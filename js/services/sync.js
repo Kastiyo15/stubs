@@ -4,12 +4,13 @@ import { sig } from "../core/merge.js";
 import { mergeForSync } from "../core/sync-conflicts.js";
 import { getSyncBaseline, putSyncBaseline } from "./sync-baseline.js";
 
-import { appState, syncState } from "../core/state.js";
+import { appState, editor, syncState, ui, viewState } from "../core/state.js";
 import { canWriteStore, storeWriteStatus, persist } from "../core/storage.js";
 
 import { snapshot } from "./backups.js";
 import { activeLibrary } from "../core/library-scope.js";
-import { activeProvider } from "./storage-providers.js";
+import { accountStatus, activeProvider } from "./storage-providers.js";
+import { accountBaselineKey, forgetBase, loadBase, readConflicts, syncAccount, waiting } from "./account-sync.js";
 
 // Bind UI callbacks once at startup. Network and merge code know nothing about pages.
 let render, paintFoot;
@@ -30,7 +31,7 @@ function syncOn() {
 function markDirty() {
   snapshot(appState.store);
   revision++;
-  dirty = syncOn();
+  dirty = activeLibrary ? true : syncOn();
   paintFoot();
 }
 
@@ -39,6 +40,7 @@ let revision = 0;
 async function sync() {
   const provider = activeProvider();
   if (!provider || !canWriteStore()) return;
+  if (activeLibrary) return syncLibrary(provider);
   if (syncing) {
     again = true;
     return;
@@ -116,15 +118,81 @@ async function sync() {
   }
 }
 
-function schedule() {
+function schedule(delay = 1800) {
   clearTimeout(syncTimer);
   if (syncOn())
-    syncTimer = setTimeout(() => sync(), 1800);
+    syncTimer = setTimeout(() => {
+      // Out of sight with nothing to send: reopening the page syncs instead.
+      if (!activeLibrary || !document.hidden || waiting()) sync();
+    }, delay);
+}
+
+// Account libraries: errors retry by themselves, waiting longer each time.
+const RETRY = 15000, RETRY_MAX = 300000, POLL = 60000;
+let retry = 0;
+const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+// Saving these forms replaces a whole entry or list, so nothing may change underneath.
+const editing = () => !!editor.draft || !!editor.episodeDraft || !!document.querySelector("#tools")?.open || (ui.view === "settings" && !!viewState.settingsDirty);
+async function syncLibrary(provider) {
+  if (syncing) { again = true; return; }
+  clearTimeout(syncTimer);
+  if (editing()) return schedule(3000);
+  syncing = true;
+  again = false;
+  paintFoot();
+  let next = POLL;
+  try {
+    const result = await syncAccount(provider, { busy: editing, render, valid: () => activeProvider()?.baselineKey() === provider.baselineKey() });
+    dirty = result !== "done" || waiting() !== 0;
+    if (result === "done") {
+      syncState.message = "Synced at " + clock() + ".";
+      syncState.failed = false;
+      retry = 0;
+    }
+    if (dirty) next = result === "done" ? 1800 : 3000;
+  } catch (e) {
+    dirty = waiting() !== 0;
+    syncState.message = e?.message || "Sync failed.";
+    if (!syncState.failed && navigator.onLine !== false) toast("Couldn’t sync. Your changes are saved here and will be retried.");
+    syncState.failed = true;
+    next = retry = Math.min(retry * 2 || RETRY, RETRY_MAX);
+  } finally {
+    syncing = false;
+    paintFoot();
+  }
+  if (again && !syncState.failed) next = Math.min(next, 1800);
+  schedule(next);
+}
+// This tab can now edit. Another one may have synced since it was opened.
+function startSync() {
+  if (activeLibrary) forgetBase();
+  return sync();
+}
+// Used before signing out. True only when the account has everything.
+async function syncNow() {
+  for (let i = 0; i < 100 && syncing; i++) await new Promise((done) => setTimeout(done, 100));
+  await sync();
+  return syncOn() && !syncing && !syncState.failed && waiting() === 0 && !readConflicts().length;
+}
+// What an account library should say, and whether that needs attention.
+function libraryStatus() {
+  const n = waiting(), left = n ? " " + count(n, "change", "changes") + " waiting." : "";
+  const { live, signedIn } = accountStatus();
+  if (syncing) return { text: "Syncing with your account…", show: true };
+  if (!signedIn) return { text: "Sign in again to sync." + left, show: true, alert: true };
+  if (!live && navigator.onLine !== false) return { text: "Connecting to your account…" + left, show: !!left };
+  if (navigator.onLine === false) return { text: "Offline." + (left || " Changes will sync when you reconnect."), show: !!left };
+  if (syncState.failed) return { text: "⚠ " + syncState.message + left + " Trying again automatically.", show: true, alert: true };
+  return { text: left.trim() || syncState.message || "Connecting to your account…", show: !!left };
 }
 
 function footText() {
   if(storeWriteStatus(false)) return storeWriteStatus(false);
-  if (activeLibrary) return "Account library. Saved on this device only until cloud sync arrives.";
+  if (activeLibrary) {
+    const n = readConflicts().length;
+    return libraryStatus().text + (n ? " " + count(n, "title needs", "titles need") + " your choice." : "");
+  }
   if (!syncOn()) return "Saved on this device only. Add a GitHub token in Settings to sync.";
   if (syncing) return "Syncing with " + activeProvider().label + "…";
   if (syncState.failed) return syncState.message;
@@ -133,8 +201,10 @@ function footText() {
 
 function initSync() {
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) sync();
+    // An account also gets anything unsent before the page is put away.
+    if (!document.hidden || (activeLibrary && waiting())) sync();
   });
+  if (activeLibrary) loadBase(accountBaselineKey(activeLibrary.id)).then(() => { dirty = waiting() !== 0; paintFoot(); });
 }
 
-export { connectSync, dirty, syncing, footText, initSync, markDirty, schedule, sync, syncOn };
+export { connectSync, dirty, syncing, footText, initSync, markDirty, schedule, startSync, sync, syncNow, syncOn, libraryStatus };

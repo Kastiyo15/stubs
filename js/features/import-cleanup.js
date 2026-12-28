@@ -6,11 +6,12 @@ import { canWriteStore } from "../core/storage.js";
 import { render } from "../core/navigation.js";
 import { stageCleanup } from "../core/import-cleanup.js";
 import { transaction, saveEntry } from "../services/writes.js";
+import { activeLibrary } from "../core/library-scope.js";
 import { syncOn } from "../services/sync.js";
 
 export function previewCleanup(plan) {
   // This targeted tool is intentionally restricted to local diaries.
-  if (syncOn()) return toast("This repair file is for local-only diaries. No changes made.");
+  if (syncOn() || activeLibrary) return toast("This repair file is for local-only diaries. No changes made.");
   if (!canWriteStore()) return toast("Close other Stubs tabs and reload before applying the repair.");
   const stage = () => stageCleanup(plan, appState.store, editor.draft?.id);
   const result = stage();

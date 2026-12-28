@@ -24,7 +24,7 @@ await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];
 export const open = async (dump) => { const db = await PGlite.create({ loadDataDir: dump }); opened.push(db); return db; };
-test.after(() => Promise.all(opened.map((db) => db.close())));
+test.after(() => Promise.all(opened.map((db) => db.closed || db.close())));
 
 // The few query-builder calls the provider makes, run as that signed-in user.
 // `max` imitates Supabase's cap on rows per response.

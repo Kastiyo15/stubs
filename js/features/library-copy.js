@@ -155,7 +155,7 @@ async function start(current, takeOver = false) {
     message = "Copied and checked. You can run this again later to add anything new.";
     if (watching()) {
       popup("Your library is in your account", statNote(plural(result.copied, "item") + " copied and checked against your account. This device’s own library is unchanged.") +
-        statNote("Until automatic sync arrives, keep logging in this device’s library. Then preview another copy to add anything new.") +
+        statNote("Open the account library and use it from now on. It syncs by itself on every device where you sign in. This device’s own library does not.") +
         '<button type="button" class="btn pri" id="copy-open">Open account library</button>');
       $("#copy-open").onclick = () => { tool.close(); void openAccountLibrary(); };
     }

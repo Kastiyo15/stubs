@@ -4,12 +4,16 @@
 import { CLOUD_CONFIG_KEY, readCloudConfig, saveCloudConfig, validateCloudConfig, cloudSessionKey,
   cloudProjectRef, isDefaultProject, rememberedAccount, forgetSession } from "./cloud-config.js";
 import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
+import { parseLibrary } from "../core/library-scope.js";
 import { createSupabaseProvider } from "./supabase-provider.js";
-import { prepareLocalCopy, readLocalCopy } from "./library-copy.js";
+import { prepareLocalCopy, readLocalCopy, removeLocalCopy } from "./library-copy.js";
 
 const tables = ["stubs_profiles", "stubs_titles", "stubs_records", "stubs_tv_progress",
   "stubs_lists", "stubs_list_items", "stubs_preferences", "stubs_tombstones", "stubs_sync_state"];
+// Set just before the page reloads on sign-out, and acted on once it is closed.
+const REMOVE = "stubs:cloud:remove";
 const OFFLINE = "Can’t reach your account right now. Your library still works, and this device will reconnect by itself.";
+const KEPT = "Signed out. This browser’s copy of the account library was kept because it has changes that haven’t synced.";
 const ENDED = "Your sign-in has ended. Sign in again to reconnect.";
 let config = null, client = null, subscription = null, account = null, live = false;
 let status = "", busy = false, blocked = false, leaving = false, notify = () => {};
@@ -115,11 +119,22 @@ async function connectClient() {
   // around 25 seconds, and the remembered account is already usable.
   void restore();
 }
+async function finishRemoval() {
+  const library = parseLibrary(localStorage.getItem(REMOVE));
+  if (!library) return;
+  if (activeLibrary?.id === library.id) return localStorage.removeItem(REMOVE);
+  const gone = await removeLocalCopy(library);
+  localStorage.removeItem(REMOVE);
+  if (gone) return;
+  status = KEPT;
+  changed();
+}
 export function initCloudAccount(onChange) {
   notify = onChange;
   if (!supported()) return;
   config = readCloudConfig();
   const notice = takeNotice();
+  void finishRemoval();
   if (config) void run(connectClient).then(() => { if (notice) { status ||= notice; changed(); } });
   else if (notice) status = notice;
   window.addEventListener("online", () => { if (account && !live) void restore(); });
@@ -157,7 +172,7 @@ export function authenticateCloud(action, email, password) {
       : await client.auth.signInWithPassword({ email, password });
     if (result.error) throw result.error;
     applySession("SIGNED_IN", result.data.session);
-    status = account ? "Signed in. Nothing has been uploaded." :
+    status = account ? (activeLibrary ? "Signed in. Syncing your account library." : "Signed in. Nothing has been uploaded.") :
       "Check your email for a confirmation link, then sign in.";
   });
 }
@@ -188,27 +203,25 @@ export async function openAccountLibrary(allowPartial = false) {
   let partial = false;
   await run(async () => {
     const access = accountAccess(), library = accountLibrary();
-    let notice = "Account library open. This device’s own library is unchanged.";
-    try {
-      if (!access) throw new Error("Connect to the internet to open this account’s library here for the first time.");
-      const { differing } = await prepareLocalCopy(access.provider, library, { allowPartial });
-      if (differing) notice += " " + differing + (differing === 1 ? " item here differs" : " items here differ") + " from the account and was kept as it is in this browser.";
-    } catch (e) {
-      if (e.code === "partial") { partial = true; throw e; }
-      if (!readLocalCopy(library)) throw e;
-      notice = "Opened this browser’s copy of the account library. The latest version couldn’t be checked: " + e.message;
-    }
-    return leave(library, notice);
+    // Already in this browser: open it at once and let automatic sync catch up.
+    if (readLocalCopy(library)) return leave(library, "Account library open. This device’s own library is unchanged.");
+    if (!access) throw new Error("Connect to the internet to open this account’s library here for the first time.");
+    try { await prepareLocalCopy(access.provider, library, { allowPartial }); }
+    catch (e) { partial = e.code === "partial"; throw e; }
+    return leave(library, "Account library open. This device’s own library is unchanged.");
   }, (e) => e.message);
   return partial ? "partial" : undefined;
 }
 export function closeAccountLibrary() {
   if (!activeLibrary) return;
-  return run(() => leave(null, "Back to this device’s own library. The account library is kept in this browser."),
+  return run(() => leave(null, "Back to this device’s own library. The account library is kept in this browser and syncs again when you open it."),
     "Could not close the account library. Check browser storage.");
 }
-export function signOutCloud() {
+// `remove` also takes the account library’s copy out of this browser, but only
+// if the account has everything in it.
+export function signOutCloud(remove = false) {
   if (!client || !account) return;
+  const library = accountLibrary();
   return run(async () => {
     // Offline, the SDK can wait on retries or keep the session. Signing out of
     // this device must always work, so remove the saved session directly.
@@ -216,17 +229,19 @@ export function signOutCloud() {
       client.auth.signOut({ scope: "local" }).catch((error) => ({ error })),
       new Promise((done) => setTimeout(done, 4000, { error: true })),
     ]);
-    const done = "Signed out on this device. Nothing was deleted.";
+    let done = "Signed out on this device." + (remove ? "" : " Nothing was deleted.");
     if (result.error || activeLibrary) {
       subscription?.unsubscribe();
       await Promise.race([client.auth.stopAutoRefresh(), new Promise((r) => setTimeout(r, 1000))]);
       forgetSession(config);
       account = null;
       live = false;
+      if (remove) localStorage.setItem(REMOVE, JSON.stringify(library));
       return leave(null, done);
     }
     account = null;
     live = false;
+    if (remove && !(await removeLocalCopy(library))) done = KEPT;
     status = done;
   }, "Could not sign out completely. Check browser storage, then reload and try again.");
 }

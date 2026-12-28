@@ -1,11 +1,12 @@
 import "./recovery-contract.js";
+import { activeLibrary } from "../core/library-scope.js";
 import { storeWriteStatus } from "../core/storage.js";
 import { appState, syncState } from "../core/state.js";
 import { dirty, syncing, syncOn } from "../services/sync.js";
 let reporter, recovery="unknown", exportRequestedAt=null;
 const exportKey="myspace.app.stubs.last-export-request.v1";
 function metadata(){
-  return {sync:storeWriteStatus(false)?"attention":!syncOn()?"local":syncState.failed?"attention":navigator.onLine===false?"offline":syncing?"syncing":dirty?"pending":syncState.message.startsWith("Synced at ")?"synced":"unknown",recovery,exportRequestedAt};
+  return {sync:storeWriteStatus(false)?"attention":!syncOn()?(activeLibrary?"offline":"local"):syncState.failed?"attention":navigator.onLine===false?"offline":syncing?"syncing":dirty?"pending":syncState.message.startsWith("Synced at ")?"synced":"unknown",recovery,exportRequestedAt};
 }
 function paint(result){
   const box=document.getElementById("recovery-share"),note=document.getElementById("recovery-share-status");

@@ -1,4 +1,5 @@
-import { cloudAccountHtml } from "./cloud-account.js";
+import { paintConflicts } from "../features/sync-conflicts.js";
+import { cloudAccountHtml, paintAccountSync } from "./cloud-account.js";
 import { publishRecovery, recoverySettingsHtml } from "../myspace/recovery.js";
 import { widgetSettingsHtml } from "../myspace/stubs.js";
 import { pageScrollY, scrollPage } from "../core/page-scroll.js";
@@ -14,7 +15,7 @@ import { appState, syncState, ui, viewState } from "../core/state.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { saveCfg } from "../core/storage.js";
 import { castQueue } from "../features/metadata.js";
-import { footText, dirty, syncing, sync, syncOn } from "../services/sync.js";
+import { footText, dirty, syncing, schedule, sync, syncOn, libraryStatus } from "../services/sync.js";
 
 function paintFoot() {
   publishRecovery();
@@ -25,11 +26,14 @@ function paintFoot() {
   showStorage();
   if (ui.view === "settings" && $("#cfg-note") && !viewState.settingsDirty && !$("#settings [aria-invalid]"))
     setNote(syncState.failed ? "err" : syncing || dirty ? "" : "ok", footText());
-  const msg = syncOn() && (syncState.failed || dirty || syncing) ? footText() : "";
+  const library = activeLibrary && libraryStatus();
+  const msg = library ? (library.show ? library.text : "") : syncOn() && (syncState.failed || dirty || syncing) ? footText() : "";
   b.classList.toggle("is-syncing", syncing);
   if (b.textContent !== msg) b.textContent = msg;
   b.hidden = !msg;
-  b.classList.toggle("err", syncState.failed);
+  b.classList.toggle("err", library ? !!library.alert : syncState.failed);
+  paintConflicts();
+  paintAccountSync();
 }
 
 function showStorage() {
@@ -50,14 +54,14 @@ function showStorage() {
     '<div class="hl"><span>' + label + "</span><b>" + value + "</b></div>";
   el.innerHTML =
     line("Diary · compact JSON", fmt(new Blob([diaryJSON(appState.store)]).size)) +
-    line(
+    (activeLibrary ? "" : line(
       "GitHub file · last checked",
       syncOn()
         ? syncState.remoteBytes == null
           ? "Unknown"
           : fmt(syncState.remoteBytes)
         : "Sync off",
-    ) +
+    )) +
     line("Stubs local storage", local) +
     '<p class="hint">Local estimate includes settings and cached data. Browser storage limits vary.</p>';
 }
@@ -292,6 +296,11 @@ function saveSettings() {
   } else {
     setNote("ok", activeLibrary ? "Saved on this device." : "Saved on this device. Add a repo and token above to sync.");
     paintFoot();
+    // Region and Home preferences follow an account library.
+    if (activeLibrary) {
+      setNote("ok", "Saved on this device.");
+      schedule();
+    }
   }
 }
 

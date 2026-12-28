@@ -7,7 +7,8 @@
 }
 .start-tools,
 #smart,
-#draft-alert {
+#draft-alert,
+#conflict-alert {
   margin-bottom: 18px;
 }
 #smart h2,
