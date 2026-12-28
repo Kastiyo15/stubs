@@ -1,7 +1,7 @@
 // A small imitation of Supabase Auth, following the behaviour of its source:
 // changing a password ends every session except the one that changed it.
 export function authServer() {
-  const users = new Map(), sessions = new Map(), log = [];
+  const users = new Map(), sessions = new Map(), gone = new Set(), log = [];
   let next = 0, down = false, invited = null;
   const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const profile = (u) => ({ id: u.id, email: u.email, aud: "authenticated" });
@@ -10,6 +10,14 @@ export function authServer() {
     sessions.set(sid, u);
     return { access_token: [part({ alg: "HS256", typ: "JWT" }), part({ sub: u.id, exp, session_id: sid }), "c2ln"].join("."), refresh_token: sid, expires_in: seconds, expires_at: exp, token_type: "bearer", user: profile(u) };
   }
+  // What public.stubs_delete_account() answers through the API.
+  function deleteAccount(sid, me) {
+    if (!me) return refuse(401, "PGRST301");
+    const u = [...users].find(([, v]) => v === me);
+    users.delete(u[0]);
+    for (const [k, v] of sessions) if (v === me) { sessions.delete(k); gone.add(k); }
+    return { status: 204, body: null };
+  }
   const refuse = (status, code) => ({ status, body: { code, message: code } });
   function answer(method, url, body, token) {
     if (down) throw new TypeError("Failed to fetch");
@@ -17,6 +25,7 @@ export function authServer() {
     log.push({ path: method + " " + path + (grant ? " " + grant : ""), body, redirect: url.searchParams.get("redirect_to") });
     const sid = token && JSON.parse(Buffer.from(token.split(".")[1] || "", "base64url").toString() || "{}").session_id, me = sessions.get(sid);
     const find = (email) => [...users.values()].find((u) => u.email === email);
+    if (path === "/rest/v1/rpc/stubs_delete_account") return deleteAccount(sid, me);
     if (path === "/token" && grant === "password") {
       const u = find(body.email);
       if (!u || u.password !== body.password) return refuse(400, "invalid_credentials");
@@ -27,6 +36,7 @@ export function authServer() {
     // Same shape as a refusal from the "Before User Created" hook.
     if (path === "/signup" && invited && !invited.includes(body.email)) return { status: 403, body: { code: "unknown", message: "This email address isn't on the Stubs invitation list." } };
     if (path === "/signup") return { status: 200, body: { id: "new", email: body.email, aud: "authenticated" } };
+    if (path === "/user" && gone.has(sid)) return refuse(403, "user_not_found");
     if (path === "/user" && !me) return refuse(403, "session_not_found");
     if (path === "/user" && method === "PUT") {
       if (body.password === me.password) return refuse(422, "same_password");

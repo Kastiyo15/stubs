@@ -10,6 +10,9 @@ const following = (profile) => ({
   ...Object.fromEntries(Object.entries(profile?.values || {}).filter(([k]) => FOLLOWS.test(k)).map(([k, v]) => ["v:" + k, v])),
   ...Object.fromEntries(["region", "home"].filter((k) => profile?.settings?.[k] !== undefined).map((k) => ["s:" + k, profile.settings[k]])),
 });
+// The account's preferences, with only the missing ones taken from `extra`.
+export const fillProfile = (theirs, extra) => (theirs ? { ...extra, ...theirs,
+  settings: { ...extra.settings, ...theirs.settings }, values: { ...extra.values, ...theirs.values } } : extra);
 // -> { local, remote }: values to write here, and the profile to store, or null.
 export function mergeProfiles(mine, theirs, base) {
   const a = following(mine), b = following(theirs), o = following(base), out = { ...b }, local = { values: {}, settings: {} };

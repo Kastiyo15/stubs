@@ -9,8 +9,9 @@ export const A = "a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1", B = "b2b2b2b2-b2b2-4b2b
 
 const shell = new PGlite();
 await shell.exec(`create role anon; create role authenticated; create role supabase_auth_admin; create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
   grant usage on schema auth, public to anon, authenticated;
   -- Supabase grants new tables and functions to both roles; the SQL must undo that.
   alter default privileges in schema public grant all on tables to anon, authenticated;
@@ -22,6 +23,8 @@ await shell.exec(`insert into auth.users values ('${A}'), ('${B}')`);
 export const cld2a = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280003_cld3a.sql"));
 export const cld3a = await shell.dumpDataDir("none");
+await shell.exec(await sql("migrations/202612280004_cld3b.sql"));
+export const cld3b = await shell.dumpDataDir("none");
 await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];

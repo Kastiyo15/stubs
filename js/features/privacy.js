@@ -1,0 +1,28 @@
+// What Stubs stores and who can see it. Keep this true when features change.
+import { popup } from "../components/dialog.js";
+
+const part = (title, items) => "<h3>" + title + "</h3><ul>" + items.map((t) => "<li>" + t + "</li>").join("") + "</ul>";
+export function showPrivacy() {
+  popup("Privacy", '<div class="privacy">' +
+    part("On this device", [
+      "Without an account, your diary stays in this browser. Nothing is uploaded unless you turn on GitHub sync or copy it to an account.",
+      "API keys and GitHub tokens stay in this browser. They are never added to your account or a backup.",
+      "Someone else using this browser profile could read what is stored in it. Sign out when you’re finished on a shared device.",
+    ]) +
+    part("In your account", [
+      "Your email address, diary, ratings, reviews, lists, watchlist, TV progress and some display preferences are stored with Supabase, the service that runs Stubs accounts.",
+      "Other people using Stubs can’t see your library.",
+      "The person who runs Stubs can technically read the database, including your library and email address. They can’t see your password.",
+      "If you were invited, your email address is also on the invitation list.",
+    ]) +
+    part("Other services", [
+      "Searches and title pages contact TMDB for details and artwork. Episode ratings come from OMDb if you add a key.",
+      "The app is delivered by its web host, and its fonts by Google Fonts. Like any website, these services can see your internet address.",
+      "Stubs has no adverts and no tracking.",
+    ]) +
+    part("Leaving", [
+      "Download everything in your account at any time under Settings, Account.",
+      "Delete account removes your account, its library and your invitation. Supabase may keep technical logs for a time.",
+      "Other devices keep their copy until you remove it there.",
+    ]) + "</div>");
+}

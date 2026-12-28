@@ -3,7 +3,7 @@
 // so losing the connection (or an expired token) never looks like signing out.
 import { CLOUD_CONFIG_KEY, readCloudConfig, saveCloudConfig, validateCloudConfig, cloudSessionKey,
   cloudProjectRef, isDefaultProject, rememberedAccount, forgetSession } from "./cloud-config.js";
-import { changePassword, finishRecovery, openRecovery, readAuthFragment, requestReset } from "./cloud-password.js";
+import { changePassword, deleteAccount, finishRecovery, openRecovery, readAuthFragment, requestReset } from "./cloud-password.js";
 import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
 import { LIMITS } from "../core/account-limits.js";
 import { parseLibrary } from "../core/library-scope.js";
@@ -21,6 +21,8 @@ const ENDED = "Your sign-in has ended. Sign in again to reconnect.";
 let config = null, client = null, subscription = null, account = null, live = false;
 // recovery: an emailed reset link being used now, { tokens } then { client, id, email }.
 let recovery = null, unconfirmed = "", lastEmail = "";
+// arrived: someone just signed in here, by password or by confirming their email.
+let arrived = false, onArrive = () => {};
 let status = "", busy = false, blocked = false, leaving = false, notify = () => {};
 const supported = () => location.protocol === "https:" ||
   (location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname));
@@ -56,12 +58,13 @@ async function run(action, fallback) {
   try { await action(); done = true; }
   catch (e) { status = typeof fallback === "function" ? fallback(e) : fallback || errorMessage(e); }
   finally { busy = false; changed(); }
+  if (arrived) { arrived = false; onArrive(); }
   return done;
 }
-async function leave(library, notice) {
+async function leave(library, notice, home) {
   if (leaving) return;
   leaving = true;
-  try { await switchLibrary(library, notice); }
+  try { await switchLibrary(library, notice, home); }
   catch (e) { leaving = false; throw e; }
 }
 // An open account library must never outlast a different person signing in.
@@ -124,7 +127,7 @@ async function connectClient() {
     else {
       const result = await client.auth.exchangeCodeForSession(code);
       if (result.error) status = "Could not finish confirmation on this device. If your email is confirmed, sign in with your password.";
-      else { applySession("SIGNED_IN", result.data.session); status = "Email confirmed. Account signed in."; }
+      else { applySession("SIGNED_IN", result.data.session); status = "Email confirmed. Account signed in."; arrived = true; }
     }
   }
   // Not awaited: with an expired token and no connection the SDK retries for
@@ -132,27 +135,35 @@ async function connectClient() {
   void restore();
 }
 async function finishRemoval() {
-  const library = parseLibrary(localStorage.getItem(REMOVE));
+  const saved = localStorage.getItem(REMOVE), library = parseLibrary(saved);
   if (!library) return;
   if (activeLibrary?.id === library.id) return localStorage.removeItem(REMOVE);
-  const gone = await removeLocalCopy(library);
+  const gone = await removeLocalCopy(library, { force: JSON.parse(saved).force === true });
   localStorage.removeItem(REMOVE);
   if (gone) return;
   status = KEPT;
   changed();
 }
-export function initCloudAccount(onChange) {
+// Returns what the page should say or show: `notice` from before a reload, and
+// `link` when an emailed link brought the person here.
+export function initCloudAccount(onChange, arrive = () => {}) {
   notify = onChange;
+  onArrive = arrive;
   if (!supported()) return;
   config = readCloudConfig();
   // Read and remove a link's tokens before anything else can see the address.
   const link = readAuthFragment(location.hash || "");
   if (link) history.replaceState(null, "", location.pathname + location.search + "#/settings");
   if (link?.tokens && config) recovery = { tokens: link.tokens };
+  const query = new URL(location.href).searchParams, linked = !!link || ["code", "error", "error_code"].some((k) => query.has(k));
   const notice = link?.failed ? EXPIRED : link?.other ? "Email confirmed. Sign in with your password." : takeNotice();
   void finishRemoval();
   if (config) void run(connectClient).then(() => recovery && verifyRecovery()).then(() => { if (notice) { status ||= notice; changed(); } });
   else if (notice) status = notice;
+  listen();
+  return { notice, link: linked };
+}
+function listen() {
   window.addEventListener("online", () => { if (account && !live) void restore(); });
   window.addEventListener("storage", ev => {
     if (ev.key === CLOUD_CONFIG_KEY || ev.key === null) {
@@ -250,6 +261,7 @@ export function authenticateCloud(action, email, password) {
     unconfirmed = result.error?.code === "email_not_confirmed" || (action === "signup" && !result.error && !result.data.session) ? email : "";
     if (result.error) throw result.error;
     applySession("SIGNED_IN", result.data.session);
+    arrived = !!account;
     status = account ? (activeLibrary ? "Signed in. Syncing your account library." : "Signed in. Nothing has been uploaded.") :
       "Check your email for a confirmation link, then sign in.";
   });
@@ -282,17 +294,17 @@ export function accountAccess() {
 }
 // Downloads the latest account library, then opens it. Resolves "partial" when a
 // copy from another device is unfinished and the person should decide first.
-export async function openAccountLibrary(allowPartial = false) {
+export async function openAccountLibrary(allowPartial = false, home = false) {
   if (!account || activeLibrary) return;
   let partial = false;
   await run(async () => {
     const access = accountAccess(), library = accountLibrary();
     // Already in this browser: open it at once and let automatic sync catch up.
-    if (readLocalCopy(library)) return leave(library, "Account library open. This device’s own library is unchanged.");
+    if (readLocalCopy(library)) return leave(library, "Your account library is open.", home);
     if (!access) throw new Error("Connect to the internet to open this account’s library here for the first time.");
     try { await prepareLocalCopy(access.provider, library, { allowPartial }); }
     catch (e) { partial = e.code === "partial"; throw e; }
-    return leave(library, "Account library open. This device’s own library is unchanged.");
+    return leave(library, "Your account library is open.", home);
   }, (e) => e.message);
   return partial ? "partial" : undefined;
 }
@@ -328,6 +340,31 @@ export function signOutCloud(remove = false) {
     if (remove && !(await removeLocalCopy(library))) done = KEPT;
     status = done;
   }, "Could not sign out completely. Check browser storage, then reload and try again.");
+}
+// Permanent. The account goes first; this browser is only tidied once the server
+// has confirmed, so a failure leaves everything as it was.
+export function deleteCloudAccount(password) {
+  if (!client || !account) return;
+  return run(async () => {
+    const library = accountLibrary();
+    await deleteAccount(config, account, password);
+    subscription?.unsubscribe();
+    await Promise.race([client.auth.stopAutoRefresh(), new Promise((r) => setTimeout(r, 1000))]);
+    forgetSession(config);
+    account = null;
+    live = false;
+    localStorage.setItem(REMOVE, JSON.stringify({ ...library, force: true }));
+    return leave(null, "Your account and everything in it have been deleted. This device’s own library is unchanged.", true);
+  }, (e) => e?.code === "invalid_credentials" ? "Your password is incorrect. Nothing was deleted." :
+    e?.code === "PGRST202" ? "Account deletion isn’t installed yet. Run the CLD-3B SQL file." : errorMessage(e) + " Nothing on this device was removed.");
+}
+// For a copy that can no longer sync, such as after deleting the account elsewhere.
+export function removeAccountCopy() {
+  if (!activeLibrary || account) return;
+  return run(() => {
+    localStorage.setItem(REMOVE, JSON.stringify({ ...activeLibrary, force: true }));
+    return leave(null, "The account library’s copy was removed from this browser. Nothing in the account changed.", true);
+  }, "Could not remove the copy. Check browser storage.");
 }
 export function disconnectCloud() {
   if (account || activeLibrary || !config) return;

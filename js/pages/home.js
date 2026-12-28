@@ -1,3 +1,4 @@
+import { welcomeHtml } from "../features/welcome.js";
 import { franchiseContinuationShelf } from "../features/franchise-integrations.js";
 import { continuationSection } from "../features/collection-integrations.js";
 import { updateEdges } from "../events/drag-scroll.js";
@@ -155,16 +156,9 @@ function renderHome(returning = false) {
   if (!list.length) {
     $("#count").textContent = "";
     const watchCount = wlAll().length;
-    el.innerHTML =
-      '<div class="empty home-empty"><h2>' +
-      (watchCount ? "Your diary is empty" : "Welcome to Stubs") +
-      '</h2><p>' +
-      (watchCount
-        ? "You have " + watchCount + (watchCount === 1 ? " title" : " titles") + " on your watchlist. Log a viewing to start your diary."
-        : "Your private film and TV diary. Start logging or bring your existing watch history with you.") +
-      '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log something</button>' +
-      (watchCount ? '<button type="button" class="btn" data-home-watchlist>View watchlist</button>' : '<button type="button" class="btn" data-act="onboard-import">Import watch history</button>') +
-      "</div></div>" + (!watchCount ? '<section class="panel onboarding-options"><div><h2>Make Stubs your own</h2><p>Log manually without an account, or connect TMDB for title search, artwork and cast. GitHub sync is optional; your diary is saved on this device by default.</p></div><button class="btn" data-act="onboard-connect">Set up connections</button></section>' : "");
+    el.innerHTML = !watchCount ? welcomeHtml() :
+      '<div class="empty home-empty"><h2>Your diary is empty</h2><p>You have ' + watchCount + (watchCount === 1 ? " title" : " titles") + " on your watchlist. Log a viewing to start your diary." +
+      '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log something</button><button type="button" class="btn" data-home-watchlist>View watchlist</button></div></div>';
     if (watchCount) {
       const welcome = el.firstElementChild;
       arrangeHome(el, list);

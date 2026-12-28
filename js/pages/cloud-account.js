@@ -8,12 +8,19 @@ import { statNote } from "../stats/charts.js";
 import { exportAccount } from "../features/account-export.js";
 import { openSettings, paintFoot } from "./settings.js";
 import { copyRows, copyAction, watchCopy } from "../features/library-copy.js";
+import { showPrivacy } from "../features/privacy.js";
+import { paintWelcome } from "../features/welcome.js";
+import { activeLibrary } from "../core/library-scope.js";
+import { appState } from "../core/state.js";
+import { waiting } from "../services/account-sync.js";
 import { cloudState, initCloudAccount, configureCloud, authenticateCloud,
-  checkCloud, signOutCloud, disconnectCloud, retryCloud, openAccountLibrary, closeAccountLibrary, cancelRecovery, changeCloudPassword,
+  checkCloud, signOutCloud, disconnectCloud, retryCloud, openAccountLibrary, closeAccountLibrary, cancelRecovery, changeCloudPassword, deleteCloudAccount, removeAccountCopy,
   requestPasswordReset, resendConfirmation, resetCloudPassword, verifyRecovery } from "../services/cloud-account.js";
 
 const button = (action, label, primary = false) =>
   '<button type="button" class="btn' + (primary ? ' pri' : '') + '" data-cloud-action="' + action + '">' + label + '</button>';
+const link = (action, label) => '<button type="button" class="textbtn" data-cloud-action="' + action + '">' + label + "</button>";
+let mode = "signin";
 const field = (id, label, attrs) => '<div class="f"><label for="' + id + '">' + label +
   '</label><input id="' + id + '" ' + attrs + '></div>';
 const connectForm = () => '<form data-cloud-form="connect">' +
@@ -53,6 +60,39 @@ function changePasswordPanel() {
     note.textContent = cloudState().status || "Another account action is running. Try again in a moment.";
   };
 }
+function deletePanel() {
+  const s = cloudState(), left = s.library ? waiting() : 0;
+  popup("Delete account", statNote("This permanently deletes " + esc(s.email || "your account") + ", every entry, list and setting stored in it, and its copy in this browser. It can’t be undone.") +
+    statNote("This device’s own library is kept. Other devices keep their copy until you remove it there." + (s.config.preset ? " To come back, you would need a new invitation." : "")) +
+    (left ? '<p class="note err">' + left + (left === 1 ? " change hasn’t" : " changes haven’t") + " synced and will be lost. Use Export diary under Library to keep them.</p>" : "") +
+    '<p class="cloud-actions">' + '<button type="button" class="btn" id="delete-export">Download account data first</button></p>' +
+    '<form><input type="text" hidden autocomplete="username" value="' + esc(s.email) + '">' +
+    field("delete-password", "Enter your password to confirm", 'type="password" required autocomplete="current-password"') +
+    '<div class="cloud-actions"><button type="submit" class="btn danger">Delete account permanently</button> <button type="button" class="btn" id="delete-cancel">Cancel</button></div></form>' +
+    '<p class="note" id="delete-note" role="status"></p>');
+  const form = tool.querySelector("form"), note = tool.querySelector("#delete-note"), buttons = tool.querySelectorAll(".tool-content button");
+  tool.querySelector("#delete-export").onclick = () => exportAccount({ label: "Back to Delete account", run: deletePanel });
+  tool.querySelector("#delete-cancel").onclick = () => tool.close();
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const input = form.querySelector("#delete-password"), password = input.value;
+    input.value = "";
+    for (const b of buttons) b.disabled = true;
+    note.textContent = "Deleting your account…";
+    if (await deleteCloudAccount(password)) return; // The page is reloading.
+    for (const b of buttons) b.disabled = false;
+    note.textContent = cloudState().status || "Another account action is running. Try again in a moment.";
+  };
+}
+function removeCopyPanel() {
+  const left = waiting();
+  popup("Remove this copy?", statNote("This removes the account library’s copy from this browser. Nothing in the account changes, and this device’s own library is kept.") +
+    statNote(left === 0 ? "Everything in it had synced." : "Some changes may never have synced. Download a backup first if you want to keep them.") +
+    '<div class="cloud-actions"><button type="button" class="btn" id="remove-export">Download backup</button> <button type="button" class="btn danger" id="remove-go">Remove copy</button> <button type="button" class="btn" id="remove-stay">Cancel</button></div>');
+  tool.querySelector("#remove-export").onclick = doExport;
+  tool.querySelector("#remove-stay").onclick = () => tool.close();
+  tool.querySelector("#remove-go").onclick = () => { tool.close(); void removeAccountCopy(); };
+}
 function forgotPassword() {
   const input = document.getElementById("cloud-email");
   if (input.reportValidity()) return requestPasswordReset(input.value.trim());
@@ -76,25 +116,35 @@ function body() {
     row("Password", "Other devices need to sign in again after a change.", button("password", "Change password")) +
     (library || copyRows(row, button) + row("Account library", "Open the library stored in this account. This device’s own library stays separate.", button("open","Open account library"))) +
     row("Your account data", "Download everything stored in your account as one file. Import it in any Stubs library to restore it.", button("export", "Download")) +
+    row("Delete account", "Permanently deletes your account and everything stored in it.", button("delete", "Delete account")) +
     message + advanced(project + button("check","Check database"));
-  return library + '<form data-cloud-form="auth">' +
+  const joining = mode === "signup" && !s.library;
+  return library + (s.library ? row("This copy", "Can’t sign in any more? Remove the account library’s copy from this browser.", button("remove-copy", "Remove copy")) : "") +
+    '<p class="hint">' + (joining ? "Create an account to keep your diary in step on every device." + (s.config.preset ? " New accounts are by invitation, so use the email address you were invited with." : "") :
+      "Sign in to " + (s.library ? "keep this library syncing." : "open your library on this device.")) + '</p><form data-cloud-form="auth">' +
     field("cloud-email", "Email", 'type="email" required autocomplete="email" autocapitalize="none" value="' + esc(s.lastEmail) + '"') +
-    field("cloud-password", "Password", 'type="password" required autocomplete="current-password"') +
-    '<div class="cloud-actions"><button type="submit" class="btn pri" value="signin">Sign in</button> ' +
-    '<button type="submit" class="btn" value="signup">Create account</button> ' + button("forgot", "Forgot password?") + '</div></form>' +
-    (s.config.preset ? '<p class="note">New accounts are by invitation. Use the email address you were invited with.</p>' : "") + message +
+    (joining ? field("cloud-password", "Choose a password, at least 8 characters", 'type="password" required minlength="8" autocomplete="new-password"') :
+      field("cloud-password", "Password", 'type="password" required autocomplete="current-password"')) +
+    '<div class="cloud-actions">' + (joining ? '<button type="submit" class="btn pri" value="signup">Create account</button>' :
+      '<button type="submit" class="btn pri" value="signin">Sign in</button> ' + button("forgot", "Forgot password?")) + "</div></form>" + message +
     (s.unconfirmed ? button("resend", "Resend confirmation email") : "") +
+    (s.library ? "" : '<p class="note auth-switch">' + (joining ? "Already have an account? " + link("mode-signin", "Sign in") : "New to Stubs? " + link("mode-signup", "Create account")) + "</p>") +
+    '<p class="note">' + link("privacy", "What Stubs stores and who can see it") + "</p>" +
     (s.library || s.config.preset ? "" : advanced(project + button("disconnect","Remove connection")));
 }
 export function cloudAccountHtml() {
-  return '<section class="panel setsec" id="cloud-account" aria-labelledby="s-cloud"><h2 id="s-cloud">Cloud account · preview</h2>' +
-    '<p class="hint">Account actions apply immediately. An open account library syncs by itself on every device where you are signed in. This device’s own library is never uploaded unless you copy it.</p>' +
+  return '<section class="panel setsec" id="cloud-account" aria-labelledby="s-cloud"><h2 id="s-cloud">Account</h2>' +
     '<div id="cloud-account-body">' + body() + '</div></section>';
 }
 // Sync status changes often; update only that line so a form keeps its focus.
 export function paintAccountSync() {
   const node = document.getElementById("account-sync-status");
   if (node && node.textContent !== footText()) node.textContent = footText();
+}
+function setMode(next) {
+  mode = next;
+  refresh();
+  document.getElementById("cloud-email")?.focus();
 }
 let wasLive = false;
 function refresh() {
@@ -105,6 +155,7 @@ function refresh() {
   const alert = document.getElementById("signin-alert");
   if (alert) alert.hidden = !library || signedIn || busy;
   watchCopy(refresh);
+  paintWelcome();
   const node = document.getElementById("cloud-account-body");
   if (!node) return;
   // Keep form input values and keyboard focus during an in-flight operation.
@@ -130,10 +181,32 @@ function refresh() {
   }
   if (cloudState().busy) for (const el of node.querySelectorAll("input,button")) el.disabled = true;
 }
-async function openLibrary() {
-  if (await openAccountLibrary() === "partial" && window.confirm(
+export async function openLibrary(home = false) {
+  if (await openAccountLibrary(false, home) === "partial" && window.confirm(
     "A copy to this account hasn’t finished, so some titles may be missing. Open what has arrived so far?"))
-    await openAccountLibrary(true);
+    await openAccountLibrary(true, home);
+  if (home && !cloudState().busy && cloudState().status && !document.getElementById("cloud-account-body")) toast(cloudState().status);
+}
+// Settings, Account, ready to sign in or join.
+export function showAccount(next = "signin") {
+  mode = next;
+  openSettings("account");
+  document.getElementById("cloud-email")?.focus({ preventScroll: true });
+}
+// Someone has just signed in here. An empty device goes straight to the account
+// library. A device with a diary asks, because the two are separate libraries.
+function arrive() {
+  mode = "signin";
+  if (activeLibrary || !cloudState().live) return;
+  const { entries, lists } = appState.store;
+  if (!entries.length && !lists.length) return void openLibrary(true);
+  const count = entries.length ? entries.length.toLocaleString() + (entries.length === 1 ? " entry" : " entries") : lists.length + (lists.length === 1 ? " list" : " lists");
+  popup("You’re signed in", statNote("This device already has its own diary, with " + count + ". Nothing has been uploaded. What would you like to do?") +
+    '<div class="arrive-choices"><button type="button" class="btn pri" id="arrive-copy">Copy it to my account</button><button type="button" class="btn" id="arrive-open">Open my account library</button><button type="button" class="btn" id="arrive-stay">Keep using this device’s diary</button></div>' +
+    statNote("Copying shows a preview first and never changes this device’s diary. You can do any of these later under Settings, Account."));
+  tool.querySelector("#arrive-copy").onclick = () => copyAction("copy-preview");
+  tool.querySelector("#arrive-open").onclick = () => { tool.close(); void openLibrary(true); };
+  tool.querySelector("#arrive-stay").onclick = () => tool.close();
 }
 async function leaveAccount() {
   if (!cloudState().library) return signOutCloud(true);
@@ -152,10 +225,12 @@ async function leaveAccount() {
   document.getElementById("leave-go").onclick = () => { tool.close(); void signOutCloud(synced && !drafts); };
 }
 export function initCloudPanel() {
-  initCloudAccount(refresh);
+  const { notice, link: linked } = initCloudAccount(refresh, arrive) || {};
   const settings = document.getElementById("settings");
-  // Someone arriving from a reset link should see the form, wherever they were.
-  if (cloudState().recovery) setTimeout(() => openSettings("connections"));
+  // Someone arriving from an emailed link should see what came of it. Any other
+  // message is about a library that was just opened, closed or deleted.
+  if (cloudState().recovery || linked) setTimeout(() => openSettings("account"));
+  else if (notice) setTimeout(() => toast(notice));
   settings.addEventListener("submit", ev => {
     const type = ev.target.dataset.cloudForm;
     if (!type) return;
@@ -182,8 +257,9 @@ export function initCloudPanel() {
   settings.addEventListener("click", ev => {
     const action = ev.target.closest("[data-cloud-action]")?.dataset.cloudAction;
     if (!action || copyAction(action)) return;
-    const fn = { check: checkCloud, signout: leaveAccount, sync, open: openLibrary, close: closeAccountLibrary, disconnect: disconnectCloud,
-      password: changePasswordPanel, forgot: forgotPassword, resend: resendConfirmation, export: exportAccount,
+    const fn = { "mode-signin": () => setMode("signin"), "mode-signup": () => setMode("signup"), privacy: showPrivacy, delete: deletePanel, "remove-copy": removeCopyPanel,
+      check: checkCloud, signout: leaveAccount, sync, open: () => openLibrary(), close: closeAccountLibrary, disconnect: disconnectCloud,
+      password: changePasswordPanel, forgot: forgotPassword, resend: resendConfirmation, export: () => exportAccount(),
       "recover-retry": verifyRecovery, "recover-cancel": cancelRecovery, retry: retryCloud, reload: () => location.reload() }[action];
     fn?.();
   });

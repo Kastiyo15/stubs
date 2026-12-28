@@ -63,7 +63,7 @@ export async function syncAccount(provider, { valid, busy, render }) {
     const version = pulled.version || { rev: 0, entries: {}, lists: {} };
     // Revisions only ever grow. Fewer means the account was reset or replaced.
     if (base && version.rev < base.version.rev)
-      throw new Error("The account’s data was reset, so syncing stopped to protect this copy. Export a backup before continuing.");
+      throw new Error("This account was deleted or its data was reset, so syncing stopped to protect this copy. Export a backup before continuing.");
     const news = !base || version.rev !== base.version.rev;
     moved ||= news;
     if (!news && !base.sent && identical(appState.store, base.data)) break;

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { authServer } from "./support/auth-server.js";
-import { A, B, cld3a, clientFor, open } from "./support/database.js";
+import { A, B, cld3b, clientFor, open } from "./support/database.js";
 
 const KEY = "stubs:cloud:auth:proj", map = new Map(), notes = new Map();
 const store = (m) => ({ get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k) });
@@ -146,7 +146,7 @@ test("A full export holds the whole account and restores into an empty library",
   const { norm } = await import("../js/core/library.js");
   const { backupFile } = await import("../js/features/import-export.js");
   const { isImportDuplicate } = await import("../js/core/import-identity.js");
-  const db = await open(cld3a), film = (i) => ({ id: "e" + i, title: "Film " + (i % 900), kind: "film", year: 2000, wl: false, watched: "2024-01-01", rating: 4, review: "Review " + i, tags: ["t"], unknownField: i, u: i + 1 });
+  const db = await open(cld3b), film = (i) => ({ id: "e" + i, title: "Film " + (i % 900), kind: "film", year: 2000, wl: false, watched: "2024-01-01", rating: 4, review: "Review " + i, tags: ["t"], unknownField: i, u: i + 1 });
   const p = createSupabaseProvider(clientFor(db, A), A);
   const data = { entries: Array.from({ length: 1100 }, (_, i) => film(i)), lists: [{ id: "l", name: "Best", items: [{ title: "Film 1", kind: "film", year: 2000 }], u: 1 }], tomb: { gone: 5 } };
   await p.push(data, await p.pull());

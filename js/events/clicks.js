@@ -1,3 +1,6 @@
+import { openLibrary, showAccount } from "../pages/cloud-account.js";
+import { showPrivacy } from "../features/privacy.js";
+import { skipWelcome } from "../features/welcome.js";
 import { watchedNav } from "../pages/watched.js";
 import { repairImported, reviewUnlinked } from "../features/import-repair.js";
 import { handleFranchiseIntegration } from "../features/franchise-integrations.js";
@@ -69,7 +72,7 @@ function newAction(b) {
     case "backups":
       return backupPanel();
     case "signin":
-      return openSettings("connections");
+      return showAccount("signin");
     case "conflicts":
       return showConflicts();
     case "drafts":
@@ -104,6 +107,10 @@ function initClicks() {
     if (t.dataset.settingsTab) return selectSettingsTab(t.dataset.settingsTab);
     if (a === "onboard-import") { openSettings("data"); return $("#imp")?.click(); }
     if (a === "onboard-connect") return openSettings("connections");
+    if (a === "welcome-signup" || a === "welcome-signin") return showAccount(a.slice(8));
+    if (a === "welcome-skip") return skipWelcome();
+    if (a === "welcome-open") return openLibrary(true);
+    if (a === "privacy") return showPrivacy();
 
     if (t.dataset.new) return newAction(t);
     if (t.dataset.qa !== undefined) return openQM(t);

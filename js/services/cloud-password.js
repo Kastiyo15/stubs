@@ -1,4 +1,4 @@
-// Password reset and change. Both use a separate, short-lived client that never
+// Password reset and change, and deleting the account. All use a separate, short-lived client that never
 // touches the saved sign-in, so an emailed link can't quietly sign this browser
 // in to somebody's account.
 import { cloudSessionKey } from "./cloud-config.js";
@@ -48,4 +48,22 @@ export async function changePassword(config, account, current, password) {
     if (user?.id !== account.id) throw new Error("Different account");
     checked(await client.auth.updateUser({ password, current_password: current }));
   } finally { await client.auth.signOut({ scope: "local" }).catch(() => {}); }
+}
+// Deletes the account on the server for good. The function only accepts a caller
+// who entered the password moments ago, and can only delete that caller.
+export async function deleteAccount(config, account, password) {
+  const client = await temporaryClient(config, "delete");
+  const { user } = checked(await client.auth.signInWithPassword({ email: account.email, password }));
+  let gone = false;
+  try {
+    if (user?.id !== account.id) throw new Error("Different account");
+    const { error, status } = await client.rpc("stubs_delete_account");
+    if (error && status) throw error;
+    // The reply was lost: ask whether the account is still there.
+    if (error) {
+      const now = await client.auth.getUser();
+      if (now.error?.code !== "user_not_found") throw new TypeError("Failed to fetch");
+    }
+    gone = true;
+  } finally { if (!gone) await client.auth.signOut({ scope: "local" }).catch(() => {}); }
 }

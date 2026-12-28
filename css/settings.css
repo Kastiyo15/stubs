@@ -252,3 +252,43 @@ img.broken {
   flex-wrap: wrap;
   gap: 8px;
 }
+.textbtn {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.btn.danger {
+  border-color: var(--heart);
+  color: var(--heart);
+}
+#cloud-account-body > .hint {
+  margin-bottom: 14px;
+}
+#cloud-account-body .auth-switch {
+  margin-top: 16px;
+}
+.arrive-choices {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.privacy ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.privacy li {
+  margin-bottom: 6px;
+}
+#home .welcome-note {
+  margin: 14px auto 0;
+  text-align: center;
+  font-size: 14px;
+}

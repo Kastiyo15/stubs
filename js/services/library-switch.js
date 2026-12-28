@@ -7,12 +7,14 @@ import { backupQueue } from "./backups.js";
 const NOTICE = "stubs:cloud:notice";
 const settle = (promise) => Promise.race([promise, new Promise((done) => setTimeout(done, 3000))]);
 
-export async function switchLibrary(library, notice = "") {
+// `home` also lands on Home, for someone who has just signed in.
+export async function switchLibrary(library, notice = "", home = false) {
   // Widget consent was given for the library being closed, not the next one.
   await settle(revokeWidgets());
   await settle(backupQueue);
   pointToLibrary(library);
   try { sessionStorage.setItem(NOTICE, notice); } catch {}
+  if (home) history.replaceState(null, "", location.pathname + location.search + "#/home");
   location.reload();
 }
 export function takeNotice() {

@@ -5,6 +5,7 @@ import { addMissing, newTombstones } from "../core/library-copy.js";
 import { wireText, wire } from "../core/wire.js";
 import { identical } from "../core/account-merge.js";
 import { libraryPrefix } from "../core/library-scope.js";
+import { fillProfile } from "../core/preference-sync.js";
 import { applyPreferenceProfile } from "../core/preference-store.js";
 
 export class CopyError extends Error {
@@ -76,12 +77,14 @@ function lastSynced(library) {
   });
 }
 // Removes the copy only if the account already has everything in it. Resolves
-// true when it is gone (or never existed), false when it was kept.
-export async function removeLocalCopy(library, storage = localStorage) {
+// true when it is gone (or never existed), false when it was kept. `force` is for
+// a deleted account, or someone who chose to give up unsynced changes.
+export async function removeLocalCopy(library, { force = false, storage = localStorage } = {}) {
   const prefix = libraryPrefix(library), keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((k) => k?.startsWith(prefix));
+  if (force) indexedDB.deleteDatabase("stubs-library-copy@" + library.project + "." + library.id);
   if (!keys.length) return true;
-  if (keys.some((k) => k === prefix + "conflicts" || k.startsWith(prefix + "draft-"))) return false;
-  try {
+  if (!force && keys.some((k) => k === prefix + "conflicts" || k.startsWith(prefix + "draft-"))) return false;
+  if (!force) try {
     const local = readLocalCopy(library, storage), synced = local && await lastSynced(library);
     if (local && !(synced && identical(local, synced))) return false;
   } catch { return false; }
@@ -172,7 +175,7 @@ export async function runJob(provider, library, job, { onProgress = () => {}, ke
   if (!keepGoing()) return { stopped: true };
   writeLocalCopy(library, addMissing(local, end.data, mine).data);
   applyExtras(library, job.profile, job.keys);
-  await mark(provider, (now) => ({ library: { state: "ready", at: Date.now() }, ...(job.profile && !now.profile ? { profile: job.profile } : {}) }));
+  await mark(provider, (now) => ({ library: { state: "ready", at: Date.now() }, ...(job.profile ? { profile: fillProfile(now.profile, job.profile) } : {}) }));
   await clearJob(library);
   return { copied: total, account: end.data };
 }

@@ -89,7 +89,7 @@ function setField(id, label, val, type, ph, note, extra) {
   );
 }
 
-const settingsTabs = [["general","General"],["connections","Connections"],["data","Library"],["integrations","Integrations"],["about","About"]];
+const settingsTabs = [["account","Account"],["general","General"],["connections","Connections"],["data","Library"],["integrations","Integrations"],["about","About"]];
 let settingsTab = "general";
 const panel = (key,html) => '<div data-settings-panel="'+key+'"'+(settingsTab===key?"":" hidden")+'>'+html+'</div>';
 function selectSettingsTab(tab) {
@@ -108,36 +108,7 @@ function markSettingsDirty() {
   setNote("warn","Unsaved settings.");
   updateSavebar();
 }
-function settingsHtml() {
-  const rows = raw(),
-    logged = diaryEntries(rows).length,
-    watched = watchedTitles(rows).length,
-    wl = rows.filter(e=>e.wl).length;
-  viewState.settingsDirty = false;
-  return (
-    '<div class="setpage"><nav class="settings-tabs" aria-label="Settings categories">'+settingsTabs.map(([key,label])=>'<button type="button" class="chip" data-settings-tab="'+key+'" aria-pressed="'+String(settingsTab===key)+'">'+label+'</button>').join("")+'</nav><div id="set-notice"></div>' +
-    '<div data-settings-panel="connections"'+(settingsTab==="connections"?"":" hidden")+'>' +
-    cloudAccountHtml() +
-    (activeLibrary ? '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">GitHub sync</h2><p class="hint">GitHub sync belongs to this device\u2019s own library and is not used here. Return to that library to change it.</p></section>' :
-    '<section class="panel setsec" aria-labelledby="s-sync"><h2 id="s-sync">GitHub sync</h2><p class="hint">Optional. Keeps your diary in a GitHub repo so phones and computers stay in step. These settings are saved on this device only, so enter them once on each one.</p>' +
-    setField(
-      "c-repo",
-      "Data repo (owner/name)",
-      appState.config.repo,
-      "text",
-      "you/stubs-data",
-      "Use a private repo for your diary.",
-    ) +
-    setField("c-path", "File in the repo", appState.config.path, "text", "diary.json", "") +
-    setField(
-      "c-token",
-      "GitHub token",
-      appState.config.token,
-      "password",
-      "github_pat_…",
-      "Fine-grained token with Contents read and write, for that repo only.",
-    ) +
-    "</section>") +
+const keysHtml = () =>
     '<section class="panel setsec" aria-labelledby="s-keys"><h2 id="s-keys">API keys</h2><p class="hint">Free keys that unlock title lookups and episode ratings.</p>' +
     setField(
       "c-tmdb",
@@ -155,7 +126,38 @@ function settingsHtml() {
       "",
       "IMDb episode ratings. Free at omdbapi.com.",
     ) +
-    "</section></div>" +
+    "</section>";
+function settingsHtml() {
+  const rows = raw(),
+    logged = diaryEntries(rows).length,
+    watched = watchedTitles(rows).length,
+    wl = rows.filter(e=>e.wl).length;
+  viewState.settingsDirty = false;
+  return (
+    '<div class="setpage"><nav class="settings-tabs" aria-label="Settings categories">'+settingsTabs.map(([key,label])=>'<button type="button" class="chip" data-settings-tab="'+key+'" aria-pressed="'+String(settingsTab===key)+'">'+label+'</button>').join("")+'</nav><div id="set-notice"></div>' +
+    panel("account", cloudAccountHtml()) +
+    '<div data-settings-panel="connections"'+(settingsTab==="connections"?"":" hidden")+'>' +
+    keysHtml() + '<section class="panel setsec"><details class="cloud-advanced" id="github-sync"><summary>Advanced: GitHub sync' + (!activeLibrary && syncOn() ? " · on" : "") + "</summary>" +
+    (activeLibrary ? '<p class="hint">GitHub sync belongs to this device\u2019s own library and is not used here. Return to that library to change it.</p>' :
+    '<p class="hint">For people who keep their diary in their own GitHub repo. Most people should use an account instead. These settings are saved on this device only.</p>' +
+    setField(
+      "c-repo",
+      "Data repo (owner/name)",
+      appState.config.repo,
+      "text",
+      "you/stubs-data",
+      "Use a private repo for your diary.",
+    ) +
+    setField("c-path", "File in the repo", appState.config.path, "text", "diary.json", "") +
+    setField(
+      "c-token",
+      "GitHub token",
+      appState.config.token,
+      "password",
+      "github_pat_…",
+      "Fine-grained token with Contents read and write, for that repo only.",
+    )) +
+    "</details></section></div>" +
     '<div data-settings-panel="general"'+(settingsTab==="general"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-pref"><h2 id="s-pref">Preferences</h2>' +
     motionField() +
@@ -195,7 +197,7 @@ function settingsHtml() {
     '<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up missing countries, original language, genres, cast, IMDb links and artwork for linked titles (up to 200 per run).</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>' +
     "</section></div>" +
     '<div data-settings-panel="about"'+(settingsTab==="about"?"":" hidden")+'>' +
-    '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and syncing to GitHub is optional.</p>' +
+    '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and in your account if you use one. <button type="button" class="textbtn" data-act="privacy">Privacy</button></p>' +
     '<div class="hl"><span>Logged</span><b>' +
     logged +
     (logged === 1 ? " viewing" : " viewings") +
@@ -249,6 +251,7 @@ function saveSettings() {
     .replace(/\/+$/, "");
   if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
     selectSettingsTab("connections");
+    $("#github-sync").open = true;
     const r = $("#c-repo");
     r.setAttribute("aria-invalid", "true");
     r.focus();
@@ -294,7 +297,7 @@ function saveSettings() {
     setNote("", "Saved. Syncing…");
     sync();
   } else {
-    setNote("ok", activeLibrary ? "Saved on this device." : "Saved on this device. Add a repo and token above to sync.");
+    setNote("ok", activeLibrary ? "Saved on this device." : "Saved on this device.");
     paintFoot();
     // Region and Home preferences follow an account library.
     if (activeLibrary) {

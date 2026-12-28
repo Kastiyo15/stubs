@@ -193,7 +193,7 @@ function footText() {
     const n = readConflicts().length;
     return libraryStatus().text + (n ? " " + count(n, "title needs", "titles need") + " your choice." : "");
   }
-  if (!syncOn()) return "Saved on this device only. Add a GitHub token in Settings to sync.";
+  if (!syncOn()) return "Saved on this device only.";
   if (syncing) return "Syncing with " + activeProvider().label + "…";
   if (syncState.failed) return syncState.message;
   return dirty ? "Saved locally · Waiting to sync" : syncState.message || "Ready to sync.";
