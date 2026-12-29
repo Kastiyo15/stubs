@@ -55,4 +55,10 @@ function offerUndo(before, label) {
   };
 }
 
-export { offerUndo };
+// Background work on imported titles waits for this, since changing them would cancel Undo.
+async function undoClosed() {
+  const msg = $("#change-undo");
+  while (msg && msg.hidden === false) await new Promise((r) => setTimeout(r, 300));
+}
+
+export { offerUndo, undoClosed };

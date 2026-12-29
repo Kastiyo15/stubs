@@ -1,7 +1,7 @@
 import { isImportDuplicate } from "../core/import-identity.js";
-import { parseCSV, fromLetterboxd, isWatchedHistory, newWatchedHistory, letterboxdKey } from "../core/letterboxd.js";
+import { parseCSV } from "../core/letterboxd.js";
+import { importLetterboxdFile, importLetterboxdZip } from "./letterboxd-import.js";
 import { previewCleanup } from "./import-cleanup.js";
-import { repairImported } from "./import-repair.js";
 import { noteExport } from "../myspace/recovery.js";
 import { option, popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
@@ -90,6 +90,7 @@ async function doImport(file) {
   // Spaced-out JSON is much larger than the diary it holds.
   if (file.size > 40 * 1024 * 1024) return toast("File exceeds 40 MB.");
   try {
+    if (/\.zip$/i.test(file.name) || /^application\/(x-)?zip/.test(file.type)) return await importLetterboxdZip(file);
     const text = (await file.text()).replace(/^\ufeff/, "");
     if (/\.csv$/i.test(file.name) || file.type === "text/csv") {
       const rows = parseCSV(text),
@@ -98,9 +99,8 @@ async function doImport(file) {
         const us = rows.some((r) => /^\d{1,2}[\/.-](1[3-9]|[23]\d)[\/.-]/.test(r[1]));
         return previewImport({ ...netflix(rows, us), rows, us });
       }
-      const incoming = fromLetterboxd(rows);
-      if (!incoming) throw Error();
-      return previewImport({ incoming, letterboxd: true, watchedHistory: isWatchedHistory(rows), bad: rows.length - 1 - incoming.length });
+      if (!importLetterboxdFile(text)) throw Error();
+      return;
     }
     const j = JSON.parse(text);
     if (j?.app === "stubs-import-cleanup") return previewCleanup(j);
@@ -120,33 +120,28 @@ async function doImport(file) {
     popup(
       "Import failed",
       statNote(
-        "Choose a Stubs JSON backup, Letterboxd diary.csv or watched.csv, or Netflix history CSV with Title and Date columns.",
+        "Choose a Stubs JSON backup, a Letterboxd export ZIP or one of its CSV files, or a Netflix history CSV with Title and Date columns.",
       ),
     );
   }
 }
 
-function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory = false, lists = [], bad = 0, collapsed = 0, preserveViewingIds = false, preferences = null }) {
+function previewImport({ incoming, rows, us, lists = [], bad = 0, collapsed = 0, preserveViewingIds = false, preferences = null }) {
   const cur = raw(),
     kf = keyer([...cur, ...incoming]),
     ids = new Set(cur.map((e) => e.id)),
     key = (e) => kf(e) + "|" + e.watched + "|" + e.wl,
     seen = new Set(cur.map(key)),
     existing = new Set(cur.filter((e) => !e.wl).map((x) => x.title.toLowerCase()));
-  const diarySourceKey = e => letterboxdKey(e) ? letterboxdKey(e) + "|" + e.watched : "";
-  const diarySeen = new Set(cur.filter(e => !e.wl).map(diarySourceKey).filter(Boolean));
   const add = [],
     skipped = [];
-  const history = watchedHistory ? newWatchedHistory(incoming, cur) : null;
-  if (history) skipped.push(...history.skipped);
-  for (const e of history ? history.add : incoming) {
-    if (!e.title || isImportDuplicate(e, ids, seen, key, preserveViewingIds) || (letterboxd && !watchedHistory && diarySeen.has(diarySourceKey(e))) || (rows && existing.has(e.title.toLowerCase()))) {
+  for (const e of incoming) {
+    if (!e.title || isImportDuplicate(e, ids, seen, key, preserveViewingIds) || (rows && existing.has(e.title.toLowerCase()))) {
       skipped.push(e.title);
       continue;
     }
     ids.add(e.id);
     seen.add(key(e));
-    if (diarySourceKey(e)) diarySeen.add(diarySourceKey(e));
     add.push(e);
   }
   const listIds = new Set(appState.store.lists.map((l) => l.id)),
@@ -168,7 +163,6 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
   popup(
     "Review import",
     (preserveViewingIds ? statNote("Stubs backup: dated viewings are matched by their original IDs. Separate same-day viewings are preserved; existing IDs are never overwritten.") : "") +
-    (watchedHistory ? statNote("Letterboxd watched history: only films not already logged will be added. The date marked watched is not a viewing date, so new films will appear in Watched, not your dated Diary. Your existing entries will not change. Possible duplicate titles with a different year are unchecked for review.") : "") +
     (rows
       ? '<label>Date order <select id="date-order">' +
         option("uk", "Day / month / year") +
@@ -181,9 +175,8 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
         )
       : "") +
       statNote(
-        (add.length - (history?.possible.size || 0)) +
-          (history?.possible.size ? " new entries selected by default · " : " new entries · ") +
-          (history?.possible.size ? history.possible.size + " possible duplicates to review · " : "") + +
+        add.length +
+          " new entries · " +
           newLists.length +
           " new lists · " +
           skipped.length +
@@ -200,8 +193,7 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
       shown
         .map(
           (e, i) =>
-            '<div class="preview-item"><input type="checkbox" ' +
-            (history?.possible.has(e.id) ? "" : "checked ") + 'aria-label="Include ' +
+            '<div class="preview-item"><input type="checkbox" checked aria-label="Include ' +
             esc(e.title) +
             '" data-import="' +
             i +
@@ -209,7 +201,6 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
             esc(e.title) +
             "<small>" +
             (e.wl ? "Watchlist" : e.watched || "Undated") +
-            (history?.possible.has(e.id) ? " · Possible duplicate — review (" + esc(String(e.year)) + ")" : "") +
             "</small></span>" +
             (rows
               ? '<select aria-label="Type for ' +
@@ -261,7 +252,6 @@ function previewImport({ incoming, rows, us, letterboxd = false, watchedHistory 
     viewState.settingsBuilt = false;
     render();
     toast("Imported " + selected.length + " entries and " + newLists.length + " lists." + (restore ? " Reload to see every restored preference." : ""));
-    if (letterboxd && selected.length) void repairImported(selected.map(e => e.id));
   };
 }
 

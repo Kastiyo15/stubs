@@ -36,7 +36,7 @@ export function exactImportMatch(entry, results) {
 // Use the *current raw record*, not the import snapshot. Skip any changed,
 // deleted or already linked entry. Never replace personal or nonempty fields.
 export function missingImportPatch(before, current, metadata, activeId) {
-  if (!current || current.tmdb || current.wl || current.id !== before.id ||
+  if (!current || current.tmdb || (current.wl && !current.lbTitle) || current.id !== before.id ||
       activeId === current.id || JSON.stringify(current) !== JSON.stringify(before) ||
       !metadata?.tmdb || metadata.kind !== current.kind || metadata.year !== current.year) return null;
   const next = { ...current, tmdb: metadata.tmdb };

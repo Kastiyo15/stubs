@@ -193,7 +193,7 @@ function settingsHtml() {
       : "Offline access requires an HTTPS installation and an initial online visit.") +
     '</p></div><button class="btn sm" data-new="backups">Backups</button><button class="btn sm" data-new="drafts">Drafts</button></div>' +
     '<div class="setrow"><div><b>Export diary</b><p class="note">Download a backup of your diary and lists (JSON).</p></div><button class="btn" data-act="export" type="button">Export</button></div>' +
-    '<div class="setrow"><div><b>Import from file</b><p class="note">Preview a Stubs backup, Letterboxd diary or watched history, or Netflix viewing history before importing.</p></div><button class="btn" data-act="pick" type="button">Import</button><input type="file" id="imp" accept=".json,.csv,application/json,text/csv" hidden></div>' +
+    '<div class="setrow"><div><b>Import from file</b><p class="note">Preview a Stubs backup, a Letterboxd export ZIP or one of its files, or Netflix viewing history before importing.</p></div><button class="btn" data-act="pick" type="button">Import</button><input type="file" id="imp" accept=".json,.csv,.zip,application/json,text/csv,application/zip" hidden></div>' +
     '</section><section class="panel setsec" aria-labelledby="s-maintenance"><h2 id="s-maintenance">Library maintenance</h2><div class="setrow"><div><b>Library manager</b><p class="note">Bulk edit, review duplicates and check missing details.</p></div><button class="btn" data-new="manage">Manage</button></div>' +
     '<div class="setrow"><div><b>Tags</b><p class="note">See every tag, and rename, merge, recolour or delete them everywhere.</p></div><button class="btn" data-new="tags">Manage tags</button></div>' +
     '<div class="setrow"><div><b>Full cast for People stats</b><p class="note" id="cast-note" role="status">Check ' +
@@ -202,7 +202,7 @@ function settingsHtml() {
     '<div class="setrow"><div><b>Collection metadata</b><p class="note" id="collection-note" role="status">' +
     esc(collectionScanNote(rows)) +
     '</p></div><button class="btn" data-act="check-collections" type="button">' + (collectionScanBusy() ? "Stop" : "Check collections") + '</button></div>' +
-    '<div class="setrow"><div><b>Repair unlinked diary entries</b><p class="note" id="import-repair-note" role="status">Find reliable title and release-year matches. Already linked, edited or ambiguous entries are skipped.</p></div><button class="btn" data-act="repair-import" type="button">Repair</button><button class="btn" data-act="review-import" type="button">Review</button></div>' +
+    '<div class="setrow"><div><b>Link imported titles</b><p class="note" id="import-repair-note" role="status">Finds imported diary, watchlist and list titles on TMDB by title and release year. Already linked, edited or ambiguous entries are skipped.</p></div><button class="btn" data-act="repair-import" type="button">Repair</button><button class="btn" data-act="review-import" type="button">Review</button></div>' +
     '<div class="setrow"><div><b>Fill in missing details</b><p class="note" id="enrich-note" role="status">Looks up missing countries, original language, genres, cast, IMDb links and artwork for linked titles (up to 200 per run).</p></div><button class="btn" data-act="enrich-all" type="button">Fill in</button></div>' +
     "</section></div>" +
     '<div data-settings-panel="about"'+(settingsTab==="about"?"":" hidden")+'>' +

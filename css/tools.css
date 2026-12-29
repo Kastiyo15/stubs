@@ -389,3 +389,9 @@ html:has(#tools[open]) {
 .conflict > .cloud-actions {
   margin-top: 12px;
 }
+/* Letterboxd import */
+.lb-group { margin: 12px 0; padding: 6px 14px 10px; border: 1px solid var(--line); border-radius: 14px; }
+.lb-group .note { margin: 0 0 6px; }
+.lb-group summary, .lb-left summary { min-height: 44px; line-height: 1.4; padding: 11px 0; color: var(--mute); cursor: pointer; }
+.lb-group .preview-rows { max-height: 320px; overflow-y: auto; }
+.lb-choices { display: grid; gap: 8px; }
