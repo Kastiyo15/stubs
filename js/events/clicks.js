@@ -57,7 +57,8 @@ import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings, selectSettingsTab } from "../pages/settings.js";
 import { handleReleases } from "../pages/releases.js";
-import { handleStatistics } from "../pages/stats.js";
+import { handleGoals } from "../pages/goals.js";
+import { handleStatistics, renderStats, showStatSection } from "../pages/stats.js";
 import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.js";
 import { loadScores } from "../services/scores.js";
 import { chooseServices } from "../services/streaming.js";
@@ -229,7 +230,7 @@ function initClicks() {
     if (a === "year-review") return openYearReview(ui.year);
     if (handlePerson(t, a) !== false) return;
 
-    if (handleReleases(t)) return;
+    if (handleReleases(t) || handleGoals(t, renderStats)) return;
     if (handleNavigation(t, a) !== false) return;
 
     if (t.dataset.kind !== undefined && t.closest(".filters")) {
@@ -305,6 +306,7 @@ function initClicks() {
     }
     if (d.all) {
       if (d.all === "recs") return $("#v-discover").click();
+      if (d.all === "goals") return showStatSection("Goals"), $("#v-stats").click();
       const a = all().sort((x, y) => y.watched.localeCompare(x.watched));
       const k = d.all;
       let rows = k === "timeline" ? diaryEntries(a) : uniq(a, k === "recent" ? "latest" : "rated").sort((x, y) => y.last.localeCompare(x.last));

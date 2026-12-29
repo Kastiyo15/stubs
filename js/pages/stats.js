@@ -1,6 +1,7 @@
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { franchiseStatistics } from "../features/franchise-integrations.js";
 import { beforeStats, afterStats } from "../stats/motion.js";
+import { goalsHtml } from "./goals.js";
 import { gotoFacet } from "../components/filters.js";
 import { diaryArt } from "../components/pagination.js";
 import { $ } from "../core/dom.js";
@@ -18,7 +19,15 @@ import { statTV } from "../stats/television.js";
 
 let statSection = "Overview";
 
-const statTabs = ["Overview", "Activity", "Ratings", "Taste", "People", "TV"];
+const statTabs = ["Overview", "Activity", "Ratings", "Taste", "People", "TV", "Goals"];
+const showStatSection = (name) => { if (statTabs.includes(name)) statSection = name; };
+
+const statToolbar = (side) =>
+  '<div class="stat-toolbar"><nav aria-label="Statistics">' +
+  statTabs
+    .map((t) => '<button data-stat="' + t + '" aria-pressed="' + (t === statSection) + '">' + t + "</button>")
+    .join("") +
+  '</nav><div class="stat-filters">' + side + "</div></div>";
 
 function statOther(ctx) {
   return statSection === "Taste"
@@ -50,9 +59,17 @@ function renderStats(entering = false) {
   const el = $("#stats"),
     base = all();
   const positions = beforeStats(el, statSection, entering);
+  // Goals can be set before anything is logged.
+  if (statSection === "Goals") {
+    const held = el.contains(document.activeElement) && document.activeElement.dataset.stat;
+    el.innerHTML = statToolbar('<button type="button" class="btn sm pri" data-goal="new">+ New goal</button>') + goalsHtml();
+    if (held) el.querySelector('[data-stat="Goals"]').focus({ preventScroll: true });
+    afterStats(el, statSection, positions);
+    return;
+  }
   if (!base.length) {
     el.innerHTML =
-      '<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p></div>' + (ui.year==="all" && ui.skind==="all" ? franchiseStatistics() : "");
+      '<div class="empty"><h3>No stats yet</h3><p>Log a few titles to see your stats.</p><button type="button" class="btn" data-stat="Goals">Set a goal</button></div>' + (ui.year==="all" && ui.skind==="all" ? franchiseStatistics() : "");
     observeCatalogueArtwork(el);
     return;
   }
@@ -79,26 +96,12 @@ function renderStats(entering = false) {
     streak: longestStreak(dated.map((e) => e.watched)),
   };
   const toolbar =
-    '<div class="stat-toolbar"><nav aria-label="Statistics">' +
-    statTabs
-      .map(
-        (t) =>
-          '<button data-stat="' +
-          t +
-          '" aria-pressed="' +
-          (t === statSection) +
-          '">' +
-          t +
-          "</button>",
-      )
-      .join("") +
-    '</nav><div class="stat-filters"><select id="stat-year" aria-label="Viewing year"><option value="all">All time</option>' +
+    statToolbar('<select id="stat-year" aria-label="Viewing year"><option value="all">All time</option>' +
     years.map((y) => "<option>" + y + "</option>").join("") +
     '</select><select id="stat-type" aria-label="Title type"><option value="all">All titles</option><option value="film">Films</option><option value="tv">TV</option></select>' +
     (ui.year !== "all" && list.length
       ? '<button class="btn sm" data-act="year-review">Year in review ↗</button>'
-      : "") +
-    "</div></div>";
+      : ""));
   const focus = el.contains(document.activeElement) ? document.activeElement : null;
   el.innerHTML =
     toolbar +
@@ -162,4 +165,4 @@ function handleStatistics(t, a) {
   return false;
 }
 
-export { handleStatistics, renderStats, statSection };
+export { handleStatistics, renderStats, showStatSection, statSection };

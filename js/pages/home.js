@@ -20,6 +20,7 @@ import { FAVI } from "../features/favourites.js";
 import { epProgress } from "../features/progress.js";
 import { scopedKey } from "../core/library-scope.js";
 import { paintRecsCached } from "../features/recommendations.js";
+import { homeGoals } from "./goals.js";
 import { episodesOf } from "../services/episodes.js";
 import { observeScores, tileScore } from "../services/scores.js";
 
@@ -273,6 +274,7 @@ function finishHome(el) {
 
 const homeNames = {
   resume: "Continue",
+  goals: "Goals",
   recent: "Recently logged",
   favourites: "Favourites",
   memories: "On this day",
@@ -286,6 +288,8 @@ function homeConfig() {
     order = [...new Set([...(saved.order || []), ...Object.keys(homeNames)])].filter((k) =>
       Object.hasOwn(homeNames, k),
     );
+  // A saved order from before goals existed gets them in their usual place.
+  if (saved.order && !saved.order.includes("goals")) order.splice(order.indexOf("resume") + 1, 0, ...order.splice(order.indexOf("goals"), 1));
   // Recommendations live on Discover, so they start hidden here until switched on.
   return { order, off: saved.off || ["recs"] };
 }
@@ -490,6 +494,7 @@ function arrangeHome(el, list) {
       .sort((a, b) => b.watched.localeCompare(a.watched));
   const nodes = {
     resume: [],
+    goals: [c.off.includes("goals") ? null : homeGoals()],
     recent: [el.querySelector(".recent")?.parentElement],
     favourites: [el.querySelector(".favourites")?.parentElement],
     recs: [el.querySelector("#recs")?.parentElement],
@@ -552,6 +557,7 @@ function arrangeHome(el, list) {
   const menu = el.querySelector(".home-more .tb-more-menu");
   const browseLabels = {
     resume: "Continue watching",
+    goals: "All goals",
     recent: "All recently logged titles",
     favourites: "All favourites",
     memories: "All on this day",

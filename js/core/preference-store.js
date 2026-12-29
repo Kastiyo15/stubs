@@ -4,7 +4,7 @@ import { PREFIX } from "./library-scope.js";
 const rawKeys=new Set(["layout","wlayout","seenlayout","sort","wsort","seensort","lsort","collectionSort","franchiseSort",
   "gridColumns","watchColumns","watchedColumns","listDetailColumns","listColumns","motion","spoil","calendarmode"]);
 const jsonKeys=new Set(["discoverPreferences","discoverKind","sections","hiddenCollections","followedFranchises",
-  "smartLayout","customLayout","franchiseLayout","watchedPageSize","discoveryFeedback","nope"]);
+  "smartLayout","customLayout","franchiseLayout","watchedPageSize","discoveryFeedback","nope","goals"]);
 const rawPattern=/^(pageSize|watchSize):(grid|list|poster)$/;
 const jsonPattern=/^(watchedPageSize|listPageSize):(grid|list|poster)$|^(listSort|franchiseOrder):.{1,512}$|^services-[A-Za-z]{2}$/;
 const portable=key=>rawKeys.has(key)||jsonKeys.has(key)||rawPattern.test(key)||jsonPattern.test(key);
