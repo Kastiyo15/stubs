@@ -144,6 +144,10 @@ export function createSupabaseProvider(client, userId) {
       const remarks = await client.rpc("stubs_my_remarks", {});
       if (remarks.error && remarks.error.code !== "PGRST202") fail(remarks.error, remarks.status);
       for (const k of ["comments", "likes"]) if (remarks.data?.[k].length) other["review_" + k] = remarks.data[k];
+      const games = await client.rpc("stubs_my_challenges", {});
+      if (games.error && games.error.code !== "PGRST202") fail(games.error, games.status);
+      if (games.data?.joined.length) other.challenges = games.data.joined.map(({ name, goal, together, media, genre, first, last, people }) =>
+        ({ name, goal, together, media, genre, first, last, people: people.map((p) => ({ username: p.username, counted: p.done })) }));
       return { ...pulled.data, preferences: settings.profile || null, other };
     },
     // One small settings row per account: { version, library, profile }.

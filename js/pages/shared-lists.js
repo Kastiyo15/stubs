@@ -35,13 +35,13 @@ export function groupsHtml(joined) {
 }
 
 /* ---------- windows ---------- */
-const failed = (box, e, retry) => {
+export const failed = (box, e, retry) => {
   if (!box.isConnected) return;
   box.innerHTML = statNote(esc(e.message)) + '<button type="button" class="btn sm profile-more" id="group-retry">Try again</button>';
   box.querySelector("#group-retry").onclick = retry;
 };
 // Runs a change from a button. True once the account has it.
-async function change(b, work) {
+export async function change(b, work) {
   if (b) b.disabled = true;
   try { await work(); return true; }
   catch (e) { toast(e.message); if (b?.isConnected) b.disabled = false; return false; }
@@ -69,30 +69,31 @@ export function newGroup(title = null) {
     if (here()) void openPeople(made);
   });
 }
-async function openPeople(id) {
+// Inviting and removing people, for shared watchlists and challenges.
+export async function openInvites(opts) {
   popup("People", '<div id="group-people">' + statNote("Loading…") + "</div>");
   const box = tool.querySelector("#group-people");
   let l, friends;
-  try {
-    [l, { friends = [] } = {}] = await Promise.all([readGroup(id), readPeople().then((p) => p || {})]);
-    if (!l) throw new Error("This shared watchlist isn’t available any more.");
-  } catch (e) { return failed(box, e, () => openPeople(id)); }
+  try { [l, { friends = [] } = {}] = await Promise.all([opts.read(), readPeople().then((p) => p || {})]); }
+  catch (e) { return failed(box, e, () => openInvites(opts)); }
   if (!box.isConnected) return;
-  tool.querySelector("#tools-title").textContent = "People on " + l.name;
+  tool.querySelector("#tools-title").textContent = opts.title(l);
   const on = new Map(l.people.map((p) => [p.id, p.role]));
-  const row = (p) => '<li class="person"><div class="person-main">' + avatar(p) + "<span><b>" + esc(p.name) + "</b><small>" + ({ member: "On the list", invited: "Invited, hasn’t answered" }[on.get(p.id)] || "@" + esc(p.username)) + '</small></span></div><div class="person-acts">' +
+  const row = (p) => '<li class="person"><div class="person-main">' + avatar(p) + "<span><b>" + esc(p.name) + "</b><small>" + ({ member: opts.on, invited: "Invited, hasn’t answered" }[on.get(p.id)] || "@" + esc(p.username)) + '</small></span></div><div class="person-acts">' +
     (on.has(p.id) ? button("remove", p.id, on.get(p.id) === "invited" ? "Cancel invitation" : "Remove", p.name) : button("invite", p.id, "Invite", p.name, " pri")) + "</div></li>";
-  box.innerHTML = '<button type="button" class="btn sm" data-group="back">‹ ' + esc(l.name) + "</button>" + (friends.length ? '<ul class="people">' + friends.map(row).join("") + "</ul>" : statNote("Add a friend first, then invite them here.")) +
-    '<p class="note">People you invite can see the list and everyone on it once they join. They can add and remove titles.</p>';
+  box.innerHTML = '<button type="button" class="btn sm" data-group="back">‹ ' + esc(l.name) + "</button>" + (friends.length ? '<ul class="people">' + friends.map(row).join("") + "</ul>" : statNote("Add a friend first, then invite them here.")) + '<p class="note">' + opts.note + "</p>";
   box.onclick = async (ev) => {
     const b = ev.target.closest("[data-group]");
     if (!b) return;
-    if (b.dataset.group === "back") return void openGroup(id);
-    if (!(await change(b, () => groupAct(id, b.dataset.group, b.dataset.id)))) return;
-    void refresh();
-    if (box.isConnected) void openPeople(id);
+    if (b.dataset.group === "back") return void opts.back();
+    if (!(await change(b, () => opts.act(b.dataset.group, b.dataset.id)))) return;
+    void opts.refresh();
+    if (box.isConnected) void openInvites(opts);
   };
 }
+const openPeople = (id) => openInvites({ title: (l) => "People on " + l.name, on: "On the list", note: "People you invite can see the list and everyone on it once they join. They can add and remove titles.",
+  read: async () => { const l = await readGroup(id); if (!l) throw new Error("This shared watchlist isn’t available any more."); return l; },
+  act: (action, person) => groupAct(id, action, person), back: () => openGroup(id), refresh: () => refresh() });
 function confirmEnd(l) {
   const [title, note, label, action, done] = l.mine ? ["Delete " + l.name + "?", "This deletes the list for everyone on it. It can’t be undone. Nobody’s own library or watchlist changes.", "Delete", "delete", "Deleted."]
     : ["Leave " + l.name + "?", "Titles you added stay on the list, without your name. You’ll need another invitation to come back.", "Leave", "leave", "You left the list."];

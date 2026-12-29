@@ -19,7 +19,8 @@ import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
-import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readGroups, readPeople, readRecommendations, readReviewNews, requestCount, viewPerson } from "../services/friends.js";
+import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readChallenges, readFeed, readGroups, readPeople, readRecommendations, readReviewNews, requestCount, viewPerson } from "../services/friends.js";
+import { initChallenges, raceInvitesHtml, racesHtml } from "./challenges.js";
 import { groupsHtml, initGroups, invitesHtml } from "./shared-lists.js";
 import { statNote } from "../stats/charts.js";
 
@@ -33,6 +34,8 @@ let recs = [], recNote = "", recShown = 4;
 // groups: shared watchlists. groupNote is why they couldn't be read.
 const noGroups = { joined: [], invited: [] };
 let groups = noGroups, groupNote = "";
+// races: group challenges, in the same shape.
+let races = noGroups, raceNote = "";
 // news: the reader's own reviews with likes or comments they haven't seen.
 let news = [], newsNote = "";
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
@@ -77,9 +80,11 @@ function html() {
   const { friends, received, sent, blocked } = people;
   return '<div class="setpage">' + (received.length ? panel("fr-in", "Friend requests", list(received, "received") + '<p class="note">Accepting lets each of you see what the other shares with friends.</p>') : "") +
     (groups.invited.length ? panel("fr-inv", "Shared watchlist invitations", invitesHtml(groups.invited) + '<p class="note">Everyone on the list will see your name, username and photo, and which titles you add.</p>') : "") +
+    (races.invited.length ? panel("fr-dare", "Challenge invitations", raceInvitesHtml(races.invited) + '<p class="note">If you join, everyone in it sees your name, username, photo and how many titles in your diary count, even if your profile doesn’t share activity. They never see which titles through the challenge.</p>') : "") +
     (news.length ? panel("fr-news", "New on your reviews · " + news.length, newsHtml(news)) : newsNote ? panel("fr-news", "New on your reviews", '<p class="hint">' + esc(newsNote) + "</p>") : "") +
     recsHtml() +
     (friends.length || groups.joined.length ? panel("fr-groups", "Shared watchlists", groupNote ? '<p class="hint">' + esc(groupNote) + "</p>" : groupsHtml(groups.joined)) : "") +
+    (friends.length || races.joined.length ? panel("fr-races", "Challenges", raceNote ? '<p class="hint">' + esc(raceNote) + "</p>" : racesHtml(races.joined)) : "") +
     (friends.length ? panel("fr-feed", "What friends are watching", '<div id="friend-feed"></div>') : "") +
     panel("fr-find", "Find people", '<input type="text" inputmode="search" enterkeyhint="search" id="friend-q" placeholder="Name or username" aria-label="Find people by name or username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="50"><div id="friend-results" aria-live="polite"></div>') +
     panel("fr-all", "Your friends" + (friends.length ? " · " + friends.length : ""), friends.length ? list(friends, "friends", (p) => "Friends since " + esc(fmtDate(okDate(p.since)))) : '<p class="hint">No friends yet. Search for someone by name or username, or tell them yours.</p>') +
@@ -150,11 +155,12 @@ async function load() {
   let again = false;
   paint();
   try {
-    const before = changes, [next, sent, shared, talk] = await Promise.all([readPeople(), readRecommendations().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message })),
+    const before = changes, [next, sent, shared, talk, dares] = await Promise.all([readPeople(), readRecommendations().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message })),
       readGroups().then((found) => ({ found }), (e) => ({ found: noGroups, note: e.message })),
-      readReviewNews().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message }))]);
+      readReviewNews().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message })),
+      readChallenges().then((found) => ({ found }), (e) => ({ found: noGroups, note: e.message }))]);
     if (id !== cloudState().accountId || before !== changes) again = true;
-    else { people = next; owner = id; recs = next ? sent.rows : []; recNote = next && sent.note || ""; groups = next ? shared.found : noGroups; groupNote = shared.note || ""; news = next ? talk.rows : []; newsNote = next && talk.note || ""; setWaiting(next ? next.received.length + recs.length + groups.invited.length + news.length : 0); }
+    else { people = next; owner = id; recs = next ? sent.rows : []; recNote = next && sent.note || ""; groups = next ? shared.found : noGroups; groupNote = shared.note || ""; news = next ? talk.rows : []; newsNote = next && talk.note || ""; races = next ? dares.found : noGroups; raceNote = dares.note || ""; setWaiting(next ? next.received.length + recs.length + groups.invited.length + races.invited.length + news.length : 0); }
   } catch (e) { if (people === undefined) problem = e.message; }
   finally { reading = false; }
   if (again) return load();
@@ -177,7 +183,7 @@ async function check() {
 export function friendsAccountChanged() {
   const { accountId, live } = cloudState();
   if (owner !== accountId) {
-    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; groups = noGroups; groupNote = ""; news = []; newsNote = ""; forgetMarks(); found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; groups = noGroups; groupNote = ""; races = noGroups; raceNote = ""; news = []; newsNote = ""; forgetMarks(); found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
     searchTurn++;
     forgetPeople();
     forgetTitleFriends();
@@ -385,6 +391,7 @@ export function initFriends(go) {
   const el = $("#friends");
   const again = () => { changes++; return load(); };
   initGroups(again);
+  initChallenges(again);
   initReviewTalk();
   // Reading a review's comments clears it from here, wherever it was opened.
   onReviewSeen(() => { if (news.length) void again(); });

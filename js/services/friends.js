@@ -62,4 +62,16 @@ export const actOnReview = (person, review, action, upto = null) => callReviews(
 export const sendComment = (person, review, body, id) => callReviews("stubs_review_comment", { person, review, body, id });
 export const deleteComment = (comment) => callReviews("stubs_review_uncomment", { comment });
 export const readReviewNews = () => callReviews("stubs_review_news", {});
+const callChallenges = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-2E");
+const withPhotos = (c) => ({ ...c, people: c.people.map(withPhoto) });
+export async function readChallenges() {
+  const all = await callChallenges("stubs_my_challenges", { known: known() });
+  return { joined: all.joined.map(withPhotos), invited: all.invited.map((c) => ({ ...c, person: withPhoto(c.person) })) };
+}
+export async function readChallenge(which) {
+  const c = await callChallenges("stubs_challenge", { which, known: known() });
+  return c && withPhotos(c);
+}
+export const saveChallenge = (which, name, rules = null) => callChallenges("stubs_challenge_save", { which, name, rules });
+export const challengeAct = (which, action, person = null) => callChallenges("stubs_challenge_act", { which, action, person });
 export const forgetPeople = () => photos.clear();

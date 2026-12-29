@@ -138,3 +138,15 @@
 .review-comments .linkish { min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--mute); font: inherit; text-decoration: underline; cursor: pointer; }
 .review-comments [data-sure] { color: var(--accent); }
 #review-body { width: 100%; }
+
+/* Challenges */
+.race-row { flex: 1; min-width: 0; }
+.race-row .collection-progress { margin: 8px 0 4px; }
+.race-people { display: grid; gap: 14px; margin: 0 0 14px; padding: 0; list-style: none; }
+.race-who { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+#tools .race-who small { margin: 0; white-space: nowrap; }
+.race-total { margin-bottom: 18px; }
+.race-total .collection-progress { margin-top: 8px; }
+#race-view h3 { margin: 24px 0 4px; font-size: 16px; }
+#race-titles { margin-top: 14px; }
+#race-view > .note + .person-acts { margin-top: 10px; }
