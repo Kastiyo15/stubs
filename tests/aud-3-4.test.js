@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { personHash, routeHash, parseRoute } from "../js/core/routes.js";
+import { friendHash, personHash, routeHash, parseRoute } from "../js/core/routes.js";
 import { splitEntryDomains, joinEntryDomains, patchEntryDomain } from "../js/core/entry-domains.js";
 import { buildLibraryDomains } from "../js/core/library-domains.js";
 import { libraryDomains, norm } from "../js/core/library.js";
@@ -17,6 +17,10 @@ test("Every main page has a reversible static-host route",()=>{
 });
 test("Profile and list links are reversible, and nothing else is accepted",()=>{
   const person="0a1b2c3d-1111-4222-8333-abcdefabcdef";
+  for(const id of ["people","activity","watchlists","challenges"]) assert.deepEqual(parseRoute(friendHash({kind:"tab",id})),{view:"friends",page:{kind:"tab",id}});
+  for(const kind of ["compare","group","race"]) assert.deepEqual(parseRoute(friendHash({kind,id:person})),{view:"friends",page:{kind,id:person}});
+  assert.deepEqual([friendHash(null),friendHash({kind:"person",id:person}),friendHash({kind:"list",id:person,list:"my/list"})],["#/friends",personHash(person),personHash(person,"my/list")]);
+  for(const hash of ["#/friends/compare","#/friends/compare/max","#/friends/watchlists/"+person+"/x","#/friends/challenges/","#/friends/constructor"]) assert.equal(parseRoute(hash),null);
   for(const list of ["","l1","my/list #1 é"]) assert.deepEqual(parseRoute(personHash(person,list)),{view:"friends",person,list});
   for(const hash of ["#/friends/","#/friends/max","#/friends/"+person+"/","#/friends/"+person+"/%zz","#/friends/"+person+"/a/b","#/friends/"+person.toUpperCase(),"#/friends/"+person+"/"+"x".repeat(513),"#/profile/"+person])
     assert.equal(parseRoute(hash),null,hash);

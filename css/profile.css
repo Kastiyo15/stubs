@@ -1,5 +1,4 @@
 /* Profile page, and a profile as other people see it. */
-#profile .setsec > .btn { margin-top: 12px; }
 #profile .cloud-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 #profile .switch { padding-top: 14px; border-top: 1px dashed var(--line); }
 #profile .cloud-advanced { margin-top: 14px; }
@@ -8,7 +7,7 @@
 #profile .setrow select, .tool-content .setrow select { flex: 0 1 214px; min-width: 0; }
 #profile .profile-never { margin: 14px 0 0; }
 .profile-dates { display: flex; flex: 0 1 auto !important; flex-wrap: wrap; gap: 8px; }
-.setrow b, .profile-head h2 { overflow-wrap: anywhere; }
+.setrow b { overflow-wrap: anywhere; }
 .avatar {
   display: grid;
   place-items: center;
@@ -23,11 +22,6 @@
 }
 .avatar.big { width: 84px; height: 84px; font-size: 34px; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.profile-head { display: flex; align-items: center; gap: 16px; }
-.profile-head > div { min-width: 0; }
-.profile-head h2, #tools .profile-head h2 { margin: 0; font: 800 24px/1.15 var(--display); }
-.profile-head .note { margin: 3px 0 0; }
-.profile-bio { margin: 8px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .profile-photo { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
 .profile-photo .note { margin-top: 8px; }
 .profile-photo input:focus-visible + .btn, .profile-photo label:has(+ input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -44,7 +38,6 @@
 .profile-posters li { min-width: 0; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
 .profile-posters :is(img, .noposter) { display: block; width: 100%; aspect-ratio: 2/3; margin-bottom: 6px; border-radius: 8px; object-fit: cover; background: var(--surf-2); }
 .profile-posters small, #tools .profile-posters small, .profile-log small, #tools .profile-log small { display: inline; color: var(--mute); font-size: inherit; }
-.profile-part { margin-top: 22px; }
 .profile-logs { display: grid; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; }
 .profile-log { display: flex; gap: 12px; }
 .profile-log > :is(img, .noposter) { flex: none; width: 46px; height: 69px; border-radius: 6px; object-fit: cover; background: var(--surf-2); }
@@ -58,17 +51,15 @@
 .profile-picks { max-height: 46vh; margin: 10px 0; overflow-y: auto; }
 .profile-picks .tool-row[aria-pressed="true"] .pick-mark { color: var(--accent); }
 .pick-mark { flex: 0 0 24px !important; font-size: 20px; text-align: center; }
-#view-as { margin-top: 18px; }
 #share-lists > .hint { margin: 0 0 14px; }
 
 /* Friends */
 #friend-q { width: 100%; max-width: 420px; }
+#friend-results .hint { margin: 10px 0 0; }
 .friend-confirm { margin-top: 14px; }
-#friend-results:not(:empty) { margin-top: 12px; }
-#friend-results .hint, #friends .setsec > .note { margin: 10px 0 0; }
 .people { margin: 0; padding: 0; list-style: none; }
-.person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px dashed var(--line); }
-.person:first-child { border-top: 0; }
+#friend-results:not(:empty) { margin-top: 12px; }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .person-main { display: flex; flex: 1 1 200px; align-items: center; gap: 12px; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: inherit; text-align: left; }
 .person-main > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .person-main b { display: block; font-weight: 600; }
@@ -76,7 +67,6 @@
 .person-main small { color: var(--mute); font-size: 13px; }
 .person-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .person-acts:empty { display: none; }
-.person-acts.top { margin-bottom: 18px; }
 .nav-count { display: grid; place-items: center; min-width: 20px; height: 20px; margin-left: auto; padding: 0 6px; border-radius: 99px; background: var(--heart); color: var(--accent-ink); font: 700 12px/1 var(--body); }
 #mobile-more { position: relative; }
 #mobile-more .nav-count { position: absolute; top: 4px; right: 12px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
@@ -97,11 +87,6 @@
 #tools .review-cover > summary { line-height: 1.35; }
 .setrow > .btn[data-list] { flex: none; }
 #link-text { width: 100%; }
-#list-owner { margin-bottom: 8px; }
-
-/* Comparing */
-.compare-sum { margin: 16px 0 0; }
-.compare-scores { display: flex; flex-wrap: wrap; gap: 2px 14px; overflow-wrap: anywhere; }
 
 /* Recommending */
 :is(.title-friends, .own-review) + .person-acts { margin-top: 14px; }
@@ -117,13 +102,6 @@
 .profile-log .person-acts { margin-top: 8px; }
 .profile-more + .profile-more { margin-left: 8px; }
 
-/* Shared watchlists */
-.group-people { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
-#group-q { width: 100%; }
-#group-found:not(:empty) { margin: 8px 0 18px; }
-#group-items { margin-top: 16px; }
-#group-people > .person, #group-people > .people { margin-top: 8px; }
-
 /* Likes and comments */
 .review-acts { align-items: center; margin-top: 8px; }
 .review-acts[hidden], .own-review:has(.review-acts[hidden]) { display: none; }
@@ -134,19 +112,7 @@
 #review-likes { margin: 14px 0; }
 #review-likes .note { margin-bottom: 8px; }
 .review-comments { display: grid; gap: 14px; margin: 0 0 18px; padding: 0; list-style: none; }
-.review-said { margin: 4px 0; white-space: pre-line; overflow-wrap: anywhere; }
 .review-comments .linkish { min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--mute); font: inherit; text-decoration: underline; cursor: pointer; }
 .review-comments [data-sure] { color: var(--accent); }
 #review-body { width: 100%; }
 
-/* Challenges */
-.race-row { flex: 1; min-width: 0; }
-.race-row .collection-progress { margin: 8px 0 4px; }
-.race-people { display: grid; gap: 14px; margin: 0 0 14px; padding: 0; list-style: none; }
-.race-who { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
-#tools .race-who small { margin: 0; white-space: nowrap; }
-.race-total { margin-bottom: 18px; }
-.race-total .collection-progress { margin-top: 8px; }
-#race-view h3 { margin: 24px 0 4px; font-size: 16px; }
-#race-titles { margin-top: 14px; }
-#race-view > .note + .person-acts { margin-top: 10px; }

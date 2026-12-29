@@ -47,7 +47,7 @@ export async function showTitleFriends(e) {
     if (ev.target.closest("#title-recommend")) return void openRecommend(e, last.sent, (sent) => { if (last.key === key) last.sent = sent; });
     if (ev.target.closest("#title-group")) return void openAddToGroup(e);
     const b = ev.target.closest("[data-title-friend]");
-    if (b) void openPerson(b.dataset.titleFriend, b.querySelector("b").textContent);
+    if (b) openPerson(b.dataset.titleFriend);
   };
   // The panel is redrawn after every small change, so keep what it already had.
   if (last.key === key) paint(box, e, last);

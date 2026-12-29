@@ -62,9 +62,9 @@ test("Profile rules match the database's", () => {
 
 test("Text in a profile can't become code", () => {
   const x = '"><img src=x onerror=alert(1)>', title = { title: x, kind: "film", year: x, po: x, watched: x, rating: x, review: x };
-  const out = profileView({ name: x, username: x, bio: x, photo: x, favourites: [title], activity: [title], watched: x, rated: x, reviewed: 1, watchlist: [title], saved: 1, lists: [{ name: x, desc: x, count: x, items: [title] }] });
-  assert.doesNotMatch(out, /<img src=x|" onerror/);
-  for (const odd of [{}, { name: 1, activity: "x", lists: {}, watchlist: null, favourites: 3 }, { activity: [{}], lists: [{}] }]) assert.equal(typeof profileView(odd), "string");
+  const v = { name: x, username: x, bio: x, photo: x, favourites: [title], activity: [title], watched: x, rated: x, average: x, reviewed: 1, watchlist: [title], saved: 1, lists: [{ id: x, name: x, desc: x, count: x, items: [title] }] };
+  for (const tab of ["overview", "activity", "reviews", "watchlist", "lists"]) for (const opts of [{}, { fixed: true }, { open: true, more: true, reviews: [title], listHref: (id) => id }]) assert.doesNotMatch(profileView(v, { ...opts, tab }), /<img src=x|" onerror/, tab);
+  for (const odd of [{}, { name: 1, activity: "x", lists: {}, watchlist: null, favourites: 3 }, { activity: [{}], lists: [{}] }]) for (const tab of ["overview", "activity", "reviews", "watchlist", "lists"]) assert.equal(typeof profileView(odd, { tab }), "string");
 });
 
 test("The privacy page describes profiles", async () => {

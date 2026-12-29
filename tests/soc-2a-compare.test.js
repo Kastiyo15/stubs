@@ -79,9 +79,11 @@ test("Long comparisons arrive in pages, without gaps or repeats", async () => {
 
 globalThis.document = { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}, documentElement: { dataset: {} } };
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-const { compareView, gapText } = await import("../js/components/compare-view.js");
+const { compareView, matchOf } = await import("../js/components/compare-view.js");
 test("The window explains what it can and can't compare", () => {
-  assert.deepEqual([0.2, 0.5, 1, 1.17, 1.4, 2].map((g) => gapText(g).match(/identical|half a star|\d½? stars?/)[0]), ["identical", "half a star", "1 star", "1 star", "1½ stars", "2 stars"]);
+  // The taste match, once there are enough ratings to go on.
+  assert.deepEqual([[5, 0], [9, 0.5], [9, 1], [9, 2], [9, 4.5], [4, 0], [9, null], [9]].map(([rated, gap]) => matchOf({ rated, gap })), [100, 75, 50, 0, 0, null, null, null]);
+  assert.equal(matchOf(null), null);
   const bad = '<img src=x onerror=alert(1)>', t = { title: bad, kind: "film", tmdb: 5, mine: 3, theirs: bad };
   const html = compareView({ name: bad, seen: 61, rated: 1, gap: 0, titles: [t], agree: [t], differ: [t], favourites: [t], watchlist: [t], saved: 1 });
   assert.doesNotMatch(html, /<img src=x/);

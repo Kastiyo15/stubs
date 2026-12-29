@@ -78,6 +78,8 @@ const viewState = {
   recommendationRequest: 0,
   list: null,
   smartDetail: null,
+  // The page open inside Friends, or null for its overview (see friendHash).
+  friendPage: null,
   lres: [],
   listTimer: 0,
   listQuery: "",

@@ -1,4 +1,4 @@
-import { parseRoute, routeHash } from "./routes.js";
+import { friendHash, parseRoute, routeHash } from "./routes.js";
 import { closeMore, updateMore } from "../components/mobile-navigation.js";
 import { toast } from "../components/toast.js";
 import { pageScrollY, scrollPage } from "./page-scroll.js";
@@ -9,6 +9,8 @@ import { diaryNav, watchLayout, watchNav } from "../components/pagination.js";
 import { $, RM } from "./dom.js";
 import { all, diaryEntries, uniq, watchedTitles, wlAll } from "./library.js";
 import { appState, editor, ui, viewState } from "./state.js";
+import { showHero } from "../components/page-hero.js";
+import { closeSheet } from "../components/sheets.js";
 import { renderDiary } from "../pages/diary.js";
 import { closeDiscoverAutocomplete, renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
@@ -19,7 +21,7 @@ import { refreshTitleFranchises } from "../features/franchise-integrations.js";
 import { refreshTitleCollection } from "../features/collection-integrations.js";
 import { refreshCollectionPanel } from "../features/collection-panel.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
-import { openFriendLink, renderFriends } from "../pages/friends.js";
+import { friendsSummary, keepFriendLink, leaveFriendLink, renderFriends } from "../pages/friends.js";
 import { renderProfile } from "../pages/profile.js";
 import { renderStats } from "../pages/stats.js";
 import { renderWatched, watchedNav } from "../pages/watched.js";
@@ -55,6 +57,8 @@ function paint() {
     $("#ptitle").removeAttribute("tabindex");
     $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   }
+  if (ui.view !== "friends") { viewState.friendPage = null; $("#friends-find").hidden = true; }
+  if (ui.view !== "friends" && ui.view !== "profile") showHero(false);
   const switching = previous !== ui.view;
   if (switching) closeMore();
   if (switching && previous === "discover") closeDiscoverAutocomplete();
@@ -84,7 +88,7 @@ function paint() {
   $("#count").textContent =
     v === "settings"
       ? "Preferences, connections and your data"
-      : v === "friends" ? "Find people and see what they share with you"
+      : v === "friends" ? friendsSummary()
       : v === "profile" ? "Your name, favourites and who can see what"
       : v === "discover"
         ? "Films and TV tailored to your diary"
@@ -148,10 +152,13 @@ function paint() {
 }
 
 let lastView = null, routing = false, committedHash = "";
-const currentHash = () => routeHash(ui.view,viewState.smartDetail);
+const currentHash = () => ui.view === "friends" ? friendHash(viewState.friendPage) : routeHash(ui.view,viewState.smartDetail);
+// Where each page inside Friends was scrolled to, for going back to it.
+const friendScroll = new Map();
 function recordRoute() {
   const hash = currentHash();
   if (routing) return;
+  if (committedHash !== hash) leaveFriendLink(committedHash);
   if (location.hash !== hash) {
     try { history[committedHash ? "pushState" : "replaceState"](null,"",hash); } catch {}
   }
@@ -161,9 +168,10 @@ function rememberScroll() {
   if (ui.view === "diary") diaryNav.scroll = pageScrollY();
   else if (ui.view === "watch") watchNav.scroll = pageScrollY();
   else if (ui.view === "watched") watchedNav.scroll = pageScrollY();
+  else if (ui.view === "friends") friendScroll.set(currentHash(), pageScrollY());
 }
 function restoreScroll() {
-  scrollPage(ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : ui.view === "watched" ? watchedNav.scroll : 0);
+  scrollPage(ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : ui.view === "watched" ? watchedNav.scroll : ui.view === "friends" ? friendScroll.get(currentHash()) || 0 : 0);
 }
 function applyLocation(initial = false) {
   if (!initial && location.hash === committedHash) return;
@@ -179,12 +187,13 @@ function applyLocation(initial = false) {
   }
   const route = parseRoute(location.hash);
   const missing = !!location.hash && !route;
-  if (!initial) rememberScroll();
+  if (!initial) { rememberScroll(); leaveFriendLink(committedHash); }
   routing = true;
   try {
     if (route) ui.view = route.view;
     else if (!initial) ui.view = appState.config.home ? "home" : "diary";
     if (viewState.smartDetail) viewState.smartDetail = null;
+    viewState.friendPage = route?.page || (route?.person ? {kind:route.list ? "list" : "person", id:route.person, list:route.list} : null);
     if (route?.id) {
       const open = ({smart:openSmartDetail,custom:openCustomDetail,franchise:openFranchiseDetail})[route.type];
       if (!open(route.id)) { render(); if (!initial || appState.store.lists.length) toast("That list isn't available on this device."); }
@@ -196,7 +205,17 @@ function applyLocation(initial = false) {
   if (location.hash !== committedHash) {
     try { history.replaceState(null,"",committedHash); } catch {}
   }
-  if (route?.person) openFriendLink(route);
+  keepFriendLink();
+}
+// Opens a page inside Friends from anywhere, closing whatever is over the page.
+function goFriends(page = null) {
+  if (editor.sheetKind) closeSheet();
+  if ($("#tools").open) $("#tools").close();
+  rememberScroll();
+  ui.view = "friends";
+  viewState.friendPage = page;
+  render();
+  scrollPage(0);
 }
 function initNavigation() {
   try { history.scrollRestoration = "manual"; } catch {}
@@ -242,6 +261,7 @@ function handleNavigation(t, a) {
       if (ui.view==="settings" && viewState.settingsDirty && !confirm("Leave Settings without saving your changes?")) return;
       if (NAV[t.id] === ui.view) {
         if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
+        if (ui.view === "friends" && viewState.friendPage) return goFriends();
         return;
       }
       rememberScroll();
@@ -254,4 +274,4 @@ function handleNavigation(t, a) {
   return false;
 }
 
-export { handleNavigation, initNavigation, render };
+export { goFriends, handleNavigation, initNavigation, render };

@@ -10,7 +10,9 @@ import { statNote } from "../stats/charts.js";
 const tool = $("#tools"),
   trail = [];
 
-function popup(title, body) {
+// look "side" sits against the right edge, beside the page, where there is room.
+function popup(title, body, look = "") {
+  tool.dataset.look = look;
   tool.innerHTML =
     '<header><h2 id="tools-title">' +
     esc(title) +

@@ -5,6 +5,15 @@ const listTypes = ["smart","custom","franchise"];
 const personId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 // A link to someone's profile, or to one of their lists.
 export const personHash = (person, list = "") => "#/friends/" + person + (list ? "/" + encodeURIComponent(list) : "");
+// Pages inside Friends: a tab, a person, one of their lists, a comparison, a
+// shared watchlist or a challenge.
+const friendTabs = ["people","activity","watchlists","challenges"];
+const friendPages = {compare:"compare",group:"watchlists",race:"challenges"};
+export function friendHash(page) {
+  if (!page) return "#/friends";
+  if (page.kind === "tab") return "#/friends/" + page.id;
+  return friendPages[page.kind] ? "#/friends/" + friendPages[page.kind] + "/" + page.id : personHash(page.id, page.list);
+}
 export function routeHash(view, detail = null) {
   if (!Object.hasOwn(pages, view)) return "#/home";
   if (view === "lists" && detail?.id) {
@@ -23,6 +32,9 @@ export function parseRoute(hash) {
   if (!view) return null;
   if (segments.length === 1) return {view};
   if (view === "friends") {
+    if (segments.length === 2 && friendTabs.includes(segments[1])) return {view, page:{kind:"tab", id:segments[1]}};
+    const kind = Object.keys(friendPages).find(k => friendPages[k] === segments[1]);
+    if (kind) return segments.length === 3 && personId.test(segments[2]) ? {view, page:{kind, id:segments[2]}} : null;
     if (segments.length > 3 || !personId.test(segments[1])) return null;
     if (segments.length === 2) return {view, person:segments[1], list:""};
     try {

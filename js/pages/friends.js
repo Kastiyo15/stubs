@@ -1,36 +1,41 @@
-// Finding people, answering requests and opening a friend's profile. What anyone
-// can see is decided by the database; this page only shows what it is given.
+// The Friends page and every page inside it. What anyone can see is decided by
+// the database; this only shows what it is given.
+import { compareView, matchNote, matchOf } from "../components/compare-view.js";
 import { popup, tool } from "../components/dialog.js";
-import { compareView } from "../components/compare-view.js";
-import { activityRow, avatar, listBody, posterItems, profileView, titleRow } from "../components/profile-view.js";
+import { block, failed, hero, initMenus, moreMenu, pageTabs, settle, showHero, startPage, waitCard } from "../components/page-hero.js";
+import { ago, avatar, copyButton, listBody, opener, posterItems, profileTabs, profileView, reviewCard, starsHtml, watchedUnder } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
+import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, uid } from "../core/format.js";
-import { render } from "../core/navigation.js";
+import { goFriends } from "../core/navigation.js";
 import { raw } from "../core/library.js";
 import { candidateFromItem } from "../core/title-candidates.js";
 import { seenCheck } from "../core/title-identity.js";
-import { ui } from "../core/state.js";
+import { ui, viewState } from "../core/state.js";
 import { normList } from "../core/lists.js";
-import { okDate } from "../core/validation.js";
+import { friendHash, personHash } from "../core/routes.js";
+import { okDate, safeImg } from "../core/validation.js";
+import { openRecommendTo } from "../features/recommend.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
-import { forgetMarks, initReviewTalk, newsHtml, onReviewSeen, openThread, reviewActs, showMarks } from "../features/review-talk.js";
+import { forgetMarks, initReviewTalk, newsCard, onReviewSeen, openThread, reviewActs, showMarks } from "../features/review-talk.js";
 import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
 import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readChallenges, readFeed, readGroups, readPeople, readRecommendations, readReviewNews, requestCount, viewPerson } from "../services/friends.js";
-import { initChallenges, raceInvitesHtml, racesHtml } from "./challenges.js";
-import { groupsHtml, initGroups, invitesHtml } from "./shared-lists.js";
+import { readProfile } from "../services/profile.js";
+import { initChallenges, raceInviteCard, racesHtml, showRace } from "./challenges.js";
+import { groupsHtml, initGroups, inviteCard, showGroup } from "./shared-lists.js";
 import { statNote } from "../stats/charts.js";
 
 // people: undefined until read, null when this account has no profile.
 let people, owner = "", problem = "", reading = false, painted = "", waiting = 0, changes = 0;
 // feed: undefined until read. `shown` grows as more is asked for.
-let feed, feedEnd = false, feedNote = "", shown = 6;
+let feed, feedEnd = false, feedNote = "", shown = 12;
 const NOT_THERE = "This isn’t available. The link may be wrong, or it isn’t shared with you.";
 // recs: titles friends have sent that haven't been answered.
-let recs = [], recNote = "", recShown = 4;
+let recs = [], recNote = "";
 // groups: shared watchlists. groupNote is why they couldn't be read.
 const noGroups = { joined: [], invited: [] };
 let groups = noGroups, groupNote = "";
@@ -38,6 +43,9 @@ let groups = noGroups, groupNote = "";
 let races = noGroups, raceNote = "";
 // news: the reader's own reviews with likes or comments they haven't seen.
 let news = [], newsNote = "";
+// Everything that needs an answer sits in one row until asked for all of it.
+const FEW = 4;
+let everything = false;
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
 const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
@@ -49,7 +57,7 @@ const CHOICES = {
 const card = (p, connection, note = "") => '<li class="person"><button type="button" class="person-main" data-friend="open" data-person="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p) +
   "<span><b>" + esc(p.name) + "</b><small>@" + esc(p.username) + (note ? " · " + note : "") + "</small></span></button>" +
   '<div class="person-acts">' + (CHOICES[connection]?.(p) || "") + "</div></li>";
-const list = (rows, connection, note) => '<ul class="people">' + rows.map((p) => card(p, connection || p.connection, note?.(p))).join("") + "</ul>";
+const listOf = (rows, connection, note) => '<ul class="people">' + rows.map((p) => card(p, connection || p.connection, note?.(p))).join("") + "</ul>";
 const panel = (id, title, body) => '<section class="panel setsec" aria-labelledby="' + id + '"><h2 id="' + id + '">' + title + "</h2>" + body + "</section>";
 
 const connectionOf = (id) => ["friends", "received", "sent"].find((k) => people?.[k].some((p) => p.id === id)) || "none";
@@ -57,40 +65,64 @@ function resultsHtml() {
   if (searchNote) return '<p class="hint">' + esc(searchNote) + "</p>";
   if (!found) return "";
   if (!found.length) return '<p class="hint">Nobody found. They need a profile, and to allow being found by searching.</p>';
-  return list(found.map((p) => ({ ...p, connection: connectionOf(p.id) })), "", (p) => (p.connection === "friends" ? "Friend" : p.connection === "received" ? "Asked to be friends" : ""));
+  return listOf(found.map((p) => ({ ...p, connection: connectionOf(p.id) })), "", (p) => (p.connection === "friends" ? "Friend" : p.connection === "received" ? "Asked to be friends" : ""));
 }
-function recsHtml() {
-  if (!recs.length) return recNote ? panel("fr-rec", "Recommended to you", '<p class="hint">' + esc(recNote) + "</p>") : "";
+function recCards() {
   const library = raw(), seen = seenCheck(library), wanted = new Set(library.filter((e) => e.wl && e.tmdb).map((e) => e.kind + "#" + e.tmdb));
-  return panel("fr-rec", "Recommended to you · " + recs.length, '<ul class="profile-logs">' + recs.slice(0, recShown).map((r) => {
-    const have = wanted.has(r.kind + "#" + r.tmdb) ? "On your watchlist" : seen(r) ? "You’ve watched this" : "";
-    return titleRow(r, (r.note ? '<p class="rec-note">“' + esc(r.note) + "”</p>" : "") + '<p class="note">' + esc(fmtDate(okDate(r.sent))) + (have ? " · " + have : "") + "</p>" +
-      '<div class="person-acts">' + (have ? "" : button("rec-add", r.id, "+ Watchlist", r.title, " pri")) + button("rec-dismiss", r.id, "Dismiss", r.title) + "</div>", true, named(r.person));
-  }).join("") + "</ul>" + (recs.length > recShown ? '<button type="button" class="btn sm profile-more" data-friend="rec-more">Show more</button>' : ""));
+  return recs.map((r) => {
+    const have = wanted.has(r.kind + "#" + r.tmdb) ? "On your watchlist" : seen(r) ? "You’ve watched this" : "", po = safeImg(r.po);
+    return waitCard({ label: "Recommended by " + esc(r.person.name), face: po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + po + '">' : '<span class="noposter" aria-hidden="true"></span>',
+      title: opener(r, true, "<b>" + esc(r.title) + "</b>"), sub: r.note ? "“" + esc(r.note) + "”" : esc(ago(okDate(r.sent))), note: have,
+      acts: (have ? "" : button("rec-add", r.id, "+ Watchlist", r.title, " pri")) + button("rec-dismiss", r.id, "Dismiss", r.title) });
+  });
+}
+function waitingHtml() {
+  const cards = [...people.received.map((p) => waitCard({ label: "Friend request", face: avatar(p), title: '<button type="button" class="title-open text" data-friend="open" data-person="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '"><b>' + esc(p.name) + "</b></button>", sub: "@" + esc(p.username),
+    note: "You’ll each see what the other shares with friends.", acts: CHOICES.received(p) })), ...recCards(), ...groups.invited.map(inviteCard), ...races.invited.map(raceInviteCard), ...news.map(newsCard)];
+  const notes = [recNote, newsNote].filter(Boolean).map((n) => '<p class="hint">' + esc(n) + "</p>").join("");
+  if (!cards.length) return notes;
+  return block("Waiting for you", '<ul class="wait-cards' + (everything ? " all" : "") + '">' + (everything ? cards : cards.slice(0, FEW)).join("") + "</ul>" + notes, cards.length > FEW ? link(everything ? "less" : "everything", everything ? "Show fewer" : "Show all " + cards.length) : "", "fr-wait");
+}
+const link = (action, label) => '<button type="button" class="part-link" data-friend="' + action + '">' + label + "</button>";
+const tabLink = (id, label, about) => '<button type="button" class="part-link" data-ftab="' + id + '" aria-label="' + about + '">' + label + "</button>";
+const plus = (what, label) => '<button type="button" class="part-link" data-' + what + '="new" aria-label="' + label + '">New</button>';
+function peopleHtml() {
+  const { friends, sent, blocked } = people;
+  return block("Find people", '<input type="text" inputmode="search" enterkeyhint="search" id="friend-q" placeholder="Name or username" aria-label="Find people by name or username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="50"><div id="friend-results" aria-live="polite"></div>', "", "fr-find") +
+    block("Your friends" + (friends.length ? " · " + friends.length : ""), friends.length ? listOf(friends, "friends", (p) => "Since " + esc(fmtDate(okDate(p.since)))) : '<p class="hint">No friends yet. Search for someone by name or username, or tell them yours.</p>', "", "fr-all") +
+    (sent.length ? block("Waiting for an answer", listOf(sent, "sent"), "", "fr-out") : "") +
+    (blocked.length ? '<details class="cloud-advanced panel" id="friend-blocked"><summary>Blocked · ' + blocked.length + "</summary>" + blocked.map((b) => '<div class="setrow"><div><b>' + esc(b.name || "Someone who removed their profile") + "</b>" + (b.username ? '<p class="note">@' + esc(b.username) + "</p>" : "") + "</div>" + button("unblock", b.id, "Unblock", b.name || "") + "</div>").join("") + "</details>" : "");
+}
+function overviewHtml() {
+  const { friends } = people, face = (p) => '<li><button type="button" class="friend-face" data-friend="open" data-person="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p, "mid") + "<b>" + esc(p.name) + "</b></button></li>";
+  if (!friends.length && !groups.joined.length && !races.joined.length) return waitingHtml() + empty("Watch along with friends", "See what they’re watching, compare your taste, and keep watchlists and challenges together.", '<button type="button" class="btn pri" data-friend="find">Find people</button>');
+  return waitingHtml() + '<div class="friend-cols"><div class="friend-main">' + block("What friends are watching", '<div id="friend-latest"></div>', tabLink("activity", "View all", "View all friends’ activity"), "fr-feed") + '</div><div class="friend-side">' +
+    block("Your friends", friends.length ? '<ul class="friend-faces panel">' + friends.slice(0, 8).map(face).join("") + "</ul>" : '<p class="hint">No friends yet.</p>', tabLink("people", "View all", "View all your friends"), "fr-some") +
+    block("Challenges", raceNote ? '<p class="hint">' + esc(raceNote) + "</p>" : racesHtml(races.joined.slice(0, 2)), races.joined.length > 2 ? tabLink("challenges", "View all", "View all challenges") : plus("race", "New challenge"), "fr-races") +
+    block("Shared watchlists", groupNote ? '<p class="hint">' + esc(groupNote) + "</p>" : groupsHtml(groups.joined.slice(0, 3)), groups.joined.length > 3 ? tabLink("watchlists", "View all", "View all shared watchlists") : plus("group", "New shared watchlist"), "fr-groups") + "</div></div>";
+}
+// What to say instead of any page here, or nothing when it can be shown.
+function gate() {
+  const s = cloudState(), signIn = '<button type="button" class="btn pri" data-act="welcome-signin">Sign in</button>';
+  if (!s.supported || !s.config) return empty("Friends need an account", "Accounts aren’t available in this copy of Stubs. Your diary works without one.", "");
+  if (!s.signedIn && onPage()) return empty("Sign in to open this link", "Profiles and lists are only shown to people with a Stubs account. This page opens it once you’re in.", signIn);
+  if (!s.signedIn) return empty("See what friends are watching", "Sign in to your account to find friends.", signIn);
+  return "";
 }
 function html() {
-  const s = cloudState();
-  if (!s.supported || !s.config) return empty("Friends need an account", "Accounts aren’t available in this copy of Stubs. Your diary works without one.", "");
-  if (!s.signedIn && link) return empty("Sign in to open this link", "Profiles and lists are only shown to people with a Stubs account. This page opens it once you’re in.", '<button type="button" class="btn pri" data-act="welcome-signin">Sign in</button>');
-  if (!s.signedIn) return empty("See what friends are watching", "Sign in to your account to find friends.", '<button type="button" class="btn pri" data-act="welcome-signin">Sign in</button>');
-  if (people === undefined && !s.live) return '<p class="hint" role="status">Connecting to your account. Friends need an internet connection.</p>';
+  const closed = gate(), tab = viewState.friendPage?.id || "overview";
+  if (closed) return closed;
+  if (people === undefined && !cloudState().live) return '<p class="hint" role="status">Connecting to your account. Friends need an internet connection.</p>';
   if (problem) return empty("Friends couldn’t be loaded", esc(problem), '<button type="button" class="btn pri" data-friend="retry">Try again</button>');
   if (people === undefined) return '<p class="hint" role="status">Loading your friends…</p>';
   if (!people) return empty("Create a profile first", "Friends need a name to find and recognise you by. You choose what they can see.", '<button type="button" class="btn pri" id="friends-profile" data-friend="profile">Go to Profile</button>');
-  const { friends, received, sent, blocked } = people;
-  return '<div class="setpage">' + (received.length ? panel("fr-in", "Friend requests", list(received, "received") + '<p class="note">Accepting lets each of you see what the other shares with friends.</p>') : "") +
-    (groups.invited.length ? panel("fr-inv", "Shared watchlist invitations", invitesHtml(groups.invited) + '<p class="note">Everyone on the list will see your name, username and photo, and which titles you add.</p>') : "") +
-    (races.invited.length ? panel("fr-dare", "Challenge invitations", raceInvitesHtml(races.invited) + '<p class="note">If you join, everyone in it sees your name, username, photo and how many titles in your diary count, even if your profile doesn’t share activity. They never see which titles through the challenge.</p>') : "") +
-    (news.length ? panel("fr-news", "New on your reviews · " + news.length, newsHtml(news)) : newsNote ? panel("fr-news", "New on your reviews", '<p class="hint">' + esc(newsNote) + "</p>") : "") +
-    recsHtml() +
-    (friends.length || groups.joined.length ? panel("fr-groups", "Shared watchlists", groupNote ? '<p class="hint">' + esc(groupNote) + "</p>" : groupsHtml(groups.joined)) : "") +
-    (friends.length || races.joined.length ? panel("fr-races", "Challenges", raceNote ? '<p class="hint">' + esc(raceNote) + "</p>" : racesHtml(races.joined)) : "") +
-    (friends.length ? panel("fr-feed", "What friends are watching", '<div id="friend-feed"></div>') : "") +
-    panel("fr-find", "Find people", '<input type="text" inputmode="search" enterkeyhint="search" id="friend-q" placeholder="Name or username" aria-label="Find people by name or username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="50"><div id="friend-results" aria-live="polite"></div>') +
-    panel("fr-all", "Your friends" + (friends.length ? " · " + friends.length : ""), friends.length ? list(friends, "friends", (p) => "Friends since " + esc(fmtDate(okDate(p.since)))) : '<p class="hint">No friends yet. Search for someone by name or username, or tell them yours.</p>') +
-    (sent.length ? panel("fr-out", "Waiting for an answer", list(sent, "sent")) : "") +
-    (blocked.length ? '<section class="panel setsec"><details class="cloud-advanced" id="friend-blocked"><summary>Blocked · ' + blocked.length + "</summary>" + blocked.map((b) => '<div class="setrow"><div><b>' + esc(b.name || "Someone who removed their profile") + "</b>" + (b.username ? '<p class="note">@' + esc(b.username) + "</p>" : "") + "</div>" + button("unblock", b.id, "Unblock", b.name || "") + "</div>").join("") + "</details></section>" : "") + "</div>";
+  const body = { people: peopleHtml, activity: () => block("What friends are watching", '<div id="friend-feed"></div>', "", "fr-feed"),
+    watchlists: () => block("Shared watchlists", groupNote ? '<p class="hint">' + esc(groupNote) + "</p>" : groupsHtml(groups.joined, " wide-cards"), '<button type="button" class="btn sm pri" data-group="new">New shared watchlist</button>', "fr-groups"),
+    challenges: () => block("Challenges", raceNote ? '<p class="hint">' + esc(raceNote) + "</p>" : racesHtml(races.joined, " wide-cards"), '<button type="button" class="btn sm pri" data-race="new">New challenge</button>', "fr-races") };
+  return pageTabs([["overview", "Overview"], ["activity", "Activity"], ["people", "Friends", people.friends.length], ["watchlists", "Watchlists", groups.joined.length], ["challenges", "Challenges", races.joined.length]], tab, "ftab", "Friends") + (body[tab] || overviewHtml)();
 }
+// Goes under the page's name.
+export const friendsSummary = () => (!people ? "Find people and see what they share with you" : people.friends.length + (people.friends.length === 1 ? " friend" : " friends") + (waiting ? " · " + waiting + " waiting" : ""));
 function paintResults() {
   const box = $("#friend-results"), next = resultsHtml();
   if (box && box.innerHTML !== next) box.innerHTML = next;
@@ -98,14 +130,27 @@ function paintResults() {
 const named = (p) => '<button type="button" class="feed-who" data-friend="open" data-person="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p, "small") + "<b>" + esc(p.name) + "</b></button>";
 // Reviews of titles the reader hasn't seen are covered.
 function unseen() { const seen = seenCheck(raw()); return (t) => !seen(t); }
+const landscape = (x) => {
+  const art = safeImg(x.bd) || safeImg(x.po);
+  return '<li class="land">' + opener(x, true, (art ? '<img alt="" loading="lazy" src="' + IMG + (safeImg(x.bd) ? "w780" : "w500") + art + '">' : "") + '<span class="land-words"><b>' + esc(x.title) + "</b><span>" + starsHtml(x.rating) + "<small>" + esc(ago(okDate(x.watched))) + "</small></span></span>", " land-open") + named(x.person) +
+    (x.review ? '<button type="button" class="land-review" data-thread="' + esc(x.id) + '" data-person="' + esc(x.person.id) + '" aria-label="' + esc("Read " + x.person.name + "’s review of " + x.title) + '">Review</button>' : "") + "</li>";
+};
+const feedOpts = () => ({ open: true, covered: unseen() });
+const fromFriend = (x, opts) => reviewCard(x, { ...opts, who: named(x.person), under: (a) => reviewActs(x.person.id, a.id) });
 function paintFeed() {
-  const box = $("#friend-feed");
+  const all = $("#friend-feed"), box = all || $("#friend-latest");
   if (!box) return;
-  const covered = unseen();
-  const next = !feed ? '<p class="hint" role="status">' + (feedNote ? esc(feedNote) : "Loading…") + "</p>"
-    : !feed.length ? '<p class="hint">Nothing from the last year yet. Viewings appear here when friends log them with a date and share their activity.</p>'
-    : '<ul class="profile-logs">' + feed.slice(0, shown).map((x) => activityRow(x, { open: true, covered, who: named(x.person), under: (a) => reviewActs(x.person.id, a.id) })).join("") + "</ul>" +
-      (feedNote ? '<p class="hint">' + esc(feedNote) + "</p>" : "") + (feed.length > shown || !feedEnd ? '<button type="button" class="btn sm profile-more" data-friend="feed">Show more</button>' : "");
+  const opts = feedOpts();
+  let next;
+  if (!feed) next = '<p class="hint" role="status">' + (feedNote ? esc(feedNote) : "Loading…") + "</p>";
+  else if (!feed.length) next = '<p class="hint">Nothing from the last year yet. Viewings appear here when friends log them with a date and share their activity.</p>';
+  else if (all) next = '<ul class="profile-logs review-cards">' + feed.slice(0, shown).map((x) => fromFriend(x, opts)).join("") + "</ul>" +
+    (feedNote ? '<p class="hint">' + esc(feedNote) + "</p>" : "") + (feed.length > shown || !feedEnd ? '<button type="button" class="btn sm profile-more" data-friend="feed">Show more</button>' : "");
+  else {
+    // The newest review leads, then the latest titles.
+    const lead = feed.slice(0, 12).find((x) => x.review);
+    next = (lead ? '<ul class="profile-logs review-cards lead">' + fromFriend(lead, opts) + "</ul>" : "") + '<ul class="lands">' + feed.filter((x) => x !== lead).slice(0, 6).map(landscape).join("") + "</ul>";
+  }
   // Compared with what was drawn, so an opened review stays open.
   if (box.drawn !== next) { box.innerHTML = box.drawn = next; void showMarks(box); }
 }
@@ -117,13 +162,26 @@ async function loadFeed(last) {
     feed = last ? feed.concat(rows) : rows;
     feedEnd = rows.length < 30;
     feedNote = "";
-    if (!last) shown = 6;
+    if (!last) shown = 12;
   } catch (e) { feedNote = e.message; }
   paintFeed();
 }
+// One person, list, comparison, shared watchlist or challenge, not a tab.
+const onPage = () => !!viewState.friendPage && viewState.friendPage.kind !== "tab";
 function paint() {
   if (ui.view !== "friends") return;
-  const el = $("#friends"), next = html();
+  const el = $("#friends");
+  $("#friends-find").hidden = !people || onPage() || viewState.friendPage?.id === "people";
+  if (onPage()) {
+    // Pages fill themselves in, once the account is connected.
+    const s = cloudState(), next = gate() || (s.live ? "" : '<p class="hint" role="status">Connecting to your account. Friends need an internet connection.</p>');
+    if (!next) { if (painted !== null) { painted = null; showPage(viewState.friendPage); } }
+    else if (painted !== null && next !== painted) { showHero(false); el.innerHTML = painted = next; }
+    return;
+  }
+  showHero(false);
+  $("#count").textContent = friendsSummary();
+  const next = html();
   if (next !== painted || !el.firstChild) {
     const had = el.contains(document.activeElement) ? document.activeElement : null, open = $("#friend-blocked")?.open;
     const input = had?.id === "friend-q", at = input ? had.selectionStart : 0;
@@ -136,6 +194,12 @@ function paint() {
   paintResults();
   paintFeed();
 }
+function showPage({ kind, id, list }) {
+  const name = people?.friends.find((p) => p.id === id)?.name;
+  if (kind === "group") return void showGroup(id, groups.joined.find((l) => l.id === id)?.name);
+  if (kind === "race") return void showRace(id, races.joined.find((c) => c.id === id)?.name);
+  void (kind === "compare" ? showCompare(id, name) : kind === "list" ? showList(id, list, name) : showPerson(id, name));
+}
 function setWaiting(n) {
   waiting = Number(n) || 0;
   const label = waiting + " new from friends";
@@ -144,6 +208,7 @@ function setWaiting(n) {
     node.textContent = waiting > 9 ? "9+" : String(waiting);
     node.title = label;
   }
+  if (ui.view === "friends") $("#count").textContent = friendsSummary();
   $("#v-friends")?.setAttribute("aria-label", "Friends" + (waiting ? ", " + label : ""));
 }
 async function load() {
@@ -167,8 +232,16 @@ async function load() {
   paint();
   if (people?.friends.length && !problem) await loadFeed(); else feed = undefined;
 }
+let drawn = null;
 export function renderFriends(switching) {
-  if (switching) void load(); else paint();
+  const page = viewState.friendPage, key = friendHash(page), was = drawn;
+  if (!switching && key === drawn) return paint();
+  drawn = key;
+  painted = "";
+  $("#friends").replaceChildren();
+  // Moving between tabs shows what is already here; coming back checks for more.
+  if (onPage() || (!switching && was?.startsWith("#/friends") && people !== undefined && page && !/[0-9a-f]{8}-/.test(was))) return paint();
+  void load();
 }
 
 /* ---------- the count on the menu ---------- */
@@ -183,15 +256,15 @@ async function check() {
 export function friendsAccountChanged() {
   const { accountId, live } = cloudState();
   if (owner !== accountId) {
-    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; groups = noGroups; groupNote = ""; races = noGroups; raceNote = ""; news = []; newsNote = ""; forgetMarks(); found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    people = feed = undefined; feedNote = recNote = ""; recs = []; everything = false; groups = noGroups; groupNote = ""; races = noGroups; raceNote = ""; news = []; newsNote = ""; forgetMarks(); found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
     searchTurn++;
     forgetPeople();
     forgetTitleFriends();
     setWaiting(0);
   }
-  if (live) { void check(); followLink(); }
+  if (live) { void check(); if (followLink()) return; }
   if (ui.view !== "friends") return;
-  if (live && people === undefined && !problem) void load(); else paint();
+  if (live && people === undefined && !problem && !onPage()) void load(); else paint();
 }
 
 /* ---------- searching ---------- */
@@ -220,6 +293,7 @@ async function act(action, id) {
   catch (e) { toast(e.message); await load(); return false; }
   changes++;
   toast(ENDED[action] || DONE[result] || "Saved.");
+  if (viewState.friendPage?.id === id) showPage(viewState.friendPage);
   if (action === "block") found = found && found.filter((p) => p.id !== id);
   await load();
   return true;
@@ -254,7 +328,7 @@ function confirmPanel(action, p) {
   popup(block ? "Block " + p.name + "?" : "Remove " + p.name + "?", statNote(block ? "You won’t be able to find or see each other, and any friendship or request ends. They aren’t told. You can unblock them later from the Friends page."
     : "You’ll both stop seeing what the other shares with friends. They aren’t told. Either of you can ask again.") +
     '<div class="cloud-actions friend-confirm"><button type="button" class="btn danger" id="friend-yes">' + (block ? "Block" : "Remove friend") + '</button> <button type="button" class="btn" id="friend-no">Cancel</button></div>');
-  tool.querySelector("#friend-no").onclick = () => openPerson(p.id, p.name);
+  tool.querySelector("#friend-no").onclick = () => tool.close();
   tool.querySelector("#friend-yes").onclick = async (ev) => {
     const yes = ev.target;
     yes.disabled = true;
@@ -268,134 +342,161 @@ function openTitle(ev) {
   suggestionInfo(JSON.parse(b.dataset.title), { feedback: false });
   return true;
 }
-// Fills in the window's own message when there is nothing to show. A missing,
-// private and blocked profile all read the same, and so do lists.
-async function fetchPerson(box, id, retry, usable = (v) => v, read = viewPerson) {
+/* ---------- one person ---------- */
+const HOME = ["#/friends", "Friends"];
+export const openPerson = (id) => goFriends({ kind: "person", id });
+// Null when there is nothing to show, once the page says so. A missing, private
+// and blocked profile all read the same, and so do lists.
+async function fetchFor(box, back, title, read, retry, usable = (v) => v) {
   let v;
-  try { v = await read(id); }
-  catch (e) {
-    if (!box.isConnected) return null;
-    box.innerHTML = statNote(esc(e.message)) + '<button type="button" class="btn sm profile-more" id="person-retry">Try again</button>';
-    box.querySelector("#person-retry").onclick = retry;
-    return null;
-  }
+  try { v = await read(); }
+  catch (e) { failed(box, e.message, retry, hero({ back, title })); return null; }
   if (!box.isConnected) return null;
   if (v && usable(v)) return v;
-  box.innerHTML = statNote(NOT_THERE + (v?.connection === "self" ? " Check that this list is still there and isn’t set to Only me." : ""));
+  failed(box, NOT_THERE + (v?.connection === "self" ? " Check that this list is still there and isn’t set to Only me." : ""), null, hero({ back, title: "Not available" }));
   return null;
 }
-// Opening a title, and the Show more buttons.
-function showRest(box, id, v, view, read = morePerson) {
-  let end = v.activity?.at(-1);
+async function saveCopy(b, person, name, l) {
+  b.disabled = true;
+  try { if (await copyList(person, name, l)) b.textContent = "Saved"; else b.disabled = false; }
+  catch (e) { b.disabled = false; toast(e.message); }
+}
+// Adds the next rows to the list before a Show more button.
+async function addMore(b, read, draw, full) {
+  const ul = b.previousElementSibling, first = ul.children.length;
+  b.disabled = true;
+  try {
+    const rows = await read(first);
+    if (!b.isConnected) return;
+    if (!rows) throw new Error(NOT_THERE);
+    ul.insertAdjacentHTML("beforeend", draw(rows));
+    void showMarks(ul);
+    b.hidden = rows.length < full;
+    ul.children[first]?.querySelector("button")?.focus({ preventScroll: true });
+  } catch (e) { toast(e.message); }
+  b.disabled = false;
+}
+async function showPerson(id, name = "Profile") {
+  const box = startPage("person-view", name, HOME), v = await fetchFor(box, HOME, name, () => viewPerson(id), () => showPerson(id, name));
+  if (!v) return;
+  const p = { id, name: v.name }, friend = v.connection === "friends", self = v.connection === "self", choice = v.connection;
+  const last = { activity: v.activity?.at(-1) };
+  let tab = "overview", reviews = null, end = true, match = friend && v.activity ? ['<span id="person-match">…</span>', "taste match with you"] : null;
+  box.innerHTML = hero({ back: HOME, title: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username) + (friend && okDate(v.since) ? " · friends since " + esc(fmtDate(okDate(v.since))) : ""), bio: esc(v.bio || ""),
+    acts: (friend ? button("compare", id, "Compare", v.name, " pri") + button("suggest", id, "Recommend a title", "") : CHOICES[choice]?.(p) || "") +
+      (self ? "" : moreMenu("More about " + v.name, (friend ? button("remove", id, "Remove friend", v.name) : "") + button("block", id, "Block", v.name))) }) + '<div id="person-tabs"></div><div id="person-body"></div>';
+  const body = box.querySelector("#person-body"), opts = () => ({ tab, open: true, more: true, covered: self ? null : unseen(), under: friend || self ? (a) => reviewActs(self ? null : id, a.id) : null, listHref: (l) => personHash(id, l), match, reviews, moreReviews: !end });
+  const draw = () => {
+    const shares = v.favourites?.length || v.activity || v.watchlist || v.lists?.length, tabs = profileTabs(v);
+    const next = shares ? profileView(v, opts()) : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.");
+    box.querySelector("#person-tabs").innerHTML = tabs.length > 1 ? pageTabs(tabs, tab, "tab", v.name) : "";
+    if (body.drawn !== next) { body.innerHTML = body.drawn = next; void showMarks(body); }
+  };
+  draw();
+  settle(box);
   box.onclick = async (ev) => {
-    if (openTitle(ev)) return;
-    const c = ev.target.closest("[data-copy]"), l = c && v.lists.find((x) => x.id === c.dataset.copy);
-    if (l) {
-      c.disabled = true;
-      try { if (await copyList(id, v.name, l)) c.textContent = "Saved"; else c.disabled = false; }
-      catch (e) { c.disabled = false; toast(e.message); }
+    const to = ev.target.closest("[data-tab]"), b = ev.target.closest("[data-more]"), part = b?.dataset.more;
+    if (to) {
+      tab = to.dataset.tab;
+      draw();
+      box.querySelector('#person-tabs [data-tab="' + tab + '"]')?.focus();
       return;
     }
-    const b = ev.target.closest("[data-more]"), part = b?.dataset.more;
     if (!b) return;
-    const ul = b.previousElementSibling;
-    b.disabled = true;
-    try {
-      const rows = await read(id, part, part === "activity" ? { watched: end.watched, id: end.id } : { skip: ul.children.length }, b.dataset.list || null);
-      if (!b.isConnected) return;
-      if (!rows) throw new Error(NOT_THERE);
-      if (part === "activity" && rows.length) end = rows.at(-1);
-      const first = ul.children.length;
-      ul.insertAdjacentHTML("beforeend", part === "activity" ? rows.map((a) => activityRow(a, view)).join("") : posterItems(rows, true));
-      if (part === "activity") void showMarks(ul);
-      b.hidden = rows.length < (part === "activity" ? 30 : 60);
-      ul.children[first]?.querySelector("button")?.focus({ preventScroll: true });
-    } catch (e) { toast(e.message); }
-    b.disabled = false;
+    // The page keeps what has been read, so changing tab doesn't lose it.
+    const dated = part !== "watchlist", kept = part === "reviews" ? reviews : v[part];
+    await addMore(b, async (skip) => {
+      const from = dated ? last[part] : null, rows = await morePerson(id, part, dated ? { watched: from.watched, id: from.id } : { skip });
+      if (rows?.length) { kept.push(...rows); last[part] = rows.at(-1); }
+      if (part === "reviews") end = !rows || rows.length < 30;
+      return rows;
+    }, (rows) => (part === "reviews" ? rows.map((a) => reviewCard(a, opts())).join("") : posterItems(rows, true, dated ? watchedUnder : null)), dated ? 30 : 60);
+    if (b.isConnected) body.drawn = null;
   };
+  if (v.activity && v.reviewed) morePerson(id, "reviews", null).then((rows) => { reviews = rows; end = rows.length < 30; last.reviews = rows.at(-1); },
+    // Before the SOC-3A SQL there is no list of reviews, so use the ones in view.
+    () => { reviews = v.activity.filter((a) => a.review); }).then(() => { if (box.isConnected) draw(); });
+  if (match) comparePeople(id).then((c) => {
+    const n = matchOf(c), at = box.querySelector("#person-match")?.closest("li");
+    match = n === null ? ["–", matchNote(c)] : [n + "%", "taste match with you"];
+    if (at) { at.innerHTML = "<b>" + match[0] + "</b><span>" + match[1] + "</span>"; body.drawn = profileView(v, opts()); }
+  }, () => { match = null; box.querySelector("#person-match")?.closest("li").remove(); });
 }
-export async function openPerson(id, name = "Profile") {
-  popup(name, '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");
-  const box = tool.querySelector("#person-view");
-  const v = await fetchPerson(box, id, () => openPerson(id, name));
-  if (!v) return;
-  const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
-  const p = { id, name: v.name }, view = { open: true, more: true, copy: v.connection !== "self", covered: v.connection === "self" ? null : unseen(), under: ["friends", "self"].includes(v.connection) ? (a) => reviewActs(id, a.id) : null };
-  box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("compare", id, "Compare", v.name, " pri") + button("remove", id, "Remove friend", v.name) : "") +
-    (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v, view) +
-    (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
-  showRest(box, id, v, view);
-  void showMarks(box);
-  box.querySelector(".person-acts").onclick = async (ev) => {
-    const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend;
-    if (!b) return;
-    if (action === "compare") return void openCompare(id, v.name);
-    if (action === "remove" || action === "block") return confirmPanel(action, p);
-    b.disabled = true;
-    await act(action, id);
-    if (box.isConnected) void openPerson(id, v.name);
-  };
-}
-async function openCompare(id, name) {
-  popup("You and " + name, '<div id="person-view" aria-live="polite">' + statNote("Comparing…") + "</div>");
-  const box = tool.querySelector("#person-view");
-  const c = await fetchPerson(box, id, () => openCompare(id, name), undefined, comparePeople);
+async function showCompare(id, name = "your friend") {
+  const back = [personHash(id), name === "your friend" ? "Profile" : name], title = "You and " + name, box = startPage("person-view", title, back);
+  // Photos are a nicety, so the page doesn't wait on their mistakes.
+  const faces = Promise.all([readProfile().catch(() => null), viewPerson(id).catch(() => null)]);
+  const c = await fetchFor(box, back, title, () => comparePeople(id), () => showCompare(id, name));
   if (!c) return;
-  box.innerHTML = '<button type="button" class="btn sm" id="compare-back">‹ Profile</button>' + compareView(c);
-  showRest(box, id, c, {}, (person, part, { skip }) => comparePeople(person, skip));
-  box.querySelector("#compare-back").onclick = () => openPerson(id, name);
+  const [me, them] = await faces;
+  if (!box.isConnected) return;
+  const n = matchOf(c), who = (p, label) => '<div class="versus-who">' + avatar(p, "big") + "<b>" + esc(label) + "</b></div>";
+  box.innerHTML = hero({ back: [back[0], c.name], title: "You and " + c.name }) + '<div class="versus">' + who({ photo: me?.photo, name: me?.display_name || "You" }, "You") + "<div>" + (n === null ? "" : '<p class="versus-match">' + n + "%</p>") + (Number.isFinite(c.seen) ? '<p class="note">' + matchNote(c) + "</p>" : "") + "</div>" + who({ photo: them?.photo, name: c.name }, c.name) + "</div>" + compareView(c);
+  settle(box);
+  box.onclick = (ev) => {
+    const b = ev.target.closest("[data-more]");
+    if (b) void addMore(b, (skip) => comparePeople(id, skip), (rows) => posterItems(rows, true), 60);
+  };
 }
-async function openList(person, list) {
-  popup("Shared list", '<div id="person-view" aria-live="polite">' + statNote("Loading…") + "</div>");
-  const box = tool.querySelector("#person-view"), pick = (v) => v.lists?.find((l) => l.id === list);
-  const v = await fetchPerson(box, person, () => openList(person, list), pick);
+async function showList(person, list, name = "Profile") {
+  const back = [personHash(person), name], box = startPage("person-view", "Shared list", back), pick = (v) => v.lists?.find((l) => l.id === list);
+  const v = await fetchFor(box, back, "Shared list", () => viewPerson(person), () => showList(person, list, name), pick);
   if (!v) return;
-  const l = pick(v), view = { open: true, more: true, copy: v.connection !== "self" };
-  tool.querySelector("#tools-title").textContent = l.name || "Untitled list";
-  box.innerHTML = '<button type="button" class="feed-who" id="list-owner" aria-label="' + esc("Open " + v.name + "’s profile") + '">' + avatar(v, "small") + "<b>" + esc(v.name) + "</b></button>" + listBody(l, view);
-  showRest(box, person, v, view);
-  box.querySelector("#list-owner").onclick = () => openPerson(person, v.name);
+  const l = pick(v);
+  box.innerHTML = hero({ back: [back[0], v.name], title: l.name || "Untitled list", sub: "By " + esc(v.name) + " · " + l.count + (l.count === 1 ? " title" : " titles"), acts: v.connection !== "self" && l.count ? copyButton(l) : "" }) + '<div class="profile-view">' + listBody(l, { open: true, more: true }) + "</div>";
+  settle(box);
+  box.onclick = (ev) => {
+    const copy = ev.target.closest("[data-copy]"), b = ev.target.closest("[data-more]");
+    if (copy) return void saveCopy(copy, person, v.name, l);
+    if (b) void addMore(b, (skip) => morePerson(person, "list", { skip }, l.id), (rows) => posterItems(rows, true), 60);
+  };
 }
 
 /* ---------- links ---------- */
-// A link waits here until the account is connected. Signing in reloads the page,
-// so it is kept for this tab until its window has been closed, for up to an hour.
+// The address says which page to open. Signing in can take someone elsewhere, so
+// a link they arrived with is kept for this tab for up to an hour.
 const LINK = "stubs:cloud:link";
-let link = null, linkOpen = false;
-try { link = JSON.parse(sessionStorage.getItem(LINK)); } catch {}
-if (!(Date.now() - link?.at < 3600000)) link = null;
+let arrived = null;
+try { arrived = JSON.parse(sessionStorage.getItem(LINK)); } catch {}
+if (!(Date.now() - arrived?.at < 3600000) || !arrived.page) arrived = null;
 function keepLink(next) {
-  link = next;
+  arrived = next;
   try { if (next) sessionStorage.setItem(LINK, JSON.stringify(next)); else sessionStorage.removeItem(LINK); } catch {}
 }
-export function openFriendLink({ person, list }) {
-  keepLink({ person, list, at: Date.now() });
-  linkOpen = false;
-  followLink();
-  painted = "";
-  paint();
+export function keepFriendLink() {
+  if (onPage() && !cloudState().signedIn) keepLink({ page: viewState.friendPage, at: Date.now() });
 }
+// Signing in can also load the app again on another page, so the link is only
+// finished with once its page is open and the reader has moved on.
+export function leaveFriendLink(from) { if (arrived && cloudState().signedIn && from === friendHash(arrived.page)) keepLink(null); }
+// True when it moved to another page.
 function followLink() {
-  if (!link || linkOpen || !cloudState().live) return;
-  linkOpen = true;
-  const now = link, open = () => {
-    if (link !== now) return;
-    if (ui.view !== "friends") { ui.view = "friends"; render(); }
-    tool.addEventListener("close", () => { if (link === now) keepLink(null); }, { once: true });
-    void (now.list ? openList(now.person, now.list) : openPerson(now.person));
-  };
+  if (!arrived) return false;
+  const { page } = arrived, there = () => ui.view === "friends" && friendHash(viewState.friendPage) === friendHash(page);
+  if (there()) return false;
   // Never replaces a window someone is using.
-  if (tool.open) tool.addEventListener("close", () => setTimeout(open), { once: true }); else open();
+  if (tool.open) { tool.addEventListener("close", () => setTimeout(() => { if (arrived && !there()) goFriends(page); }), { once: true }); return false; }
+  goFriends(page);
+  return true;
 }
 export function initFriends(go) {
   const el = $("#friends");
   const again = () => { changes++; return load(); };
+  const find = () => { goFriends({ kind: "tab", id: "people" }); $("#friend-q")?.focus(); };
+  $("#friends-find").onclick = find;
   initGroups(again);
   initChallenges(again);
   initReviewTalk();
+  initMenus();
   // Reading a review's comments clears it from here, wherever it was opened.
   onReviewSeen(() => { if (news.length) void again(); });
   el.addEventListener("click", async (ev) => {
+    const thread = ev.target.closest("[data-thread]"), tab = ev.target.closest("[data-ftab]")?.dataset.ftab;
+    if (thread) return void openThread(thread.dataset.person, thread.dataset.thread);
+    if (tab) {
+      goFriends(tab === "overview" ? null : { kind: "tab", id: tab });
+      return el.querySelector('[data-ftab="' + tab + '"][aria-pressed]')?.focus({ preventScroll: true });
+    }
     if (openTitle(ev)) return;
     const item = ev.target.closest("[data-news]");
     if (item?.dataset.news === "open") return void openThread(null, item.dataset.id);
@@ -409,9 +510,15 @@ export function initFriends(go) {
     if (!b) return;
     if (action === "profile") return go("v-profile");
     if (action === "retry") { people = undefined; return void load(); }
-    if (action === "open") return void openPerson(id, b.querySelector("b").textContent);
+    if (action === "open") return openPerson(id);
+    if (action === "find") return find();
+    if (action === "everything" || action === "less") { everything = action === "everything"; return paint(); }
+    if (action === "compare") return goFriends({ kind: "compare", id });
+    if (action === "remove" || action === "block" || action === "suggest") {
+      const p = { id, name: el.querySelector("h1").textContent };
+      return action === "suggest" ? void openRecommendTo(p) : confirmPanel(action, p);
+    }
     b.disabled = true;
-    if (action === "rec-more") { recShown += 12; return paint(); }
     if (action === "rec-add" || action === "rec-dismiss") {
       await answer(action, id);
       if (b.isConnected) b.disabled = false;

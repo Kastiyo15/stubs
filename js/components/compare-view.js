@@ -1,38 +1,25 @@
 // What two people have in common. `c` holds only what the other person shares,
 // and their words are escaped here like everywhere else.
 import { esc } from "../core/dom.js";
-import { okRating } from "../core/validation.js";
-import { posterRow, titleRow } from "./profile-view.js";
-import { stars } from "./ratings.js";
+import { block, tiles } from "./page-hero.js";
+import { posterRow, starsHtml, titleRow } from "./profile-view.js";
 
-const PAGE = 60;
-const count = (n, one, many) => (Number(n) || 0).toLocaleString() + " " + (n === 1 ? one : many);
-const section = (title, body) => '<section class="profile-part"><h3>' + title + "</h3>" + body + "</section>";
-const score = (who, value) => {
-  const rating = okRating(value);
-  return "<span>" + who + ' <span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span></span>";
-};
-// "About half a star", "about 1½ stars": precise enough for an average.
-export function gapText(gap) {
-  const half = Math.round(gap * 2) / 2;
-  if (!half) return "Your ratings are almost identical on average.";
-  const whole = Math.floor(half), text = half === 0.5 ? "half a star" : whole + (half % 1 ? "½" : "") + (half === 1 ? " star" : " stars");
-  return "Your ratings are about " + text + " apart on average.";
-}
+const PAGE = 60, ENOUGH = 5;
+const number = (n) => (Number(n) || 0).toLocaleString();
+// Out of 100, from how far apart two people's ratings are: the same every time
+// is 100, two stars apart is 0. Null until there are a few to go on.
+export const matchOf = (c) => (c?.rated >= ENOUGH && Number.isFinite(c.gap) ? Math.round(100 * Math.max(0, 1 - c.gap / 2)) : null);
+export const matchNote = (c) => (matchOf(c) === null ? "A taste match needs " + ENOUGH + " titles you’ve both rated" : "taste match, from " + number(c.rated) + " titles you both rated");
 export function compareView(c) {
-  const name = esc(c.name), rated = (rows) => '<ul class="profile-logs">' + rows.map((t) => titleRow(t, '<p class="note compare-scores">' + score("You", t.mine) + score(name, t.theirs) + "</p>")).join("") + "</ul>";
-  let out = "";
-  if (Number.isFinite(c.seen)) {
-    out += c.seen ? '<p class="compare-sum"><b>' + count(c.seen, "title", "titles") + "</b> you’ve both seen" + (c.rated ? ", <b>" + count(c.rated, "", "").trim() + "</b> rated by both. " + gapText(c.gap) : ".") + "</p>"
-      : '<p class="hint">You haven’t logged any of the same titles yet.</p>';
-  }
-  if (c.favourites?.length) out += section("Favourites you share", posterRow(c.favourites, true));
-  if (c.agree?.length) out += section("Where you agree", rated(c.agree));
-  if (c.differ?.length) out += section("Where you differ most", rated(c.differ));
-  if (c.watchlist?.length) out += section("On both watchlists", '<p class="note">' + count(c.saved, "title", "titles") + (c.saved > c.watchlist.length ? ", first " + c.watchlist.length + " shown" : "") + "</p>" + posterRow(c.watchlist, true));
-  if (c.titles?.length) out += section("You’ve both seen", posterRow(c.titles, true) + (c.seen > PAGE ? '<button type="button" class="btn sm profile-more" data-more="seen">Show more</button>' : ""));
+  const name = esc(c.name), both = (t) => '<p class="poster-note two-scores"><span>You ' + starsHtml(t.mine) + "</span><span>" + name + " " + starsHtml(t.theirs) + "</span></p>";
+  let out = Number.isFinite(c.seen) ? tiles([[number(c.seen), "titles you’ve both watched"], c.rated > 0 && Number.isFinite(c.gap) && [c.gap.toFixed(1) + ' <span class="star">★</span>', "average difference"], Number.isFinite(c.saved) && [number(c.saved), "on both watchlists"]]) : "";
+  if (c.seen === 0) out += '<p class="hint">You haven’t logged any of the same titles yet.</p>';
+  if (c.favourites?.length) out += block("Favourites you share", posterRow(c.favourites, true, null, " six"));
+  if (c.agree?.length) out += block("Where you agree", posterRow(c.agree, true, both, " six"));
+  if (c.differ?.length) out += block("Where you disagree", '<ul class="profile-logs small-cards">' + c.differ.map((t) => titleRow(t, both(t))).join("") + "</ul>");
+  if (c.watchlist?.length) out += block("On both watchlists", (c.saved > c.watchlist.length ? '<p class="note">First ' + c.watchlist.length + " shown.</p>" : "") + posterRow(c.watchlist, true, null, " six"));
+  if (c.titles?.length) out += block("You’ve both watched", posterRow(c.titles, true, null, " wide") + (c.seen > PAGE ? '<button type="button" class="btn sm profile-more" data-more="seen">Show more</button>' : ""));
   const kept = [["seen", "activity"], ["favourites", "favourites"], ["watchlist", "watchlist"]].filter(([k]) => !(k in c)).map(([, label]) => label);
-  if (c.watchlist && !c.watchlist.length) out += '<p class="note profile-part">Nothing is on both watchlists.</p>';
-  if (kept.length) out += '<p class="note profile-part">' + name + " doesn’t share their " + kept.join(kept.length > 2 ? ", " : " or ").replace(/, ([^,]*)$/, " or $1") + " with you, so " + (kept.length > 1 ? "those aren’t" : "that isn’t") + " compared.</p>";
+  if (kept.length) out += '<p class="note">' + name + " doesn’t share their " + kept.join(kept.length > 2 ? ", " : " or ").replace(/, ([^,]*)$/, " or $1") + " with you, so " + (kept.length > 1 ? "those aren’t" : "that isn’t") + " compared.</p>";
   return '<div class="profile-view">' + out + "</div>";
 }

@@ -142,7 +142,9 @@ test("Reviews stay covered until the title has been seen", () => {
 test("What friends wrote can't become part of the page", () => {
   const bad = `"'><img src=x onerror=alert(1)>`;
   const t = { title: bad, kind: bad, year: bad, tmdb: 5, po: bad, watched: bad, rating: bad, review: bad, id: bad };
-  const html = profileView({ name: bad, username: bad, bio: bad, photo: bad, favourites: [t], activity: Array(30).fill(t), watched: bad, rated: 1, watchlist: [t], saved: 9, lists: [{ id: bad, name: bad, desc: bad, count: 9, items: [t] }] }, { open: true, more: true, covered: () => true });
+  const v = { name: bad, username: bad, bio: bad, photo: bad, favourites: [t], activity: Array(30).fill(t), watched: bad, rated: 1, watchlist: [t], saved: 9, lists: [{ id: bad, name: bad, desc: bad, count: 9, items: [t] }] };
+  const opts = { open: true, more: true, moreReviews: true, reviews: [t], covered: () => true, listHref: (id) => "#" + id };
+  const html = ["overview", "activity", "reviews", "watchlist", "lists"].map((tab) => profileView(v, { ...opts, tab })).join("");
   assert.doesNotMatch(html, /<img(?! alt="")|<[^>]*[^\\\w-]onerror=(?![^"]*")/);
   assert.equal((html.match(/data-more=/g) || []).length, 3);
   assert.deepEqual(JSON.parse(/data-title="([^"]+)"/.exec(html)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")), { kind: "film", tmdb: 5, title: bad, year: "", po: "" });
