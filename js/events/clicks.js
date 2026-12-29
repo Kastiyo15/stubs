@@ -65,7 +65,7 @@ import { handleStatistics, renderStats, showStatSection } from "../pages/stats.j
 import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.js";
 import { loadScores } from "../services/scores.js";
 import { chooseServices } from "../services/streaming.js";
-import { openYearReview } from "../stats/year-review.js";
+import { handleSummary } from "../stats/year-review.js";
 import { canLookUp, lookupTab } from "../services/film-access.js";
 
 // Feature handlers return false only when the next handler should try this button.
@@ -232,7 +232,7 @@ function initClicks() {
     }
     if (handleCalendar(t, a) !== false) return;
 
-    if (a === "year-review") return openYearReview(ui.year);
+    if (handleSummary(t)) return;
     if (handlePerson(t, a) !== false) return;
 
     if (t.dataset.upnext) return t.dataset.upnext === "log" ? openQuickLog(t.dataset.id) : openOrder();

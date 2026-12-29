@@ -1,4 +1,4 @@
-import { friendHash, parseRoute, routeHash } from "./routes.js";
+import { friendHash, parseRoute, routeHash, summaryHash } from "./routes.js";
 import { closeMore, updateMore } from "../components/mobile-navigation.js";
 import { toast } from "../components/toast.js";
 import { pageScrollY, scrollPage } from "./page-scroll.js";
@@ -60,7 +60,8 @@ function paint() {
     $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   }
   if (ui.view !== "friends") { viewState.friendPage = null; $("#friends-find").hidden = true; }
-  if (ui.view !== "friends" && ui.view !== "profile") showHero(false);
+  if (ui.view !== "stats") viewState.summary = null;
+  if (ui.view !== "friends" && ui.view !== "profile" && !viewState.summary) showHero(false);
   const switching = previous !== ui.view;
   if (switching) closeMore();
   if (switching && previous === "discover") closeDiscoverAutocomplete();
@@ -158,7 +159,7 @@ function paint() {
 }
 
 let lastView = null, routing = false, committedHash = "";
-const currentHash = () => ui.view === "friends" ? friendHash(viewState.friendPage) : routeHash(ui.view,viewState.smartDetail);
+const currentHash = () => ui.view === "friends" ? friendHash(viewState.friendPage) : ui.view === "stats" ? summaryHash(viewState.summary) : routeHash(ui.view,viewState.smartDetail);
 // Where each page inside Friends was scrolled to, for going back to it.
 const friendScroll = new Map();
 function recordRoute() {
@@ -199,6 +200,7 @@ function applyLocation(initial = false) {
     if (route) ui.view = route.view;
     else if (!initial) ui.view = appState.config.home ? "home" : "diary";
     if (viewState.smartDetail) viewState.smartDetail = null;
+    viewState.summary = route?.summary || null;
     viewState.friendPage = route?.page || (route?.person ? {kind:route.list ? "list" : "person", id:route.person, list:route.list} : null);
     if (route?.id) {
       const open = ({smart:openSmartDetail,custom:openCustomDetail,franchise:openFranchiseDetail})[route.type];
@@ -269,6 +271,7 @@ function handleNavigation(t, a) {
       if (NAV[t.id] === ui.view) {
         if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
         if (ui.view === "friends" && viewState.friendPage) return goFriends();
+        if (ui.view === "stats" && viewState.summary) location.hash = summaryHash(null);
         return;
       }
       rememberScroll();

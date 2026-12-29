@@ -16,6 +16,8 @@ import { bindPeople, faceObserver, statPeople } from "../stats/people.js";
 import { bindCompare, statRatings } from "../stats/ratings.js";
 import { statTaste } from "../stats/taste.js";
 import { loadLengths, statTV } from "../stats/television.js";
+import { summaryHash } from "../core/routes.js";
+import { renderSummary } from "../stats/year-review.js";
 import { openWaiting, statWatchlist } from "../stats/watchlist.js";
 import { dayEvents, episodeViewings } from "../core/viewing-log.js";
 import { episodesOf } from "../services/episodes.js";
@@ -72,6 +74,7 @@ function bindAdvanced(el, ctx) {
 function renderStats(entering = false) {
   const el = $("#stats"),
     base = all();
+  if (viewState.summary) return renderSummary(el);
   const positions = beforeStats(el, statSection, entering);
   // Goals can be set before anything is logged.
   if (statSection === "Goals") {
@@ -132,9 +135,7 @@ function renderStats(entering = false) {
     statToolbar('<select id="stat-year" aria-label="Viewing year"><option value="all">All time</option>' +
     years.map((y) => "<option>" + y + "</option>").join("") +
     '</select>' + typeSelect +
-    (ui.year !== "all" && list.length
-      ? '<button class="btn sm" data-act="year-review">Year in review ↗</button>'
-      : ""));
+    (years.length ? '<a class="btn sm" href="' + summaryHash(ui.year === "all" ? years[0] : ui.year) + '">Year in review</a>' : ""));
   const focus = el.contains(document.activeElement) ? document.activeElement : null;
   el.innerHTML =
     toolbar +

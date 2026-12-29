@@ -14,6 +14,9 @@ export function friendHash(page) {
   if (page.kind === "tab") return "#/friends/" + page.id;
   return friendPages[page.kind] ? "#/friends/" + friendPages[page.kind] + "/" + page.id : personHash(page.id, page.list);
 }
+// A year or month in review, inside Stats.
+const summaryPeriod = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
+export const summaryHash = (of) => (summaryPeriod.test(of || "") ? "#/stats/" + of : "#/stats");
 export function routeHash(view, detail = null) {
   if (!Object.hasOwn(pages, view)) return "#/home";
   if (view === "lists" && detail?.id) {
@@ -31,6 +34,7 @@ export function parseRoute(hash) {
   const view = Object.keys(pages).find(k => pages[k] === segments[0]);
   if (!view) return null;
   if (segments.length === 1) return {view};
+  if (view === "stats") return segments.length === 2 && summaryPeriod.test(segments[1]) ? {view, summary:segments[1]} : null;
   if (view === "friends") {
     if (segments.length === 2 && friendTabs.includes(segments[1])) return {view, page:{kind:"tab", id:segments[1]}};
     const kind = Object.keys(friendPages).find(k => friendPages[k] === segments[1]);
