@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="css/discovery.css" />
     <link rel="stylesheet" href="css/calendar.css" />
     <link rel="stylesheet" href="css/goals.css" />
+    <link rel="stylesheet" href="css/upnext.css" />
     <link rel="stylesheet" href="css/mobile.css" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -327,6 +328,7 @@
           <nav id="seen-pages" class="diary-pages" aria-label="Watched pages" hidden></nav>
         </section>
         <section id="watch" hidden>
+          <div id="upnext"></div>
           <div class="filters tb">
             <label class="search"
               ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg><input
@@ -339,6 +341,7 @@
             ><select id="wsort" aria-label="Sort watchlist">
               <option value="added">Recently added</option>
               <option value="added-asc">Earliest added</option>
+              <option value="priority">Highest priority</option>
               <option value="title">Title A–Z</option>
               <option value="title-desc">Title Z–A</option>
               <option value="year">Newest release</option>

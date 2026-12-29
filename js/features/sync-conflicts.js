@@ -3,6 +3,7 @@
 import { popup, tool } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
+import { PLACES } from "../core/viewing-context.js";
 import { STATUS } from "../core/validation.js";
 import { openConflicts, resolveConflict } from "../core/account-merge.js";
 import { $, esc } from "../core/dom.js";
@@ -18,7 +19,7 @@ import { transaction, saveEntry, saveList } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
 
 const NAMES = { title: "Title", watched: "Viewing", progress: "Progress", rating: "Rating", review: "Review", note: "Note", fav: "Favourite", liked: "Liked", priv: "Private viewing",
-  tags: "Tags", scores: "Scores", epr: "Episode ratings", epd: "Episode dates", sr: "Season ratings", srev: "Season reviews", gp: "Guided reflection",
+  place: "Where", via: "Watched on", company: "With", tags: "Tags", scores: "Scores", epr: "Episode ratings", epd: "Episode dates", sr: "Season ratings", srev: "Season reviews", gp: "Guided reflection",
   name: "Name", desc: "Description", ranked: "Ranked", items: "Titles and order", rule: "Smart list rules", pinned: "Pinned" };
 const NONE = "Nothing";
 function value(name, v) {
@@ -29,6 +30,7 @@ function value(name, v) {
   const x = v[name];
   if (x === undefined || x === "" || x === 0 || (Array.isArray(x) && !x.length)) return NONE;
   if (typeof x === "boolean") return x ? "Yes" : "No";
+  if (name === "place") return PLACES[x] || String(x);
   if (name === "rating") return stars(x);
   if (name === "items") return x.length + (x.length === 1 ? " title: " : " titles: ") + x.map((i) => i.title).join(", ");
   if (Array.isArray(x)) return x.join(", ");

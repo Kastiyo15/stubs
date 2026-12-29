@@ -5,7 +5,7 @@ import { okYear } from "./validation.js";
 const validId = id => typeof id === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(id) && !["__proto__", "constructor", "prototype"].includes(id);
 const validBefore = e => e && validId(e.id) && typeof e.title === "string" && e.title && Number.isFinite(e.u);
 const noPersonalData = e => !e.wl && !e.rating && !e.review && !e.note && !e.liked && !e.fav &&
-  !e.rewatch && !e.tags?.length && !Object.keys(e.scores || {}).length &&
+  !e.rewatch && !e.place && !e.company?.length && !e.tags?.length && !Object.keys(e.scores || {}).length &&
   !e.seasons && !Object.keys(e.gp || {}).length && !Object.keys(e.eps || {}).length &&
   !Object.keys(e.epr || {}).length && !Object.keys(e.epd || {}).length && !Object.keys(e.sr || {}).length && !Object.keys(e.srev || {}).length;
 const same = (a,b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));

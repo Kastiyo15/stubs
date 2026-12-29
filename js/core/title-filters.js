@@ -19,6 +19,7 @@ const FILTERS = {
   liked: "Liked viewings",
   fav: "Favourites",
   status: "TV status",
+  prio: "Priority",
 };
 // Filters that describe the title itself and work on every title page.
 const TITLE_FILTERS = ["release", "runtime", "countries", "languages", "originalLanguage", "score"];
@@ -31,6 +32,7 @@ const PRESETS = {
   liked: [["yes","Has a liked viewing"],["no","No liked viewings"]],
   fav: [["yes","Favourite titles"],["no","Not favourites"]],
   status: Object.entries(STATUS),
+  prio: [["high","High priority"],["normal","Normal priority"],["low","Low priority"]],
 };
 
 function filterOptions(key, rows) {
@@ -62,6 +64,7 @@ function matchesFilter(e, key, v, score = () => undefined) {
       (v === "short" ? e.runtime < 90 : v === "medium" ? e.runtime >= 90 && e.runtime < 120 : e.runtime >= 120);
   if (key === "score") return !!e.tmdb && score(e) >= +v;
   if (key === "rating") return v === "un" ? !e.rating : e.rating >= +v;
+  if (key === "prio") return (e.prio || "normal") === v;
   if (key === "liked" || key === "fav") return !!e[key] === (v === "yes");
   if (key === "review") return !!(e.review || "").trim() === (v === "yes");
   if (key === "release") return +v === e.year;

@@ -15,6 +15,8 @@ import { STATUS, okDate } from "../core/validation.js";
 import { FAVI, isFav, setFav } from "./favourites.js";
 import { autoFill } from "./metadata.js";
 import { fmtSeasons, parseSeasons } from "./progress.js";
+import { contextFields, planFields, wireContext, wirePlan } from "../components/context-fields.js";
+import { contextOf, planOf } from "../core/viewing-context.js";
 import { reviewFields, wireTags } from "./review-fields.js";
 import { clearSeasonDates } from "../core/episode-dates.js";
 import { paintSeasons, refreshSeasons } from "./seasons.js";
@@ -125,11 +127,16 @@ function openSheet(id, opts) {
     editor.draft.srev = {};
     editor.draft.gp = {};
     editor.draft.sn = {};
+    for (const k of ["place", "via", "company"]) delete editor.draft[k];
   } else if (opts.fromWl) {
     editor.draft = JSON.parse(JSON.stringify(opts.fromWl));
     editor.draft.wl = false;
     editor.draft.watched = opts.watchedOnly ? "" : today();
     editor.draft.rating = 0;
+    delete editor.draft.prio;
+    delete editor.draft.upnext;
+    // What was already filled in on the quick log window.
+    Object.assign(editor.draft, opts.quick);
   } else editor.draft = blank;
   Object.assign(editor.draft, personal(editor.draft));
   if (opts.again) editor.draft.scores = {};
@@ -250,7 +257,9 @@ function openSheet(id, opts) {
     '">' +
     esc(wl ? editor.draft.note : editor.draft.review) +
     "</textarea></div>" +
+    (wl ? planFields() : "") +
     reviewFields(wl) +
+    (wl ? "" : '<details class="more"' + (Object.keys(contextOf(editor.draft)).length ? " open" : "") + "><summary>Where and with whom</summary>" + contextFields() + "</details>") +
     (opts.again
       ? '<details class="more"><summary>Reveal previous rating and review</summary><p class="stars">' +
         stars(opts.again.rating) +
@@ -311,6 +320,8 @@ function openSheet(id, opts) {
   paintFlags();
   paintSeasons();
   wireTags();
+  if (wl) wirePlan($("#sheet"), editor.draft);
+  else wireContext($("#sheet"), editor.draft);
   if (opts.restore) {
     $("#tag-entry").value = opts.restore.pendingTag || "";
     $("#tag-color").value = opts.restore.pendingColor || palette[0];
@@ -347,6 +358,7 @@ function readForm() {
     fav: !!editor.draft.fav,
     rewatch: editor.draft.rewatch,
     priv: !!editor.draft.priv,
+    context: JSON.stringify([contextOf(editor.draft), planOf(editor.draft)]),
     ongoing: editor.draft.ongoing,
     status: editor.draft.status || "",
     prog: JSON.stringify([
@@ -549,6 +561,7 @@ function buildOut(forceWl) {
     srev: tvp ? editor.draft.srev : {},
     runtime: f.kind === "film" && rt > 0 ? rt : 0,
     wl: wl,
+    ...(wl ? planOf(editor.draft) : contextOf(editor.draft)),
     focus: editor.draft.focus ?? 22,
     added: editor.draft.added || Date.now(),
     bd: editor.draft.bd || "",

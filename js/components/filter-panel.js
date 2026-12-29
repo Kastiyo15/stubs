@@ -13,7 +13,7 @@ const matchesExtra = (e, values) => matchesFilters(e, values, titleScore);
 const GROUPS = [
   ["People", ["cast", "directors"]],
   ["Title", ["genres", "release", "runtime", "countries", "languages", "originalLanguage"]],
-  ["Your library", ["tags", "review", "status", "liked", "fav"]],
+  ["Your library", ["tags", "review", "status", "prio", "liked", "fav"]],
   ["Scores", ["rating", "score"]],
 ];
 

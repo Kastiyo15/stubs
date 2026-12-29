@@ -16,6 +16,7 @@ const SORT_LABELS = {
   added: "Recently added",
   "added-asc": "Earliest added",
   views: "Most logged",
+  priority: "Highest priority",
 };
 const common = ["title", "title-desc", "year", "year-asc"];
 const tail = ["score", "score-asc", "runtime", "runtime-desc"];
@@ -23,10 +24,11 @@ const tail = ["score", "score-asc", "runtime", "runtime-desc"];
 const PAGE_SORTS = {
   diary: ["recent", "first", ...common, "rating", "rating-asc", ...tail],
   watched: [...common, "rating", "rating-asc", "recent", "first", "views", ...tail],
-  watch: ["added", "added-asc", ...common, ...tail],
+  watch: ["added", "added-asc", "priority", ...common, ...tail],
   list: [...common, "rating", "rating-asc", ...tail, "recent", "first", "views"],
 };
 
+const RANK = { high: 0, low: 2 };
 const text = (v) => String(v || "");
 const numeric = (get, dir) => (a, b) => {
   const x = get(a), y = get(b), nx = !(x > 0), ny = !(y > 0);
@@ -54,6 +56,7 @@ function compareTitles(key, score = () => undefined) {
     case "first": return dated((e) => e.firstSeen || e.watched, 1);
     case "added": return numeric((e) => e.added, -1);
     case "added-asc": return numeric((e) => e.added, 1);
+    case "priority": return (a, b) => (RANK[a.prio] ?? 1) - (RANK[b.prio] ?? 1) || (b.added || 0) - (a.added || 0);
     case "views": return (a, b) => (b.views || 0) - (a.views || 0);
     default: return () => 0;
   }

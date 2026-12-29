@@ -1,3 +1,4 @@
+import { contextText, PRIORITIES } from "../core/viewing-context.js";
 import { suggestionPreview } from "../core/suggestion-preview.js";
 import { handleSuggestionDetail, previewActions, recommendationMarkup, suggestionListItem, updateSuggestion } from "./suggestion-details.js";
 import { refreshTitleFranchises } from "./franchise-integrations.js";
@@ -171,6 +172,9 @@ function openDetail(id, opts) {
       fv ? "♛ Favourite title" : "",
       e.rewatch ? "↻ Rewatch" : "",
       e.priv ? "Private viewing" : "",
+      ...contextText(e),
+      e.wl && e.prio ? PRIORITIES[e.prio] + " priority" : "",
+      e.wl && e.upnext ? "Up next" : "",
     ].filter(Boolean);
   const text = e.wl ? e.note : e.review,
     id2 = esc(e.id),

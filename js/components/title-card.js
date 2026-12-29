@@ -43,7 +43,7 @@ export function libraryCard(e,{mode="diary",layout="grid",lazyBackground=false,d
   const title='<div class="t"><span class="title">'+esc(e.title)+'</span>'+(!watch&&e.year?'<span class="yr">'+e.year+'</span>':"")+'</div>';
   const where=titleLocation(e);
   const notes=watch?e.note:seen?"":e.review;
-  const details=watch ? '<div class="wl-meta">'+kind+(e.year?' · '+e.year:"")+(where?' · '+where:"")+'</div>'
+  const details=watch ? '<div class="wl-meta">'+kind+(e.year?' · '+e.year:"")+(where?' · '+where:"")+(e.prio?' · <span class="prio-'+e.prio+'">'+(e.prio==="high"?"High":"Low")+' priority</span>':"")+'</div>'
     : '<div class="meta"><span class="row-kind">'+kind+statusHtml+'</span><span class="rating-group">'+titleFlags(e,{favourite,summary:seen||summary,rewatch:!seen})+'</span></div>'+
       (where?'<div class="card-location-row">'+where+'</div>':"");
   const date=!watch&&!seen?'<span class="row-date">'+esc(fmtDate(e.watched)||"Undated")+'</span>':"";

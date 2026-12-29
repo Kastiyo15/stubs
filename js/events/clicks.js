@@ -56,6 +56,8 @@ import { customHome, homeNames } from "../pages/home.js";
 import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings, selectSettingsTab } from "../pages/settings.js";
+import { openQuickLog } from "../features/quick-log.js";
+import { openOrder } from "../features/up-next.js";
 import { handleReleases } from "../pages/releases.js";
 import { handleGoals } from "../pages/goals.js";
 import { handleStatistics, renderStats, showStatSection } from "../pages/stats.js";
@@ -230,6 +232,7 @@ function initClicks() {
     if (a === "year-review") return openYearReview(ui.year);
     if (handlePerson(t, a) !== false) return;
 
+    if (t.dataset.upnext) return t.dataset.upnext === "log" ? openQuickLog(t.dataset.id) : openOrder();
     if (handleReleases(t) || handleGoals(t, renderStats)) return;
     if (handleNavigation(t, a) !== false) return;
 
@@ -253,7 +256,7 @@ function initClicks() {
     if (a === "new") return ui.view === "watch" ? openSheet(null, { wl: true }) : ui.view === "watched" ? openSheet(null, { watchedOnly: true }) : openSheet();
     if (a === "login") {
       const it = wlAll().find((x) => x.id === t.dataset.id);
-      return it && openSheet(null, { fromWl: it });
+      return it && openQuickLog(it.id);
     }
     if (t.classList.contains("cmain")) return openDetail(t.dataset.id, {source:t});
     if (a === "save-cfg") return saveSettings();

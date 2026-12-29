@@ -5,6 +5,7 @@ import { cleanName, union } from "./format.js";
 import { personal } from "./review-data.js";
 import { seasonIds } from "./season-data.js";
 import { appState } from "./state.js";
+import { contextOf, planOf } from "./viewing-context.js";
 import { EPISODE_KEY, okDates } from "./episode-dates.js";
 import { STATUS, okDate, okEps, okMap, okRating, okYear, safeImg, strs } from "./validation.js";
 
@@ -67,6 +68,7 @@ function norm(e) {
       : {},
     runtime: Math.max(0, Math.min(1000, Number(e.runtime) || 0)),
     wl: wl,
+    ...(wl ? planOf(e) : contextOf(e)),
     focus: Math.min(100, Math.max(0, Number(e.focus ?? 22) || 0)),
     added: Number(e.added) || 0,
     bd: safeImg(e.bd),

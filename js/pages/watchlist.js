@@ -9,6 +9,7 @@ import { wlAll } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { makeSearch } from "../features/search.js";
 import { paintSug } from "../features/suggestions.js";
+import { paintUpNext } from "../features/up-next.js";
 import { observeScores } from "../services/scores.js";
 import { rememberFilters } from "../core/filter-memory.js";
 
@@ -20,7 +21,7 @@ function resetWatchFilters() {
 
 const watchPanel = createFilterPanel({
   ids: { toggle: "#wf-toggle", panel: "#wf-panel", box: "#wextra-filters", chips: "#watch-active", clear: "#wf-clear", badge: "#wf-num" },
-  keys: ["genres","cast","directors","tags", ...TITLE_FILTERS],
+  keys: ["genres","cast","directors","tags","prio", ...TITLE_FILTERS],
   searchableKeys:["cast","directors"],
   rows: wlAll,
   values: () => ui.wextra,
@@ -61,7 +62,10 @@ function drawBody() {
     ui.wextra = { ...ui.wextra, genres: ui.wgenre };
     ui.wgenre = "";
   }
-  const w = wlView();
+  // Queued titles have their own row above, but searching still finds them.
+  const queued = new Set(paintUpNext(pool).map((e) => e.id));
+  const plain = !ui.wq.trim() && ui.wkind === "all" && !Object.keys(ui.wextra).length;
+  const found = wlView(), w = plain ? found.filter((e) => !queued.has(e.id)) : found;
   watchPanel.draw();
   rememberFilters();
   $("#watch-quick").querySelectorAll("[data-wkind]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wkind === ui.wkind)));
@@ -74,6 +78,10 @@ function drawBody() {
   if (!total) {
     el.innerHTML =
       '<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log title” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';
+    return;
+  }
+  if (!w.length && plain) {
+    el.innerHTML = '<p class="hint">Everything on your watchlist is in Up next.</p>';
     return;
   }
   if (!w.length) {

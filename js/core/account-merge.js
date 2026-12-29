@@ -22,10 +22,11 @@ const GROUPS = {
   lists: {},
 };
 const MAPS = new Set(["epr", "epd", "sr", "srev", "gp", "scores", "tagColors"]);
-const SETS = new Set(["tags"]);
-// Looked-up facts, not personal choices: when both sides fetched them, keep the account's.
+const SETS = new Set(["tags", "company"]);
+// Looked-up facts, and the order things are planned in: not worth a question, so when
+// both sides changed one, keep the account's.
 const FACTS = new Set(["lbTitle", "lbYear", "genres", "cast", "castSource", "directors", "countries", "languages", "originalLanguage",
-  "runtime", "bd", "po", "focus", "availableSeasons", "ns", "added", "tagColors"]);
+  "runtime", "bd", "po", "focus", "availableSeasons", "ns", "added", "tagColors", "prio", "upnext"]);
 const REVISION = new Set(["id", "u", "repairBase"]);
 
 // Editing one detail also tidies the others, so compare tidied versions.

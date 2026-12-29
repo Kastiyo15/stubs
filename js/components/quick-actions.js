@@ -1,5 +1,8 @@
 import { pageScrollY } from "../core/page-scroll.js";
 import { candidateFromItem, candidateTitle } from "../core/title-candidates.js";
+import { openQuickLog } from "../features/quick-log.js";
+import { setPriority, toggleUpNext } from "../features/up-next.js";
+import { PRIORITIES } from "../core/viewing-context.js";
 import { addWl } from "../features/metadata.js";
 import { openCandidateLog } from "../features/candidate-actions.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
@@ -37,6 +40,8 @@ const QIC = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+  queue: '<path d="M4 6h16M4 12h10M4 18h10M18 11v8M15 16l3 3 3-3"/>',
+  flag: '<path d="M6 21V4h12l-3 4 3 4H6"/>',
   pin: '<path d="m9 3 9 9-3 1-2 5-3-3-6 6 6-6-3-3 5-2z"/>',
 };
 
@@ -140,6 +145,9 @@ function qBody() {
       qItem("list-new", QIC.plus, "New list…") + qItem("franchise-new", QIC.plus, "New franchise…")
     );
   }
+  if (qm.mode === "priority" && e?.wl)
+    return qItem("back", QIC.back, "Back") + '<div class="qsep"></div>' + Object.entries(PRIORITIES).map(([k, t]) =>
+      '<button type="button" role="menuitem" class="qi' + ((e.prio || "normal") === k ? " on" : "") + '" data-qact="set-priority" data-v="' + k + '">' + ic((e.prio || "normal") === k ? QIC.check : QIC.flag) + "<span>" + t + "</span></button>").join("");
   if (!e) return qItem("view", QIC.check, "View title") +
     qItem("log", QIC.check, "Log title") + qItem("watchlist", QIC.plus, "Add to watchlist") +
     qItem("lists", QIC.list, "Add to list…") + destructive;
@@ -147,6 +155,8 @@ function qBody() {
     return (
       qItem("view", QIC.check, "View title") +
       qItem("log", QIC.check, "Log title") +
+      qItem("queue", QIC.queue, e.upnext ? "Remove from Up next" : "Add to Up next", e.upnext ? " on" : "") +
+      qItem("priority", QIC.flag, "Priority: " + PRIORITIES[e.prio || "normal"]) +
       qItem("edit", QIC.edit, "Edit watchlist item") +
       qItem("lists", QIC.list, "Add to list…") +
       destructive
@@ -305,9 +315,15 @@ function qAction(a, t) {
     qm.mode = "lists";
     return paintQM();
   }
-  if (a === "confirm") {
-    qm.mode = "confirm";
+  if (a === "confirm" || a === "priority") {
+    qm.mode = a;
     return paintQM();
+  }
+  if (a === "queue" || a === "set-priority") {
+    const id = qm.id, v = t.dataset.v;
+    closeQM(false);
+    if (a === "queue") toggleUpNext(id); else setPriority(id, v);
+    return refocusQA(id);
   }
   const item = e || qm.membership;
   const id = e?.id;
@@ -326,7 +342,7 @@ function qAction(a, t) {
   }
   if (a === "log") {
     closeQM(true);
-    return e ? openSheet(null, { fromWl: e }) : openCandidateLog(candidateFromItem(item));
+    return e?.wl ? openQuickLog(e.id) : e ? openSheet(null, { fromWl: e }) : openCandidateLog(candidateFromItem(item));
   }
   if (a === "again" && e && !e.wl) {
     closeQM(true);
