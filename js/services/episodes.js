@@ -76,6 +76,10 @@ async function loadFromTmdb(e, force, progress = () => {}) {
   return out;
 }
 
+// TMDB is where lengths come from, whichever list the show uses.
+export const hasLengths = (e) => !!epsCached(cacheId(e));
+export const loadEpisodeLengths = (e) => loadFromTmdb(e, false);
+
 // What to say when there is no way to load a list, or "" when there is.
 export function episodeHelp(e) {
   if (viaOmdb(e) || (e.tmdb && canLookUp())) return "";

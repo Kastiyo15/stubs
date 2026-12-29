@@ -681,3 +681,17 @@
 }
 
 #stat-collections + #stat-franchises { margin-top: 14px; }
+
+/* Watchlist: added and watched, month by month */
+.stat-pairs { display: grid; grid-template-columns: repeat(12, minmax(46px, 1fr)); gap: 6px; }
+.stat-pairs > div { text-align: center; }
+.stat-pairs span { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 130px; }
+.stat-pairs i { width: 40%; max-width: 22px; border-radius: 5px 5px 0 0; background: var(--accent); }
+.stat-pairs i.seen { background: var(--tv); }
+.stat-pairs em { display: block; margin-top: 6px; font: 600 13px/1.3 var(--body); }
+.stat-pairs small { color: var(--mute); font-size: 13px; }
+.legend .wait-added, .legend .wait-seen { display: inline-flex; align-items: center; gap: 7px; }
+.legend .wait-added::before, .legend .wait-seen::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
+.legend .wait-seen::before { background: var(--tv); }
+#stats [data-wait].rank-line { grid-template-columns: minmax(0, 1fr) minmax(35px, 1.1fr) 35px; }
+#stats [data-wait].rank-line small { display: none; }

@@ -7,6 +7,9 @@ import { facetText } from "../components/filters.js";
 import { esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
 import { avgOf, keyer, tally } from "../core/library.js";
+import { allEpisodeTime } from "../core/viewing-log.js";
+import { episodesOf } from "../services/episodes.js";
+import { hours } from "./watchlist.js";
 import { ui } from "../core/state.js";
 import { homeShelf, miniCard } from "../pages/home.js";
 import {
@@ -21,7 +24,8 @@ import {
 } from "./charts.js";
 
 function statOverview(ctx) {
-  const { u, list, rated, films, tv, mins, dated, streak } = ctx;
+  const { u, list, rated, films, tv, mins, dated, streak, episodes, events } = ctx;
+  const tvTime = ui.skind === "film" ? null : ui.year === "all" ? allEpisodeTime(list, episodes, episodesOf) : { minutes: episodes.reduce((n, x) => n + x.m, 0), unknown: episodes.filter((x) => !x.m).length };
   const runs = dated.filter((e) => e.kind === "film" && e.runtime).length;
   const metrics = [["Titles watched", u.length, dated.length + " dated viewings", 0],
     ["Completed", u.filter((e) => e.completed).length, "Latest status in selection", 2]];
@@ -41,15 +45,15 @@ function statOverview(ctx) {
     rated.length + " rated",
     3,
   ]);
-  if (ui.skind !== "tv")
-    metrics.push([
-      "Logged film time",
-      mins ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : "–",
-      runs + " viewings with runtime",
-      4,
-    ]);
-  else
-    metrics.push(["Viewing days", new Set(dated.map((x) => x.watched)).size, "Based on log dates", 4]);
+  const total = mins + (tvTime?.minutes || 0);
+  metrics.push([
+    ui.skind === "film" ? "Film time" : ui.skind === "tv" ? "TV time" : "Viewing time",
+    hours(total),
+    tvTime?.minutes && ui.skind === "all" ? hours(mins) + " film, " + hours(tvTime.minutes) + " TV" : ui.skind === "tv" ? (tvTime.unknown ? tvTime.unknown + " episodes without a length" : "Episodes with a length") : runs + " viewings with runtime",
+    4,
+  ]);
+  if (ui.skind === "tv")
+    metrics.push(["Viewing days", new Set(events.map((x) => x.watched)).size, "With something watched", 1]);
   let h = statMetrics(metrics);
   // Collection completion is lifetime progress; do not misrepresent a
   // selected year or a TV-only selection as full film collection statistics.
