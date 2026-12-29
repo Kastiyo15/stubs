@@ -5,7 +5,6 @@ import { popup } from "../components/dialog.js";
 import { IMG } from "../core/constants.js";
 import { esc } from "../core/dom.js";
 import { dayEvents, episodeViewings } from "../core/viewing-log.js";
-import { spoil } from "../features/episodes.js";
 import { episodesOf } from "../services/episodes.js";
 import { ui } from "../core/state.js";
 import { ymd } from "../pages/calendar.js";
@@ -210,7 +209,7 @@ function openDayLog(date) {
   const about = (x) => {
     if (!x.n) return x.e.kind === "tv" ? "TV" : "Film";
     const name = episodesOf(x.e)?.seasons.find((s) => s.n === x.s)?.eps.find((y) => y.e === x.n)?.t;
-    return "S" + x.s + " E" + x.n + (name && !spoil ? " · " + name : "") + (x.again ? " · again" : "");
+    return "S" + x.s + " E" + x.n + (name ? " · " + name : "") + (x.again ? " · again" : "");
   };
   popup(fmtDate(date), events.map((x) => '<button type="button" class="tool-row" data-open-entry="' + esc(x.e.id) + '">' + (x.e.po ? '<img class="tiny" alt="" loading="lazy" src="' + IMG + "w92" + x.e.po + '">' : "") + "<span>" + esc(x.e.title) + "<small>" + esc(about(x)) + "</small></span></button>").join("") || statNote("Nothing logged that day."));
 }

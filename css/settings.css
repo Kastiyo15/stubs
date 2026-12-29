@@ -309,3 +309,4 @@ textarea.report {
 .tmdb-credit img { flex: none; width: 50px; height: auto; }
 .tmdb-credit p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--mute); }
 #discover .tmdb-credit { margin-top: 32px; }
+.switch small { display: block; max-width: 60ch; margin: 2px 0 8px; font-weight: 400; }

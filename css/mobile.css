@@ -440,7 +440,7 @@
     --mobile-safe-bottom: var(--stubs-safe-bottom);
     scrollbar-gutter: auto;
   }
-  html:is([data-view="discover"], [data-view="stats"], [data-view="calendar"], [data-view="friends"], [data-view="profile"], [data-view="settings"]) {
+  html:is([data-view="discover"], [data-view="stats"], [data-view="calendar"], [data-view="friends"], [data-view="profile"], [data-view="tags"], [data-view="settings"]) {
     --mobile-fab-clearance: 0px;
   }
   .mobile-viewport-probe {

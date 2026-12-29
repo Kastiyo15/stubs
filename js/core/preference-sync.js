@@ -3,7 +3,7 @@
 import { mergeSet } from "./account-merge.js";
 import { canonical } from "./merge.js";
 
-const FOLLOWS = /^(discoverPreferences|discoverKind|sections|hiddenCollections|followedFranchises|discoveryFeedback|nope|goals|spoil|sort|wsort|seensort|lsort|collectionSort|franchiseSort)$|^(listSort|franchiseOrder):|^services-[A-Za-z]{2}$/;
+const FOLLOWS = /^(discoverPreferences|discoverKind|sections|hiddenCollections|followedFranchises|discoveryFeedback|nope|goals|spoil|spoilstory|sort|wsort|seensort|lsort|collectionSort|franchiseSort)$|^(listSort|franchiseOrder):|^services-[A-Za-z]{2}$/;
 const SETS = new Set(["hiddenCollections", "followedFranchises", "discoveryFeedback", "nope", "goals"]);
 const text = (v) => JSON.stringify(canonical(v ?? null));
 const following = (profile) => ({

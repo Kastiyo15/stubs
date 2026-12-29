@@ -1,4 +1,5 @@
 import { writePreferenceRaw } from "../core/preference-store.js";
+import { schedule } from "../services/sync.js";
 import { updateCollectionFilmSort } from "../features/collection-panel.js";
 import { updateCollectionOverview } from "../pages/collections.js";
 import { goDiaryPage, pageSizes, watchLayout, watchSizes } from "../components/pagination.js";
@@ -44,6 +45,10 @@ function initInputs() {
   document.addEventListener("change", (ev) => {
     const dd = ev.target.dataset || {};
     if (ev.target.id === "collection-film-sort") return updateCollectionFilmSort(ev.target.value);
+    if (dd.spoiler) {
+      if (!writePreferenceRaw(dd.spoiler, ev.target.checked ? "1" : "0")) ev.target.checked = !ev.target.checked;
+      return schedule();
+    }
     if (ev.target.id === "c-home") {
       markSettingsDirty();
       return;

@@ -8,7 +8,7 @@ import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.
 import { regionCode } from "../core/region.js";
 import { followed, groupEvents, plusDays, releaseEvents } from "../core/releases.js";
 import { ui } from "../core/state.js";
-import { spoil } from "../features/episodes.js";
+import { hideEpisodes } from "../core/spoilers.js";
 import { canLookUp, lookupHelp } from "../services/film-access.js";
 import { checking, checkReleases, keptDates, needsCheck } from "../services/releases.js";
 
@@ -17,7 +17,7 @@ const chosenMode = () => page.mode || readPreferenceRaw("calendarmode") || (matc
 const regionName = () => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(regionCode()); } catch { return regionCode(); } };
 const chip = (name, value, label, on) => '<button type="button" class="chip" data-cal-' + name + '="' + value + '" aria-pressed="' + on + '">' + label + "</button>";
 const nice = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-const subject = (x) => x.what + (x.name && !spoil ? " · " + x.name : "");
+const subject = (x) => x.what + (x.name && !hideEpisodes() ? " · " + x.name : "");
 
 const row = (x) => '<li><button type="button" class="release-row" data-detail="' + esc(x.id) + '">' + (x.po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + x.po + '">' : '<span class="noposter"></span>') +
   "<span><b>" + esc(x.title) + '</b><small><span class="kind ' + x.kind + '">' + (x.kind === "tv" ? "TV" : "Film") + "</span> · " + esc(subject(x)) + "</small></span><time datetime=\"" + x.date + '">' + esc(x.date === today() ? "Today" : nice(x.date)) + "</time></button></li>";

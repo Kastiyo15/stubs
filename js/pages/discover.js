@@ -24,6 +24,7 @@ import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc, RM } from "../core/dom.js";
+import { hideStories } from "../core/spoilers.js";
 import { today } from "../core/format.js";
 import { raw, titleKey } from "../core/library.js";
 import { render } from "../core/navigation.js";
@@ -113,7 +114,7 @@ function showFeature(box, items) {
  <img alt="" hidden><div class="feature-copy"><div class="feature-reason">${esc(label)}</div>
  <h2 title="${esc(c.title)}">${esc(c.title)}</h2>
  <div class="feature-meta"><span class="score-slot">${badge(c.match)}</span> ${c.va ? `<strong>TMDB ${Number(c.va).toFixed(1)}</strong> · ` : ""}${esc(meta.join(" · "))}<span class="feature-location">${locationText(c) ? " · " + esc(locationText(c)) : ""}</span><span></span></div>
- <p>${esc(c.ov)}</p><div class="feature-buttons"><button class="btn pri sm" data-do="add">+ Watchlist</button><button class="btn sm" data-do="info">More info</button>${icon("hide", "Not interested")}</div></div>
+ <p>${hideStories() ? "" : esc(c.ov)}</p><div class="feature-buttons"><button class="btn pri sm" data-do="add">+ Watchlist</button><button class="btn sm" data-do="info">More info</button>${icon("hide", "Not interested")}</div></div>
  ${items.length > 1 ? `<div class="feature-nav">${icon("prev", "Previous feature", "back")}<span>${index + 1} / ${items.length}</span>${icon("next", "Next feature", "forward")}</div>` : ""}</article>`;
     const img = box.querySelector("img"),
       extra = box.querySelector(".feature-meta > span:last-child");

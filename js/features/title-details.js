@@ -23,11 +23,12 @@ import { creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $, bump, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
 import { all, libraryDomains, norm, raw, wlAll } from "../core/library.js";
+import { seenCheck } from "../core/title-identity.js";
 import { handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
 import { STATUS, safeImg } from "../core/validation.js";
-import { spoil } from "./episodes.js";
+import { hideEpisodes, hideStories, synopsis } from "../core/spoilers.js";
 import { FAVI, isFav, setFav } from "./favourites.js";
 import { addToList, newList } from "./list-editor.js";
 import { epProgress } from "./progress.js";
@@ -85,7 +86,7 @@ function tvBlock(e) {
             pr.next.s +
             " E" +
             pr.next.e +
-            (pr.next.t && !spoil ? " “" + esc(pr.next.t) + "”" : "")
+            (pr.next.t && !hideEpisodes() ? " “" + esc(pr.next.t) + "”" : "")
           : " · Caught up") +
         "</p></div>";
   } else if (hasEpisodes(e))
@@ -349,9 +350,10 @@ function openDetail(id, opts) {
   if ($("#detail-extra")) enhanceDetail(e);
   if (e.tmdb && canLookUp()) showProviders(e);
   void showTitleFriends(e);
-  if (preview && !$("#detail-extra") && ctx.candidate.ov) hero.insertAdjacentHTML("afterend", '<p class="synopsis">' + esc(ctx.candidate.ov) + "</p>");
+  if (preview && !$("#detail-extra") && ctx.candidate.ov) hero.insertAdjacentHTML("afterend", synopsis(ctx.candidate.ov, storyCovered(e)));
 }
 
+const storyCovered = (e) => hideStories() && !seenCheck(raw())(e);
 function trailerLink(d) {
   const clips = (d.videos?.results || [])
     .filter((v) => v.site === "YouTube" && /^[\w-]{11}$/.test(v.key) && v.type === "Trailer")
@@ -368,7 +370,7 @@ async function enhanceDetail(e) {
     tail = $("#detail-tail"),
     score = $("#sheet .public-score");
   const ctx = editor.suggestion, preview = !!ctx?.preview;
-  const initialOverview = preview && ctx.candidate.ov ? '<p class="synopsis">' + esc(ctx.candidate.ov) + "</p>" : "";
+  const initialOverview = preview ? synopsis(ctx.candidate.ov, storyCovered(e)) : "";
   const live = () => box.isConnected && editor.sheetKind === "detail" && editor.detail === e;
   box.innerHTML = initialOverview + statNote("Loading title information…");
   try {
@@ -423,7 +425,7 @@ async function enhanceDetail(e) {
       (cert ? '<span class="tag">' + esc(region + " " + cert) + "</span>" : "") +
       trailerLink(d) +
       (preview ? "" : '<button class="btn sm" data-new="art">Change artwork</button>') + "</div>" +
-      (d.overview ? '<p class="synopsis">' + esc(d.overview) + "</p>" : initialOverview);
+      (synopsis(d.overview, storyCovered(e)) || initialOverview);
     const cast = (d.credits?.cast?.length ? d.credits.cast : d.aggregate_credits?.cast || []).slice(
       0,
       12,

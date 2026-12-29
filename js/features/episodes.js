@@ -1,4 +1,6 @@
-import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.js";
+import { writePreferenceRaw } from "../core/preference-store.js";
+import { hideEpisodes } from "../core/spoilers.js";
+import { schedule } from "../services/sync.js";
 import { animate, RM } from "../core/motion.js";
 import { accent } from "../components/review-motion.js";
 import { ratingOpts } from "../components/ratings.js";
@@ -34,14 +36,7 @@ let epsSeq = 0,
   epsMode = "imdb",
   epsSel = null,
   epsAsk = 0, // the season being marked, while it asks about dates
-  epsT = null,
-  spoil = (() => {
-    try {
-      return readPreferenceRaw("spoil") === "1";
-    } catch (e) {
-      return false;
-    }
-  })();
+  epsT = null;
 
 function seasonHead(s, pr) {
   const q = pr.per[s.n] || { w: 0, t: 0 },
@@ -92,7 +87,7 @@ function epsPanel(data, t) {
     x = S && S.eps.find((y) => y.e === epsSel.e);
   if (!x) return "";
   const wd = epDone(t, t.sel, epsSel.s, epsSel.e),
-    hide = spoil && !wd,
+    hide = hideEpisodes() && !wd,
     key = epsSel.s + "." + epsSel.e;
   return (
     "<b>S" +
@@ -122,7 +117,7 @@ function epsPanel(data, t) {
 function epsHtml(data, t, open) {
   const S = data.seasons.filter((s) => s.eps.length);
   if (!S.length) return '<p class="hint">No episodes are listed for this show yet.</p>';
-  const pr = epProgress(t, data),
+  const spoil = hideEpisodes(), pr = epProgress(t, data),
     wch = (s, n) => epDone(t, t.sel, s, n);
   const max = Math.max(...S.map((s) => Math.max(...s.eps.map((x) => x.e))));
   let h =
@@ -480,10 +475,8 @@ function handleEpisodes(t, a) {
     return paintEps();
   }
   if (a === "ep-spoil") {
-    spoil = !spoil;
-    try {
-      writePreferenceRaw("spoil",spoil ? "1" : "0");
-    } catch (e) {}
+    writePreferenceRaw("spoil", hideEpisodes() ? "0" : "1");
+    schedule();
     return paintEps();
   }
   if (a === "ep-toggle" && epsT && editor.epsData && epsSel) {
@@ -523,4 +516,4 @@ function handleEpisodes(t, a) {
   return false;
 }
 
-export { changeEpisodeDate, closeEps, epsCommit, epsT, handleEpisodes, myCol, paintEps, spoil };
+export { changeEpisodeDate, closeEps, epsCommit, epsT, handleEpisodes, myCol, paintEps };

@@ -4,6 +4,7 @@ import { publishRecovery, recoverySettingsHtml } from "../myspace/recovery.js";
 import { widgetSettingsHtml } from "../myspace/stubs.js";
 import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { collectionScanBusy, collectionScanNote } from "../features/collection-backfill.js";
+import { hideEpisodes, hideStories } from "../core/spoilers.js";
 import { motionField } from "../core/motion.js";
 import { diaryNav, watchNav } from "../components/pagination.js";
 import { diaryJSON } from "../core/diary-file.js";
@@ -130,6 +131,7 @@ const keysHtml = () =>
       "IMDb episode ratings. Free at omdbapi.com.",
     ) +
     "</section>";
+const spoilerSwitch = (key, label, note, on) => '<label class="switch"><span>' + label + '<small class="note">' + note + '</small></span><input type="checkbox" data-spoiler="' + key + '"' + (on ? " checked" : "") + "></label>";
 function settingsHtml() {
   const rows = raw(),
     logged = diaryEntries(rows).length,
@@ -178,7 +180,10 @@ function settingsHtml() {
       ' maxlength="2" autocapitalize="characters"',
     ).replace('<div class="f">', "<div>") +
     "</div>" +
-    '</section><section class="panel setsec"><h2>Streaming preferences</h2><div class="setrow"><div><b>Services</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div></section></div>' +
+    '</section><section class="panel setsec" aria-labelledby="s-spoil"><h2 id="s-spoil">Spoilers</h2><p class="hint">These apply straight away, on every device you’re signed in on.</p>' +
+    spoilerSwitch("spoil", "Hide episodes I haven’t watched", "Covers their names and ratings everywhere, including the calendar.", hideEpisodes()) +
+    spoilerSwitch("spoilstory", "Cover descriptions of titles I haven’t finished", "Descriptions open when you ask for them.", hideStories()) +
+    '<p class="note">Friends’ reviews of titles you haven’t seen are always covered.</p></section><section class="panel setsec"><h2>Streaming preferences</h2><div class="setrow"><div><b>Services</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div></section></div>' +
     panel("integrations",widgetSettingsHtml()+recoverySettingsHtml()) +
     '<div data-settings-panel="data"'+(settingsTab==="data"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Import, export and recovery</h2><p class="hint">These actions apply immediately. You don’t need to save Settings.</p>' +
@@ -190,6 +195,7 @@ function settingsHtml() {
     '<div class="setrow"><div><b>Export diary</b><p class="note">Download a backup of your diary and lists (JSON).</p></div><button class="btn" data-act="export" type="button">Export</button></div>' +
     '<div class="setrow"><div><b>Import from file</b><p class="note">Preview a Stubs backup, Letterboxd diary or watched history, or Netflix viewing history before importing.</p></div><button class="btn" data-act="pick" type="button">Import</button><input type="file" id="imp" accept=".json,.csv,application/json,text/csv" hidden></div>' +
     '</section><section class="panel setsec" aria-labelledby="s-maintenance"><h2 id="s-maintenance">Library maintenance</h2><div class="setrow"><div><b>Library manager</b><p class="note">Bulk edit, review duplicates and check missing details.</p></div><button class="btn" data-new="manage">Manage</button></div>' +
+    '<div class="setrow"><div><b>Tags</b><p class="note">See every tag, and rename, merge, recolour or delete them everywhere.</p></div><button class="btn" data-new="tags">Manage tags</button></div>' +
     '<div class="setrow"><div><b>Full cast for People stats</b><p class="note" id="cast-note" role="status">Check ' +
     castQueue().length +
     ' linked titles for additional credits. Includes all TV seasons. Stay here while it runs. You can stop and resume.</p></div><button type="button" class="btn" data-act="full-cast">Update cast</button></div>' +

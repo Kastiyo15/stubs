@@ -3,7 +3,7 @@ import { popMenu } from "../core/motion.js";
 import { $ } from "../core/dom.js";
 
 const mobile = matchMedia("(max-width: 899px)");
-const overflowViews = new Set(["watched","calendar","lists","stats","friends","profile","settings"]);
+const overflowViews = new Set(["watched","calendar","lists","stats","friends","profile","tags","settings"]);
 const isOpen = () => $("#mobile-more")?.getAttribute("aria-expanded") === "true";
 
 export function closeMore(refocus = false) {

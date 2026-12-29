@@ -59,6 +59,7 @@ import { openSettings, saveSettings, selectSettingsTab } from "../pages/settings
 import { openQuickLog } from "../features/quick-log.js";
 import { openOrder } from "../features/up-next.js";
 import { handleReleases } from "../pages/releases.js";
+import { handleTags, openTags } from "../pages/tags.js";
 import { handleGoals } from "../pages/goals.js";
 import { handleStatistics, renderStats, showStatSection } from "../pages/stats.js";
 import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.js";
@@ -85,6 +86,8 @@ function newAction(b) {
       return draftPanel();
     case "services":
       return chooseServices();
+    case "tags":
+      return openTags();
     case "manage":
       return library();
     case "scores":
@@ -233,7 +236,7 @@ function initClicks() {
     if (handlePerson(t, a) !== false) return;
 
     if (t.dataset.upnext) return t.dataset.upnext === "log" ? openQuickLog(t.dataset.id) : openOrder();
-    if (handleReleases(t) || handleGoals(t, renderStats)) return;
+    if (handleReleases(t) || handleTags(t) || handleGoals(t, renderStats)) return;
     if (handleNavigation(t, a) !== false) return;
 
     if (t.dataset.kind !== undefined && t.closest(".filters")) {
@@ -305,9 +308,10 @@ function initClicks() {
     if (d.tagSearch) {
       const rows = raw().filter((e) => e.tags.includes(d.tagSearch));
       if (editor.sheetKind) closeSheet();
-      browseRows(d.tagSearch, rows);
+      browseRows(d.tagSearch, rows, ui.view === "tags" ? "" : '<button type="button" class="plink" data-all="tags">Manage tags</button>');
     }
     if (d.all) {
+      if (d.all === "tags") return openTags();
       if (d.all === "recs") return $("#v-discover").click();
       if (d.all === "goals") return showStatSection("Goals"), $("#v-stats").click();
       const a = all().sort((x, y) => y.watched.localeCompare(x.watched));

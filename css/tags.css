@@ -1,0 +1,23 @@
+/* The Tags page */
+.tag-tools { display: flex; gap: 10px; margin: 14px 0 0; }
+.tag-tools input { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--line-hi); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: inherit; }
+.tag-tools select { flex: 0 0 auto; width: auto; }
+.tag-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; margin: 8px 0; }
+.tag-bar .hint { margin: 0; }
+.tag-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tag-row { display: flex; align-items: center; gap: 6px; padding: 10px 14px 10px 4px; border-radius: 14px; background: var(--surf); }
+.tag-pick { display: grid; flex: 0 0 44px; place-items: center; min-height: 44px; cursor: pointer; }
+.tag-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.tag-about { display: grid; flex: 1 1 auto; justify-items: start; gap: 6px; min-width: 0; }
+.tag-about .user-tag { max-width: 100%; text-align: left; }
+.tag-about small { color: var(--mute); font-size: 14px; }
+.tag-colours { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; border: 0; }
+.tag-colours legend { margin-bottom: 8px; padding: 0; }
+.tag-colours label { position: relative; cursor: pointer; }
+.tag-colours input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tag-colours span { display: block; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--tc) 44%, transparent); border-radius: 30px; background: color-mix(in srgb, var(--tc) 12%, transparent); color: var(--tc); font-size: 14px; }
+.tag-colours input:checked + span { background: var(--tc); color: var(--bg); font-weight: 700; }
+.tag-colours input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tag-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.tag-what { font-weight: 700; overflow-wrap: anywhere; }
+.synopsis-cover summary { min-height: 44px; color: var(--mute); line-height: 44px; cursor: pointer; }
