@@ -51,4 +51,15 @@ export async function readGroup(which) {
 export const saveGroup = (which, name) => callGroups("stubs_group_save", { which, name });
 export const groupAct = (which, action, person = null) => callGroups("stubs_group_act", { which, action, person });
 export const groupItem = (which, { title, kind, year, tmdb, po }, present) => callGroups("stubs_group_item", { which, title: { title, kind, year, tmdb, po }, present });
+const callReviews = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-2D");
+// A review is its author's profile ID and its entry's ID. No person means the reader.
+export const readMarks = (reviews) => callReviews("stubs_review_marks", { reviews });
+export async function readThread(person, review) {
+  const t = await callReviews("stubs_review_thread", { person, review, known: known() });
+  return t && { ...t, people: t.people.map(withPhoto) };
+}
+export const actOnReview = (person, review, action, upto = null) => callReviews("stubs_review_act", { person, review, action, upto });
+export const sendComment = (person, review, body, id) => callReviews("stubs_review_comment", { person, review, body, id });
+export const deleteComment = (comment) => callReviews("stubs_review_uncomment", { comment });
+export const readReviewNews = () => callReviews("stubs_review_news", {});
 export const forgetPeople = () => photos.clear();

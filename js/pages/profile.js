@@ -234,7 +234,7 @@ async function viewPanel() {
   return show("friend");
 }
 function removePanel() {
-  popup("Remove your profile?", statNote("This removes your name, username, photo, bio, favourites and every sharing choice, ends your friendships and requests, and deletes shared watchlists you own. Your library stays exactly as it is. Someone else could then take @" + esc(profile.username) + ".") +
+  popup("Remove your profile?", statNote("This removes your name, username, photo, bio, favourites and every sharing choice, ends your friendships and requests, and deletes shared watchlists you own and your likes and comments. Your library stays exactly as it is. Someone else could then take @" + esc(profile.username) + ".") +
     '<p class="note err" id="remove-note" role="alert"></p><div class="cloud-actions"><button type="button" class="btn danger" id="remove-yes">Remove profile</button> <button type="button" class="btn" id="remove-no">Cancel</button></div>');
   tool.querySelector("#remove-no").onclick = () => tool.close();
   tool.querySelector("#remove-yes").onclick = async (ev) => {

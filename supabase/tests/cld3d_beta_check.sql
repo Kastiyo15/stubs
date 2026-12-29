@@ -1,7 +1,8 @@
 -- Run in the SQL Editor AFTER all the migrations, before inviting friends. It
 -- works with or without CLD-3C (shared film lookups), SOC-1A (profiles),
 -- SOC-1B (friends), SOC-1C (activity), SOC-2A (compare), SOC-2B
--- (recommendations) and SOC-2C (shared watchlists), and checks those too.
+-- (recommendations), SOC-2C (shared watchlists) and SOC-2D (likes and comments),
+-- and checks those too.
 -- Checks that accounts can't read or change each other's data. It creates two
 -- made-up accounts, tries every route between them and undoes it all, so your
 -- own data is never touched. Success = every row in the result says PASS.
@@ -10,7 +11,7 @@ language plpgsql as $check$
 declare
   a constant text := 'a1a1a1a1-a1a1-4a1a-81a1-a1a1a1a1a1a1';
   b constant text := 'b2b2b2b2-b2b2-4b2b-82b2-b2b2b2b2b2b2';
-  tables text[]; hidden text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb; ida uuid; idb uuid; late text; got text; both_ text; pair jsonb; sent text; shared text; grp uuid;
+  tables text[]; hidden text[]; tbl text; attempt text; n bigint; bad text; before text; after text; reply jsonb; ida uuid; idb uuid; late text; got text; both_ text; pair jsonb; sent text; shared text; grp uuid; talk text; note1 constant uuid := 'c4c4c4c4-c4c4-4c4c-84c4-c4c4c4c4c4c4';
   activity constant text := 'select (public.stubs_friend_feed() -> ''items'')::text || public.stubs_title_friends(''film'', 949)::text || public.stubs_person_more($1, ''activity'', null)::text';
   done text[] := '{}';
   snapshot constant text := 'select md5(coalesce(string_agg(x, ''|'' order by x), '''')) from (
@@ -21,10 +22,10 @@ declare
     select to_jsonb(t)::text from public.stubs_sync_state t where user_id::text = %1$L) s';
 begin
   select array_agg(c.relname::text order by c.relname) into tables from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname not in ('stubs_invites', 'stubs_friends', 'stubs_blocks', 'stubs_social_usage', 'stubs_recommendations', 'stubs_group_lists', 'stubs_group_members', 'stubs_group_items') and c.relname not like 'stubs\_film\_%';
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname not in ('stubs_invites', 'stubs_friends', 'stubs_blocks', 'stubs_social_usage', 'stubs_recommendations', 'stubs_group_lists', 'stubs_group_members', 'stubs_group_items', 'stubs_review_likes', 'stubs_review_comments', 'stubs_review_closed') and c.relname not like 'stubs\_film\_%';
   -- Nobody using the app may touch these at all, not even their own rows.
   select array_agg(c.relname::text order by c.relname) into hidden from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and (c.relname in ('stubs_invites', 'stubs_friends', 'stubs_blocks', 'stubs_social_usage', 'stubs_recommendations', 'stubs_group_lists', 'stubs_group_members', 'stubs_group_items') or c.relname like 'stubs\_film\_%');
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and (c.relname in ('stubs_invites', 'stubs_friends', 'stubs_blocks', 'stubs_social_usage', 'stubs_recommendations', 'stubs_group_lists', 'stubs_group_members', 'stubs_group_items', 'stubs_review_likes', 'stubs_review_comments', 'stubs_review_closed') or c.relname like 'stubs\_film\_%');
   if coalesce(array_length(tables, 1), 0) < 9 then raise exception 'Run the four migration files first.'; end if;
 
   /* ---------- how the tables and functions are set up ---------- */
@@ -42,7 +43,8 @@ begin
           'stubs_find_people', 'stubs_my_people', 'stubs_request_count', 'stubs_view_person', 'stubs_connect',
           'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more', 'stubs_compare',
           'stubs_recommend', 'stubs_recommended_to', 'stubs_my_recommendations', 'stubs_answer_recommendation',
-          'stubs_my_group_lists', 'stubs_group_list', 'stubs_group_save', 'stubs_group_act', 'stubs_group_item'))
+          'stubs_my_group_lists', 'stubs_group_list', 'stubs_group_save', 'stubs_group_act', 'stubs_group_item',
+          'stubs_review_marks', 'stubs_review_thread', 'stubs_review_act', 'stubs_review_comment', 'stubs_review_uncomment', 'stubs_review_news', 'stubs_my_remarks'))
         or (p.prosecdef and not coalesce(array_to_string(p.proconfig, ',') like '%search_path=%', false)));
   done := done || (coalesce('FAIL ' || bad, 'PASS') || '~Only saving, film lookups, profiles, friends and account deletion can be called, and only when signed in');
 
@@ -95,6 +97,14 @@ begin
           sent := 'a request was enough to send';
         exception when no_data_found then null; end;
       end if;
+      -- With SOC-2D, only friends can read, like or comment on a review.
+      if to_regprocedure('public.stubs_review_thread(uuid, text, jsonb)') is not null then
+        if public.stubs_review_thread(ida, 'e2') is not null or public.stubs_review_marks(jsonb_build_array(jsonb_build_object('person', ida, 'id', 'e2'))) <> '[]' then talk := 'a request was enough to read'; end if;
+        begin
+          perform public.stubs_review_comment(ida, 'e2', 'hush', note1);
+          talk := concat_ws(', ', talk, 'a request was enough to comment');
+        exception when no_data_found then null; end;
+      end if;
       if public.stubs_view_person(ida) ? 'activity' then bad := concat_ws(', ', bad, 'a request was enough'); end if;
       if to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is not null then
         execute activity into got using ida;
@@ -136,12 +146,37 @@ begin
           perform public.stubs_group_item(grp, '{"title":"Ronin","kind":"film","tmdb":8195}', true);
           if jsonb_array_length(public.stubs_group_list(grp) -> 'items') is distinct from 2 then shared := concat_ws(', ', shared, 'a member could not edit'); end if;
         end if;
+        if to_regprocedure('public.stubs_review_thread(uuid, text, jsonb)') is not null then
+          perform public.stubs_review_comment(ida, 'e2', 'hush', gen_random_uuid());
+          perform public.stubs_review_act(ida, 'e2', 'like');
+          begin
+            perform public.stubs_review_act(ida, 'e2', 'off');
+            talk := concat_ws(', ', talk, 'a friend turned comments off');
+          exception when no_data_found then null; end;
+          perform set_config('request.jwt.claim.sub', a, true);
+          if public.stubs_review_thread(null, 'e2') ->> 'comments' not like '%hush%' or public.stubs_review_news() = '[]' then talk := concat_ws(', ', talk, 'a comment never arrived'); end if;
+          perform public.stubs_review_act(null, 'e2', 'off');
+          perform set_config('request.jwt.claim.sub', b, true);
+          begin
+            perform public.stubs_review_comment(ida, 'e2', 'hush', gen_random_uuid());
+            talk := concat_ws(', ', talk, 'comments stayed open');
+          exception when invalid_parameter_value then null; end;
+          perform set_config('request.jwt.claim.sub', a, true);
+          perform public.stubs_review_act(null, 'e2', 'on');
+          perform set_config('request.jwt.claim.sub', b, true);
+        end if;
         if got like '%hush%' then late := concat_ws(', ', late, 'a private note was shared'); end if;
       end if;
       perform set_config('request.jwt.claim.sub', a, true);
       perform public.stubs_connect(idb, 'block');
       perform set_config('request.jwt.claim.sub', b, true);
       if public.stubs_view_person(ida) is not null or public.stubs_find_people('check_a_1a1a') <> '[]' then bad := concat_ws(', ', bad, 'a blocked person saw it'); end if;
+      if to_regprocedure('public.stubs_review_thread(uuid, text, jsonb)') is not null then
+        if public.stubs_review_thread(ida, 'e2') is not null then talk := concat_ws(', ', talk, 'a blocked person could read'); end if;
+        perform set_config('request.jwt.claim.sub', a, true);
+        if public.stubs_review_thread(null, 'e2') ->> 'comments' <> '[]' or public.stubs_review_thread(null, 'e2') ->> 'likes' <> '[]' then talk := concat_ws(', ', talk, 'a block left something behind'); end if;
+        perform set_config('request.jwt.claim.sub', b, true);
+      end if;
       if to_regprocedure('public.stubs_group_item(uuid, jsonb, boolean)') is not null then
         if public.stubs_group_list(grp) is not null then shared := concat_ws(', ', shared, 'a blocked person kept it'); end if;
       end if;
@@ -179,6 +214,9 @@ begin
         if to_regprocedure('public.stubs_group_item(uuid, jsonb, boolean)') is not null then
           delete from public.stubs_group_lists where id = grp;
           done := done || (coalesce('FAIL ' || shared, 'PASS') || '~A shared watchlist opens only for people who joined it, and a block ends that');
+        end if;
+        if to_regprocedure('public.stubs_review_thread(uuid, text, jsonb)') is not null then
+          done := done || (coalesce('FAIL ' || talk, 'PASS') || '~Likes and comments are for friends who can see the review, and a block removes them');
         end if;
       end if;
     end if;
@@ -280,7 +318,8 @@ begin
       || case when to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is null then '{}'::text[] else array['select public.stubs_friend_feed()', 'select public.stubs_title_friends(''film'', 1)', 'select public.stubs_person_more(null, ''activity'', null)'] end
       || case when to_regprocedure('public.stubs_compare(uuid, integer)') is null then '{}'::text[] else array['select public.stubs_compare(null)'] end
       || case when to_regprocedure('public.stubs_recommend(uuid[], jsonb, text)') is null then '{}'::text[] else array['select public.stubs_recommend(null, null)', 'select public.stubs_recommended_to(null, null)', 'select public.stubs_my_recommendations()', 'select public.stubs_answer_recommendation(null)'] end
-      || case when to_regprocedure('public.stubs_group_item(uuid, jsonb, boolean)') is null then '{}'::text[] else array['select public.stubs_my_group_lists()', 'select public.stubs_group_list(null)', 'select public.stubs_group_save(null, ''x'')', 'select public.stubs_group_act(null, ''join'')', 'select public.stubs_group_item(null, ''{}'', true)'] end loop
+      || case when to_regprocedure('public.stubs_group_item(uuid, jsonb, boolean)') is null then '{}'::text[] else array['select public.stubs_my_group_lists()', 'select public.stubs_group_list(null)', 'select public.stubs_group_save(null, ''x'')', 'select public.stubs_group_act(null, ''join'')', 'select public.stubs_group_item(null, ''{}'', true)'] end
+      || case when to_regprocedure('public.stubs_review_thread(uuid, text, jsonb)') is null then '{}'::text[] else array['select public.stubs_review_marks(''[]'')', 'select public.stubs_review_thread(null, ''x'')', 'select public.stubs_review_act(null, ''x'', ''like'')', 'select public.stubs_review_comment(null, ''x'', ''x'', null)', 'select public.stubs_review_uncomment(null)', 'select public.stubs_review_news()', 'select public.stubs_my_remarks()'] end loop
       begin
         execute attempt;
         bad := concat_ws(', ', bad, attempt);

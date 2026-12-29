@@ -8,6 +8,8 @@ import { seenCheck } from "../core/title-identity.js";
 import { raw } from "../core/library.js";
 import { editor } from "../core/state.js";
 import { okDate, okRating } from "../core/validation.js";
+import { isPrivate } from "../core/profile.js";
+import { reviewActs, showMarks } from "./review-talk.js";
 import { openRecommend } from "./recommend.js";
 import { openAddToGroup } from "../pages/shared-lists.js";
 import { openPerson } from "../pages/friends.js";
@@ -22,14 +24,19 @@ function row(x, covered) {
   const p = x.person || {}, rating = okRating(x.rating), times = Number(x.times) || 1;
   return '<li class="title-friend"><button type="button" class="person-main" data-title-friend="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p) +
     "<span><b>" + esc(p.name) + "</b><small>" + esc(fmtDate(okDate(x.watched)) || "Undated") + (times > 1 ? " · " + times + " viewings" : "") + "</small></span></button>" +
-    (rating ? '<span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : '<small class="dmeta">Not rated</small>') + reviewText(x.review, covered) + "</li>";
+    (rating ? '<span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : '<small class="dmeta">Not rated</small>') + reviewText(x.review, covered) + (x.review ? reviewActs(p.id, x.id) : "") + "</li>";
 }
 function paint(box, e, { rows, sent }) {
-  const covered = !seenCheck(raw())(e);
-  const next = rows.length || sent ? '<span class="lab">Friends</span>' + (rows.length ? '<ul class="title-friends">' + rows.map((x) => row(x, covered)).join("") + "</ul>" : "") +
+  const covered = !seenCheck(raw())(e), kind = (t) => (t.kind === "tv" ? "tv" : "film");
+  // Shown once the account says friends can see the review.
+  const own = !sent ? "" : raw().filter((x) => !x.wl && x.tmdb === e.tmdb && kind(x) === kind(e) && x.review?.trim() && !isPrivate(x)).slice(0, 20)
+    .map((x) => '<div class="own-review"><small class="dmeta">On your review' + (x.watched ? " · " + esc(fmtDate(x.watched)) : "") + "</small>" + reviewActs(null, x.id) + "</div>").join("");
+  const next = rows.length || sent ? '<span class="lab">Friends</span>' + (rows.length ? '<ul class="title-friends">' + rows.map((x) => row(x, covered)).join("") + "</ul>" : "") + own +
     (sent ? '<div class="person-acts"><button type="button" class="btn sm" id="title-recommend">Recommend to a friend</button><button type="button" class="btn sm" id="title-group">Add to a shared watchlist</button></div>' : "") : "";
-  if (box.innerHTML !== next) box.innerHTML = next;
+  // Compared with what was drawn, so an opened review stays open.
+  if (box.drawn !== next) box.innerHTML = box.drawn = next;
   box.hidden = !next;
+  void showMarks(box);
 }
 // Quiet when it can't load: the title itself doesn't depend on it.
 export async function showTitleFriends(e) {

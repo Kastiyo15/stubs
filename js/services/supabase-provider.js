@@ -141,6 +141,9 @@ export function createSupabaseProvider(client, userId) {
         const who = new Map(l.people.map((p) => [p.id, p.username]));
         (other.shared_watchlists ||= []).push({ name: l.name, people: [...who.values()], titles: l.items.map(({ title, kind, year, tmdb, added, by }) => ({ title, kind, year, tmdb, added, by: who.get(by) || null })) });
       }
+      const remarks = await client.rpc("stubs_my_remarks", {});
+      if (remarks.error && remarks.error.code !== "PGRST202") fail(remarks.error, remarks.status);
+      for (const k of ["comments", "likes"]) if (remarks.data?.[k].length) other["review_" + k] = remarks.data[k];
       return { ...pulled.data, preferences: settings.profile || null, other };
     },
     // One small settings row per account: { version, library, profile }.

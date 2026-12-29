@@ -39,11 +39,12 @@ export function titleRow(t, body, open = true, before = "") {
   return '<li class="profile-log">' + (po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + po + '">' : '<span class="noposter" aria-hidden="true"></span>') +
     "<div>" + before + opener(t, open, "<b>" + esc(text(t.title)) + "</b>" + (year ? " <small>" + year + "</small>" : ""), " text") + body + "</div></li>";
 }
-// opts: open (titles are buttons), covered(title), who (HTML naming the person).
+// opts: open (titles are buttons), covered(title), who (HTML naming the person),
+// under(viewing) (HTML that goes below a review).
 export function activityRow(a, opts = {}) {
   const rating = okRating(a.rating);
   return titleRow(a, '<p class="note">' + esc(fmtDate(okDate(a.watched))) +
-    (rating ? ' <span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : "") + "</p>" + reviewText(a.review, opts.covered?.(a)), !!opts.open, opts.who || "");
+    (rating ? ' <span class="stars" role="img" aria-label="' + rating + ' out of 5">' + stars(rating) + "</span>" : "") + "</p>" + reviewText(a.review, opts.covered?.(a)) + (text(a.review) && opts.under ? opts.under(a) : ""), !!opts.open, opts.who || "");
 }
 const more = (part, on, list = "") => (on ? '<button type="button" class="btn sm profile-more" data-more="' + part + '" data-list="' + esc(list) + '">Show more</button>' : "");
 export const listBody = (l, opts = {}) => '<p class="note">' + count(l.count, "title", "titles") + "</p>" + (text(l.desc) ? "<p>" + esc(l.desc) + "</p>" : "") +

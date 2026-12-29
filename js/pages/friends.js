@@ -14,11 +14,12 @@ import { ui } from "../core/state.js";
 import { normList } from "../core/lists.js";
 import { okDate } from "../core/validation.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
+import { forgetMarks, initReviewTalk, newsHtml, onReviewSeen, openThread, reviewActs, showMarks } from "../features/review-talk.js";
 import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
-import { answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readGroups, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
+import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readFeed, readGroups, readPeople, readRecommendations, readReviewNews, requestCount, viewPerson } from "../services/friends.js";
 import { groupsHtml, initGroups, invitesHtml } from "./shared-lists.js";
 import { statNote } from "../stats/charts.js";
 
@@ -32,6 +33,8 @@ let recs = [], recNote = "", recShown = 4;
 // groups: shared watchlists. groupNote is why they couldn't be read.
 const noGroups = { joined: [], invited: [] };
 let groups = noGroups, groupNote = "";
+// news: the reader's own reviews with likes or comments they haven't seen.
+let news = [], newsNote = "";
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
 const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
@@ -74,6 +77,7 @@ function html() {
   const { friends, received, sent, blocked } = people;
   return '<div class="setpage">' + (received.length ? panel("fr-in", "Friend requests", list(received, "received") + '<p class="note">Accepting lets each of you see what the other shares with friends.</p>') : "") +
     (groups.invited.length ? panel("fr-inv", "Shared watchlist invitations", invitesHtml(groups.invited) + '<p class="note">Everyone on the list will see your name, username and photo, and which titles you add.</p>') : "") +
+    (news.length ? panel("fr-news", "New on your reviews · " + news.length, newsHtml(news)) : newsNote ? panel("fr-news", "New on your reviews", '<p class="hint">' + esc(newsNote) + "</p>") : "") +
     recsHtml() +
     (friends.length || groups.joined.length ? panel("fr-groups", "Shared watchlists", groupNote ? '<p class="hint">' + esc(groupNote) + "</p>" : groupsHtml(groups.joined)) : "") +
     (friends.length ? panel("fr-feed", "What friends are watching", '<div id="friend-feed"></div>') : "") +
@@ -95,10 +99,10 @@ function paintFeed() {
   const covered = unseen();
   const next = !feed ? '<p class="hint" role="status">' + (feedNote ? esc(feedNote) : "Loading…") + "</p>"
     : !feed.length ? '<p class="hint">Nothing from the last year yet. Viewings appear here when friends log them with a date and share their activity.</p>'
-    : '<ul class="profile-logs">' + feed.slice(0, shown).map((x) => activityRow(x, { open: true, covered, who: named(x.person) })).join("") + "</ul>" +
+    : '<ul class="profile-logs">' + feed.slice(0, shown).map((x) => activityRow(x, { open: true, covered, who: named(x.person), under: (a) => reviewActs(x.person.id, a.id) })).join("") + "</ul>" +
       (feedNote ? '<p class="hint">' + esc(feedNote) + "</p>" : "") + (feed.length > shown || !feedEnd ? '<button type="button" class="btn sm profile-more" data-friend="feed">Show more</button>' : "");
   // Compared with what was drawn, so an opened review stays open.
-  if (box.drawn !== next) box.innerHTML = box.drawn = next;
+  if (box.drawn !== next) { box.innerHTML = box.drawn = next; void showMarks(box); }
 }
 async function loadFeed(last) {
   const id = cloudState().accountId;
@@ -146,10 +150,11 @@ async function load() {
   let again = false;
   paint();
   try {
-    const before = changes, [next, sent, shared] = await Promise.all([readPeople(), readRecommendations().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message })),
-      readGroups().then((found) => ({ found }), (e) => ({ found: noGroups, note: e.message }))]);
+    const before = changes, [next, sent, shared, talk] = await Promise.all([readPeople(), readRecommendations().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message })),
+      readGroups().then((found) => ({ found }), (e) => ({ found: noGroups, note: e.message })),
+      readReviewNews().then((rows) => ({ rows }), (e) => ({ rows: [], note: e.message }))]);
     if (id !== cloudState().accountId || before !== changes) again = true;
-    else { people = next; owner = id; recs = next ? sent.rows : []; recNote = next && sent.note || ""; groups = next ? shared.found : noGroups; groupNote = shared.note || ""; setWaiting(next ? next.received.length + recs.length + groups.invited.length : 0); }
+    else { people = next; owner = id; recs = next ? sent.rows : []; recNote = next && sent.note || ""; groups = next ? shared.found : noGroups; groupNote = shared.note || ""; news = next ? talk.rows : []; newsNote = next && talk.note || ""; setWaiting(next ? next.received.length + recs.length + groups.invited.length + news.length : 0); }
   } catch (e) { if (people === undefined) problem = e.message; }
   finally { reading = false; }
   if (again) return load();
@@ -172,7 +177,7 @@ async function check() {
 export function friendsAccountChanged() {
   const { accountId, live } = cloudState();
   if (owner !== accountId) {
-    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; groups = noGroups; groupNote = ""; found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    people = feed = undefined; feedNote = recNote = ""; recs = []; recShown = 4; groups = noGroups; groupNote = ""; news = []; newsNote = ""; forgetMarks(); found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
     searchTurn++;
     forgetPeople();
     forgetTitleFriends();
@@ -296,6 +301,7 @@ function showRest(box, id, v, view, read = morePerson) {
       if (part === "activity" && rows.length) end = rows.at(-1);
       const first = ul.children.length;
       ul.insertAdjacentHTML("beforeend", part === "activity" ? rows.map((a) => activityRow(a, view)).join("") : posterItems(rows, true));
+      if (part === "activity") void showMarks(ul);
       b.hidden = rows.length < (part === "activity" ? 30 : 60);
       ul.children[first]?.querySelector("button")?.focus({ preventScroll: true });
     } catch (e) { toast(e.message); }
@@ -308,11 +314,12 @@ export async function openPerson(id, name = "Profile") {
   const v = await fetchPerson(box, id, () => openPerson(id, name));
   if (!v) return;
   const shared = v.favourites?.length || v.activity || v.watchlist || v.lists?.length;
-  const p = { id, name: v.name }, view = { open: true, more: true, copy: v.connection !== "self", covered: v.connection === "self" ? null : unseen() };
+  const p = { id, name: v.name }, view = { open: true, more: true, copy: v.connection !== "self", covered: v.connection === "self" ? null : unseen(), under: ["friends", "self"].includes(v.connection) ? (a) => reviewActs(id, a.id) : null };
   box.innerHTML = '<div class="person-acts top">' + (CHOICES[v.connection]?.(p) || "") + (v.connection === "friends" ? button("compare", id, "Compare", v.name, " pri") + button("remove", id, "Remove friend", v.name) : "") +
     (v.connection === "self" ? "" : button("block", id, "Block", v.name)) + "</div>" + profileView(v, view) +
     (shared ? "" : statNote(v.connection === "friends" ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends."));
   showRest(box, id, v, view);
+  void showMarks(box);
   box.querySelector(".person-acts").onclick = async (ev) => {
     const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend;
     if (!b) return;
@@ -376,9 +383,21 @@ function followLink() {
 }
 export function initFriends(go) {
   const el = $("#friends");
-  initGroups(() => { changes++; return load(); });
+  const again = () => { changes++; return load(); };
+  initGroups(again);
+  initReviewTalk();
+  // Reading a review's comments clears it from here, wherever it was opened.
+  onReviewSeen(() => { if (news.length) void again(); });
   el.addEventListener("click", async (ev) => {
     if (openTitle(ev)) return;
+    const item = ev.target.closest("[data-news]");
+    if (item?.dataset.news === "open") return void openThread(null, item.dataset.id);
+    if (item) {
+      item.disabled = true;
+      try { await actOnReview(null, item.dataset.id, "seen", item.dataset.at); void again(); }
+      catch (e) { toast(e.message); if (item.isConnected) item.disabled = false; }
+      return;
+    }
     const b = ev.target.closest("[data-friend]"), action = b?.dataset.friend, id = b?.dataset.person;
     if (!b) return;
     if (action === "profile") return go("v-profile");
