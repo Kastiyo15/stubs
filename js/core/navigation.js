@@ -23,6 +23,7 @@ import { refreshCollectionPanel } from "../features/collection-panel.js";
 import { openSettings, settingsHtml, paintFoot } from "../pages/settings.js";
 import { friendsSummary, keepFriendLink, leaveFriendLink, renderFriends } from "../pages/friends.js";
 import { renderProfile } from "../pages/profile.js";
+import { renderReleases } from "../pages/releases.js";
 import { renderStats } from "../pages/stats.js";
 import { renderWatched, watchedNav } from "../pages/watched.js";
 import { renderWatch } from "../pages/watchlist.js";
@@ -79,6 +80,7 @@ function paint() {
     watch: "Watchlist",
     watched: "Watched",
     discover: "Discover",
+    calendar: "Calendar",
     lists: "Lists",
     stats: "Stats",
     friends: "Friends",
@@ -103,10 +105,10 @@ function paint() {
               : n + (n === 1 ? " title logged" : " titles logged") +
                 " · " + diary.length + (diary.length === 1 ? " viewing" : " viewings");
   if (v === "stats") $("#count").textContent = watchedTitles(library).length + " titles watched · " + diary.length + " logs";
-  for (const k of ["home", "diary", "watched", "watch", "discover", "lists", "stats", "friends", "profile"]) {
+  for (const k of ["home", "diary", "watched", "watch", "discover", "calendar", "lists", "stats", "friends", "profile"]) {
     $("#v-" + k).setAttribute("aria-pressed", String(v === k));
   }
-  for (const k of ["home", "diary", "watched", "watch", "discover", "lists", "stats", "friends", "profile", "settings"])
+  for (const k of ["home", "diary", "watched", "watch", "discover", "calendar", "lists", "stats", "friends", "profile", "settings"])
     $("#" + k).hidden = v !== k;
   $("#menu").setAttribute("aria-pressed", String(v === "settings"));
   for (const b of document.querySelectorAll(".nav button:not(#mobile-more), #nav-overflow button")) {
@@ -115,7 +117,7 @@ function paint() {
   }
   updateMore(v);
   $("#menu2").setAttribute("aria-pressed", String(v === "settings"));
-  $("#fab").hidden = v === "settings" || v === "friends" || v === "profile";
+  $("#fab").hidden = v === "settings" || v === "friends" || v === "profile" || v === "calendar";
   $("#fab").textContent =
     v === "watched" ? "+ Add watched title" : v === "watch" ? "+ Add a title" : v === "lists" ? "+ New list" : "+ Log a title";
   // Add actions become a floating button on phones; edit actions stay in the header.
@@ -135,6 +137,7 @@ function paint() {
   else if (v === "watch") renderWatch(switching);
   else if (v === "discover") renderDiscover(switching);
   else if (v === "home") renderHome(switching);
+  else if (v === "calendar") renderReleases(switching);
   else if (v === "lists") renderLists(switching);
   else if (v === "stats") renderStats(switching);
   else if (v === "friends") renderFriends(switching);
@@ -225,7 +228,7 @@ function initNavigation() {
 }
 
 
-const order = ["home", "diary", "watched", "watch", "discover", "lists", "stats", "friends", "profile", "settings"];
+const order = ["home", "diary", "watched", "watch", "discover", "calendar", "lists", "stats", "friends", "profile", "settings"];
 let pageMoves = [];
 // Keep the content visible throughout navigation. Individual card movement
 // belongs to changes inside a view, never to entering or restoring one.
@@ -252,6 +255,7 @@ function handleNavigation(t, a) {
       "v-watched": "watched",
       "v-watch": "watch",
       "v-discover": "discover",
+      "v-calendar": "calendar",
       "v-lists": "lists",
       "v-stats": "stats",
       "v-friends": "friends",

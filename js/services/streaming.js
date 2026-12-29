@@ -1,3 +1,4 @@
+import { regionCode } from "../core/region.js";
 import { popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName } from "../core/format.js";
@@ -9,12 +10,6 @@ import { statNote } from "../stats/charts.js";
 import { canLookUp, lookupHelp } from "./film-access.js";
 
 /* ---------- where to watch ---------- */
-function regionCode() {
-  return /^[A-Za-z]{2}$/.test(appState.config.region || "")
-    ? appState.config.region.toUpperCase()
-    : "GB";
-}
-
 async function loadProviders(kind, id) {
   const rg = regionCode(),
     ck = "stubs:prov:" + rg + ":" + kind + id;

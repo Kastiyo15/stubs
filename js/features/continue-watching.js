@@ -3,19 +3,16 @@ import { popup, thumb, tool } from "../components/dialog.js";
 import { ratingOpts } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate, today } from "../core/format.js";
+import { today } from "../core/format.js";
 import { libraryDomains, raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { appState } from "../core/state.js";
-import { okDate } from "../core/validation.js";
 import { epProgress, epToggle, fmtSeasons, parseSeasons } from "./progress.js";
 import { openDetail } from "./title-details.js";
 import { setDates } from "../core/episode-dates.js";
 import { episodesOf, hasEpisodes, loadEpisodes } from "../services/episodes.js";
-import { tmdb } from "../services/tmdb.js";
 import { saveProgress } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
-import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 // TV progress and upcoming episodes
 function nextAction(e, pr) {
@@ -119,86 +116,15 @@ async function nextEpisode(b) {
   };
 }
 
-async function calendarShows(caught) {
-  const shows = [...libraryDomains().tvProgress.values()].map(p=>p.row).filter(
-    (e) => e.status === "caught" || (!caught && e.status === "watching"),
-  );
-  popup(caught ? "Caught up" : "Upcoming episodes", '<div id="releases"></div>');
-  const box = $("#releases"),
-    rows = [];
-  box.onclick = (ev) => {
-    const b = ev.target.closest("[data-show]");
-    if (!b) return;
+function caughtUpShows() {
+  const shows = [...libraryDomains().tvProgress.values()].map((p) => p.row).filter((e) => e.status === "caught");
+  popup("Caught up", shows.length
+    ? shows.map((e) => '<button class="tool-row" data-show="' + esc(e.id) + '">' + thumb(e) + "<span>" + esc(e.title) + "<small>Open to resume watching</small></span></button>").join("")
+    : statNote("No matching shows yet."));
+  tool.querySelectorAll("[data-show]").forEach((b) => (b.onclick = () => {
     tool.close();
     openDetail(b.dataset.show);
-  };
-  const draw = (pending) => {
-    const sorted = rows.slice().sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
-    box.innerHTML =
-      (caught
-        ? ""
-        : statNote(
-            "Next scheduled episode per active show, using TMDB air dates. " +
-              (pending ? "Checking " + (shows.length - rows.length) + " more…" : ""),
-          )) +
-      (shows.length
-        ? sorted
-            .map(
-              ({ e, text }) =>
-                '<button class="tool-row" data-show="' +
-                esc(e.id) +
-                '">' +
-                thumb(e) +
-                "<span>" +
-                esc(e.title) +
-                "<small>" +
-                esc(text) +
-                "</small></span></button>",
-            )
-            .join("")
-        : statNote("No matching shows yet."));
-  };
-  for (const e of shows) {
-    if (!box.isConnected || !tool.open) return;
-    if (caught) {
-      rows.push({ e, text: "Open to resume watching" });
-      continue;
-    }
-    draw(true);
-    let text = "Link this show to TMDB",
-      date = "";
-    if (e.tmdb && canLookUp()) {
-      try {
-        const key = "stubs:air:" + e.tmdb;
-        let v;
-        try {
-          v = JSON.parse(localStorage.getItem(key));
-        } catch {}
-        if (!v || Date.now() - v.at > 6 * 3600000) {
-          const d = await tmdb("/tv/" + e.tmdb, {});
-          v = { at: Date.now(), next: d.next_episode_to_air, last: d.last_episode_to_air };
-          try {
-            localStorage.setItem(key, JSON.stringify(v));
-          } catch {}
-        }
-        const x = v.next;
-        date = okDate(x?.air_date);
-        text =
-          date && date >= today()
-            ? (date === today() ? "Today" : fmtDate(date)) +
-              " · S" +
-              x.season_number +
-              " E" +
-              x.episode_number
-            : "No upcoming date announced";
-        if (!date && v.last?.air_date) text += " · Last aired " + fmtDate(v.last.air_date);
-      } catch {
-        text = "Couldn’t check this show";
-      }
-    } else if (!canLookUp()) text = lookupHelp("check air dates");
-    rows.push({ e, text, date });
-  }
-  draw(false);
+  }));
 }
 
-export { calendarShows, nextAction, nextEpisode };
+export { caughtUpShows, nextAction, nextEpisode };

@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="css/stats-rankings.css" />
     <link rel="stylesheet" href="css/tools.css" />
     <link rel="stylesheet" href="css/discovery.css" />
+    <link rel="stylesheet" href="css/calendar.css" />
     <link rel="stylesheet" href="css/mobile.css" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -93,6 +94,12 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
               <path d="m8 12 2.7 2.7L16 9" /></svg><span>Watched</span>
+          </button>
+          <button id="v-calendar" aria-pressed="false">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+              <path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5" /></svg
+            ><span>Calendar</span>
           </button>
           <button id="v-lists" aria-pressed="false">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -381,6 +388,7 @@
           <nav id="watch-pages" class="diary-pages" aria-label="Watchlist pages" hidden></nav>
           <div id="wsug"></div>
         </section>
+        <section id="calendar" hidden></section>
         <section id="stats" hidden></section>
         <section id="friends" hidden></section>
         <section id="profile" hidden></section>

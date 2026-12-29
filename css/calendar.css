@@ -1,0 +1,30 @@
+/* Release calendar */
+.release-bar { justify-content: space-between; }
+.release-bar > span { display: flex; flex-wrap: wrap; gap: 8px; }
+.release-grid .cd { aspect-ratio: auto; min-height: 104px; padding: 7px; }
+.release-grid .cd.off { min-height: 0; }
+.release-grid .cd.has { background: linear-gradient(#0e071955, #0e0719e0), var(--surf) var(--img, none) center/cover; }
+.release-grid .cd > span { position: absolute; top: 7px; left: 7px; }
+.release-grid .cd em { top: 7px; right: 7px; bottom: auto; font-size: 12px; }
+.release-grid .cd i { position: absolute; right: 8px; bottom: 7px; left: 8px; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 13px/1.25 var(--body); color: #fff; overflow-wrap: anywhere; }
+#calendar .calhead { margin: 14px 0 12px; }
+#calendar .calhead h2 { font: 700 21px/1.2 var(--display); }
+#calendar .page-part { margin-top: 24px; }
+.releases { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.release-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); color: var(--ink); text-align: left; }
+.release-row:hover { border-color: var(--line-hi); }
+.release-row > :is(img, .noposter) { flex: none; width: 46px; height: 69px; border-radius: 6px; object-fit: cover; background: var(--surf-2); }
+.release-row > span:not(.noposter) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.release-row b { display: block; }
+.release-row small { color: var(--mute); font-size: 14px; }
+.release-row time { flex: none; color: var(--film); font-weight: 600; }
+.release-undated { margin: 22px 0 0; }
+.release-undated summary { min-height: 44px; line-height: 44px; cursor: pointer; color: var(--mute); }
+.release-status { margin-top: 18px; }
+@media (max-width: 700px) {
+  .release-grid .cd { min-height: 58px; padding: 4px; }
+  .release-grid .cd > span { top: 4px; left: 4px; }
+  .release-grid .cd em { top: auto; right: 4px; bottom: 4px; }
+  .release-grid .cd i { display: none; }
+  .release-row { gap: 12px; padding: 9px 11px; }
+}

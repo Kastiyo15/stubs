@@ -3,7 +3,7 @@ import { popMenu } from "../core/motion.js";
 import { $ } from "../core/dom.js";
 
 const mobile = matchMedia("(max-width: 899px)");
-const overflowViews = new Set(["watched","lists","stats","friends","profile","settings"]);
+const overflowViews = new Set(["watched","calendar","lists","stats","friends","profile","settings"]);
 const isOpen = () => $("#mobile-more")?.getAttribute("aria-expanded") === "true";
 
 export function closeMore(refocus = false) {
@@ -18,7 +18,7 @@ export function closeMore(refocus = false) {
 export function updateMore(view) {
   $("#mobile-more").setAttribute("data-current",String(overflowViews.has(view)));
   const label = $("#mobile-more .more-label");
-  label.textContent = ({watched:"Watched",lists:"Lists",stats:"Stats",friends:"Friends",profile:"Profile",settings:"Settings"})[view] || "More";
+  label.textContent = ({watched:"Watched",calendar:"Calendar",lists:"Lists",stats:"Stats",friends:"Friends",profile:"Profile",settings:"Settings"})[view] || "More";
   $("#mobile-more").setAttribute("aria-label",overflowViews.has(view) ? "More pages, current: "+label.textContent : "More pages");
 }
 

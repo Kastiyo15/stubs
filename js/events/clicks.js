@@ -33,7 +33,7 @@ import { remember } from "../core/preferences.js";
 import { editor, ui, viewState } from "../core/state.js";
 import { artwork } from "../features/artwork-editor.js";
 import { backupPanel } from "../features/backup-panel.js";
-import { calendarShows, nextEpisode } from "../features/continue-watching.js";
+import { caughtUpShows, nextEpisode } from "../features/continue-watching.js";
 import { showConflicts } from "../features/sync-conflicts.js";
 import { draftPanel } from "../features/drafts.js";
 import { handleEpisodes } from "../features/episodes.js";
@@ -56,6 +56,7 @@ import { customHome, homeNames } from "../pages/home.js";
 import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings, selectSettingsTab } from "../pages/settings.js";
+import { handleReleases } from "../pages/releases.js";
 import { handleStatistics } from "../pages/stats.js";
 import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.js";
 import { loadScores } from "../services/scores.js";
@@ -88,9 +89,9 @@ function newAction(b) {
     case "next":
       return nextEpisode(b);
     case "caught":
-      return calendarShows(true);
+      return caughtUpShows();
     case "calendar":
-      return calendarShows(false);
+      return handleNavigation($("#v-calendar"));
     case "art":
       return artwork(editor.detail);
     case "back":
@@ -228,6 +229,7 @@ function initClicks() {
     if (a === "year-review") return openYearReview(ui.year);
     if (handlePerson(t, a) !== false) return;
 
+    if (handleReleases(t)) return;
     if (handleNavigation(t, a) !== false) return;
 
     if (t.dataset.kind !== undefined && t.closest(".filters")) {

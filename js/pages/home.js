@@ -230,7 +230,7 @@ function renderHome(returning = false) {
       resume.join("") +
       "</div>" +
       (cont.length ? "" : '<p class="hint">Nothing in progress right now.</p>') +
-      '<div class="home-tools"><button class="chip" data-new="calendar">Upcoming episodes</button><button class="chip" data-new="caught">Caught up · ' +
+      '<div class="home-tools"><button class="chip" data-new="calendar">Release calendar</button><button class="chip" data-new="caught">Caught up · ' +
       tracked.filter((e) => e.status === "caught").length +
       "</button></div></div>";
   const recent = latest.filter(e => e.last).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);

@@ -1,6 +1,6 @@
 // Hash routes work on static hosts, offline installations and file:// without
 // server rewrites. Only known internal pages are accepted.
-const pages = {home:"home",diary:"diary",watched:"watched",watch:"watchlist",discover:"discover",lists:"lists",stats:"stats",friends:"friends",profile:"profile",settings:"settings"};
+const pages = {home:"home",diary:"diary",watched:"watched",watch:"watchlist",discover:"discover",calendar:"calendar",lists:"lists",stats:"stats",friends:"friends",profile:"profile",settings:"settings"};
 const listTypes = ["smart","custom","franchise"];
 const personId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 // A link to someone's profile, or to one of their lists.
