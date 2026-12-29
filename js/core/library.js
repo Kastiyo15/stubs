@@ -5,6 +5,7 @@ import { cleanName, union } from "./format.js";
 import { personal } from "./review-data.js";
 import { seasonIds } from "./season-data.js";
 import { appState } from "./state.js";
+import { EPISODE_KEY, okDates } from "./episode-dates.js";
 import { STATUS, okDate, okEps, okMap, okRating, okYear, safeImg, strs } from "./validation.js";
 
 function norm(e) {
@@ -48,6 +49,7 @@ function norm(e) {
         })
       : {},
     epr: tv ? okMap(e.epr, /^\d{1,2}\.\d{1,3}$/, okRating) : {},
+    ...(tv ? { epd: okMap(e.epd, EPISODE_KEY, okDates) } : {}),
     sr: tv ? okMap(e.sr, /^\d{1,2}$/, okRating) : {},
     gp: wl
       ? {}

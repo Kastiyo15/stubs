@@ -16,6 +16,7 @@ import { FAVI, isFav, setFav } from "./favourites.js";
 import { autoFill } from "./metadata.js";
 import { fmtSeasons, parseSeasons } from "./progress.js";
 import { reviewFields, wireTags } from "./review-fields.js";
+import { clearSeasonDates } from "../core/episode-dates.js";
 import { paintSeasons, refreshSeasons } from "./seasons.js";
 import { doSearch, pickResult } from "./title-search.js";
 import { offerUndo } from "./undo.js";
@@ -40,7 +41,7 @@ function paintHero() {
     '<div class="hero-t"><b>' +
     esc(cleanName($("#f-title").value) || editor.draft.title) +
     "</b>" +
-    (editor.draft.kind === "tv" && editor.draft.imdb
+    (editor.draft.kind === "tv" && (editor.draft.tmdb || editor.draft.imdb)
       ? '<button type="button" class="btn sm" data-act="eps">Episodes</button>'
       : "") +
     "</div>";
@@ -119,6 +120,7 @@ function openSheet(id, opts) {
     editor.draft.status = "completed";
     editor.draft.eps = {};
     editor.draft.epr = {};
+    editor.draft.epd = {};
     editor.draft.sr = {};
     editor.draft.srev = {};
     editor.draft.gp = {};
@@ -140,6 +142,7 @@ function openSheet(id, opts) {
   editor.draft.status = editor.draft.status || "completed";
   editor.draft.eps = editor.draft.eps || {};
   editor.draft.epr = editor.draft.epr || {};
+  editor.draft.epd = editor.draft.epd || {};
   editor.draft.sr = editor.draft.sr || {};
   editor.draft.srev = editor.draft.srev || {};
   editor.draft.manualCount = 1;
@@ -349,6 +352,7 @@ function readForm() {
     prog: JSON.stringify([
       editor.draft.eps,
       editor.draft.epr,
+      editor.draft.epd,
       editor.draft.sr,
       editor.draft.srev,
       editor.draft.sn,
@@ -540,6 +544,7 @@ function buildOut(forceWl) {
     eps: tvp ? editor.draft.eps : {},
     sn: tvp ? editor.draft.sn : {},
     epr: tvp ? editor.draft.epr : {},
+    ...(f.kind === "tv" ? { epd: tvp ? editor.draft.epd : {} } : {}),
     sr: tvp ? editor.draft.sr : {},
     srev: tvp ? editor.draft.srev : {},
     runtime: f.kind === "film" && rt > 0 ? rt : 0,
@@ -715,6 +720,7 @@ function handleEditor(t, a) {
     if (editor.draft.sel.has(n)) {
       editor.draft.sel.delete(n);
       delete editor.draft.sn[String(n)];
+      clearSeasonDates(editor.draft, n);
     } else {
       editor.draft.sel.add(n);
       delete editor.draft.eps[String(n)];

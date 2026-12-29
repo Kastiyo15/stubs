@@ -21,7 +21,7 @@ const GROUPS = {
   entries: { title: ["title", "kind", "year", "tmdb", "imdb"], watched: ["wl", "watched", "rewatch"], progress: ["status", "ongoing", "seasons", "eps", "sn"] },
   lists: {},
 };
-const MAPS = new Set(["epr", "sr", "srev", "gp", "scores", "tagColors"]);
+const MAPS = new Set(["epr", "epd", "sr", "srev", "gp", "scores", "tagColors"]);
 const SETS = new Set(["tags"]);
 // Looked-up facts, not personal choices: when both sides fetched them, keep the account's.
 const FACTS = new Set(["lbTitle", "lbYear", "genres", "cast", "castSource", "directors", "countries", "languages", "originalLanguage",

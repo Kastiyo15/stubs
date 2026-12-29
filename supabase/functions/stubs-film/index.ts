@@ -36,6 +36,7 @@ const ROUTES: [RegExp, Record<string, RegExp | string[]>, number][] = [
   [/^\/watch\/providers\/(movie|tv)$/, { watch_region: COUNTRY }, 7 * DAY],
   [new RegExp(`^/(movie|tv)/${id}$`),
     extras("aggregate_credits,content_ratings,credits,external_ids,keywords,recommendations,release_dates,similar,videos"), 7 * DAY],
+  [new RegExp(`^/tv/${id}/season/([1-9]|[1-5]\\d|60)$`), {}, DAY],
   [new RegExp(`^/(movie|tv)/${id}/recommendations$`), { page: PAGE }, DAY],
   [new RegExp(`^/(movie|tv)/${id}/images$`), {}, 7 * DAY],
   [new RegExp(`^/(movie|tv)/${id}/watch/providers$`), {}, DAY],
@@ -83,6 +84,9 @@ const clean = (value: any): any => Array.isArray(value) ? value.map(clean)
   : value;
 export function trim(path: string, data: Json): Json {
   if (path.endsWith("/images")) return { id: data.id, backdrops: images(data.backdrops), posters: images(data.posters) };
+  // One season: its episodes, without the cast and crew of each, which are most of the size.
+  if (/\/season\/\d+$/.test(path)) return { season_number: data.season_number, episodes: (Array.isArray(data.episodes) ? data.episodes : []).slice(0, 500)
+    .map(({ episode_number, name, air_date, runtime }: Json) => ({ episode_number, name, air_date, runtime })) };
   const out = clean(data);
   for (const credits of [out.credits, out.aggregate_credits, out.combined_credits, out])
     if (Array.isArray(credits?.crew)) credits.crew = credits.crew.filter((c: Json) => CREW.has(c?.job) || c?.jobs?.some?.((j: Json) => CREW.has(j?.job)));

@@ -10,7 +10,8 @@ import { appState } from "../core/state.js";
 import { okDate } from "../core/validation.js";
 import { epProgress, epToggle, fmtSeasons, parseSeasons } from "./progress.js";
 import { openDetail } from "./title-details.js";
-import { epsCached, loadEps } from "../services/omdb.js";
+import { setDates } from "../core/episode-dates.js";
+import { episodesOf, hasEpisodes, loadEpisodes } from "../services/episodes.js";
 import { tmdb } from "../services/tmdb.js";
 import { saveProgress } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
@@ -18,7 +19,7 @@ import { canLookUp, lookupHelp } from "../services/film-access.js";
 
 // TV progress and upcoming episodes
 function nextAction(e, pr) {
-  if (!e.imdb) return "";
+  if (!hasEpisodes(e)) return "";
   return (
     '<button class="next-ep" data-new="next" data-entry="' +
     esc(e.id) +
@@ -43,13 +44,11 @@ let undoTimer;
 async function nextEpisode(b) {
   const e = raw().find((x) => x.id === b.dataset.entry);
   if (!e || e.status !== "watching") return;
-  const data = epsCached(e.imdb);
+  const data = episodesOf(e);
   if (!data?.seasons?.length) {
-    if (!appState.config.omdb.trim())
-      return toast("Add your OMDb key in Settings to load episodes.");
     b.disabled = true;
     try {
-      await loadEps(e.imdb, e.ns, true, (msg) => toast(msg));
+      await loadEpisodes(e, true, (msg) => toast(msg));
       render();
       toast("Loaded episodes. Check the next episode before marking it watched.");
     } catch (err) {
@@ -69,6 +68,7 @@ async function nextEpisode(b) {
     );
     after.seasons = fmtSeasons(after.sel);
     delete after.sel;
+    setDates(after, n.s, n.e, [today()]);
   } else {
     if (!epProgress(e, data).t) return toast("No aired episodes found. Refresh from Episodes.");
     after.status = "caught";

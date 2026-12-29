@@ -12,7 +12,7 @@ const identity = (rows) => {
   const key = keyer(rows);
   return (e) => key(e) + "|" + e.watched + "|" + e.wl;
 };
-const PERSONAL = ["rating", "review", "note", "liked", "fav", "rewatch", "tags", "status", "seasons", "eps", "epr", "sr", "srev", "gp"];
+const PERSONAL = ["rating", "review", "note", "liked", "fav", "rewatch", "tags", "status", "seasons", "eps", "epr", "epd", "sr", "srev", "gp"];
 const personal = (e) => contentText(Object.fromEntries(PERSONAL.map((k) => [k, e[k]])));
 
 // Each item: { type, collection, record, account?, newer?, differs?, deleted? }

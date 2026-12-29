@@ -20,7 +20,7 @@ import { FAVI } from "../features/favourites.js";
 import { epProgress } from "../features/progress.js";
 import { scopedKey } from "../core/library-scope.js";
 import { paintRecsCached } from "../features/recommendations.js";
-import { epsCached } from "../services/omdb.js";
+import { episodesOf } from "../services/episodes.js";
 import { observeScores, tileScore } from "../services/scores.js";
 
 /* ---------- home + recommendations ---------- */
@@ -188,7 +188,7 @@ function renderHome(returning = false) {
   const tracked = [...libraryDomains().tvProgress.values()].map(p=>latestById.get(p.recordId)||p.row).filter(e=>["watching","caught"].includes(e.status));
   const cont = tracked.filter((e) => e.status === "watching");
   const resume = cont.map((e) => {
-    const d = e.imdb ? epsCached(e.imdb) : null,
+    const d = episodesOf(e),
       pr = d ? epProgress(e, d) : null;
     const line =
       pr && pr.t

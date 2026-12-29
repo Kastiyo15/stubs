@@ -2,7 +2,9 @@ import { $ } from "../core/dom.js";
 import { countedSeasons, seasonIds, seasonInfo } from "../core/season-data.js";
 import { appState, editor } from "../core/state.js";
 import { fmtSeasons } from "./progress.js";
-import { epsCached, omdb } from "../services/omdb.js";
+import { clearSeasonDates } from "../core/episode-dates.js";
+import { episodesOf } from "../services/episodes.js";
+import { omdb } from "../services/omdb.js";
 import { detailsCache, tmdb } from "../services/tmdb.js";
 import { canLookUp } from "../services/film-access.js";
 
@@ -10,7 +12,7 @@ function knownSeasons(t) {
   const ids = seasonIds(t.availableSeasons);
   if (ids.length) return ids;
   if (t.ns) return countedSeasons(t.ns);
-  return seasonIds(t.imdb ? epsCached(t.imdb)?.seasons?.map((s) => s.n) : []);
+  return seasonIds(episodesOf(t)?.seasons?.map((s) => s.n));
 }
 
 async function refreshSeasons(t, skipTMDB = false) {
@@ -89,6 +91,7 @@ function paintSeasons() {
       for (const n of extra) {
         editor.draft.sel.delete(n);
         delete editor.draft.sn[String(n)];
+        clearSeasonDates(editor.draft, n);
       }
       paintSeasons();
     };

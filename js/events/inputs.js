@@ -8,7 +8,7 @@ import { normList, handpickedLists } from "../core/lists.js";
 import { remember } from "../core/preferences.js";
 import { editor, ui, viewState } from "../core/state.js";
 import { okRating } from "../core/validation.js";
-import { epsCommit, epsT, paintEps } from "../features/episodes.js";
+import { changeEpisodeDate, epsCommit, epsT, paintEps } from "../features/episodes.js";
 import { doImport } from "../features/import-export.js";
 import { paintAddArea, paintListBody } from "../features/list-editor.js";
 import { paintAddResults, tmdbAddSearch } from "../features/list-search.js";
@@ -64,6 +64,7 @@ function initInputs() {
       if (saveList(n)) ev.target.value = dd.lf === "name" ? n.name : n.desc;
       return;
     }
+    if (epsT && dd.epdate !== undefined) return changeEpisodeDate(+dd.epdate, ev.target.value);
     if (epsT && (dd.eprate || dd.sr || dd.srev !== undefined)) {
       if (dd.eprate) {
         const v = okRating(ev.target.value);

@@ -106,6 +106,14 @@ button.eh.wd {
   flex-wrap: wrap;
   margin-top: 8px;
 }
+.ep-dates, .ep-date { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ep-dates { margin-top: 12px; }
+.ep-dates .hint { margin: 0; }
+.ep-date { flex-wrap: nowrap; }
+.ep-date input[type="date"] { width: auto; min-width: 9.5em; }
+.ep-history { margin: 0; padding: 0; list-style: none; }
+.ep-history .hrow b { min-width: 0; overflow-wrap: anywhere; }
+.ep-history .hrow span { margin-left: auto; white-space: nowrap; }
 .ssec {
   border-top: 1px dashed var(--line);
   padding: 10px 0;

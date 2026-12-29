@@ -33,7 +33,7 @@ import { epProgress } from "./progress.js";
 import { openSheet } from "./review-editor.js";
 import { compareViews, scoreBreakdown, tagPills } from "./review-fields.js";
 import { queueRelated } from "./similar-titles.js";
-import { epsCached } from "../services/omdb.js";
+import { episodesOf, hasEpisodes } from "../services/episodes.js";
 import { scorePath, showPublicScore } from "../services/scores.js";
 import { regionCode, showProviders } from "../services/streaming.js";
 import { mediaDetails } from "../services/tmdb.js";
@@ -63,7 +63,7 @@ function tvBlock(e) {
       )
       .join("") +
     "</div></div>";
-  const data = e.imdb ? epsCached(e.imdb) : null;
+  const data = episodesOf(e);
   if (data) {
     const pr = epProgress(e, data);
     if (pr.t)
@@ -87,7 +87,7 @@ function tvBlock(e) {
             (pr.next.t && !spoil ? " “" + esc(pr.next.t) + "”" : "")
           : " · Caught up") +
         "</p></div>";
-  } else if (e.imdb)
+  } else if (hasEpisodes(e))
     h += '<p class="dmeta">Open Episodes to load the episode list and track progress.</p>';
   const ks = [...new Set(Object.keys(e.sr).concat(Object.keys(e.srev)))].sort((a, b) => a - b);
   if (ks.length)
@@ -298,7 +298,7 @@ function openDetail(id, opts) {
         '" type="button">Edit</button><button class="btn pri" data-act="d-log" data-id="' +
         id2 +
         '" type="button">Log it</button>'
-      : (e.kind === "tv" && e.imdb
+      : (hasEpisodes(e)
           ? '<button class="btn" data-act="eps" type="button">Episodes</button>'
           : "") +
         '<button class="btn" data-act="d-again" data-id="' +

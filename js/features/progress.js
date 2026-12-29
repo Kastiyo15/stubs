@@ -1,4 +1,5 @@
 const airedEp = (x) => {
+  if (x.u) return false; // listed, but not scheduled yet
   const d = Date.parse(x.d);
   return isNaN(d) || d <= Date.now();
 };

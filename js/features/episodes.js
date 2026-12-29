@@ -4,11 +4,12 @@ import { accent } from "../components/review-motion.js";
 import { ratingOpts } from "../components/ratings.js";
 import { showNotice, structureSheet } from "../components/sheets.js";
 import { $, esc } from "../core/dom.js";
-import { cleanName } from "../core/format.js";
+import { cleanName, fmtDate, today } from "../core/format.js";
 import { raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
-import { appState, editor } from "../core/state.js";
+import { editor } from "../core/state.js";
 import {
+  airedEp,
   epDone,
   epProgress,
   epToggle,
@@ -20,7 +21,8 @@ import {
 import { readForm } from "./review-editor.js";
 import { paintSeasons } from "./seasons.js";
 import { openDetail } from "./title-details.js";
-import { loadEps } from "../services/omdb.js";
+import { canBeWatchedOn, clearSeasonDates, datedInSeason, datesOf, episodeHistory, setDates } from "../core/episode-dates.js";
+import { episodeHelp, episodesOf, hasEpisodes, loadEpisodes } from "../services/episodes.js";
 import { saveProgress } from "../services/writes.js";
 
 const epCol = (r) =>
@@ -31,6 +33,7 @@ const myCol = (r) => "hsl(" + Math.round(Math.max(0, Math.min(1, (r - 1) / 4)) *
 let epsSeq = 0,
   epsMode = "imdb",
   epsSel = null,
+  epsAsk = 0, // the season being marked, while it asks about dates
   epsT = null,
   spoil = (() => {
     try {
@@ -57,7 +60,32 @@ function seasonHead(s, pr) {
   );
 }
 
+const dayField = (key, value, label) => '<input type="date" data-epdate="' + key + '" value="' + value + '" min="1930-01-01" max="' + today() + '" aria-label="' + label + '">';
+function datesHtml(t, s, e) {
+  const dates = datesOf(t, s, e);
+  return '<div class="ep-dates"><span class="hint">' + (dates.length ? "Watched on" : "Watched, no date saved") + "</span>" +
+    dates.map((d, i) => '<span class="ep-date">' + dayField(i, d, "Date watched" + (dates.length > 1 ? " " + (i + 1) : "")) +
+      '<button type="button" class="btn sm" data-act="ep-date-del" data-i="' + i + '" aria-label="Remove ' + esc(fmtDate(d)) + '">×</button></span>').join("") +
+    '<label class="ep-date">' + (dates.length ? "Watched again" : "Add a date") + " " + dayField(dates.length, "", dates.length ? "Watched again on" : "Date watched") + "</label></div>";
+}
+function seasonAsk(data, t) {
+  const S = data.seasons.find((x) => x.n === epsAsk), dated = datedInSeason(t, epsAsk);
+  if (!S) return "";
+  const b = (how, text, more = "") => '<button type="button" class="btn sm' + more + '" data-act="ep-season-do" data-how="' + how + '">' + text + "</button>";
+  return '<div role="group" aria-label="Season ' + S.n + '">' + (seasonDone(t, S)
+    ? "<b>Mark season " + S.n + " unwatched?</b><br>This also removes the dates saved for " + dated + (dated === 1 ? " episode." : " episodes.") + '<div class="eprow">' + b("off", "Mark unwatched", " danger")
+    : "<b>Mark season " + S.n + " watched</b><br>When did you watch the episodes you haven’t ticked yet?" + '<div class="eprow">' + b("today", "Today", " pri") + b("undated", "Earlier, no dates")) +
+    b("cancel", "Cancel") + "</div></div>";
+}
+function historyHtml(data, t) {
+  const rows = episodeHistory(t), names = new Map(data.seasons.flatMap((s) => s.eps.map((x) => [s.n + "." + x.e, x.t])));
+  if (!rows.length) return '<p class="hint">No dates yet. Episodes you mark watched from now on are dated, and you can add dates to earlier ones.</p>';
+  return '<ol class="ep-history">' + rows.map((x) => '<li><button type="button" class="hrow" data-act="ep" data-sn="' + x.s + '" data-en="' + x.n + '"><b>S' + x.s + " E" + x.n +
+    (names.get(x.s + "." + x.n) ? " · " + esc(names.get(x.s + "." + x.n)) : "") + "</b><span>" + esc(fmtDate(x.date)) + (x.again ? " ↻" : "") + "</span></button></li>").join("") + "</ol>";
+}
+
 function epsPanel(data, t) {
+  if (epsAsk) return seasonAsk(data, t);
   if (!epsSel)
     return '<span class="hint">Tap an episode to see its details, mark it watched or rate it.</span>';
   const S = data.seasons.find((x) => x.n === epsSel.s),
@@ -76,8 +104,9 @@ function epsPanel(data, t) {
     (hide
       ? ""
       : "<br>" +
-        (x.r ? x.r.toFixed(1) + " on IMDb" : "Not rated on IMDb yet") +
-        (x.d && x.d !== "N/A" ? " · aired " + esc(x.d) : "")) +
+        [rated(data) && (x.r ? x.r.toFixed(1) + " on IMDb" : "Not rated on IMDb yet"),
+          x.d && x.d !== "N/A" ? (airedEp(x) ? "Aired " : "Airs ") + esc(/^\d{4}-/.test(x.d) ? fmtDate(x.d) : x.d) : x.u ? "Not scheduled yet" : "",
+          x.m ? x.m + " min" : ""].filter(Boolean).join(" · ")) +
     '<div class="eprow"><button type="button" class="btn sm' +
     (wd ? "" : " pri") +
     '" data-act="ep-toggle">' +
@@ -86,22 +115,23 @@ function epsPanel(data, t) {
     key +
     '">' +
     ratingOpts(t.epr[key] || 0) +
-    "</select></label></div>"
+    "</select></label></div>" + (wd ? datesHtml(t, epsSel.s, epsSel.e) : "")
   );
 }
 
 function epsHtml(data, t, open) {
   const S = data.seasons.filter((s) => s.eps.length);
-  if (!S.length) return '<p class="hint">OMDb has no episodes listed for this show yet.</p>';
+  if (!S.length) return '<p class="hint">No episodes are listed for this show yet.</p>';
   const pr = epProgress(t, data),
     wch = (s, n) => epDone(t, t.sel, s, n);
   const max = Math.max(...S.map((s) => Math.max(...s.eps.map((x) => x.e))));
   let h =
     '<div class="eprow" style="margin:0 0 10px">' +
     [
-      ["imdb", "IMDb"],
+      ...(rated(data) ? [["imdb", "IMDb"]] : []),
       ["mine", "Mine"],
       ["prog", "Progress"],
+      ["log", "History"],
     ]
       .map(
         (m) =>
@@ -140,6 +170,7 @@ function epsHtml(data, t, open) {
       '<div class="bar ep-progress" aria-hidden="true"><i style="width:' +
       (100 * pr.w) / pr.t +
       '%"></i></div>';
+  if (epsMode === "log") return h + (epsSel ? '<div class="ep-detail" id="ep-detail" aria-live="polite">' + epsPanel(data, t) + "</div>" : "") + historyHtml(data, t);
   h +=
     '<div class="escroll"><div class="egrid" style="grid-template-columns:34px repeat(' +
     S.length +
@@ -328,15 +359,45 @@ function epsCommit() {
 
 function showEp(s, e) {
   epsSel = { s: s, e: e };
+  epsAsk = 0;
   paintEps();
+  if (epsMode === "log") $("#ep-detail")?.scrollIntoView({ block: "nearest" });
+}
+
+const rated = (data) => data.seasons.some((s) => s.eps.some((x) => x.r));
+function seasonDone(t, S) {
+  const aired = S.eps.filter(airedEp);
+  return aired.length ? aired.every((x) => epDone(t, t.sel, S.n, x.e)) : t.sel.has(S.n);
+}
+function markSeason(S, how) {
+  const before = new Set(S.eps.filter((x) => epDone(epsT, epsT.sel, S.n, x.e)).map((x) => x.e)), done = seasonDone(epsT, S);
+  seasonToggle(epsT, S);
+  if (done) clearSeasonDates(epsT, S.n);
+  else if (how === "today") for (const x of S.eps) if (!before.has(x.e) && epDone(epsT, epsT.sel, S.n, x.e)) setDates(epsT, S.n, x.e, [today()]);
+  if (epsCommit()===false && !editor.epsOpen) return;
+  paintEps('[data-act="ep-season"][data-sn="' + S.n + '"]');
+}
+// A date field changed. `i` is its place in the list; one past the end adds a date.
+function changeEpisodeDate(i, value) {
+  if (!epsT || !epsSel) return;
+  // While a year is being typed the field briefly holds one like 0002.
+  if (value && !canBeWatchedOn(value)) return;
+  const dates = datesOf(epsT, epsSel.s, epsSel.e);
+  if (value) dates[i] = value; else dates.splice(i, 1);
+  setDates(epsT, epsSel.s, epsSel.e, dates);
+  if (epsCommit()===false && !editor.epsOpen) return;
+  paintEps();
+  const fields = [...document.querySelectorAll("#ep-detail [data-epdate]")];
+  (fields.find((f) => f.value === value) || fields[0])?.focus();
 }
 
 async function openEps(force) {
   const src = editor.draft || editor.detail;
-  if (!src || !src.imdb) return;
-  if (!appState.config.omdb.trim()) {
+  if (!src || !hasEpisodes(src)) return;
+  const help = episodeHelp(src);
+  if (help && !episodesOf(src)) {
     showNotice(
-      '<p>Add your OMDb API key first.</p><div class="nbtns"><button type="button" class="btn sm pri" data-act="goto-settings">Open Settings</button></div>',
+      "<p>" + esc(help) + "</p>" + (src.tmdb ? '<div class="nbtns"><button type="button" class="btn sm pri" data-act="goto-lookups">Open Settings</button></div>' : ""),
     );
     return;
   }
@@ -344,10 +405,9 @@ async function openEps(force) {
     ((editor.episodeDraft = JSON.parse(JSON.stringify(editor.detail))),
       (editor.episodeDraft.sel = parseSeasons(editor.episodeDraft.seasons)));
   epsT = editor.draft || editor.episodeDraft;
+  epsAsk = 0;
   if (force !== true) epsSel = null;
   const el = $("#eps"),
-    imdb = src.imdb,
-    ns = src.ns,
     name =
       (editor.draft && $("#f-title") ? cleanName($("#f-title").value) : src.title) ||
       "Episode ratings";
@@ -362,13 +422,14 @@ async function openEps(force) {
   $("#sheet").inert = true;
   el.focus({ preventScroll: true });
   try {
-    const data = await loadEps(imdb, ns, force === true, (m) => {
+    const data = await loadEpisodes(src, force === true, (m) => {
       const n = $("#eps-note");
       if (editor.epsOpen && my === epsSeq && n) n.textContent = m;
     });
     if (!editor.epsOpen || my !== epsSeq) return;
     if (!editor.epsOpen || my !== epsSeq) return;
     editor.epsData = data;
+    if (epsMode === "imdb" && !rated(data)) epsMode = "prog";
     if (editor.draft && editor.draft === epsT) paintSeasons();
     {
       const viaDraft = editor.draft && epsT === editor.draft,
@@ -382,7 +443,8 @@ async function openEps(force) {
     paintEps();
     $("#eps-note").className = "hint";
     $("#eps-note").innerHTML =
-      '<span>IMDb ratings via OMDb, saved on this device.</span> <button type="button" class="btn sm" data-act="eps-refresh">Refresh</button>';
+      (rated(data) ? "<span>IMDb ratings via OMDb, saved on this device.</span>" : "<span>Episode list from TMDB, saved on this device.</span>") +
+      ' <button type="button" class="btn sm" data-act="eps-refresh">Refresh</button>';
   } catch (e) {
     if (editor.epsOpen && my === epsSeq) {
       const n = $("#eps-note");
@@ -428,6 +490,7 @@ function handleEpisodes(t, a) {
     const S = editor.epsData.seasons.find((x) => x.n === epsSel.s);
     if (S) {
       epToggle(epsT, S, epsSel.e);
+      setDates(epsT, S.n, epsSel.e, epDone(epsT, epsT.sel, S.n, epsSel.e) ? [today()] : []);
       if (epsCommit()===false && !editor.epsOpen) return;
       paintEps('[data-act="ep"][data-sn="' + S.n + '"][data-en="' + epsSel.e + '"]');
     }
@@ -435,14 +498,29 @@ function handleEpisodes(t, a) {
   }
   if (a === "ep-season" && epsT && editor.epsData) {
     const S = editor.epsData.seasons.find((x) => x.n === +t.dataset.sn);
-    if (S) {
-      seasonToggle(epsT, S);
-      if (epsCommit()===false && !editor.epsOpen) return;
-      paintEps('[data-act="ep-season"][data-sn="' + S.n + '"]');
-    }
-    return;
+    if (!S) return;
+    // Nothing to ask when there is nothing to date, or no dates to lose.
+    if (seasonDone(epsT, S) ? !datedInSeason(epsT, S.n) : !S.eps.some(airedEp)) return markSeason(S, "");
+    epsAsk = S.n;
+    paintEps();
+    const first = $("#ep-detail button");
+    first?.scrollIntoView({ block: "center" });
+    return first?.focus({ preventScroll: true });
+  }
+  if (a === "ep-season-do" && epsT && editor.epsData) {
+    const S = editor.epsData.seasons.find((x) => x.n === epsAsk), how = t.dataset.how;
+    epsAsk = 0;
+    if (S && how !== "cancel") return markSeason(S, how);
+    paintEps();
+    return S && $('[data-act="ep-season"][data-sn="' + S.n + '"]')?.focus();
+  }
+  if (a === "ep-date-del" && epsT && epsSel) {
+    setDates(epsT, epsSel.s, epsSel.e, datesOf(epsT, epsSel.s, epsSel.e).filter((_, i) => i !== +t.dataset.i));
+    if (epsCommit()===false && !editor.epsOpen) return;
+    paintEps();
+    return $("#ep-detail [data-epdate]")?.focus();
   }
   return false;
 }
 
-export { closeEps, epsCommit, epsT, handleEpisodes, myCol, paintEps, spoil };
+export { changeEpisodeDate, closeEps, epsCommit, epsT, handleEpisodes, myCol, paintEps, spoil };

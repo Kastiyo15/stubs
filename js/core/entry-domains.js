@@ -5,7 +5,7 @@ const fields = Object.freeze({
   metadata: ["title","kind","year","tmdb","imdb","lbTitle","lbYear","genres","cast","castSource","directors","countries","languages","originalLanguage","runtime","bd","po","focus","availableSeasons","ns"],
   titleState: ["wl","fav","note"],
   viewing: ["watched","rating","liked","rewatch","review","tags","tagColors","scores","gp","added"],
-  progress: ["status","ongoing","seasons","eps","sn","epr","sr","srev"],
+  progress: ["status","ongoing","seasons","eps","sn","epr","epd","sr","srev"],
   revision: ["id","u","repairBase"],
 });
 const ownership = new Map(Object.entries(fields).flatMap(([domain,keys])=>keys.map(k=>[k,domain])));

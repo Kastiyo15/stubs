@@ -19,7 +19,7 @@ import { favInfo } from "../features/favourites.js";
 import { epProgress } from "../features/progress.js";
 import { makeSearch } from "../features/search.js";
 import { renderCal } from "./calendar.js";
-import { epsCached } from "../services/omdb.js";
+import { episodesOf } from "../services/episodes.js";
 import { observeScores } from "../services/scores.js";
 import { compareDiaryDates, compareTitles } from "../core/title-sort.js";
 import { titleScore } from "../components/filter-panel.js";
@@ -30,7 +30,7 @@ function latestTvIds() {
 }
 
 function cardProg(e) {
-  const d = e.imdb ? epsCached(e.imdb) : null;
+  const d = episodesOf(e);
   if (!d) return "";
   const pr = epProgress(e, d);
   return pr.t ? " · " + pr.w + "/" + pr.t : "";

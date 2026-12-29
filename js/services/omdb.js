@@ -48,11 +48,15 @@ async function loadEps(imdb, ns, force, progress) {
     });
   }
   const out = { t: Date.now(), seasons };
-  epsMemo.set(imdb, out);
-  try {
-    localStorage.setItem(EPS + imdb, JSON.stringify(out));
-  } catch (e) {}
+  keepEps(imdb, out);
   return out;
+}
+
+function keepEps(id, data) {
+  epsMemo.set(id, data);
+  try {
+    localStorage.setItem(EPS + id, JSON.stringify(data));
+  } catch (e) {}
 }
 
 const epsMemo = new Map();
@@ -62,4 +66,4 @@ function epsCached(imdb) {
   return epsMemo.get(imdb);
 }
 
-export { epsCached, loadEps, omdb };
+export { epsCached, keepEps, loadEps, omdb };

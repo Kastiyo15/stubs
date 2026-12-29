@@ -6,7 +6,7 @@ import { ui } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
 import { myCol } from "../features/episodes.js";
 import { airedEp, parseSeasons } from "../features/progress.js";
-import { epsCached } from "../services/omdb.js";
+import { episodesOf } from "../services/episodes.js";
 import { statGrid, statMetrics, statMore, statNote, statPanel, statPct, tl } from "./charts.js";
 
 // One episode or season per series, even when a diary contains repeat viewings.
@@ -28,7 +28,7 @@ function tvSummary(list) {
       });
     const g = groups.get(k);
     g.e = e;
-    const cached = e.imdb ? epsCached(e.imdb) : null;
+    const cached = episodesOf(e);
     for (const [s, nums] of Object.entries(e.eps)) for (const n of nums) g.episodes.add(+s + "." + n);
     for (const s of parseSeasons(e.seasons)) {
       if (!s || s > 60) continue;
@@ -54,7 +54,7 @@ function tvSummary(list) {
   }
   const shows = [...groups.values()].reverse();
   for (const g of shows) {
-    const cached = g.e.imdb ? epsCached(g.e.imdb) : null;
+    const cached = episodesOf(g.e);
     for (const season of cached?.seasons || []) {
       if (
         season.eps.length &&
@@ -93,7 +93,7 @@ function statTV({ list }) {
   ]);
   const note =
     (ui.year !== "all"
-      ? "Based on entries logged in " + ui.year + ". Individual episode dates aren’t recorded. "
+      ? "Based on entries logged in " + ui.year + ". The dates of single episodes aren’t used here yet. "
       : "") +
     "Each show uses its latest logged status. Episode totals use watched ticks and season records with known episode counts." +
     (total("unknown") ? " Seasons without episode counts are excluded from the episode total." : "");
