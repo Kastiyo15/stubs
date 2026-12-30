@@ -1,7 +1,7 @@
 // Shared filter panel UI: the extra-filter selects, active chips and filter
 // count used by the Diary, Watchlist and Custom / Smart Lists.
 import { $, esc } from "../core/dom.js";
-import { FILTERS, activeFilters, filterOptions, matchesFilters } from "../core/title-filters.js";
+import { FILTERS, activeFilters, filterOptions, matchesFilters, sectionNote } from "../core/title-filters.js";
 import { cachedScore, scorePath } from "../services/scores.js";
 import { createFilterChoiceSearch } from "../core/watched-cache.js";
 import { option } from "./dialog.js";
@@ -17,6 +17,10 @@ const GROUPS = [
   ["Scores", ["rating", "score"]],
 ];
 
+// On phones each group is folded away under its name. One opened stays open, on
+// every page, until Stubs is closed.
+const openSections = new Set();
+
 // Panels are <dialog>s: inline below the toolbar on large screens, a modal bottom
 // sheet on phones. The top layer keeps the sheet clear of the page containers.
 function setPanel(panel, open) {
@@ -24,8 +28,6 @@ function setPanel(panel, open) {
   if (panel.tagName === "DIALOG") {
     if (open && !panel.open) {
       if (matchMedia("(max-width: 640px)").matches) {
-        const sortView = panel.querySelector(".tb-view-group");
-        if (sortView) sortView.open = false;
         let heading = panel.querySelector(".tb-panel-title");
         if (!heading) {
           heading = document.createElement("h2");
@@ -42,11 +44,7 @@ function setPanel(panel, open) {
         panel.scrollTop = 0;
       } else panel.show();
     }
-    if (!open && panel.open) {
-      panel.close();
-      const sortView = panel.querySelector(".tb-view-group");
-      if (sortView) sortView.open = false;
-    }
+    if (!open && panel.open) panel.close();
   }
   document.documentElement.classList.toggle("tb-sheet", !!open && panel.matches(":modal"));
 }
@@ -68,25 +66,44 @@ function bindPanel(panel, toggle, shut) {
 }
 
 // Redraw the selects only when the row set changes, so an open select keeps focus.
-function drawExtraSelects(box, keys, rows, values, stamp, searchable = []) {
+// own: controls the page already has, as { section, key, label, node }. They come first in their group.
+function drawExtraSelects(box, keys, rows, values, stamp, searchable = [], own = [], extra = []) {
   if (box.dataset.stamp !== stamp) {
     box.dataset.stamp = stamp;
-    const focus = document.activeElement?.dataset?.extra;
+    const active = document.activeElement, focus = active?.dataset?.extra, kept = own.map((x) => $(x.node));
     const select = (k) => searchable.includes(k)
       ? '<details class="tb-person-picker" data-filter-picker="' + k + '"><summary></summary><div class="tb-person-body"><input type="search" data-picker-query aria-label="Search ' + FILTERS[k] + '" placeholder="Search ' + FILTERS[k] + '"><div data-picker-options></div></div></details>'
       : '<select aria-label="' + FILTERS[k] + '" data-extra="' + k + '">' + option("", FILTERS[k]) +
       filterOptions(k, rows).map(([v, t]) => option(v, t)).join("") + "</select>";
-    const groups = GROUPS.map(([name, list]) => [name, list.filter((k) => keys.includes(k))]).filter(([, list]) => list.length);
+    const ownIn = (name) => own.filter((x) => x.section === name);
+    const names = [...own.map((x) => x.section).filter((name) => !GROUPS.some(([known]) => known === name)), ...GROUPS.map(([name]) => name)];
+    const groups = [...new Set(names)].map((name) => [name, (GROUPS.find(([known]) => known === name)?.[1] || []).filter((k) => keys.includes(k))]).filter(([name, list]) => list.length || ownIn(name).length);
     const rest = keys.filter((k) => !groups.some(([, list]) => list.includes(k)));
     if (rest.length) groups.push(["More", rest]);
-    box.innerHTML = groups
+    const page = document.createElement("template");
+    page.innerHTML = groups
       .map(([name, list]) =>
-        '<fieldset class="tb-group' + (list.length > 4 ? " wide" : "") + '"><legend>' + name + '</legend><div class="tb-grid">' + list.map(select).join("") + "</div>" +
+        '<fieldset class="tb-group' + (list.length > 4 ? " wide" : "") + (openSections.has(name) ? "" : " folded") + '" data-section="' + name + '"><legend><span class="tb-name">' + name + '</span><button type="button" class="tb-fold" aria-expanded="' + openSections.has(name) + '"><span>' + name + '<small></small></span></button></legend><div class="tb-grid">' + list.map(select).join("") + "</div>" +
         (list.includes("score")
           ? '<small>TMDB filters use cached scores. <button type="button" class="plink" data-new="scores">Load missing scores</button></small>'
           : "") + "</fieldset>")
       .join("");
+    // The page's own controls are moved, not copied, so their handlers stay.
+    own.forEach((x, i) => {
+      const grid = page.content.querySelector('[data-section="' + x.section + '"] .tb-grid');
+      grid.insertBefore(kept[i], grid.children[ownIn(x.section).indexOf(x)] || null);
+    });
+    box.replaceChildren(page.content);
+    if (kept.includes(active)) active.focus({ preventScroll: true });
     if (focus) box.querySelector('[data-extra="' + focus + '"]')?.focus({ preventScroll: true });
+  }
+  const chosen = new Map([...extra, ...activeFilters(values)]);
+  for (const group of box.querySelectorAll("[data-section]")) {
+    const fields = [...own.filter((x) => x.section === group.dataset.section).map((x) => [x.key, x.label]),
+      ...[...group.querySelectorAll("[data-extra], [data-filter-picker]")].map((n) => n.dataset.extra || n.dataset.filterPicker).map((k) => [k, FILTERS[k]])];
+    const note = group.querySelector(".tb-fold small"), next = sectionNote(fields, chosen);
+    if (note.textContent !== next) note.textContent = next;
+    note.classList.toggle("on", fields.some(([k]) => chosen.has(k)));
   }
   for (const node of box.querySelectorAll("[data-extra]")) {
     const value = values[node.dataset.extra] || "";
@@ -113,7 +130,8 @@ function chipsHtml(active) {
    o.keys = filters to offer, o.rows() = full pool for options, o.values() =
    current { key: value }, o.apply(next) stores new values and re-renders,
    o.reset() optionally clears more than the extras.
-   Optional: o.extra() lists [key, label] for filters kept outside o.values()
+   Optional: o.own lists controls the page already has (see drawExtraSelects).
+   o.extra() lists [key, label] for filters kept outside o.values()
    (counted and shown as chips) and o.clearExtra(key) removes one. */
 function createFilterPanel(o) {
   const el = (k) => $(o.ids[k]);
@@ -145,7 +163,7 @@ function createFilterPanel(o) {
         if (stampRows !== rows) { stampRows = rows; stamp = "pool:" + (++stampRevision); }
       } else stamp = rows.map((e) => (e.id ?? e.key) + "@" + (e.u ?? "")).join("|");
       if (pickerStamp !== stamp) { pickerRows = rows; pickerStamp = stamp; pickerSearch.clear(); }
-      drawExtraSelects(el("box"), o.keys, rows, values, stamp, o.searchableKeys || []);
+      drawExtraSelects(el("box"), o.keys, rows, values, stamp, o.searchableKeys || [], o.own, extra);
     }
     const count = Object.keys(values).length + extra.length;
     el("badge").hidden = !count;
@@ -162,6 +180,13 @@ function createFilterPanel(o) {
     bindPanel(el("panel"), el("toggle"), () => {
       open(false);
       el("toggle").focus({ preventScroll: true });
+    });
+    el("box").addEventListener("click", (ev) => {
+      const fold = ev.target.closest(".tb-fold"), group = fold?.closest("[data-section]");
+      if (!group) return;
+      const folded = group.classList.toggle("folded");
+      fold.setAttribute("aria-expanded", String(!folded));
+      openSections[folded ? "delete" : "add"](group.dataset.section);
     });
     el("box").onchange = ({ target: t }) => {
       if (!t.dataset.extra) return;

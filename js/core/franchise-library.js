@@ -1,7 +1,7 @@
 import { readPreference, writePreference } from "./preference-store.js";
 // Catalogue views are derived, not stored as editable lists. Following is a
 // device preference, like hidden collections; no synthetic library entries.
-import { raw } from "./library.js";
+import { libraryRows } from "./library.js";
 import { rawFranchises } from "./lists.js";
 import { catalogueState, franchiseCatalogue } from "./franchise-catalogue.js";
 
@@ -12,11 +12,11 @@ function followedFranchises() {
     return Array.isArray(saved) ? saved : [];
   } catch { return []; }
 }
-export function franchiseLibrary(rows = raw()) {
+export function franchiseLibrary(rows = libraryRows()) {
   return catalogueState(rawFranchises(), rows, followedFranchises());
 }
-export const availableFranchises = (rows = raw()) => franchiseLibrary(rows).all;
-export const trackedFranchises = (rows = raw()) => franchiseLibrary(rows).tracked;
+export const availableFranchises = (rows = libraryRows()) => franchiseLibrary(rows).all;
+export const trackedFranchises = (rows = libraryRows()) => franchiseLibrary(rows).tracked;
 export function setFranchiseFollow(id, on) {
   if (!franchiseCatalogue.some(l=>l.id===id)) return false;
   const followed = new Set(followedFranchises());

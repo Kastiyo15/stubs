@@ -1,7 +1,8 @@
 // Group challenges. The account does the counting from each person's diary, so a new
 // viewing counts once it has synced. Other people's titles never reach this page.
+import { confirmPanel } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
-import { block, failed, hero, moreMenu, settle, startPage, waitCard } from "../components/page-hero.js";
+import { actionButton, block, failed, hero, moreMenu, settle, startPage, waitCard } from "../components/page-hero.js";
 import { avatar, posterRow } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { GENRES } from "../core/constants.js";
@@ -10,11 +11,10 @@ import { fmtDate, today } from "../core/format.js";
 import { goFriends } from "../core/navigation.js";
 import { okDate } from "../core/validation.js";
 import { challengeAct, readChallenge, saveChallenge } from "../services/friends.js";
-import { statNote } from "../stats/charts.js";
-import { change, openInvites } from "./shared-lists.js";
+import { change, nameForm, openInvites } from "./shared-lists.js";
 
 const PAGE = 60;
-const button = (action, id, label, name = "", more = "") => '<button type="button" class="btn sm' + more + '" data-race="' + action + '" data-id="' + esc(id) + '"' + (name ? ' aria-label="' + esc(label + ": " + name) + '"' : "") + ">" + label + "</button>";
+const button = actionButton("race");
 let refresh = () => {};
 // Reads the challenge on screen again, after a change made in a window over it.
 let reread = () => {};
@@ -73,28 +73,17 @@ function newRace() {
 const openPeople = (id) => openInvites({ title: (c) => "People in " + c.name, on: "Taking part", note: "People you invite see everyone taking part and how many titles each has counted.",
   read: async () => { const c = await readChallenge(id); if (!c) throw new Error("This challenge isn’t available any more."); return c; },
   act: (action, person) => challengeAct(id, action, person), refresh: changed });
-function rename(c) {
-  popup("Rename " + c.name, '<form id="race-form">' + field("race-name", "Name", '<input type="text" id="race-name" required maxlength="80" value="' + esc(c.name) + '">') + '<p class="note err" id="race-error" role="alert"></p><div class="cloud-actions"><button type="submit" class="btn pri">Save</button></div></form>');
-  const form = tool.querySelector("form"), input = tool.querySelector("#race-name"), submit = form.querySelector("[type=submit]");
-  input.focus();
-  form.onsubmit = async (ev) => {
-    ev.preventDefault();
-    if (!input.value.trim()) return input.focus();
-    submit.disabled = true;
-    try { await saveChallenge(c.id, input.value.trim()); toast("Renamed."); changed(); if (form.isConnected) tool.close(); }
-    catch (e) { submit.disabled = false; if (form.isConnected) tool.querySelector("#race-error").textContent = e.message; }
-  };
-}
+const rename = (c) => nameForm("Rename " + c.name, c.name, "Save", async (name, open) => { await saveChallenge(c.id, name); toast("Renamed."); changed(); if (open()) tool.close(); });
 function confirmEnd(c) {
-  popup((c.mine ? "Delete " : "Leave ") + c.name + "?", statNote(c.mine ? "This deletes the challenge for everyone in it. It can’t be undone. Nobody’s diary changes." : "Your titles stop counting. You’ll need another invitation to come back.") +
-    '<div class="cloud-actions friend-confirm"><button type="button" class="btn danger" id="race-yes">' + (c.mine ? "Delete" : "Leave") + '</button> <button type="button" class="btn" id="race-no">Cancel</button></div>');
-  tool.querySelector("#race-no").onclick = () => tool.close();
-  tool.querySelector("#race-yes").onclick = async (ev) => {
-    if (!(await change(ev.target, () => challengeAct(c.id, c.mine ? "delete" : "leave")))) return;
-    if (ev.target.isConnected) { tool.close(); goFriends(); }
-    toast(c.mine ? "Deleted." : "You left the challenge.");
+  const [title, note, label, action, done] = c.mine ? ["Delete " + c.name + "?", "This deletes the challenge for everyone in it. It can’t be undone. Nobody’s diary changes.", "Delete", "delete", "Deleted."]
+    : ["Leave " + c.name + "?", "Your titles stop counting. You’ll need another invitation to come back.", "Leave", "leave", "You left the challenge."];
+  confirmPanel(title, note, label, async (open) => {
+    if (!(await change(null, () => challengeAct(c.id, action)))) return false;
+    if (open()) { tool.close(); goFriends(); }
+    toast(done);
     void refresh();
-  };
+    return true;
+  });
 }
 const openRace = (id) => goFriends({ kind: "race", id });
 const HOME = ["#/friends", "Friends"];

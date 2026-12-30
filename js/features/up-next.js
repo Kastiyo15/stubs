@@ -3,7 +3,7 @@ import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { raw, wlAll } from "../core/library.js";
+import { entryById, raw, wlAll } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { makeSearch } from "./search.js";
 import { lastPlace, PRIORITIES, queueOf, reorderQueue } from "../core/viewing-context.js";
@@ -32,7 +32,7 @@ export function toggleUpNext(id) {
   toast(upnext ? "Removed from Up next." : "Added to Up next.");
 }
 export function setPriority(id, value) {
-  const e = raw().find((x) => x.id === id && x.wl);
+  const e = entryById(id, true);
   if (!e) return;
   const { prio, ...rest } = e;
   if (!saveEntry(value === "normal" ? rest : { ...rest, prio: value })) return;

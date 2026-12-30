@@ -8,8 +8,10 @@ const check = process.argv.includes("--check");
 
 async function emit(path, text) {
   if (!check) return writeFile(path, text);
-  if ((await readFile(path, "utf8")) !== text) throw Error(path + " is stale. Run npm run build.");
+  if ((await readFile(path, "utf8").catch(() => "")) !== text) throw Error(path + " is stale. Run npm run build.");
 }
+// sw.js works out the same fingerprint, so a half-finished upload is never kept.
+const fingerprint = (text) => createHash("sha256").update(text.replaceAll("\r", "")).digest("hex").slice(0, 16);
 
 // Bundle the pinned browser SDK locally, with no runtime CDN dependency.
 await mkdir("js/vendor", { recursive: true });
@@ -21,31 +23,37 @@ const supabase = await build({
   banner: { js: "// Generated Supabase browser SDK. See THIRD-PARTY-NOTICES.md." },
 });
 await emit("js/vendor/supabase.js", supabase.outputFiles[0].text);
-const bundle = await build({
-  absWorkingDir: process.cwd(),
-  entryPoints: ["js/app.js"],
-  bundle: true,
-  format: "iife",
-  write: false,
-  target: "es2022",
-  minify: true,
-  banner: { js: "// Generated local-file fallback. Edit js/ and run npm run build." },
-});
-await mkdir("generated", { recursive: true });
-await emit("generated/local.js", bundle.outputFiles[0].text);
 
-// Cache only public application files. The local-file bundle is never requested over HTTP.
+// The page loads one script and one stylesheet, both when hosted and when opened from disk.
+await mkdir("generated", { recursive: true });
+const banner = "Generated. Edit js/ or css/ and run npm run build.";
+const shared = { absWorkingDir: process.cwd(), bundle: true, write: false, minify: true };
+const script = await build({ ...shared, entryPoints: ["js/app.js"], format: "iife", target: "es2022", banner: { js: "// " + banner } });
+const styles = await build({ ...shared, entryPoints: ["css/app.css"], external: ["../assets/*"], banner: { css: "/* " + banner + " */" } });
+const outputs = { "generated/app.js": script.outputFiles[0].text, "generated/app.css": styles.outputFiles[0].text };
+
+let page = await readFile("index.html", "utf8");
 const files = ["index.html", "manifest.webmanifest", "app.json"];
+for (const [name, text] of Object.entries(outputs)) {
+  await emit(name, text);
+  const address = name + "?v=" + fingerprint(text), before = page;
+  page = page.replace(new RegExp(name.replace(".", "\\.") + "\\?v=\\w+"), address);
+  if (!before.includes(name + "?v=")) throw Error("index.html doesn't load " + name);
+  files.push(address);
+}
+await emit("index.html", page);
+
+// Cache only public application files.
 async function collect(dir) {
   for (const item of await readdir(dir, { withFileTypes: true })) {
     const name = dir + "/" + item.name;
     if (item.isDirectory()) await collect(name);
-    else if (item.isFile() && /\.(js|css|png|jpg|svg|webp|json|woff2)$/.test(name)) files.push(name);
+    else if (item.isFile() && /\.(png|jpg|svg|webp|json|woff2)$/.test(name)) files.push(name);
   }
 }
-for (const dir of ["js", "css", "assets"]) await collect(dir);
+await collect("assets");
 const hash = createHash("sha256");
-for (const name of files.sort()) hash.update(name).update(await readFile(name));
+for (const name of files.sort()) hash.update(name).update(name === "index.html" ? page : outputs[name.split("?")[0]] ?? (await readFile(name)));
 const version = hash.digest("hex").slice(0, 16);
 await emit(
   "generated/shell.js",

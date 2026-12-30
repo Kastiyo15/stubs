@@ -81,8 +81,38 @@ function norm(e) {
   };
 }
 
+// Checking an entry is slow, and one page needs the library many times. Each saved
+// entry keeps its checked row until it is replaced or its revision changes.
+const checked = new WeakMap();
+function rowOf(e) {
+  const old = checked.get(e);
+  if (old && old.u === e.u) return old.row;
+  const row = norm(e);
+  checked.set(e, { u: e.u, row });
+  return row;
+}
+
+// The shared rows themselves: quickest, and strictly for reading.
+let shared = { refs: [], revs: [], rows: [] };
+function libraryRows() {
+  const source = appState.store.entries;
+  if (source.length !== shared.refs.length || !source.every((e, i) => e === shared.refs[i] && e.u === shared.revs[i]))
+    shared = { refs: source.slice(), revs: source.map((e) => e.u), rows: source.map(rowOf) };
+  return shared.rows;
+}
+
+const watchedRows = () => libraryRows().filter((e) => !e.wl);
+const savedRows = () => libraryRows().filter((e) => e.wl);
+
+// Rows whose own fields may be changed. Their lists and maps are still shared.
 function raw() {
-  return appState.store.entries.map(norm);
+  return libraryRows().map((e) => ({ ...e }));
+}
+
+// One entry to edit, sharing nothing.
+function entryById(id, watchlist) {
+  const e = appState.store.entries.find((x) => String(x.id) === String(id) && (watchlist === undefined || !!x.wl === watchlist));
+  return e && norm(e);
 }
 
 function all() {
@@ -90,11 +120,11 @@ function all() {
 }
 
 // Viewing logs have a valid watched date; undated records remain in the library.
-function diaryEntries(list = all()) {
+function diaryEntries(list = watchedRows()) {
   return list.filter(e => !e.wl && !!okDate(e.watched));
 }
 
-function watchedTitles(list = all()) {
+function watchedTitles(list = watchedRows()) {
   const pool = list.filter(e => !e.wl);
   return uniq(pool, "rated", pool);
 }
@@ -108,12 +138,9 @@ function wlAll() {
 let domainCache;
 function libraryDomains(records,identityPool=records) {
   if (records) return buildLibraryDomains(records,identityPool);
-  const source=appState.store.entries;
-  if (domainCache && source.length===domainCache.refs.length &&
-      source.every((r,i)=>r===domainCache.refs[i]&&r.u===domainCache.revs[i])) return domainCache.value;
-  const value=buildLibraryDomains(source.map(norm));
-  domainCache={refs:source.slice(),revs:source.map(r=>r.u),value};
-  return value;
+  const source=libraryRows();
+  if (domainCache?.source!==source) domainCache={source,value:buildLibraryDomains(source)};
+  return domainCache.value;
 }
 
 function titleGroups(list, identityPool = list) {
@@ -179,4 +206,4 @@ function uniq(list, mode = "rated", identityPool = list) {
   });
 }
 
-export { libraryDomains, all, diaryEntries, watchedTitles, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };
+export { entryById, libraryRows, savedRows, watchedRows, libraryDomains, all, diaryEntries, watchedTitles, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };

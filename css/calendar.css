@@ -8,12 +8,12 @@
 .release-grid .cd em { top: 7px; right: 7px; bottom: auto; font-size: 12px; }
 .release-grid .cd i { position: absolute; right: 8px; bottom: 7px; left: 8px; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 600 13px/1.25 var(--body); color: #fff; overflow-wrap: anywhere; }
 #calendar .calhead { margin: 14px 0 12px; }
-#calendar .calhead h2 { font: 700 21px/1.2 var(--display); }
+#calendar .calhead h2 { font: var(--section-head); }
 #calendar .page-part { margin-top: 24px; }
 .releases { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .release-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); color: var(--ink); text-align: left; }
 .release-row:hover { border-color: var(--line-hi); }
-.release-row > :is(img, .noposter) { flex: none; width: 46px; height: 69px; border-radius: 6px; object-fit: cover; background: var(--surf-2); }
+.release-row > :is(img, .noposter) { flex: none; width: 46px; height: 69px; border-radius: var(--r-xs); object-fit: cover; background: var(--no-poster); }
 .release-row > span:not(.noposter) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .release-row b { display: block; }
 .release-row small { color: var(--mute); font-size: 14px; }

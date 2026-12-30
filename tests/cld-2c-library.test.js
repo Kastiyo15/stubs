@@ -10,6 +10,7 @@ globalThis.localStorage = storage;
 let baseline = null, deleted = [];
 globalThis.indexedDB = {
   open(name) {
+    if (name === "stubs-library@proj." + A) throw new Error("not available");
     assert.equal(name, "stubs-sync-baseline@proj." + A);
     const open = {};
     queueMicrotask(() => {
@@ -41,7 +42,7 @@ test("Sign-out removes only a fully synced copy, and only that library", async (
   baseline = { data: structuredClone(store) }; fill();
   assert.equal(await removeLocalCopy(library), true);
   assert.deepEqual([...map.keys()], ["stubs:v2", "stubs:cfg", "stubs:@proj.other:v2"]);
-  assert.deepEqual(deleted, ["stubs-history@proj." + A, "stubs-sync-baseline@proj." + A]);
+  assert.deepEqual(deleted, ["stubs-library@proj." + A, "stubs-history@proj." + A, "stubs-sync-baseline@proj." + A]);
   assert.equal(await removeLocalCopy(library), true);
 });
 

@@ -1,6 +1,7 @@
 // The top of a full page about a person, a list or a challenge. It takes the
 // place of the ordinary page heading while that page is open.
 import { $, esc } from "../core/dom.js";
+import { updateEdges } from "../events/drag-scroll.js";
 
 export const showHero = (on) => document.documentElement.toggleAttribute("data-hero", on);
 // `title` is plain text; the other parts are HTML that is already escaped.
@@ -8,11 +9,22 @@ export const hero = ({ back, title, sub = "", bio = "", face = "", acts = "" }) 
   (back ? '<a class="hero-back" href="' + esc(back[0]) + '"><span aria-hidden="true">‹</span> ' + esc(back[1]) + "</a>" : "") +
   '<div class="hero-row">' + face + '<div class="hero-words"><h1 tabindex="-1">' + esc(title) + "</h1>" + (sub ? '<p class="hero-sub">' + sub + "</p>" : "") + (bio ? '<p class="hero-bio">' + bio + "</p>" : "") + "</div>" +
   (acts ? '<div class="hero-acts">' + acts + "</div>" : "") + "</div></header>";
+// Buttons that act on somebody or something: data-KIND names the action, data-KEY says on whom.
+export const actionButton = (kind, key = "id") => (action, id, label, name = "", more = "") => '<button type="button" class="btn sm' + more + '" data-' + kind + '="' + action + '" data-' + key + '="' + esc(id) + '"' + (name ? ' aria-label="' + esc(label + ": " + name) + '"' : "") + ">" + label + "</button>";
 // Rarely needed choices, kept behind one button.
 export const moreMenu = (label, buttons, look = "btn") => (buttons ? '<details class="more-menu"><summary class="' + look + '" aria-label="' + esc(label) + '">⋯</summary><div class="more-menu-list">' + buttons + "</div></details>" : "");
 // tabs: [id, label, count]. They change what the page shows, not where it is.
 export const pageTabs = (tabs, on, name, label) => '<nav class="page-tabs" aria-label="' + esc(label) + '">' + tabs.map(([id, text, count]) =>
   '<button type="button" data-' + name + '="' + id + '" aria-pressed="' + (id === on) + '">' + text + (Number.isFinite(count) && count ? " <small>" + count.toLocaleString() + "</small>" : "") + "</button>").join("") + "</nav>";
+// A redrawn strip starts at its first tab, so bring the chosen one back into view.
+export function showTab(root) {
+  for (const nav of root.querySelectorAll(".page-tabs")) {
+    const on = nav.querySelector('[aria-pressed="true"]');
+    if (on) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+    updateEdges(nav);
+    nav.onscroll = () => updateEdges(nav);
+  }
+}
 export const tiles = (rows) => '<ul class="tiles">' + rows.filter(Boolean).map(([value, label]) => "<li><b>" + value + "</b><span>" + label + "</span></li>").join("") + "</ul>";
 export const block = (title, body, side = "", id = "") => '<section class="page-part"' + (id ? ' aria-labelledby="' + id + '"' : "") + '><div class="part-head"><h2' + (id ? ' id="' + id + '"' : "") + ">" + title + "</h2>" + side + "</div>" + body + "</section>";
 

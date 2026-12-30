@@ -1,7 +1,8 @@
 // Watchlists that several friends edit. They live in the account, not in anyone's
 // library, so each page reads them afresh and nothing is kept in the browser.
+import { confirmPanel } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
-import { failed as pageFailed, hero, moreMenu, settle, startPage, waitCard } from "../components/page-hero.js";
+import { actionButton, failed as pageFailed, hero, moreMenu, settle, startPage, waitCard } from "../components/page-hero.js";
 import { avatar, covers, posterItems } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
@@ -14,7 +15,7 @@ import { statNote } from "../stats/charts.js";
 
 const PAGE = 60;
 const titles = (n) => n + (n === 1 ? " title" : " titles");
-const button = (action, id, label, name = "", more = "") => '<button type="button" class="btn sm' + more + '" data-group="' + action + '" data-id="' + esc(id) + '"' + (name ? ' aria-label="' + esc(label + ": " + name) + '"' : "") + ">" + label + "</button>";
+const button = actionButton("group");
 // Tells the Friends page to read everything again.
 let refresh = () => {};
 // Reads the list on screen again, after a change made in a window over it.
@@ -45,7 +46,7 @@ export async function change(b, work) {
   try { await work(); return true; }
   catch (e) { toast(e.message); if (b?.isConnected) b.disabled = false; return false; }
 }
-function nameForm(title, value, label, save) {
+export function nameForm(title, value, label, save) {
   popup(title, '<form id="group-form"><div class="f"><label for="group-name">Name</label><input type="text" id="group-name" required maxlength="80" placeholder="e.g. Friday films" value="' + esc(value) + '"></div><p class="note err" id="group-error" role="alert"></p><div class="cloud-actions"><button type="submit" class="btn pri">' + label + "</button></div></form>");
   const form = tool.querySelector("form"), input = tool.querySelector("#group-name"), submit = form.querySelector("[type=submit]");
   input.focus();
@@ -98,14 +99,13 @@ const openPeople = (id) => openInvites({ title: (l) => "People on " + l.name, on
 function confirmEnd(l) {
   const [title, note, label, action, done] = l.mine ? ["Delete " + l.name + "?", "This deletes the list for everyone on it. It can’t be undone. Nobody’s own library or watchlist changes.", "Delete", "delete", "Deleted."]
     : ["Leave " + l.name + "?", "Titles you added stay on the list, without your name. You’ll need another invitation to come back.", "Leave", "leave", "You left the list."];
-  popup(title, statNote(note) + '<div class="cloud-actions friend-confirm"><button type="button" class="btn danger" id="group-yes">' + label + '</button> <button type="button" class="btn" id="group-no">Cancel</button></div>');
-  tool.querySelector("#group-no").onclick = () => tool.close();
-  tool.querySelector("#group-yes").onclick = async (ev) => {
-    if (!(await change(ev.target, () => groupAct(l.id, action)))) return;
-    if (ev.target.isConnected) { tool.close(); goFriends(); }
+  confirmPanel(title, note, label, async (open) => {
+    if (!(await change(null, () => groupAct(l.id, action)))) return false;
+    if (open()) { tool.close(); goFriends(); }
     toast(done);
     void refresh();
-  };
+    return true;
+  });
 }
 export const openGroup = (id) => goFriends({ kind: "group", id });
 const HOME = ["#/friends", "Friends"];

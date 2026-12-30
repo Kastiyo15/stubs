@@ -22,7 +22,7 @@ import { IMG, PROMPTS } from "../core/constants.js";
 import { creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $, bump, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
-import { all, libraryDomains, norm, raw, wlAll } from "../core/library.js";
+import { entryById, libraryDomains, norm, raw } from "../core/library.js";
 import { seenCheck } from "../core/title-identity.js";
 import { handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
@@ -147,7 +147,7 @@ function openDetail(id, opts) {
   const ctx = Object.hasOwn(opts, "suggestion") ? opts.suggestion :
     (editor.sheetKind === "detail" && editor.detail?.id === id ? editor.suggestion : null);
   const preview = !!ctx?.preview;
-  const e = preview ? suggestionPreview(ctx.candidate, ctx.metadata) : raw().find((x) => x.id === id);
+  const e = preview ? suggestionPreview(ctx.candidate, ctx.metadata) : entryById(id);
   if (!e) return;
   const re =
       editor.sheetKind === "detail" &&
@@ -280,7 +280,7 @@ function openDetail(id, opts) {
     );
   }
   h += preview ? previewActions() :
-    '<div class="actions"><div class="lgrp"><button class="btn" data-act="d-list" data-id="' +
+    '<div class="actions one-line"><div class="lgrp"><button class="btn" data-act="d-list" data-id="' +
     id2 +
     '" type="button" aria-label="Add to list" title="Add to list">+ List</button>' +
     (e.wl
@@ -510,7 +510,7 @@ function handleDetails(t, a) {
     return newList(it,{franchise:a === "d-franchise-new"});
   }
   if (a === "d-status") {
-    const e = raw().find((x) => x.id === t.dataset.id);
+    const e = entryById(t.dataset.id);
     if (!e || !STATUS[t.dataset.v]) return;
     if (
       !saveEntry(
@@ -531,7 +531,7 @@ function handleDetails(t, a) {
     return openDetail(t.dataset.id);
   }
   if (a === "d-fav") {
-    const e = raw().find((x) => x.id === t.dataset.id);
+    const e = entryById(t.dataset.id);
     if (!e || e.wl) return;
     const on = !isFav(e);
     if (!setFav(e, on)) return;
@@ -543,12 +543,12 @@ function handleDetails(t, a) {
     return openEntryWithCollectionReturn(() => openSheet(t.dataset.id));
   }
   if (a === "d-again") {
-    const src = all().find((x) => x.id === t.dataset.id);
+    const src = entryById(t.dataset.id, false);
     if (!src) return;
     return openEntryWithCollectionReturn(() => src.watched ? openSheet(null, { again: src }) : openSheet(src.id, { logHistory: true }));
   }
   if (a === "d-log") {
-    const src = wlAll().find((x) => x.id === t.dataset.id);
+    const src = entryById(t.dataset.id, true);
     if (!src) return;
     return openEntryWithCollectionReturn(() => openSheet(null, { fromWl: src }));
   }

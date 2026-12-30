@@ -69,7 +69,7 @@ test("Typed names are tidied and matched to a tag that exists", () => {
 test("The Tags page has its own address", () => {
   assert.deepEqual(parseRoute(routeHash("tags")), { view: "tags" });
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  for (const part of ['<section id="tags" hidden>', "css/tags.css"]) assert.ok(html.includes(part), part);
+  for (const part of ['<section id="tags" hidden>']) assert.ok(html.includes(part), part);
 });
 
 test("Spoiler choices are off to begin with, and follow the person", () => {

@@ -75,5 +75,5 @@ test("Each year and month has an address", () => {
   assert.deepEqual(parseRoute(summaryHash("2026-10")), { view: "stats", summary: "2026-10" });
   assert.deepEqual([summaryHash(null), parseRoute("#/stats"), summaryName("2026-10")], ["#/stats", { view: "stats" }, "October 2026"]);
   for (const bad of ["#/stats/", "#/stats/26", "#/stats/2026-13", "#/stats/2026/10", "#/stats/2026-1"]) assert.equal(parseRoute(bad), null, bad);
-  assert.ok(readFileSync(new URL("../index.html", import.meta.url), "utf8").includes("css/summary.css"));
+  assert.ok(readFileSync(new URL("../css/app.css", import.meta.url), "utf8").includes("./summary.css"));
 });

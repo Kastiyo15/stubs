@@ -2,7 +2,7 @@
 import { stars } from "../components/ratings.js";
 import { block, hero, showHero, tiles } from "../components/page-hero.js";
 import { IMG } from "../core/constants.js";
-import { $, esc } from "../core/dom.js";
+import { esc } from "../core/dom.js";
 import { avgOf, raw } from "../core/library.js";
 import { summaryHash } from "../core/routes.js";
 import { isYear, periods, summarise, summaryName, viewingLog } from "../core/summary.js";

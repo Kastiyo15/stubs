@@ -4,7 +4,7 @@ import { ratingOpts } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
 import { today } from "../core/format.js";
-import { libraryDomains, raw } from "../core/library.js";
+import { entryById, libraryDomains } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { appState } from "../core/state.js";
 import { epProgress, epToggle, fmtSeasons, parseSeasons } from "./progress.js";
@@ -39,7 +39,7 @@ function nextAction(e, pr) {
 let undoTimer;
 
 async function nextEpisode(b) {
-  const e = raw().find((x) => x.id === b.dataset.entry);
+  const e = entryById(b.dataset.entry);
   if (!e || e.status !== "watching") return;
   const data = episodesOf(e);
   if (!data?.seasons?.length) {

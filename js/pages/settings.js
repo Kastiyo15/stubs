@@ -5,16 +5,17 @@ import { widgetSettingsHtml } from "../myspace/stubs.js";
 import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { collectionScanBusy, collectionScanNote } from "../features/collection-backfill.js";
 import { hideEpisodes, hideStories } from "../core/spoilers.js";
+import { pageTabs, showTab } from "../components/page-hero.js";
 import { motionField } from "../core/motion.js";
 import { diaryNav, watchNav } from "../components/pagination.js";
 import { diaryJSON } from "../core/diary-file.js";
 import { $, esc } from "../core/dom.js";
-import { raw, diaryEntries, watchedTitles } from "../core/library.js";
+import { diaryEntries, libraryRows, watchedTitles } from "../core/library.js";
 import { watchedNav } from "./watched.js";
 import { render } from "../core/navigation.js";
 import { appState, syncState, ui, viewState } from "../core/state.js";
 import { activeLibrary } from "../core/library-scope.js";
-import { saveCfg } from "../core/storage.js";
+import { saveCfg, storeInfo } from "../core/storage.js";
 import { tmdbCredit } from "../components/tmdb-credit.js";
 import { cloudState } from "../services/cloud-account.js";
 import { castQueue } from "../features/metadata.js";
@@ -35,6 +36,8 @@ function paintFoot() {
   if (b.textContent !== msg) b.textContent = msg;
   b.hidden = !msg;
   b.classList.toggle("err", library ? !!library.alert : syncState.failed);
+  const save = $("[data-act=save-cfg]");
+  if (save && save.textContent !== saveLabel()) save.textContent = saveLabel();
   paintConflicts();
   paintAccountSync();
 }
@@ -65,8 +68,25 @@ function showStorage() {
           : fmt(syncState.remoteBytes)
         : "Sync off",
     )) +
-    line("Stubs local storage", local) +
-    '<p class="hint">Local estimate includes settings and cached data. Browser storage limits vary.</p>';
+    libraryPlace(line) +
+    line("Small storage used by Stubs", local) +
+    '<p class="hint">Small storage holds about 5 MB for all MySpace apps together. It keeps settings, cached details and the older copy of your library.</p>';
+  void showRoom(line);
+}
+function libraryPlace(line) {
+  const { place, old, since, unmoved, failing } = storeInfo();
+  if (place === "small")
+    return line("Library saved in", "Small storage") +
+      (unmoved ? '<p class="hint">' + (unmoved === "mismatch" ? "The copy in the larger storage didn’t match, so it isn’t used." : "This browser couldn’t copy the library to its larger storage.") + " Nothing was changed. Stubs tries again each time it opens.</p>" : "");
+  return line("Library saved in", "Larger storage") +
+    line("Older copy, for going back", old === "current" ? "Up to date" : "Stopped " + new Date(since || Date.now()).toLocaleDateString("en-GB")) +
+    '<div id="store-room"></div>' +
+    (failing ? '<p class="hint">The larger storage isn’t answering. Your changes are ' + (old === "current" ? "safe in the older copy" : "not stored yet, so keep Stubs open") + ".</p>" : "");
+}
+async function showRoom(line) {
+  const { quota, usage } = (await navigator.storage?.estimate?.().catch(() => null)) || {};
+  const box = $("#store-room"), left = (quota - usage) / 1073741824;
+  if (box && left >= 0) box.innerHTML = line("Room left in this browser", left >= 1 ? "About " + Math.floor(left).toLocaleString("en") + " GB" : Math.floor(left * 1024) + " MB");
 }
 
 function setField(id, label, val, type, ph, note, extra) {
@@ -100,11 +120,26 @@ function selectSettingsTab(tab) {
   settingsTab = tab;
   for (const node of document.querySelectorAll("[data-settings-panel]")) node.hidden = node.dataset.settingsPanel!==tab;
   for (const button of document.querySelectorAll("[data-settings-tab]")) button.setAttribute("aria-pressed",String(button.dataset.settingsTab===tab));
+  showTab($("#settings"));
   updateSavebar();
 }
 function updateSavebar() {
   const bar = $("#settings .savebar");
   if (bar) bar.hidden = !viewState.settingsDirty && !["general","connections"].includes(settingsTab);
+}
+// Only a connected GitHub library syncs as part of saving.
+const saveLabel = () => (!activeLibrary && syncOn() ? "Save and sync" : "Save");
+// Switches apply at once. Typed settings wait for Save.
+function saveHome(on) {
+  const before = appState.config;
+  appState.config = { ...before, home: on };
+  if (saveCfg()) {
+    if (activeLibrary) schedule();
+    return true;
+  }
+  appState.config = before;
+  setNote("err", "That couldn’t be saved. Check browser storage.");
+  return false;
 }
 function markSettingsDirty() {
   viewState.settingsDirty = true;
@@ -133,13 +168,13 @@ const keysHtml = () =>
     "</section>";
 const spoilerSwitch = (key, label, note, on) => '<label class="switch"><span>' + label + '<small class="note">' + note + '</small></span><input type="checkbox" data-spoiler="' + key + '"' + (on ? " checked" : "") + "></label>";
 function settingsHtml() {
-  const rows = raw(),
+  const rows = libraryRows(),
     logged = diaryEntries(rows).length,
     watched = watchedTitles(rows).length,
     wl = rows.filter(e=>e.wl).length;
   viewState.settingsDirty = false;
   return (
-    '<div class="setpage"><nav class="settings-tabs" aria-label="Settings categories">'+settingsTabs.map(([key,label])=>'<button type="button" class="chip" data-settings-tab="'+key+'" aria-pressed="'+String(settingsTab===key)+'">'+label+'</button>').join("")+'</nav><div id="set-notice"></div>' +
+    '<div class="setpage">'+pageTabs(settingsTabs, settingsTab, "settings-tab", "Settings categories")+'<div id="set-notice"></div>' +
     panel("account", cloudAccountHtml()) +
     '<div data-settings-panel="connections"'+(settingsTab==="connections"?"":" hidden")+'>' +
     keysHtml() + '<section class="panel setsec"><details class="cloud-advanced" id="github-sync"><summary>Advanced: GitHub sync' + (!activeLibrary && syncOn() ? " · on" : "") + "</summary>" +
@@ -166,7 +201,7 @@ function settingsHtml() {
     '<div data-settings-panel="general"'+(settingsTab==="general"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-pref"><h2 id="s-pref">Preferences</h2>' +
     motionField() +
-    '<label class="switch"><span>Open Home when no page is specified</span><input type="checkbox" id="c-home"' +
+    '<label class="switch"><span>Open Home when no page is specified<small class="note">Applies straight away.</small></span><input type="checkbox" id="c-home"' +
     (appState.config.home ? " checked" : "") +
     "></label>" +
     '<div class="f" style="margin-top:12px">' +
@@ -220,7 +255,7 @@ function settingsHtml() {
     '<p class="hint">Episode ratings come from OMDb.</p>' + tmdbCredit() + "</section></div>" +
     '<div class="savebar"'+(!["general","connections"].includes(settingsTab)?" hidden":"")+'><p class="note" id="cfg-note" role="status" aria-live="polite">' +
     esc(syncOn() ? footText() : "Saved on this device only.") +
-    '</p><button class="btn pri" data-act="save-cfg" type="button">' + (activeLibrary ? 'Save' : 'Save and sync') + '</button></div></div>'
+    '</p><button class="btn pri" data-act="save-cfg" type="button">' + saveLabel() + '</button></div></div>'
   );
 }
 
@@ -316,6 +351,6 @@ function saveSettings() {
   }
 }
 
-export { openSettings, saveSettings, selectSettingsTab, markSettingsDirty, setNote, settingsHtml, showStorage };
+export { openSettings, saveHome, saveSettings, selectSettingsTab, markSettingsDirty, setNote, settingsHtml, showStorage };
 
 export { paintFoot };

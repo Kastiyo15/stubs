@@ -7,14 +7,13 @@ import { tool } from "../components/dialog.js";
 import { discoverPolicy } from "../core/discover-preferences.js";
 import { nopeSet } from "../core/discovery-feedback.js";
 import { $ } from "../core/dom.js";
-import { continuationKey, continuationMetadata, franchiseContinuationCandidates, franchiseContinuations, franchiseMembership, franchiseStats, needsContinuationMetadata } from "../core/franchise-integration.js";
+import { continuationKey, franchiseContinuations, franchiseMembership, franchiseStats } from "../core/franchise-integration.js";
 import { raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { editor, ui, viewState } from "../core/state.js";
 import { knownLocation, locationFromResult } from "../core/title-location.js";
 import { okDate, okYear, safeImg } from "../core/validation.js";
 import { collectionCache } from "../services/collection-cache.js";
-import { request } from "../services/discovery-requests.js";
 import { detailsCache } from "../services/tmdb.js";
 import { openFranchiseDetail } from "../pages/smart-list-detail.js";
 
@@ -29,13 +28,11 @@ function detailsMeta(d) {
     ...knownLocation(locationFromResult(d)),
   };
 }
-const fetched = new Map();
 const pathOf = e => (e.kind==="tv"?"/tv/":"/movie/")+e.tmdb;
 function lookup(e) {
   if (!e.tmdb) return {};
-  const path = pathOf(e), hit = fetched.get(path), detail = detailsCache.get(path)?.data;
+  const path = pathOf(e), detail = detailsCache.get(path)?.data;
   if (detail?.id === e.tmdb) return detailsMeta(detail);
-  if (hit && hit.until > Date.now()) return hit.meta;
   if (e.kind==="film") {
     const ref=collectionCache.membership(e.tmdb)?.value;
     const part=ref&&collectionCache.collection(ref.id)?.value.parts.find(p=>p.id===e.tmdb);
@@ -44,33 +41,6 @@ function lookup(e) {
   return {};
 }
 
-// Older CF5 members may not have genre IDs or release dates. Resolve only
-// the first pending member of up to six franchises in parallel; never wait
-// indefinitely or block offline use. These facts are rebuildable, not logs.
-export async function hydrateFranchiseContinuations(preferences, kind) {
-  const policy=discoverPolicy(preferences), rows=raw(), lists=trackedFranchises(rows);
-  const candidates=franchiseContinuationCandidates(lists,rows,{kind,discover:true,excluded:nopeSet()});
-  const pending=new Map();
-  for (const {progress:{next:e}} of candidates) {
-    if (!needsContinuationMetadata(continuationMetadata(e,lookup(e)),policy)) continue;
-    const path=pathOf(e);
-    if (fetched.get(path)?.until>Date.now() || pending.has(path)) continue;
-    pending.set(path,e);
-    if (pending.size>=6) break;
-  }
-  if (!pending.size) return;
-  const tasks=[...pending].map(async ([path,e])=>{
-    try {
-      const d=await request(path,{});
-      if (Number(d.id)!==e.tmdb) return;
-      if (fetched.size>=60) fetched.delete(fetched.keys().next().value);
-      fetched.set(path,{meta:detailsMeta(d),until:Date.now()+900000});
-    } catch { /* unavailable metadata leaves the title on the franchise itself */ }
-  });
-  let timer;
-  await Promise.race([Promise.allSettled(tasks),new Promise(resolve=>{timer=setTimeout(resolve,900);})]);
-  clearTimeout(timer);
-}
 export function franchiseContinuationShelf(id,{discover=false,preferences=null,kind="both"}={}) {
   const data=raw(), rows=franchiseContinuations(trackedFranchises(data),data,{kind,discover,
     policy:preferences?discoverPolicy(preferences):null,excluded:discover?nopeSet():new Set(),metadata:discover?lookup:undefined});

@@ -83,5 +83,5 @@ test("The page has an address, a menu entry and a place on the page", async () =
   assert.deepEqual(parseRoute("#/calendar"), { view: "calendar" });
   assert.equal(routeHash("calendar"), "#/calendar");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  for (const part of ['id="v-calendar"', '<section id="calendar" hidden>', "css/calendar.css"]) assert.ok(html.includes(part), part);
+  for (const part of ['id="v-calendar"', '<section id="calendar" hidden>']) assert.ok(html.includes(part), part);
 });

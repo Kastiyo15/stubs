@@ -28,7 +28,7 @@
   gap: 7px;
 }
 #list.list .card {
-  border-radius: 11px;
+  border-radius: var(--r-sm);
 }
 #list.list .cmain {
   align-items: center;
@@ -39,7 +39,7 @@
   flex: 0 0 96px;
   min-height: 0;
   height: 54px;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   overflow: hidden;
 }
 #list.list .cdate,
@@ -152,7 +152,7 @@
     display: block;
     inset: auto auto 3px 3px;
     padding: 3px 6px;
-    font-size: 11px;
+    font-size: 12px;
   }
   #list.list .rating-group {
     flex-wrap: wrap;

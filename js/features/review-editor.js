@@ -5,7 +5,7 @@ import { toast } from "../components/toast.js";
 import { GENRES, IMG, PROMPTS, TAGS } from "../core/constants.js";
 import { $, bump, esc } from "../core/dom.js";
 import { addUnique, canonGenre, cleanName, fmtDate, today, uid } from "../core/format.js";
-import { all, keyer, raw, wlAll } from "../core/library.js";
+import { all, entryById, keyer, raw, wlAll } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { palette, personal } from "../core/review-data.js";
 import { activeLibrary } from "../core/library-scope.js";
@@ -83,7 +83,7 @@ const starRow = (
 
 function openSheet(id, opts) {
   opts = opts || {};
-  const found = id ? raw().find((x) => x.id === id) : null;
+  const found = id ? entryById(id) : null;
   const wl = opts.restore ? !!opts.restore.wl : !!opts.wl || !!(found && found.wl);
   const blank = {
     id: uid(),
@@ -704,14 +704,14 @@ function handleEditor(t, a) {
   if (a === "again") {
     if (JSON.stringify(readForm()) !== editor.draft._snap)
       return showNotice("<p>Save or discard your changes first, then choose Watched again.</p>");
-    const src = all().find((x) => x.id === editor.draft.id);
+    const src = entryById(editor.draft.id, false);
     if (!src) return;
     return openEntryWithCollectionReturn(() => openSheet(null, { again: src }));
   }
   if (a === "login-sheet") {
     if (JSON.stringify(readForm()) !== editor.draft._snap)
       return showNotice("<p>Save or discard your changes first, then choose Log it.</p>");
-    const src = wlAll().find((x) => x.id === editor.draft.id);
+    const src = entryById(editor.draft.id, true);
     if (!src) return;
     return openEntryWithCollectionReturn(() => openSheet(null, { fromWl: src }));
   }

@@ -7,7 +7,7 @@ import { ratingOpts } from "../components/ratings.js";
 import { showNotice, structureSheet } from "../components/sheets.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, fmtDate, today } from "../core/format.js";
-import { raw } from "../core/library.js";
+import { entryById } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { editor } from "../core/state.js";
 import {
@@ -342,12 +342,12 @@ function epsCommit() {
   w.seasons = fmtSeasons(t.sel);
   w.ongoing = w.status === "watching";
   if (!saveProgress(w.id,w,w.u)) {
-    const fresh=raw().find(x=>x.id===w.id);
+    const fresh=entryById(w.id);
     if(fresh) {Object.assign(t,fresh,{sel:parseSeasons(fresh.seasons)});editor.detail=fresh;}
     else closeEps();
     return false;
   }
-  editor.detail = raw().find((x) => x.id === w.id) || editor.detail;
+  editor.detail = entryById(w.id) || editor.detail;
   t.u = editor.detail.u;
   return true;
 }

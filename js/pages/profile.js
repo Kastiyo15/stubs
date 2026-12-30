@@ -1,7 +1,7 @@
 // Your profile and who can see each part of it. "View as" asks the
 // database for the same answer another person would get.
 import { popup, tool } from "../components/dialog.js";
-import { block, hero, pageTabs, showHero } from "../components/page-hero.js";
+import { block, hero, pageTabs, showHero, showTab } from "../components/page-hero.js";
 import { avatar, posterItems, posterRow, profileView, reviewCard, watchedUnder } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
@@ -23,8 +23,8 @@ import { suggestionInfo } from "../features/suggestion-details.js";
 
 // profile: undefined until read, null when there isn't one.
 let profile, owner = "", problem = "", reading = false, painted = "";
-// What the page is showing: one of TABS, or how someone else sees it.
-const TABS = ["overview", "activity", "reviews", "sharing"], STEP = 30;
+// What the page is showing: overview, activity, reviews or sharing, or how someone else sees it.
+const STEP = 30;
 let tab = "overview", shown = STEP, preview = "", previewed = "";
 const button = (action, label, more = "") => '<button type="button" class="btn' + more + '" data-profile="' + action + '">' + label + "</button>";
 const levels = (id, value, label) => '<select id="' + id + '" aria-label="' + esc(label) + '">' +
@@ -95,6 +95,7 @@ function paint() {
   if (next === painted && el.firstChild) return;
   const focus = el.contains(document.activeElement) ? document.activeElement.id : "", open = $("#share-lists")?.open;
   el.innerHTML = painted = next;
+  showTab(el);
   if (open && $("#share-lists")) $("#share-lists").open = true;
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 }

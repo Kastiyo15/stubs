@@ -1,3 +1,4 @@
+import { whenTypingStops } from "../components/typing.js";
 import { writePreferenceRaw } from "../core/preference-store.js";
 import { schedule } from "../services/sync.js";
 import { updateCollectionFilmSort } from "../features/collection-panel.js";
@@ -19,7 +20,7 @@ import { doSearch } from "../features/title-search.js";
 import { renderDiary } from "../pages/diary.js";
 import { setListPageSize, smartPanel, updateSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
-import { markSettingsDirty } from "../pages/settings.js";
+import { markSettingsDirty, saveHome } from "../pages/settings.js";
 import { initWatched } from "../pages/watched.js";
 import { renderWatch, renderWatchList, watchPanel } from "../pages/watchlist.js";
 import { saveList } from "../services/writes.js";
@@ -50,7 +51,7 @@ function initInputs() {
       return schedule();
     }
     if (ev.target.id === "c-home") {
-      markSettingsDirty();
+      if (!saveHome(ev.target.checked)) ev.target.checked = !ev.target.checked;
       return;
     }
     if (ev.target.id === "l-sort" && viewState.list) {
@@ -97,10 +98,9 @@ function initInputs() {
     if (editor.draft && ev.target.dataset && ev.target.dataset.tin) commitInput(ev.target);
   });
 
-  $("#q").addEventListener("input", (ev) => {
-    ui.q = ev.target.value;
-    renderDiary();
-  });
+  // The words apply at once, so leaving the page mid-word still keeps them.
+  $("#q").addEventListener("input", (ev) => { ui.q = ev.target.value; });
+  whenTypingStops($("#q"), () => { if (ui.view === "diary") renderDiary(); });
 
   for (const id of ["fy", "fm"])
     $("#" + id).addEventListener("change", (ev) => {
@@ -153,10 +153,8 @@ function initInputs() {
     renderDiary();
   });
 
-  $("#wq").addEventListener("input", (ev) => {
-    ui.wq = ev.target.value;
-    renderWatch();
-  });
+  $("#wq").addEventListener("input", (ev) => { ui.wq = ev.target.value; });
+  whenTypingStops($("#wq"), () => { if (ui.view === "watch") renderWatch(); });
 
   $("#wsort").addEventListener("change", (ev) => {
     ui.wsort = ev.target.value;
@@ -164,17 +162,16 @@ function initInputs() {
     renderWatch();
   });
 
-  $("#smart-q").addEventListener("input", (ev) => updateSmartDetail({ query: ev.target.value }));
+  $("#smart-q").addEventListener("input", (ev) => { if (viewState.smartDetail) viewState.smartDetail.query = ev.target.value; });
+  whenTypingStops($("#smart-q"), (query) => { if (viewState.smartDetail) updateSmartDetail({ query }); });
   $("#smart-kind").addEventListener("change", (ev) => updateSmartDetail({ kind: ev.target.value }));
   $("#smart-sort").addEventListener("change", (ev) => updateSmartDetail({ sort: ev.target.value }));
 
   $("#collections-query").addEventListener("input", ev => updateCollectionOverview({ query: ev.target.value }));
   $("#collectionSort").addEventListener("change", ev => updateCollectionOverview({ sort: ev.target.value }));
 
-  $("#lsq").addEventListener("input", (ev) => {
-    ui.lq = ev.target.value;
-    renderLists();
-  });
+  $("#lsq").addEventListener("input", (ev) => { ui.lq = ev.target.value; });
+  whenTypingStops($("#lsq"), () => { if (ui.view === "lists" && !viewState.smartDetail) renderLists(); });
 
   $("#franchiseSort").addEventListener("change", (ev) => {
     ui.franchiseSort = ev.target.value;
@@ -189,7 +186,7 @@ function initInputs() {
   });
 
   document.addEventListener("input", (ev) => {
-    if (ev.target.matches?.("#c-repo,#c-path,#c-token,#c-tmdb,#c-omdb,#c-region,#c-home")) {
+    if (ev.target.matches?.("#c-repo,#c-path,#c-token,#c-tmdb,#c-omdb,#c-region")) {
       markSettingsDirty();
       return;
     }

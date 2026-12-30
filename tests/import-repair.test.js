@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCSV, fromLetterboxd } from "../js/core/letterboxd.js";
-import { exactImportMatch, missingImportPatch } from "../js/core/import-match.js";
+import { parseCSV } from "../js/core/letterboxd.js";
+import { exactImportMatch, fromLetterboxd } from "./support/letterboxd.js";
+import { missingImportPatch } from "../js/core/import-match.js";
 import { compareDiaryDates } from "../js/core/title-sort.js";
 import { merge } from "../js/core/merge.js";
 
@@ -44,7 +45,7 @@ test("Sync favours manual edits and deletions after the repair base even when re
 });
 
 test("Watched CSV is distinct from diary CSV; marked-watched dates are not viewing dates", async () => {
-  const { isWatchedHistory } = await import("../js/core/letterboxd.js");
+  const { isWatchedHistory } = await import("./support/letterboxd.js");
   const watchedRows = parseCSV("Date,Name,Year,Letterboxd URI\n2025-01-05,Predator,1987,https://boxd.it/2b84\n2026-11-29,8½,1963,https://boxd.it/a");
   assert.equal(isWatchedHistory(watchedRows), true);
   assert.equal(isWatchedHistory(parseCSV(csv)), false);

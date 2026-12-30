@@ -12,6 +12,7 @@ const selectors = [
   "[data-discovery]",
   "[data-category]",
   "[data-stat]",
+  "[data-settings-tab]",
   "[data-genre-sort]",
   "[data-mode]",
   "[data-sm]",
@@ -44,7 +45,7 @@ function pill(button) {
   const key = selector === ".vt button" ? button.closest("section")?.id + selector : selector;
   const running = glides.get(key);
   const from = running?.pill.isConnected ? rectangle(running.pill, group) : rectangle(previous, group);
-  const line = button.hasAttribute("data-stat");
+  const line = !!button.closest(".page-tabs");
   if (line && !running?.pill.isConnected) {
     from.y += from.h - 3;
     from.h = 3;

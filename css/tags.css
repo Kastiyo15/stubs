@@ -5,7 +5,7 @@
 .tag-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; margin: 8px 0; }
 .tag-bar .hint { margin: 0; }
 .tag-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.tag-row { display: flex; align-items: center; gap: 6px; padding: 10px 14px 10px 4px; border-radius: 14px; background: var(--surf); }
+.tag-row { display: flex; align-items: center; gap: 6px; padding: 10px 14px 10px 4px; border-radius: var(--r-lg); background: var(--surf); }
 .tag-pick { display: grid; flex: 0 0 44px; place-items: center; min-height: 44px; cursor: pointer; }
 .tag-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .tag-about { display: grid; flex: 1 1 auto; justify-items: start; gap: 6px; min-width: 0; }

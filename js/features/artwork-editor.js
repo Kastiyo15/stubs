@@ -1,7 +1,7 @@
 import { popup, tool } from "../components/dialog.js";
 import { IMG } from "../core/constants.js";
 import { $ } from "../core/dom.js";
-import { raw } from "../core/library.js";
+import { entryById } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { safeImg } from "../core/validation.js";
 import { openDetail } from "./title-details.js";
@@ -74,7 +74,7 @@ async function artwork(e) {
     paint();
   };
   $("#art-save").onclick = () => {
-    const cur = raw().find((x) => x.id === e.id);
+    const cur = entryById(e.id);
     if (!cur || cur.u !== e.u || scorePath(cur) !== path) {
       box.textContent = "Entry changed. Reopen it before saving.";
       return;

@@ -1,6 +1,6 @@
 import { diaryJSON, readDiary } from "../core/diary-file.js";
 import { appState, syncState } from "../core/state.js";
-import { net } from "./network.js";
+import { TRANSFER, net } from "./network.js";
 
 const b64 = (s) => {
   const b = new TextEncoder().encode(s);
@@ -30,6 +30,7 @@ async function ghPull() {
     url + "?t=" + Date.now(),
     { headers: { ...headers, Accept: "application/vnd.github.object+json" }, cache: "no-store" },
     "GitHub",
+    TRANSFER,
   );
   if (r.status === 404) {
     syncState.remoteBytes = null;
@@ -52,6 +53,7 @@ async function ghPull() {
         cache: "no-store",
       },
       "GitHub",
+      TRANSFER,
     );
     if (!raw.ok) throw new Error("Couldn’t fetch the full GitHub diary (HTTP " + raw.status + ").");
     const bytes = await raw.arrayBuffer();
@@ -81,6 +83,7 @@ async function ghPush(data, sha) {
       body: JSON.stringify(body),
     },
     "GitHub",
+    TRANSFER,
   );
   if (r.status === 409 || r.status === 422) return "conflict";
   if (r.status === 401 || r.status === 403)

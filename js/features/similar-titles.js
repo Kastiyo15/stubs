@@ -1,14 +1,10 @@
-import { popup, thumb, tool } from "../components/dialog.js";
 import { sBody, saveTrail } from "../components/sheets.js";
-import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { yearOf } from "../core/format.js";
 import { raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { editor } from "../core/state.js";
 import { safeImg } from "../core/validation.js";
-import { addWl } from "./metadata.js";
 import { fromResult, libraryMatch } from "../core/title-candidates.js";
 import { freshSuggestions } from "../services/recommendation-source.js";
 import { suggestionInfo } from "./suggestion-details.js";

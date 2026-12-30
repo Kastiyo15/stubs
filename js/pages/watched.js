@@ -39,6 +39,7 @@ const panel = createFilterPanel({
   ids:{toggle:"#seen-toggle",panel:"#seen-panel",box:"#seen-extra",chips:"#seen-active",clear:"#seen-clear",badge:"#seen-num"},
   keys:["genres","cast","directors","tags","review","status","rating","liked","fav",...TITLE_FILTERS], rows:watchedPool, stableRows:true, searchableKeys:["cast","directors"], values:()=>ui.seenextra,
   apply:next=>{ui.seenextra=next;renderWatched();}, reset:resetWatchedFilters,
+  own:[{section:"Your library",key:"seenstatus",label:"Diary status",node:"#seen-status"}],
   extra:()=>ui.seenstatus==="all"?[]:[["seenstatus",ui.seenstatus==="logged"?"Logged in diary":"Not logged in diary"]],
   clearExtra:()=>{ui.seenstatus="all";renderWatched();}
 });

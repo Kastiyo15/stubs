@@ -83,4 +83,12 @@ function activeFilters(values) {
   return Object.entries(values).map(([k, v]) => [k, filterLabel(k, v)]);
 }
 
-export { FILTERS, TITLE_FILTERS, activeFilters, filterLabel, filterOptions, matchesFilter, matchesFilters };
+// What a folded group holds, or what is chosen in it. fields: [key, label],
+// chosen: key -> its value in words.
+function sectionNote(fields, chosen) {
+  const picked = fields.filter(([k]) => chosen.has(k));
+  if (picked.length) return picked.map(([k, label]) => label + ": " + chosen.get(k)).join(" · ");
+  return fields.map(([, label], i) => (i && !/^[A-Z]{2}/.test(label) ? label[0].toLowerCase() + label.slice(1) : label)).join(", ");
+}
+
+export { FILTERS, TITLE_FILTERS, activeFilters, filterLabel, filterOptions, matchesFilter, matchesFilters, sectionNote };

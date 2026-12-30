@@ -16,11 +16,16 @@ function okYear(v) {
   return v >= 1888 && v <= 2100 ? v : 0;
 }
 
+// The same few thousand dates are checked again and again, so good ones are remembered.
+const goodDates = new Set();
 function okDate(v) {
   v = String(v || "");
+  if (goodDates.has(v)) return v;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "";
   const d = new Date(v + "T00:00:00Z");
-  return !isNaN(d) && d.toISOString().slice(0, 10) === v ? v : "";
+  if (isNaN(d) || d.toISOString().slice(0, 10) !== v) return "";
+  if (goodDates.size < 20000) goodDates.add(v);
+  return v;
 }
 
 const STATUS = {

@@ -5,7 +5,7 @@ import { createFilterPanel, matchesExtra, titleScore } from "../components/filte
 import { compareTitles } from "../core/title-sort.js";
 import { TITLE_FILTERS } from "../core/title-filters.js";
 import { $, esc } from "../core/dom.js";
-import { wlAll } from "../core/library.js";
+import { savedRows } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { makeSearch } from "../features/search.js";
 import { paintSug } from "../features/suggestions.js";
@@ -23,7 +23,7 @@ const watchPanel = createFilterPanel({
   ids: { toggle: "#wf-toggle", panel: "#wf-panel", box: "#wextra-filters", chips: "#watch-active", clear: "#wf-clear", badge: "#wf-num" },
   keys: ["genres","cast","directors","tags","prio", ...TITLE_FILTERS],
   searchableKeys:["cast","directors"],
-  rows: wlAll,
+  rows: savedRows,
   values: () => ui.wextra,
   apply: (next) => {
     ui.wextra = next;
@@ -33,7 +33,7 @@ const watchPanel = createFilterPanel({
 });
 
 function wlView() {
-  let w = wlAll();
+  let w = savedRows();
   const q = ui.wq.trim().toLowerCase();
   if (ui.wkind !== "all") w = w.filter((e) => e.kind === ui.wkind);
   if (q) w = w.filter(makeSearch(q));
@@ -55,7 +55,7 @@ function renderWatchList(switching = false) {
 
 function drawBody() {
   const el = $("#wlist"),
-    pool = wlAll(),
+    pool = savedRows(),
     total = pool.length;
   // Genre now lives with the other title filters; carry over a genre saved by an earlier version.
   if (ui.wgenre) {

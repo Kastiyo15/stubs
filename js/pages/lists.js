@@ -5,7 +5,7 @@ import { reflow } from "../core/reflow.js";
 import { popup } from "../components/dialog.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { $ } from "../core/dom.js";
-import { raw } from "../core/library.js";
+import { libraryRows } from "../core/library.js";
 import { rawLists, handpickedLists } from "../core/lists.js";
 import { availableFranchises, franchiseLibrary } from "../core/franchise-library.js";
 import { appState, ui, viewState } from "../core/state.js";
@@ -16,7 +16,7 @@ import { editSmartDetail, renderSmartDetail } from "./smart-list-detail.js";
 import { rememberFilters } from "../core/filter-memory.js";
 
 function listStats(l) {
-  const index = smartIndex(raw(), l.items), titles = customTitles(l, index);
+  const index = smartIndex(libraryRows(), l.items), titles = customTitles(l, index);
   const reps = new Map(titles.filter((e) => e.seen).map((e) => [e.identity, e]));
   return { kf: index.key, reps, watched: titles.filter((e) => e.seen).length };
 }
@@ -71,7 +71,7 @@ function renderLists(switching = false) {
 function drawBody() {
   rememberFilters();
   if (qm?.smart) closeQM(false);
-  const el = $("#llist"), ls = rawLists(), smart = smartLists(), data = raw(), library = franchiseLibrary(data), franchises = library.tracked,
+  const el = $("#llist"), ls = rawLists(), smart = smartLists(), data = libraryRows(), library = franchiseLibrary(data), franchises = library.tracked,
     q = ui.lq.trim().toLowerCase(), tab = ui.ltab, so = ui.lsort;
   for (const b of document.querySelectorAll("[data-list-tab]"))
     b.setAttribute("aria-pressed", String(b.dataset.listTab === tab));

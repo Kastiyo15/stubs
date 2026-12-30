@@ -1,0 +1,32 @@
+/* Every stylesheet, in the order they apply. Keep the order when moving styles.
+   npm run build joins them into generated/app.css, which is what the page loads. */
+@import "./fonts.css";
+@import "./base.css";
+@import "./sheets.css";
+@import "./controls.css";
+@import "./shell.css";
+@import "./cards.css";
+@import "./toolbar.css";
+@import "./responsive.css";
+@import "./details.css";
+@import "./settings.css";
+@import "./profile.css";
+@import "./friends.css";
+@import "./patterns.css";
+@import "./motion.css";
+@import "./quick-actions.css";
+@import "./lists.css";
+@import "./watchlist.css";
+@import "./diary.css";
+@import "./collections.css";
+@import "./home.css";
+@import "./stats.css";
+@import "./stats-rankings.css";
+@import "./tools.css";
+@import "./discovery.css";
+@import "./calendar.css";
+@import "./goals.css";
+@import "./tags.css";
+@import "./summary.css";
+@import "./upnext.css";
+@import "./mobile.css";

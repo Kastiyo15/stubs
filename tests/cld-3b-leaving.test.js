@@ -115,7 +115,7 @@ test("Deleting needs the right password, then removes only that account's copy",
   await wait(() => !map.has("stubs:cloud:remove"));
   assert.match(after.cloudState().status, /have been deleted/);
   assert.deepEqual(keys(), [`stubs:@proj.${B}:v2`, "stubs:v2"]);
-  assert.deepEqual(deleted.sort(), ["stubs-history", "stubs-library-copy", "stubs-sync-baseline"].map((n) => `${n}@proj.${A}`));
+  assert.deepEqual(deleted.sort(), ["stubs-history", "stubs-library-copy", "stubs-library", "stubs-sync-baseline"].map((n) => `${n}@proj.${A}`));
 });
 
 test("A lost connection never looks like success, and a lost reply is noticed", async () => {

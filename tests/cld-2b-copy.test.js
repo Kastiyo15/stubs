@@ -13,7 +13,9 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], documentElement: { dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} } } };
 // Just enough IndexedDB for one saved job.
 const disks = new Map();
+let blocked = false;
 globalThis.indexedDB = { open(name) {
+  if (blocked && name.startsWith("stubs-library@")) throw new Error("blocked");
   const request = {}, disk = disks.get(name) || disks.set(name, new Map()).get(name);
   queueMicrotask(() => {
     request.result = { createObjectStore() {}, close() {}, transaction() {
@@ -49,7 +51,7 @@ const library = (n = 12) => ({
   entries: Array.from({ length: n }, (_, i) => film("e" + i, { rating: 4, review: "Review " + i, tags: ["t"], unknownField: i })),
   lists: [{ id: "l1", name: "Ranked", ranked: true, items: [{ title: "Title e2" }, { title: "Title e1" }], u: 5 }], tomb: { old: 1690000000000 },
 });
-test.beforeEach(() => { map.clear(); disks.clear(); quota = Infinity; });
+test.beforeEach(() => { map.clear(); disks.clear(); quota = Infinity; blocked = false; });
 
 test("Comparison never decides a risky case by itself", () => {
   const account = { entries: [film("same", { u: 9 }), film("diff", { rating: 2, u: 5 }), film("x1", { title: "Twin" }), film("x2", { title: "Queued", wl: true, watched: "" })],
@@ -147,9 +149,15 @@ test("Two devices cannot copy at the same time unless one takes over", async () 
 test("No room in this browser stops the copy before anything is sent", async () => {
   const db = await open(cld3b), { job } = await prepare(db, library(20));
   quota = 500;
+  blocked = true;
   await assert.rejects(copy.runJob(provider(db), lib(), job), { code: "room" });
   assert.equal((await copy.readAccount(provider(db))).library, null);
   assert.ok(![...map.keys()].some((k) => k.includes("room-check")));
+  blocked = false;
+  quota = 20000;
+  assert.equal((await copy.runJob(provider(db), lib(), (await prepare(db, library(120))).job)).copied, 121);
+  assert.equal(map.has(`stubs:@proj.${A}:v2`), false, "too big for the old storage");
+  assert.deepEqual(texts(await copy.readLocalCopy(lib())), texts(library(120)), "the larger storage has it all");
 });
 test("A second device downloads the library without losing its own unsent changes", async () => {
   const db = await open(cld3b), cloud = provider(db);
@@ -158,6 +166,7 @@ test("A second device downloads the library without losing its own unsent change
   assert.equal((await copy.prepareLocalCopy(cloud, lib())).entries, 4);
   assert.deepEqual(texts(local()), texts(library(4)));
   const mine = local();
+  delete mine.copy; // as a version before FIX-5A saves it
   mine.entries = mine.entries.filter((e) => e.id !== "e0").map((e) => (e.id === "e1" ? { ...e, review: "Edited here", u: e.u + 1 } : e)).concat(film("only-here"));
   mine.tomb.e0 = 1900000000000;
   map.set(`stubs:@proj.${A}:v2`, JSON.stringify(mine));
@@ -165,6 +174,7 @@ test("A second device downloads the library without losing its own unsent change
   assert.deepEqual(texts(local()), texts(mine));
   assert.equal(local().tomb.e0, 1900000000000);
   map.set(`stubs:@proj.${A}:v2`, "{broken");
+  disks.clear();
   await assert.rejects(copy.prepareLocalCopy(cloud, lib()));
   assert.equal(map.get(`stubs:@proj.${A}:v2`), "{broken", "an unreadable copy is left for recovery");
 });

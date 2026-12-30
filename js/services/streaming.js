@@ -3,7 +3,7 @@ import { popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName } from "../core/format.js";
 import { readPref, writePref } from "../core/preferences.js";
-import { appState, editor, ui } from "../core/state.js";
+import { editor, ui } from "../core/state.js";
 import { renderDiscover } from "../pages/discover.js";
 import { tmdb } from "./tmdb.js";
 import { statNote } from "../stats/charts.js";

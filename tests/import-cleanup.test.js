@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { norm } from "../js/core/library.js";
 import { stageCleanup } from "../js/core/import-cleanup.js";
-import { fromLetterboxd, parseCSV, newWatchedHistory } from "../js/core/letterboxd.js";
+import { parseCSV, newWatchedHistory } from "../js/core/letterboxd.js";
+import { fromLetterboxd } from "./support/letterboxd.js";
 
 const original = norm({ id:"original", title:"Obsession", year:2026, tmdb:123, kind:"film", watched:"2026-07-05", rating:4, u:10 });
 const duplicate = norm({ id:"duplicate", title:"Obsession", year:2025, kind:"film", watched:"2026-07-06", u:20 });

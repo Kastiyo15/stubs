@@ -13,6 +13,15 @@
   --surf-2: #2a1f47;
   --line-hi: #6f63a3;
   --ph: #9f95c0;
+  --soft: #d9d0ea;
+  --link: #c9bfff;
+  --deep: #1b1233;
+  /* Text sizes: 12 13 14 15 16 18 21 24 28 34 40 52. Corners: the --r set, 99px and 50%. */
+  --section-head: 800 21px/1.2 var(--display);
+  --panel-head: 700 18px/1.2 var(--display);
+  /* What shows where a poster is missing or hasn't loaded. */
+  --no-poster: url(../assets/icon-192.png) center / min(36px, 55%) auto no-repeat, linear-gradient(140deg, var(--surf-2), var(--bg));
+  --r-xs: 6px;
   --r-sm: 10px;
   --r-md: 12px;
   --r-lg: 14px;
@@ -31,6 +40,12 @@
   padding-top: var(--stubs-safe-top);
   padding-bottom: var(--stubs-safe-bottom);
   color-scheme: dark;
+}
+@media (max-width: 899px) {
+  :root {
+    --section-head: 800 18px/1.2 var(--display);
+    --panel-head: 700 16px/1.2 var(--display);
+  }
 }
 html {
   scroll-padding-top: var(--stubs-safe-top);
@@ -157,7 +172,7 @@ button {
   opacity: 0.85;
 }
 .empty h2 {
-  font: 800 20px/1.2 var(--body);
+  font: var(--section-head);
   color: var(--ink);
   margin: 0 0 8px;
 }
@@ -171,7 +186,7 @@ button {
 
 .panel {
   background: var(--surf);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   padding: 16px;
   margin-bottom: 12px;
 }
@@ -184,7 +199,7 @@ button {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
   background: var(--surf);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   margin-bottom: 12px;
 }
 .nums div {
@@ -222,14 +237,14 @@ button {
   display: block;
   width: 100%;
   background: var(--accent);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
   min-height: 2px;
 }
 .col i.z {
   background: var(--line);
 }
 .col small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--mute);
   margin-top: 4px;
   white-space: nowrap;
@@ -350,7 +365,7 @@ button.col {
   display: inline-block;
   margin: 6px 0 0;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   font-size: 13px;
   background: rgba(127, 127, 127, 0.18);
   color: var(--ink);
@@ -363,4 +378,4 @@ button.col {
 :root { --stubs-safe-top: env(safe-area-inset-top, 0px); --stubs-safe-bottom: env(safe-area-inset-bottom, 0px); --stubs-safe-left: env(safe-area-inset-left, 0px); --stubs-safe-right: env(safe-area-inset-right, 0px); }
 html.myspace-embedded { --stubs-safe-top: 0px; --stubs-safe-bottom: 0px; --stubs-safe-left: 0px; --stubs-safe-right: 0px; }
 
-#store-guard:not([hidden]) { margin: 8px 0; padding: 10px 12px; border: 1px solid currentColor; border-radius: 8px; font-size: .85rem; }
+#store-guard:not([hidden]) { margin: 8px 0; padding: 10px 12px; border: 1px solid currentColor; border-radius: var(--r-sm); font-size: .85rem; }

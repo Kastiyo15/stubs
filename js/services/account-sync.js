@@ -8,7 +8,7 @@ import { mergeProfiles } from "../core/preference-sync.js";
 import { scopedKey } from "../core/library-scope.js";
 import { isJsonPreference, preferenceProfile, writePreference, writePreferenceRaw } from "../core/preference-store.js";
 import { appState } from "../core/state.js";
-import { canWriteStore, persist, saveCfg } from "../core/storage.js";
+import { canWriteStore, persist, saveCfg, stored } from "../core/storage.js";
 import { snapshot } from "./backups.js";
 import { getSyncBaseline, putSyncBaseline } from "./sync-baseline.js";
 
@@ -77,6 +77,8 @@ export async function syncAccount(provider, { valid, busy, render }) {
       if (!persist()) { appState.store = old; throw new Error("Changes from your account couldn’t be saved in this browser. Check its storage."); }
       render();
     }
+    if (!(await stored())) throw new Error("Changes from your account couldn’t be stored in this browser yet.");
+    if (!may()) return "deferred";
     if (news || base.sent) {
       // The account's changes are now part of this diary, so later ones are
       // compared with this copy and not with an older one.
@@ -86,13 +88,14 @@ export async function syncAccount(provider, { valid, busy, render }) {
     // A copy, because editing continues while this uploads.
     const sending = structuredClone(appState.store), sent = outgoing(sending, base.data);
     if (Object.keys(sent).length) {
+      if (!(await stored())) return "deferred";
       await saveBase(key, { ...base, sent });
       if (!may()) return "deferred";
     }
     const result = await provider.push(sending, pulled);
     if (!valid()) return "deferred";
     if (!result.conflict) {
-      if (result.sent || base.sent) await saveBase(key, { data: sending, version: result.version, profile: base.profile });
+      if ((result.sent || base.sent) && (await stored())) await saveBase(key, { data: sending, version: result.version, profile: base.profile });
       break;
     }
     if (attempt >= 5) throw new Error("Your account is changing on another device. Trying again shortly.");

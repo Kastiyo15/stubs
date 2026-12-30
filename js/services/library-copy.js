@@ -4,7 +4,8 @@
 import { addMissing, newTombstones } from "../core/library-copy.js";
 import { wireText, wire } from "../core/wire.js";
 import { identical } from "../core/account-merge.js";
-import { setImportant } from "../core/cached-details.js";
+import { checkLibraryRoom, deleteLibraryDatabase, readLibrary, saveLibrary } from "../core/library-store.js";
+import { getSyncBaseline, splitSyncBaseline } from "./sync-baseline.js";
 import { libraryPrefix } from "../core/library-scope.js";
 import { fillProfile } from "../core/preference-sync.js";
 import { applyPreferenceProfile } from "../core/preference-store.js";
@@ -34,21 +35,18 @@ export const saveJob = (library, job) => jobStore(library, "readwrite", (s) => s
 export const clearJob = (library) => jobStore(library, "readwrite", (s) => s.delete("job"));
 
 /* ---------- this browser's copy of the account library ---------- */
-export function readLocalCopy(library, storage = localStorage) {
-  const text = storage.getItem(libraryPrefix(library) + "v2");
-  if (text === null) return null;
-  let v = null;
-  try { v = JSON.parse(text); } catch {}
-  if (!Array.isArray(v?.entries)) throw new CopyError("local", "This browser’s copy of the account library is unreadable. Nothing was changed.");
-  return { entries: v.entries, lists: v.lists || [], tomb: v.tomb || {} };
+export async function readLocalCopy(library, storage = localStorage) {
+  try { return await readLibrary(library, storage); }
+  catch { throw new CopyError("local", "This browser’s copy of the account library is unreadable. Nothing was changed."); }
 }
-function writeLocalCopy(library, data, key = "v2", storage = localStorage) {
-  try { setImportant(libraryPrefix(library) + key, JSON.stringify(data), storage); }
-  catch { throw new CopyError("room", "This browser doesn’t have room for a second copy of the library. Your device library is unchanged."); }
+const NO_ROOM = "This browser doesn’t have room for a second copy of the library. Your device library is unchanged.";
+async function writeLocalCopy(library, data) {
+  try { await saveLibrary(library, data, splitSyncBaseline); }
+  catch { throw new CopyError("room", NO_ROOM); }
 }
-function checkRoom(library, data) {
-  try { writeLocalCopy(library, data, "room-check"); }
-  finally { localStorage.removeItem(libraryPrefix(library) + "room-check"); }
+async function checkRoom(library, data) {
+  try { await checkLibraryRoom(library, data); }
+  catch { throw new CopyError("room", NO_ROOM); }
 }
 function applyExtras(library, profile, keys = {}) {
   const prefix = libraryPrefix(library);
@@ -64,32 +62,21 @@ function applyExtras(library, profile, keys = {}) {
 }
 
 /* ---------- removing this browser's copy ---------- */
-function lastSynced(library) {
-  return new Promise((resolve) => {
-    const open = indexedDB.open("stubs-sync-baseline@" + library.project + "." + library.id, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore("bases");
-    open.onerror = () => resolve(null);
-    open.onsuccess = () => {
-      const db = open.result, request = db.transaction("bases").objectStore("bases").get(JSON.stringify(["supabase", library.id]));
-      const finish = () => { db.close(); resolve(request.result?.data || null); };
-      request.onsuccess = finish;
-      request.onerror = finish;
-    };
-  });
-}
+const lastSynced = async (library) => (await getSyncBaseline(JSON.stringify(["supabase", library.id]), library))?.data || null;
 // Removes the copy only if the account already has everything in it. Resolves
 // true when it is gone (or never existed), false when it was kept. `force` is for
 // a deleted account, or someone who chose to give up unsynced changes.
 export async function removeLocalCopy(library, { force = false, storage = localStorage } = {}) {
   const prefix = libraryPrefix(library), keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((k) => k?.startsWith(prefix));
   if (force) indexedDB.deleteDatabase("stubs-library-copy@" + library.project + "." + library.id);
-  if (!keys.length) return true;
+  if (!keys.length) { deleteLibraryDatabase(library); return true; }
   if (!force && keys.some((k) => k === prefix + "conflicts" || k.startsWith(prefix + "draft-"))) return false;
   if (!force) try {
-    const local = readLocalCopy(library, storage), synced = local && await lastSynced(library);
+    const local = await readLocalCopy(library, storage), synced = local && await lastSynced(library);
     if (local && !(synced && identical(local, synced))) return false;
   } catch { return false; }
   for (const k of keys) storage.removeItem(k);
+  deleteLibraryDatabase(library);
   for (const name of ["stubs-history", "stubs-sync-baseline"]) indexedDB.deleteDatabase(name + "@" + library.project + "." + library.id);
   return true;
 }
@@ -146,9 +133,9 @@ function remaining(job, pulled) {
 export async function runJob(provider, library, job, { onProgress = () => {}, keepGoing = () => true, takeOver = false } = {}) {
   const total = size(job);
   const start = await provider.pull();
-  const local = readLocalCopy(library) || EMPTY;
+  const local = (await readLocalCopy(library)) || EMPTY;
   const mine = new Set(collections.flatMap((c) => job.records[c].map((r) => String(r.id))));
-  checkRoom(library, addMissing(addMissing(local, start.data).data, { ...job.records, tomb: {} }, mine).data);
+  await checkRoom(library, addMissing(addMissing(local, start.data).data, { ...job.records, tomb: {} }, mine).data);
   const changes = remaining(job, start);
   await mark(provider, (now) => {
     if (now.library?.state === "importing" && now.library.job !== job.id && !takeOver)
@@ -174,7 +161,7 @@ export async function runJob(provider, library, job, { onProgress = () => {}, ke
     if (wrong) throw new CopyError("verify", wrong + (wrong === 1 ? " item doesn’t" : " items don’t") + " match after copying. Your device library is unchanged. Resume to try again.");
   }
   if (!keepGoing()) return { stopped: true };
-  writeLocalCopy(library, addMissing(local, end.data, mine).data);
+  await writeLocalCopy(library, addMissing(local, end.data, mine).data);
   applyExtras(library, job.profile, job.keys);
   await mark(provider, (now) => ({ library: { state: "ready", at: Date.now() }, ...(job.profile ? { profile: fillProfile(now.profile, job.profile) } : {}) }));
   await clearJob(library);
@@ -209,9 +196,9 @@ export async function prepareLocalCopy(provider, library, { allowPartial = false
   const account = await readAccount(provider);
   if (account.library?.state === "importing" && !allowPartial)
     throw new CopyError("partial", "A copy to this account hasn’t finished.");
-  const local = readLocalCopy(library) || EMPTY;
+  const local = (await readLocalCopy(library)) || EMPTY;
   const { data, differing } = addMissing(local, account.pulled.data);
-  writeLocalCopy(library, data);
+  await writeLocalCopy(library, data);
   applyExtras(library, account.profile);
   return { entries: data.entries.length, lists: data.lists.length, differing };
 }

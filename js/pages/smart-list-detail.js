@@ -232,7 +232,7 @@ function paintDetail(l) {
   info.hidden = custom && !l.desc;
   $("#smart-detail").classList.toggle("custom-detail", custom);
   $("#smart-detail").classList.toggle("franchise-detail", franchise);
-  $("#smart-detail .smart-back").lastChild.textContent = franchise && ui.ltab === "franchises" ? " Back to franchises" : " Back to lists";
+  $("#smart-detail .smart-back").lastChild.textContent = franchise && ui.ltab === "franchises" ? " Franchises" : " Lists";
   $("#smart-random").hidden = franchise;
   $("#smart-q").setAttribute("aria-label", franchise ? "Search this franchise" : custom ? "Search this Custom List" : "Search this Smart List");
   $("#smart-sort option[value=manual]").hidden = !custom;

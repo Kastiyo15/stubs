@@ -1,3 +1,4 @@
+import { showTab } from "../components/page-hero.js";
 import { RM } from "../core/motion.js";
 import { countTo, numericLabel, tween, visible } from "../core/feedback.js";
 
@@ -41,6 +42,7 @@ const play = (node, frames, delay = 0) =>
   tween(node, frames, "--stats-time", delay, "--stats-ease");
 
 export function afterStats(root, section, positions) {
+  showTab(root);
   const cache = history.get(section) || new Map();
   history.set(section, cache);
   const tasks = new Map();

@@ -1,9 +1,4 @@
 /* toolbar base lives in toolbar.css */
-.vsep {
-  width: 1px;
-  height: 28px;
-  background: var(--line);
-}
 .vt {
   background-color: rgba(255, 255, 255, 0.05);
 }
@@ -21,7 +16,7 @@
   height: var(--ctl-sm);
   min-height: 36px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--ink);
 }
@@ -63,7 +58,7 @@
     display: block;
   }
   .diary-pages .short {
-    font-size: 22px;
+    font-size: 21px;
   }
 }
 /* grid and list */
@@ -81,13 +76,13 @@
   align-items: baseline;
   gap: 12px;
   margin: 14px 2px 0;
-  font: 800 22px/1.1 var(--body);
+  font: 800 21px/1.1 var(--body);
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 .month small {
   font: 500 15px/1 var(--body);
-  color: #b7a9ff;
+  color: var(--film);
 }
 .grid.list {
   grid-template-columns: minmax(0, 1fr);
@@ -99,7 +94,7 @@
   position: relative;
   display: flex;
   margin: 0;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   overflow: hidden;
   background: rgba(27, 17, 48, 0.86);
   border: 1px solid var(--line);
@@ -126,7 +121,7 @@
   aspect-ratio: 16/7;
   background:
     var(--img, none) center var(--card-fy, 25%) / cover no-repeat,
-    linear-gradient(135deg, #3b2a72, #1b1233);
+    linear-gradient(135deg, #3b2a72, var(--deep));
 }
 .cimg::after {
   content: "";
@@ -140,7 +135,7 @@
   left: 12px;
   z-index: 1;
   padding: 6px 10px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: rgba(15, 8, 35, 0.86);
   font: 600 13px/1 var(--body);
   color: #fff;
@@ -158,21 +153,21 @@
   flex-wrap: wrap;
 }
 .card .title {
-  font: 700 17px/1.25 var(--body);
+  font: 700 16px/1.25 var(--body);
   color: #fff;
 }
 .card .yr {
-  color: #d8d0ec;
+  color: var(--soft);
   font-size: 15px;
 }
 .card .kind.film {
-  color: #c9bfff;
+  color: var(--link);
 }
 .card .kind.tv {
   color: #5fe3cf;
 }
 .card .stars {
-  color: #f5b83d;
+  color: var(--star);
 }
 .card .heart {
   color: #ff8fb1;
@@ -182,7 +177,7 @@
 }
 .card .tag {
   background: rgba(255, 255, 255, 0.1);
-  color: #eee9f8;
+  color: var(--ink);
 }
 .grid.list .cmain {
   flex-direction: row;
@@ -223,12 +218,12 @@
 .hero {
   position: relative;
   margin: 0 0 14px;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   overflow: hidden;
   min-height: 150px;
   display: flex;
   align-items: flex-end;
-  background: #241a3b;
+  background: var(--surf);
   color: #fff;
 }
 .hero::before {
@@ -251,7 +246,7 @@
 }
 .hero.noimg {
   min-height: 0;
-  background: linear-gradient(135deg, #3b2a72, #1b1233);
+  background: linear-gradient(135deg, #3b2a72, var(--deep));
 }
 .hero.noimg::before,
 .hero.noimg::after {
@@ -271,11 +266,11 @@
   padding-top: 12px;
 }
 .hero-t b {
-  font: 800 20px/1.15 var(--body);
+  font: 800 21px/1.15 var(--body);
 }
 .hero-t .btn {
   background: #fff;
-  color: #1f1633;
+  color: var(--surf);
   flex: 0 0 auto;
 }
 
@@ -301,7 +296,7 @@
   width: 40px;
   height: 60px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--line);
   flex: 0 0 auto;
 }
@@ -330,10 +325,10 @@
 .ec {
   height: var(--ctl-sm);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   padding: 0;
   font: 600 12px/1 var(--body);
-  color: #1b1230;
+  color: var(--deep);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -392,5 +387,5 @@
 @media(max-width:640px) {
   #seen-grid:not(.poster,.list) { grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr)); gap:10px; }
   #seen-grid.list .cbody { padding-right:44px; }
-  #seen-grid.poster .card-location { font-size:11px; }
+  #seen-grid.poster .card-location { font-size:12px; }
 }

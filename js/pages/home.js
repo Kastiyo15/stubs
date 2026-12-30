@@ -11,7 +11,7 @@ import { personalStars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { $, RM, esc } from "../core/dom.js";
 import { parseDate, today } from "../core/format.js";
-import { libraryDomains, all, uniq, wlAll } from "../core/library.js";
+import { libraryDomains, savedRows, uniq, watchedRows } from "../core/library.js";
 import { viewState } from "../core/state.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { readPref, writePref } from "../core/preferences.js";
@@ -21,6 +21,7 @@ import { epProgress } from "../features/progress.js";
 import { scopedKey } from "../core/library-scope.js";
 import { paintRecsCached } from "../features/recommendations.js";
 import { homeGoals } from "./goals.js";
+import { watchingNow } from "../core/watching.js";
 import { episodesOf } from "../services/episodes.js";
 import { observeScores, tileScore } from "../services/scores.js";
 
@@ -150,13 +151,13 @@ function miniCard(e, showDate = true) {
 function renderHome(returning = false) {
   viewState.homeContinuationKeys = [];
   const el = $("#home"),
-    list = all();
+    list = watchedRows();
   // When the page has just been revealed, its old hidden rows are not an
   // authoritative scroll snapshot. Use the last saved visible positions.
   if (!returning) rememberHomeRows(el);
   if (!list.length) {
     $("#count").textContent = "";
-    const watchCount = wlAll().length;
+    const watchCount = savedRows().length;
     el.innerHTML = !watchCount ? welcomeHtml() :
       '<div class="empty home-empty"><h2>Your diary is empty</h2><p>You have ' + watchCount + (watchCount === 1 ? " title" : " titles") + " on your watchlist. Log a viewing to start your diary." +
       '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log something</button><button type="button" class="btn" data-home-watchlist>View watchlist</button></div></div>';
@@ -187,7 +188,7 @@ function renderHome(returning = false) {
   const latest = uniq(list, "latest");
   const latestById=new Map(latest.map(e=>[e.id,e]));
   const tracked = [...libraryDomains().tvProgress.values()].map(p=>latestById.get(p.recordId)||p.row).filter(e=>["watching","caught"].includes(e.status));
-  const cont = tracked.filter((e) => e.status === "watching");
+  const cont = watchingNow(libraryDomains()).map(({ row }) => latestById.get(row.id) || row);
   const resume = cont.map((e) => {
     const d = episodesOf(e),
       pr = d ? epProgress(e, d) : null;

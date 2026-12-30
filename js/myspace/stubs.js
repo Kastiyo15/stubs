@@ -11,10 +11,10 @@ export function widgetContents(entries, year = new Date().getFullYear()) {
   };
 }
 let integration;
-export function initMySpace() {
+// `savedEntries` gives the saved diary: null when there is none, undefined when unsure.
+export function initMySpace(savedEntries) {
   integration = createMySpace({appId:"stubs",widgets,dataKey:LS,configKey:CFG,accountId:()=>{try{const c=JSON.parse(localStorage.getItem(CFG)||"{}");return JSON.stringify([c.repo||"",c.path||"",!!c.token]);}catch{return ""; }},readContents:()=>{
-    const raw=localStorage.getItem(LS); if(raw===null) return null;
-    const data=JSON.parse(raw); return Array.isArray(data?.entries) ? widgetContents(data.entries) : null;
+    const entries=savedEntries(); return entries ? widgetContents(entries) : entries;
   }});
 }
 export function refreshMySpace(){integration?.refresh();}

@@ -2,6 +2,9 @@ import { noteRecovery } from "../myspace/recovery.js";
 import { scopedDatabase } from "../core/library-scope.js";
 import { today, uid } from "../core/format.js";
 
+// Resolves once the copy has been stored, or could not be.
+const keepCopy = (data, label) => { snapshot(data, label); return backupQueue; };
+
 // Keep snapshots separate from localStorage and exclude connection credentials.
 let backupDB,
   backupDay = "",
@@ -58,4 +61,4 @@ function snapshot(data, label = "Daily") {
     });
 }
 
-export { backupError, backupQueue, openBackups, snapshot };
+export { backupError, backupQueue, keepCopy, openBackups, snapshot };

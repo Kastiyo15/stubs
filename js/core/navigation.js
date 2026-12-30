@@ -7,7 +7,7 @@ import { animate } from "./motion.js";
 import { renderFilters } from "../components/filters.js";
 import { diaryNav, watchLayout, watchNav } from "../components/pagination.js";
 import { $, RM } from "./dom.js";
-import { all, diaryEntries, uniq, watchedTitles, wlAll } from "./library.js";
+import { diaryEntries, savedRows, uniq, watchedRows, watchedTitles } from "./library.js";
 import { appState, editor, ui, viewState } from "./state.js";
 import { showHero } from "../components/page-hero.js";
 import { closeSheet } from "../components/sheets.js";
@@ -71,9 +71,9 @@ function paint() {
     pageMoves.forEach((a) => a.cancel());
     pageMoves.length = 0;
   }
-  const library = all(), diary = diaryEntries(library), n = uniq(diary, "rated", library).length;
+  const library = watchedRows(), diary = diaryEntries(library), n = uniq(diary, "rated", library).length;
   applyLayout();
-  const wn = wlAll().length,
+  const wn = savedRows().length,
     ln = appState.store.lists.length,
     v = ui.view;
   $("#ptitle").textContent = {
@@ -119,6 +119,8 @@ function paint() {
     else b.removeAttribute("aria-current");
   }
   updateMore(v);
+  // Where the library is saved says nothing about these pages.
+  $("#foot").hidden = v === "friends" || v === "profile";
   $("#menu2").setAttribute("aria-pressed", String(v === "settings"));
   $("#fab").hidden = v === "settings" || v === "friends" || v === "profile" || v === "calendar" || v === "tags";
   $("#fab").textContent =

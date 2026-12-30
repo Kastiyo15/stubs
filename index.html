@@ -6,7 +6,7 @@
          file: is for opening the app from disk. Styles need 'unsafe-inline' because cards carry their own artwork. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' file: data: https://image.tmdb.org; connect-src 'self' https://api.themoviedb.org https://www.omdbapi.com https://api.github.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file:; img-src 'self' file: data: https://image.tmdb.org; connect-src 'self' https://api.themoviedb.org https://www.omdbapi.com https://api.github.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>Stubs – film and TV diary</title>
     <meta name="theme-color" content="#17102A" />
@@ -18,41 +18,8 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%9F%EF%B8%8F%3C/text%3E%3C/svg%3E"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="css/base.css" />
-    <link rel="stylesheet" href="css/sheets.css" />
-    <link rel="stylesheet" href="css/controls.css" />
-    <link rel="stylesheet" href="css/shell.css" />
-    <link rel="stylesheet" href="css/cards.css" />
-    <link rel="stylesheet" href="css/toolbar.css" />
-    <link rel="stylesheet" href="css/responsive.css" />
-    <link rel="stylesheet" href="css/details.css" />
-    <link rel="stylesheet" href="css/settings.css" />
-    <link rel="stylesheet" href="css/profile.css" />
-    <link rel="stylesheet" href="css/friends.css" />
-    <link rel="stylesheet" href="css/patterns.css" />
-    <link rel="stylesheet" href="css/motion.css" />
-    <link rel="stylesheet" href="css/quick-actions.css" />
-    <link rel="stylesheet" href="css/lists.css" />
-    <link rel="stylesheet" href="css/watchlist.css" />
-    <link rel="stylesheet" href="css/diary.css" />
-    <link rel="stylesheet" href="css/collections.css" />
-    <link rel="stylesheet" href="css/home.css" />
-    <link rel="stylesheet" href="css/stats.css" />
-    <link rel="stylesheet" href="css/stats-rankings.css" />
-    <link rel="stylesheet" href="css/tools.css" />
-    <link rel="stylesheet" href="css/discovery.css" />
-    <link rel="stylesheet" href="css/calendar.css" />
-    <link rel="stylesheet" href="css/goals.css" />
-    <link rel="stylesheet" href="css/tags.css" />
-    <link rel="stylesheet" href="css/summary.css" />
-    <link rel="stylesheet" href="css/upnext.css" />
-    <link rel="stylesheet" href="css/mobile.css" />
+    <!-- npm run build updates the versions of both generated files. -->
+    <link rel="stylesheet" href="generated/app.css?v=5c18437ecb1bd16c" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
   </head>
@@ -251,9 +218,7 @@
               </button>
             </div>
             <dialog id="df-panel" class="tb-panel" aria-label="Filters" hidden>
-              <fieldset class="tb-group">
-                <legend>Watched</legend>
-                <div class="tb-grid df-selects">
+              <div hidden>
                   <select id="fy" aria-label="Year watched"></select
                   ><select id="fm" aria-label="Month watched">
                     <option value="all">All months</option></select
@@ -264,7 +229,6 @@
                   <option value="un">Unrated</option>
                 </select>
                 </div>
-              </fieldset>
               <div id="extra-filters" class="tb-extra"></div>
               <div class="tb-panel-foot">
                 <button type="button" id="df-clear" class="btn sm">Reset filters</button>
@@ -319,7 +283,7 @@
             <button type="button" class="chip" data-seen-kind="tv" aria-pressed="false">TV</button>
           </div>
           <dialog id="seen-panel" class="tb-panel" aria-label="Filters" hidden>
-            <fieldset class="tb-group"><legend>Diary status</legend><div class="tb-grid"><select id="seen-status" aria-label="Diary status"><option value="all">All watched titles</option><option value="logged">Logged in diary</option><option value="unlogged">Not logged in diary</option></select></div></fieldset>
+            <div hidden><select id="seen-status" aria-label="Diary status"><option value="all">All watched titles</option><option value="logged">Logged in diary</option><option value="unlogged">Not logged in diary</option></select></div>
             <div id="seen-extra" class="tb-extra"></div>
             <div class="tb-panel-foot"><button type="button" id="seen-clear" class="btn sm">Reset filters</button><button type="button" class="btn pri sm" data-close-panel>Done</button></div>
           </dialog>
@@ -497,8 +461,8 @@
           </section>
           </div>
           <section id="smart-detail" aria-labelledby="ptitle" hidden>
-            <button type="button" class="plink smart-back" data-act="smart-back">
-              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg> Back to lists
+            <button type="button" class="hero-back smart-back" data-act="smart-back">
+              <span aria-hidden="true">‹</span> Lists
             </button>
             <header class="smart-detail-header">
               <div class="smart-detail-rules" id="smart-detail-rules" aria-label="Active rules"></div>
@@ -610,6 +574,6 @@
     ><datalist id="dl-directors"></datalist><datalist id="dl-countries"></datalist
     ><datalist id="dl-languages"></datalist>
 
-    <script src="./js/bootstrap.js"></script>
+    <script src="generated/app.js?v=1493248201ddc74f"></script>
   </body>
 </html>

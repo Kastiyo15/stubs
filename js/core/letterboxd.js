@@ -1,7 +1,4 @@
-import { cleanName, uid } from "./format.js";
 import { importTitleKey, importedTitle } from "./import-match.js";
-import { norm } from "./library.js";
-import { okDate } from "./validation.js";
 
 function parseCSV(text) {
   const rows = [];
@@ -36,13 +33,6 @@ function parseCSV(text) {
   return rows;
 }
 
-// Letterboxd watched.csv records when a title was marked watched, not a viewing.
-export function isWatchedHistory(rows) {
-  const h = (rows[0] || []).map(x => x.trim().toLowerCase().replace(/^\ufeff/, ""));
-  return ["date", "name", "year", "letterboxd uri"].every(x => h.includes(x)) &&
-    !["watched date", "rating", "rewatch", "tags"].some(x => h.includes(x));
-}
-
 const historyKey = e => e.kind + "|" + importTitleKey(importedTitle(e)) + "|" + (e.year || 0);
 // Preserve the imported identity even if TMDB later changes the title, year
 // or media type. Letterboxd diary URIs refer to logs, not watched-film URIs.
@@ -68,39 +58,4 @@ export function newWatchedHistory(incoming, existing) {
   return { add, skipped, possible };
 }
 
-function fromLetterboxd(rows) {
-  if (!rows.length) return null;
-  const head = rows[0].map((h) =>
-      h
-        .trim()
-        .toLowerCase()
-        .replace(/^\ufeff/, ""),
-    ),
-    ix = (n) => head.indexOf(n);
-  const iN = ix("name"),
-    iY = ix("year"),
-    iR = ix("rating"),
-    iRe = ix("rewatch"),
-    iW = ix("watched date"),
-    iD = ix("date");
-  if (iN < 0 || (iW < 0 && iD < 0)) return null;
-  const history = isWatchedHistory(rows);
-  return rows
-    .slice(1)
-    .filter((r) => r[iN] && r[iN].trim())
-    .map((r) =>
-      norm({
-        id: uid(),
-        title: cleanName(r[iN]),
-        kind: "film",
-        lbTitle: cleanName(r[iN]),
-        lbYear: iY >= 0 ? +r[iY] || 0 : 0,
-        year: iY >= 0 ? +r[iY] || 0 : 0,
-        rating: iR >= 0 ? +r[iR] || 0 : 0,
-        rewatch: iRe >= 0 && /^yes$/i.test((r[iRe] || "").trim()),
-        watched: history ? "" : okDate((iW >= 0 && r[iW] || "").trim()) || okDate((iD >= 0 && r[iD] || "").trim()),
-      }),
-    );
-}
-
-export { parseCSV, fromLetterboxd };
+export { parseCSV };

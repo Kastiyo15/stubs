@@ -1,12 +1,12 @@
 import { collectionId, collectionIndex, collectionProgress, linkedMovieIds } from "../core/collection-model.js";
-import { raw } from "../core/library.js";
+import { libraryRows, raw } from "../core/library.js";
 import { collectionCache } from "./collection-cache.js";
 import { lookupPause } from "./film-access.js";
 import { request as discoveryRequest } from "./discovery-requests.js";
 
 // A new snapshot always derives progress from today's diary/watchlist,
 // including imports, deleted entries, rewatches and sync changes.
-export function collectionSnapshot(rows = raw(), cache = collectionCache) {
+export function collectionSnapshot(rows = libraryRows(), cache = collectionCache) {
   const ids = linkedMovieIds(rows);
   const refs = new Map(), index = collectionIndex(rows);
   let checked = 0, known = 0;

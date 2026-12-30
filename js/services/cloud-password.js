@@ -2,6 +2,7 @@
 // touches the saved sign-in, so an emailed link can't quietly sign this browser
 // in to somebody's account.
 import { cloudSessionKey } from "./cloud-config.js";
+import { accountFetch } from "./network.js";
 
 let made = 0;
 async function temporaryClient(config, name) {
@@ -11,7 +12,7 @@ async function temporaryClient(config, name) {
     // Reset links work in any browser. The app's usual flow only works in the one
     // that asked, which fails for an installed app whose mail opens elsewhere.
     flowType: "implicit", detectSessionInUrl: false,
-  } });
+  }, global: { fetch: accountFetch } });
 }
 // What Supabase appended to the address after an emailed link, or null for an
 // ordinary Stubs address such as "#/diary".

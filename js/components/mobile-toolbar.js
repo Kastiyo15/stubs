@@ -22,12 +22,12 @@ const prepared = [];
 function prepare(set) {
   const panel = $(set.panel);
   if (!panel) return null;
-  const group = document.createElement("details");
+  const group = document.createElement("div");
   group.className = "tb-group tb-view-group";
   group.hidden = true;
-  group.innerHTML = '<summary>Sort and view</summary><div class="tb-view-grid"></div>';
+  group.innerHTML = '<h3 class="tb-name">Sort and view</h3><div class="tb-view-grid"></div><h3 class="tb-name">Filter by</h3>';
   panel.prepend(group);
-  const box = group.lastElementChild;
+  const box = group.querySelector(".tb-view-grid");
   // A comment marks each control's home so it can return to the same spot.
   const moves = set.items
     .map((sel) => document.querySelector(sel))
@@ -45,7 +45,6 @@ function prepare(set) {
 
 function place(p, phone) {
   p.group.hidden = !phone;
-  if (!phone) p.group.open = false;
   for (const { node, mark } of p.moves) {
     if (phone) p.box.append(node);
     else mark.after(node);

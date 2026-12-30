@@ -31,6 +31,8 @@ export function createMySpace({appId, widgets, readContents, dataKey, configKey,
       try {
         const consent = anyEnabled();
         if (consent) { try { contents = readContents(); } catch { contents = null; } }
+        // This tab may not have the latest, so leave what is shared alone.
+        if (contents === undefined) return paint();
         const now = Date.now();
         let failed = false;
         for (const widgetId of widgets) {

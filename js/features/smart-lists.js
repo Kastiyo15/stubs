@@ -7,7 +7,7 @@ import { animate } from "../core/motion.js";
 import { revealListType } from "../pages/lists.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName, uid } from "../core/format.js";
-import { raw } from "../core/library.js";
+import { libraryRows, raw } from "../core/library.js";
 import { normList } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState } from "../core/state.js";
@@ -18,7 +18,7 @@ function smartLists() {
   return appState.store.lists.filter((l) => l.rule).map(normList);
 }
 
-function smartRows(rule, index = smartIndex(raw())) {
+function smartRows(rule, index = smartIndex(libraryRows())) {
   return smartTitles(rule, index);
 }
 

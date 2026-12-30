@@ -1,5 +1,5 @@
 import { pageScrollY } from "../core/page-scroll.js";
-import { candidateFromItem, candidateTitle } from "../core/title-candidates.js";
+import { candidateFromItem } from "../core/title-candidates.js";
 import { openQuickLog } from "../features/quick-log.js";
 import { setPriority, toggleUpNext } from "../features/up-next.js";
 import { PRIORITIES } from "../core/viewing-context.js";
@@ -11,7 +11,7 @@ import { markCard } from "./review-motion.js";
 import { popMenu, exitMenu } from "../core/motion.js";
 import { toast } from "./toast.js";
 import { $, esc } from "../core/dom.js";
-import { raw } from "../core/library.js";
+import { entryById } from "../core/library.js";
 import { handpickedLists, withoutListItem } from "../core/lists.js";
 import { fmtDate, uid } from "../core/format.js";
 import { copyName } from "../core/smart-list-model.js";
@@ -97,7 +97,7 @@ function smartBody() {
 
 function qBody() {
   if (qm.smart) return smartBody();
-  const e = raw().find((x) => x.id === qm.id);
+  const e = entryById(qm.id);
   const custom = qm.context === "custom";
   const item = qm.membership;
   if (custom && !currentMembership()) return "";
@@ -286,7 +286,7 @@ function smartAction(a) {
 function qAction(a, t) {
   if (!qm) return;
   if (qm.smart) return smartAction(a);
-  const e = raw().find((x) => x.id === qm.id);
+  const e = entryById(qm.id);
   if (qm.context === "custom") {
     const updated = currentMembership();
     if (!updated) {

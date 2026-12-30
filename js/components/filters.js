@@ -1,7 +1,7 @@
 import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.js";
 import { scrollPage } from "../core/page-scroll.js";
 import { matchesCountry, matchesOriginalLanguage, matchesRecordedLanguage, originalLanguageLabel } from "../core/title-location.js";
-import { FILTERS as FILTERS_ALL, activeFilters } from "../core/title-filters.js";
+import { FILTERS as FILTERS_ALL } from "../core/title-filters.js";
 import { createFilterPanel, matchesExtra as matchesSharedExtra } from "./filter-panel.js";
 import { reflow } from "../core/reflow.js";
 import { diaryNav } from "./pagination.js";
@@ -17,6 +17,7 @@ const columns = $("#diary-cols");
 
 const diaryPanel = createFilterPanel({
   ids:{toggle:"#df-toggle",panel:"#df-panel",box:"#extra-filters",chips:"#active-filters",clear:"#df-clear",badge:"#df-num"},
+  own:[["fy","Year"],["fm","Month"],["fr","Rating"]].map(([key,label])=>({section:"Watched",key,label,node:"#"+key})),
   keys:Object.keys(FILTERS_ALL).filter(k=>!["rating","liked","fav"].includes(k)),
   rows:diaryEntries, searchableKeys:["cast","directors"], values:()=>ui.extra,
   apply:next=>{ui.extra=next;renderDiary();},

@@ -5,7 +5,7 @@ import { mergeForSync } from "../core/sync-conflicts.js";
 import { getSyncBaseline, putSyncBaseline } from "./sync-baseline.js";
 
 import { appState, editor, syncState, ui, viewState } from "../core/state.js";
-import { canWriteStore, storeWriteStatus, persist } from "../core/storage.js";
+import { canWriteStore, storeWriteStatus, persist, stored } from "../core/storage.js";
 
 import { snapshot } from "./backups.js";
 import { activeLibrary } from "../core/library-scope.js";
@@ -86,6 +86,7 @@ async function sync() {
         }
         syncState.remoteBytes = result.bytes;
       }
+      if (!(await stored())) throw new Error("This browser hasn’t stored your latest changes yet.");
       const savedBase = await putSyncBaseline(destination, merged);
       if (config !== appState.config) return;
       if (version !== revision) {

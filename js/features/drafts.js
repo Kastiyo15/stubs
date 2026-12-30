@@ -1,7 +1,7 @@
 import { popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { PREFIX, scopedKey } from "../core/library-scope.js";
-import { raw } from "../core/library.js";
+import { entryById } from "../core/library.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { editor } from "../core/state.js";
 import { fmtSeasons } from "./progress.js";
@@ -91,7 +91,7 @@ function draftPanel() {
     (b) =>
       (b.onclick = () => {
         const data = rows[b.dataset.restore].data,
-          current = raw().find((x) => x.id === data.id);
+          current = entryById(data.id);
         if ((current && current.u !== data.u) || (!current && !data._new))
           return popup(
             "Entry changed",

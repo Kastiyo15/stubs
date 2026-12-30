@@ -1,9 +1,10 @@
 // The Friends page and every page inside it. What anyone can see is decided by
 // the database; this only shows what it is given.
 import { compareView, matchNote, matchOf } from "../components/compare-view.js";
-import { popup, tool } from "../components/dialog.js";
-import { block, failed, hero, initMenus, moreMenu, pageTabs, settle, showHero, startPage, waitCard } from "../components/page-hero.js";
-import { ago, avatar, copyButton, listBody, opener, posterItems, profileTabs, profileView, reviewCard, starsHtml, watchedUnder } from "../components/profile-view.js";
+import { confirmPanel } from "../components/confirm-panel.js";
+import { tool } from "../components/dialog.js";
+import { actionButton, block, failed, hero, initMenus, moreMenu, pageTabs, settle, showHero, showTab, startPage, waitCard } from "../components/page-hero.js";
+import { ago, avatar, copyButton, feedDays, listBody, opener, posterItems, profileTabs, profileView, reviewCard, starsHtml, watchedUnder } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -47,7 +48,7 @@ let news = [], newsNote = "";
 const FEW = 4;
 let everything = false;
 let words = "", found = null, searchNote = "", searchTurn = 0, searchTimer = 0;
-const button = (action, id, label, name, more = "") => '<button type="button" class="btn sm' + more + '" data-friend="' + action + '" data-person="' + esc(id) + '" aria-label="' + esc(label + (name ? ": " + name : "")) + '">' + label + "</button>";
+const button = actionButton("friend", "person");
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
 
 const CHOICES = {
@@ -144,7 +145,7 @@ function paintFeed() {
   let next;
   if (!feed) next = '<p class="hint" role="status">' + (feedNote ? esc(feedNote) : "Loading…") + "</p>";
   else if (!feed.length) next = '<p class="hint">Nothing from the last year yet. Viewings appear here when friends log them with a date and share their activity.</p>';
-  else if (all) next = '<ul class="profile-logs review-cards">' + feed.slice(0, shown).map((x) => fromFriend(x, opts)).join("") + "</ul>" +
+  else if (all) next = '<div class="feed-days">' + feedDays(feed.slice(0, shown)) + "</div>" +
     (feedNote ? '<p class="hint">' + esc(feedNote) + "</p>" : "") + (feed.length > shown || !feedEnd ? '<button type="button" class="btn sm profile-more" data-friend="feed">Show more</button>' : "");
   else {
     // The newest review leads, then the latest titles.
@@ -176,7 +177,7 @@ function paint() {
     // Pages fill themselves in, once the account is connected.
     const s = cloudState(), next = gate() || (s.live ? "" : '<p class="hint" role="status">Connecting to your account. Friends need an internet connection.</p>');
     if (!next) { if (painted !== null) { painted = null; showPage(viewState.friendPage); } }
-    else if (painted !== null && next !== painted) { showHero(false); el.innerHTML = painted = next; }
+    else if (painted !== null && next !== painted) { showHero(false); el.innerHTML = painted = next; showTab(el); }
     return;
   }
   showHero(false);
@@ -186,6 +187,7 @@ function paint() {
     const had = el.contains(document.activeElement) ? document.activeElement : null, open = $("#friend-blocked")?.open;
     const input = had?.id === "friend-q", at = input ? had.selectionStart : 0;
     el.innerHTML = painted = next;
+    showTab(el);
     const q = $("#friend-q");
     if (q) q.value = words;
     if (open && $("#friend-blocked")) $("#friend-blocked").open = true;
@@ -323,17 +325,9 @@ async function copyList(person, name, l) {
   toast("Saved to your lists as “" + copy.name + "”.");
   return true;
 }
-function confirmPanel(action, p) {
-  const block = action === "block";
-  popup(block ? "Block " + p.name + "?" : "Remove " + p.name + "?", statNote(block ? "You won’t be able to find or see each other, and any friendship or request ends. They aren’t told. You can unblock them later from the Friends page."
-    : "You’ll both stop seeing what the other shares with friends. They aren’t told. Either of you can ask again.") +
-    '<div class="cloud-actions friend-confirm"><button type="button" class="btn danger" id="friend-yes">' + (block ? "Block" : "Remove friend") + '</button> <button type="button" class="btn" id="friend-no">Cancel</button></div>');
-  tool.querySelector("#friend-no").onclick = () => tool.close();
-  tool.querySelector("#friend-yes").onclick = async (ev) => {
-    const yes = ev.target;
-    yes.disabled = true;
-    if (await act(action, p.id)) { if (yes.isConnected) tool.close(); } else yes.disabled = false;
-  };
+function confirmEnding(action, p) {
+  if (action === "block") confirmPanel("Block " + p.name + "?", "You won’t be able to find or see each other, and any friendship or request ends. They aren’t told. You can unblock them later from the Friends page.", "Block", () => act(action, p.id));
+  else confirmPanel("Remove " + p.name + "?", "You’ll both stop seeing what the other shares with friends. They aren’t told. Either of you can ask again.", "Remove friend", () => act(action, p.id));
 }
 // Opens a friend's title in the usual details panel. True when it was one.
 function openTitle(ev) {
@@ -390,6 +384,7 @@ async function showPerson(id, name = "Profile") {
     const shares = v.favourites?.length || v.activity || v.watchlist || v.lists?.length, tabs = profileTabs(v);
     const next = shares ? profileView(v, opts()) : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.");
     box.querySelector("#person-tabs").innerHTML = tabs.length > 1 ? pageTabs(tabs, tab, "tab", v.name) : "";
+    showTab(box);
     if (body.drawn !== next) { body.innerHTML = body.drawn = next; void showMarks(body); }
   };
   draw();
@@ -399,7 +394,7 @@ async function showPerson(id, name = "Profile") {
     if (to) {
       tab = to.dataset.tab;
       draw();
-      box.querySelector('#person-tabs [data-tab="' + tab + '"]')?.focus();
+      box.querySelector('#person-tabs [data-tab="' + tab + '"]')?.focus({ preventScroll: true });
       return;
     }
     if (!b) return;
@@ -516,7 +511,7 @@ export function initFriends(go) {
     if (action === "compare") return goFriends({ kind: "compare", id });
     if (action === "remove" || action === "block" || action === "suggest") {
       const p = { id, name: el.querySelector("h1").textContent };
-      return action === "suggest" ? void openRecommendTo(p) : confirmPanel(action, p);
+      return action === "suggest" ? void openRecommendTo(p) : confirmEnding(action, p);
     }
     b.disabled = true;
     if (action === "rec-add" || action === "rec-dismiss") {
@@ -528,7 +523,7 @@ export function initFriends(go) {
       const had = shown;
       shown += 12;
       if (feed.length < shown && !feedEnd) await loadFeed(feed.at(-1)); else paintFeed();
-      $("#friend-feed")?.querySelectorAll(".profile-log")[had]?.querySelector("button")?.focus({ preventScroll: true });
+      $("#friend-feed")?.querySelectorAll(".feed-rows li")[had]?.querySelector("button")?.focus({ preventScroll: true });
       if (b.isConnected) b.disabled = false;
       return;
     }

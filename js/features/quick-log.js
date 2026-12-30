@@ -5,9 +5,8 @@ import { popup, tool } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
 import { markCard } from "../components/review-motion.js";
 import { toast } from "../components/toast.js";
-import { esc } from "../core/dom.js";
 import { today } from "../core/format.js";
-import { all, keyer, wlAll } from "../core/library.js";
+import { all, entryById, keyer } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { plusDays } from "../core/releases.js";
 import { appState } from "../core/state.js";
@@ -18,7 +17,7 @@ import { openSheet } from "./review-editor.js";
 import { offerUndo } from "./undo.js";
 
 export function openQuickLog(id) {
-  const e = wlAll().find((x) => x.id === id);
+  const e = entryById(id, true);
   if (!e) return toast("That title isn’t on your watchlist any more.");
   const seen = all(), key = keyer([...seen, e]), again = seen.some((x) => key(x) === key(e)), now = today();
   const q = { watched: now, rating: 0, status: e.kind === "tv" ? "completed" : "", place: "", via: "", company: [] };
@@ -69,7 +68,7 @@ export function openQuickLog(id) {
   get("save").onclick = () => {
     if (!ready()) return;
     // The title may have been changed or removed while this window was open.
-    const latest = wlAll().find((x) => x.id === id);
+    const latest = entryById(id, true);
     if (!latest) { tool.close(); return toast("That title isn’t on your watchlist any more."); }
     const before = structuredClone(appState.store);
     if (!saveEntry(loggedFrom(latest, { ...q, again }))) { get("error").textContent = "Couldn’t save. This browser’s storage may be full."; return; }
@@ -81,7 +80,7 @@ export function openQuickLog(id) {
   };
   get("full").onclick = () => {
     if (!ready()) return;
-    const latest = wlAll().find((x) => x.id === id);
+    const latest = entryById(id, true);
     tool.close();
     if (latest) openSheet(null, { fromWl: latest, quick: { ...q, ongoing: q.status === "watching", rewatch: again } });
   };

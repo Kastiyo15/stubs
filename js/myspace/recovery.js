@@ -1,7 +1,7 @@
 import "./recovery-contract.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { storeWriteStatus } from "../core/storage.js";
-import { appState, syncState } from "../core/state.js";
+import { syncState } from "../core/state.js";
 import { dirty, syncing, syncOn } from "../services/sync.js";
 let reporter, recovery="unknown", exportRequestedAt=null;
 const exportKey="myspace.app.stubs.last-export-request.v1";

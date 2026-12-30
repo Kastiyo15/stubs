@@ -2,7 +2,7 @@
   color: var(--ink);
   background: var(--surf);
   border: 1px solid var(--line-hi);
-  border-radius: 18px;
+  border-radius: var(--r-xl);
   padding: 0;
   width: min(680px, 96vw);
   max-height: 90dvh;
@@ -29,7 +29,7 @@ html:has(#tools[open]) {
   z-index: 2;
 }
 #tools h2 {
-  font: 800 22px var(--display);
+  font: 800 21px var(--display);
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -46,7 +46,7 @@ html:has(#tools[open]) {
   background: var(--bg);
   border: 1px solid var(--line-hi);
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   color: var(--ink);
 }
 #tools small,
@@ -99,7 +99,7 @@ html:has(#tools[open]) {
 .tiny {
   width: 40px;
   height: 58px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   object-fit: cover;
 }
 .manage-filters {
@@ -160,7 +160,7 @@ html:has(#tools[open]) {
 .detail-poster {
   width: 21%;
   max-width: 100px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   box-shadow: 0 6px 14px #0007;
 }
 .go-back {
@@ -223,7 +223,7 @@ html:has(#tools[open]) {
 .related .no-art {
   width: 118px;
   height: 177px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   object-position: center;
   margin-bottom: 2px;
 }
@@ -235,7 +235,7 @@ html:has(#tools[open]) {
 .artstrip button {
   padding: 2px;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: none;
 }
 .artstrip button[aria-pressed="true"] {
@@ -244,7 +244,7 @@ html:has(#tools[open]) {
 .artstrip img {
   height: 115px;
   width: 80px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   object-fit: cover;
   display: block;
 }
@@ -255,7 +255,7 @@ html:has(#tools[open]) {
   background-size: cover;
   background-color: var(--bg);
   aspect-ratio: 2.6;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   margin-bottom: 12px;
 }
 #focal {
@@ -299,7 +299,7 @@ html:has(#tools[open]) {
   background: var(--surf-2);
   padding: 12px;
   border: 1px solid var(--line-hi);
-  border-radius: 15px;
+  border-radius: var(--r-lg);
   box-shadow: 0 7px 30px #0008;
   width: max-content;
   max-width: 94vw;
@@ -370,7 +370,7 @@ html:has(#tools[open]) {
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 }
 .conflict-side dl {
   margin: 8px 0 0;
@@ -390,7 +390,7 @@ html:has(#tools[open]) {
   margin-top: 12px;
 }
 /* Letterboxd import */
-.lb-group { margin: 12px 0; padding: 6px 14px 10px; border: 1px solid var(--line); border-radius: 14px; }
+.lb-group { margin: 12px 0; padding: 6px 14px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); }
 .lb-group .note { margin: 0 0 6px; }
 .lb-group summary, .lb-left summary { min-height: 44px; line-height: 1.4; padding: 11px 0; color: var(--mute); cursor: pointer; }
 .lb-group .preview-rows { max-height: 320px; overflow-y: auto; }

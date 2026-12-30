@@ -112,7 +112,7 @@ export function createSupabaseProvider(client, userId) {
         if (i >= 5) throw new Error("Your account is changing on another device. Try again in a moment.");
       }
       const { data: settings } = await this.settings(), other = {};
-      // Not used by the app today, but they are part of the account.
+      // The profile, and three tables from the first cloud release that are empty but part of the account.
       for (const [table, key] of [["stubs_profiles", "user_id"], ["stubs_titles", "title_key"], ["stubs_tv_progress", "record_id"], ["stubs_list_items", "list_id,item_id"]]) {
         const rows = [];
         for (;;) {

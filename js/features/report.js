@@ -5,7 +5,7 @@ import { cleanError } from "../core/clean-error.js";
 import { $, esc } from "../core/dom.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { appState, syncState, ui } from "../core/state.js";
-import { storeWriteStatus } from "../core/storage.js";
+import { storeInfo, storeWriteStatus } from "../core/storage.js";
 import { readConflicts, waiting } from "../services/account-sync.js";
 import { accountStatus } from "../services/storage-providers.js";
 import { syncOn } from "../services/sync.js";
@@ -46,6 +46,7 @@ export async function problemReport() {
     ["Titles needing a choice", activeLibrary ? readConflicts().length : null],
     ["Sync", syncState.message ? cleanError(syncState.message) : "nothing yet"],
     ["Saving", storeWriteStatus() || "working"],
+    ["Library storage", storeInfo().place + ", older copy " + storeInfo().old + (storeInfo().unmoved ? ", not moved: " + storeInfo().unmoved : "")],
     ["Browser storage", storageUsed()],
     ["Online", navigator.onLine === false ? "no" : "yes"],
     ["Screen", innerWidth + " × " + innerHeight],

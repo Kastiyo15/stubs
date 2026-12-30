@@ -14,7 +14,7 @@ const number = (v) => (Number.isFinite(v) ? v.toLocaleString() : "0");
 // Without a photo, each name keeps its own colour.
 export function avatar(p, size = "") {
   const photo = safePhoto(p.photo), name = text(p.name) || text(p.username);
-  return '<span class="avatar tone-' + [...name].reduce((sum, c) => sum + c.codePointAt(0), 0) % 8 + (size ? " " + size : "") + '" aria-hidden="true">' + (photo ? '<img alt="" src="' + photo + '">' : esc([...name][0]?.toUpperCase() || "?")) + "</span>";
+  return '<span class="avatar tone-' + [...name].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % 12 + (size ? " " + size : "") + '" aria-hidden="true">' + (photo ? '<img alt="" src="' + photo + '">' : esc([...name][0]?.toUpperCase() || "?")) + "</span>";
 }
 // "today", "3 days ago", or the date once that is easier to read.
 export function ago(date) {
@@ -51,6 +51,22 @@ export function titleRow(t, body, open = true, before = "", size = "w92") {
 export const reviewCard = (a, opts = {}) => titleRow(a, '<p class="note">' + starsHtml(a.rating) + " " + esc(ago(okDate(a.watched))) + "</p>" +
   reviewText(a.review, opts.covered?.(a)) + (text(a.review) && opts.under ? opts.under(a) : ""), opts.open || false, opts.who || "", "w185");
 export const reviewCards = (list, opts) => '<ul class="profile-logs review-cards">' + list.map((a) => reviewCard(a, opts)).join("") + "</ul>";
+// Friends' activity: a short row for each viewing, under the day it happened. The
+// whole row opens the title, and a written review has a button of its own.
+export function feedDays(viewings) {
+  const days = [];
+  for (const x of viewings) {
+    const day = ago(okDate(x.watched));
+    if (days.at(-1)?.day !== day) days.push({ day, items: [] });
+    days.at(-1).items.push(x);
+  }
+  return days.map(({ day, items }) => '<h3 class="feed-day">' + esc(day) + '</h3><ul class="feed-rows">' + items.map((x) => {
+    const po = safeImg(text(x.po)), year = Number(x.year) || 0;
+    return "<li>" + opener(x, true, '<span class="feed-line">' + (po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + po + '">' : '<span class="noposter" aria-hidden="true"></span>') +
+      '<span class="feed-words"><span class="feed-title"><b>' + esc(text(x.title)) + "</b>" + (year ? " <small>" + year + "</small>" : "") + '</span><span class="feed-by">' + avatar(x.person, "mini") + "<span>" + esc(text(x.person.name)) + "</span>" + starsHtml(x.rating) + "</span></span></span>") +
+      (text(x.review) ? '<button type="button" class="btn sm" data-thread="' + esc(x.id) + '" data-person="' + esc(x.person.id) + '" aria-label="' + esc("Read " + text(x.person.name) + "’s review of " + text(x.title)) + '">Review</button>' : "") + "</li>";
+  }).join("") + "</ul>").join("");
+}
 export const more = (part, on, list = "") => (on ? '<button type="button" class="btn sm profile-more" data-more="' + part + '" data-list="' + esc(list) + '">Show more</button>' : "");
 const viewAll = (tab, n) => '<button type="button" class="part-link" data-tab="' + tab + '">View all' + (Number.isFinite(n) ? " " + n.toLocaleString() : "") + "</button>";
 export const copyButton = (l) => '<button type="button" class="btn" data-copy="' + esc(text(l.id)) + '" aria-label="' + esc("Save a copy of " + text(l.name)) + '">Save a copy</button>';

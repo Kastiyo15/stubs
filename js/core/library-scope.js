@@ -24,7 +24,8 @@ export const activeLibrary = Object.freeze(parseLibrary(opened));
 export const PREFIX = libraryPrefix(activeLibrary);
 export const scopedKey = (name) => PREFIX + name;
 // IndexedDB names: existing device databases keep their names.
-export const scopedDatabase = (name) => activeLibrary ? name + "@" + activeLibrary.project + "." + activeLibrary.id : name;
+export const databaseFor = (name, library) => library ? name + "@" + library.project + "." + library.id : name;
+export const scopedDatabase = (name) => databaseFor(name, activeLibrary);
 export const libraryChanged = () => readPointer() !== opened;
 
 export function pointToLibrary(library, storage = globalThis.localStorage) {

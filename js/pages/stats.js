@@ -1,3 +1,4 @@
+import { pageTabs } from "../components/page-hero.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { franchiseStatistics } from "../features/franchise-integrations.js";
 import { beforeStats, afterStats } from "../stats/motion.js";
@@ -5,7 +6,7 @@ import { goalsHtml } from "./goals.js";
 import { gotoFacet } from "../components/filters.js";
 import { diaryArt } from "../components/pagination.js";
 import { $ } from "../core/dom.js";
-import { all, uniq } from "../core/library.js";
+import { uniq, watchedRows } from "../core/library.js";
 import { ui, viewState } from "../core/state.js";
 import { bindShelves } from "./home.js";
 import { observeScores } from "../services/scores.js";
@@ -39,11 +40,8 @@ function wireType(el) {
 }
 
 const statToolbar = (side) =>
-  '<div class="stat-toolbar"><nav aria-label="Statistics">' +
-  statTabs
-    .map((t) => '<button data-stat="' + t + '" aria-pressed="' + (t === statSection) + '">' + t + "</button>")
-    .join("") +
-  '</nav><div class="stat-filters">' + side + "</div></div>";
+  '<div class="stat-toolbar">' + pageTabs(statTabs.map((t) => [t, t]), statSection, "stat", "Statistics") +
+  '<div class="stat-filters">' + side + "</div></div>";
 
 function statOther(ctx) {
   return statSection === "Taste"
@@ -73,7 +71,7 @@ function bindAdvanced(el, ctx) {
 
 function renderStats(entering = false) {
   const el = $("#stats"),
-    base = all();
+    base = watchedRows();
   if (viewState.summary) return renderSummary(el);
   const positions = beforeStats(el, statSection, entering);
   // Goals can be set before anything is logged.

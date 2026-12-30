@@ -3,7 +3,7 @@
 import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
-import { raw } from "../core/library.js";
+import { libraryRows, raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { palette } from "../core/review-data.js";
 import { appState, ui } from "../core/state.js";
@@ -15,7 +15,7 @@ const COLOURS = ["Lilac", "Mint", "Pink", "Gold", "Blue", "Lime"];
 const page = { q: "", sort: "used", chosen: new Set() };
 const plural = (n, one, many = one + "s") => n.toLocaleString("en-GB") + " " + (n === 1 ? one : many);
 const lists = () => appState.store.lists;
-const usage = () => tagUsage(raw(), lists());
+const usage = () => tagUsage(libraryRows(), lists());
 const pill = (t) => '<button type="button" class="user-tag" style="--tc:' + t.color + '" data-tag-search="' + esc(t.name) + '" aria-label="Show titles tagged ' + esc(t.name) + '">' + esc(t.name) + "</button>";
 const uses = (t) => [t.diary && plural(t.diary, "diary entry", "diary entries"), t.watch && t.watch.toLocaleString("en-GB") + " on your watchlist", t.lists && plural(t.lists, "Smart List")].filter(Boolean).join(" · ");
 const listed = (names) => names.map((n) => "“" + n + "”").join(", ");

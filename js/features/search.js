@@ -7,7 +7,7 @@ import { locationText } from "../core/title-location.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate } from "../core/format.js";
-import { keyer, raw, tally } from "../core/library.js";
+import { keyer, libraryRows, raw, tally } from "../core/library.js";
 import { rawLists, handpickedLists } from "../core/lists.js";
 import { availableFranchises } from "../core/franchise-library.js";
 import { request } from "../services/discovery-requests.js";
@@ -27,33 +27,39 @@ import { safeImg } from "../core/validation.js";
 import { statNote } from "../stats/charts.js";
 import { canLookUp, lookupHelp } from "../services/film-access.js";
 
-function listIndex(rows = raw()) {
+function listIndex(library = libraryRows()) {
   const lists = handpickedLists(), smart = smartLists(),
-    idx = smartIndex(rows, lists.flatMap((l) => l.items)), index = new Map();
+    idx = smartIndex(library, lists.flatMap((l) => l.items)), index = new Map();
   const add = (e, name) => {
     const id = idx.key(e);
     index.set(id, (index.get(id) || "") + " " + name);
   };
   for (const l of lists) for (const x of l.items) add(x, l.name);
-  const smartIdx = smartIndex(rows);
+  const smartIdx = smartIndex(library);
   for (const l of smart) for (const x of smartTitles(l.rule, smartIdx)) add(x, l.name);
   return (e) => index.get(idx.key(e)) || "";
 }
 
+// The words of a title are kept with its row, which is replaced when it changes.
+const words = new WeakMap();
+function wordsOf(e) {
+  if (!words.has(e)) words.set(e, titleSearchText(e));
+  return words.get(e);
+}
 // For interactive title pages, cache the expensive list membership index
-// and per-title search text for the lifetime of a coherent library snapshot.
-export function createSearchMatcher(rows = raw()) {
-  const index = listIndex(rows), texts = new WeakMap();
+// for the lifetime of a coherent library snapshot.
+export function createSearchMatcher(library = libraryRows()) {
+  const index = listIndex(library), texts = new WeakMap();
   return q => {
     const query = q.trim().toLowerCase();
     return e => {
-      if (!texts.has(e)) texts.set(e, titleSearchText(e) + index(e).toLowerCase());
+      if (!texts.has(e)) texts.set(e, wordsOf(e) + index(e).toLowerCase());
       return texts.get(e).includes(query);
     };
   };
 }
-function makeSearch(q, rows = raw()) {
-  return createSearchMatcher(rows)(q);
+function makeSearch(q, library) {
+  return createSearchMatcher(library)(q);
 }
 
 function globalFind() {

@@ -14,7 +14,9 @@ import { handleNavigation, initNavigation, render } from "./core/navigation.js";
 import { initMobileNavigation } from "./components/mobile-navigation.js";
 import { initPreferences } from "./core/preferences.js";
 import { appState, ui } from "./core/state.js";
-import { initStoreCoordination, loadCfg, loadStore } from "./core/storage.js";
+import { removeLeftovers } from "./core/library-store.js";
+import { activeLibrary } from "./core/library-scope.js";
+import { connectStore, initStoreCoordination, loadCfg, openStore, savedEntries, storeInfo } from "./core/storage.js";
 import { initClicks } from "./events/clicks.js";
 import { initGestures } from "./events/gestures.js";
 import { initInputs } from "./events/inputs.js";
@@ -22,7 +24,9 @@ import { initKeyboard } from "./events/keyboard.js";
 import { initDrafts, pendingDrafts } from "./features/drafts.js";
 import { initReport } from "./features/report.js";
 import { initSearch } from "./features/search.js";
-import { snapshot } from "./services/backups.js";
+import { keepCopy, snapshot } from "./services/backups.js";
+import { dropSyncBaselines, splitSyncBaseline } from "./services/sync-baseline.js";
+import { askToKeep, storeNotice } from "./features/store-notice.js";
 import { offerUndo } from "./features/undo.js";
 import { initFriends } from "./pages/friends.js";
 import { initProfile } from "./pages/profile.js";
@@ -38,78 +42,92 @@ import { initMySpace } from "./myspace/stubs.js";
 
 initReport();
 try { dropOldDetails(); } catch {} // Storage can be blocked; the app says so itself.
-appState.store = loadStore();
-initMySpace();
-initRecovery();
 
-appState.config = loadCfg();
-
-if (appState.config.home || (!appState.store.entries.length && !appState.store.lists.length)) ui.view = "home";
-
+const POSTERS = ":is(.profile-posters, .profile-log, .sum-poster, .wait-main, .release-row, .covers) img:not(.avatar img)";
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 document.addEventListener(
   "error",
   (ev) => {
     const t = ev.target;
-    if (t && t.tagName === "IMG") t.classList.add("broken");
+    if (t?.tagName !== "IMG") return;
+    // Posters on these pages keep their space, so show the usual placeholder in it.
+    if (t.matches(POSTERS) && t.src !== BLANK) t.src = BLANK;
+    else t.classList.add("broken");
   },
   true,
 );
 
-window.addEventListener("offline", () => toast("You’re offline. Changes are saved on this device."));
+connectStore({ keep: keepCopy, splitBase: splitSyncBaseline, dropBase: dropSyncBaselines, notice: storeNotice });
+// The library opens from the browser's larger storage, which can't be read at once.
+openStore().then(start);
 
-window.addEventListener("online", () => {
-  if (syncOn()) sync();
-});
+function start(library) {
+  appState.store = library;
+  initMySpace(savedEntries);
+  initRecovery();
 
-// Wire dependencies before registering UI events or running the initial sync.
-connectSync(render, paintFoot);
-connectAccount(accountAccess, cloudState);
-connectFilmAccess(cloudState, filmSession);
-initWrites(offerUndo);
-initPagination();
-initFilters();
-initMotion();
-initFinishing();
-initClicks();
-initMobileNavigation(handleNavigation);
-initGestures();
-initKeyboard();
-initInputs();
-initProfile();
-initFriends((id) => handleNavigation($("#" + id)));
-initCloudPanel();
-initMobileToolbar();
-initMobileViewport();
-initPreferences();
-initDialog();
-initSearch();
-initDrafts();
-$("#draft-alert").hidden = !pendingDrafts().length;
+  appState.config = loadCfg();
 
-snapshot(appState.store);
+  if (appState.config.home || (!appState.store.entries.length && !appState.store.lists.length)) ui.view = "home";
 
-if ("serviceWorker" in navigator && location.protocol !== "file:")
-  navigator.serviceWorker
-    .register("./sw.js")
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => {
-      const node = $("#offline-status");
-      if (node) node.textContent = "Offline app ready on this device.";
-    })
-    .catch(() => {
-      const node = $("#offline-status");
-      if (node) node.textContent = "Offline setup unavailable. Use HTTPS and upload all app files.";
-    });
+  window.addEventListener("offline", () => toast("You’re offline. Changes are saved on this device."));
 
-// Enable the initial controls only once their event handlers are registered.
-$("#app").inert = false;
-initNavigation();
+  window.addEventListener("online", () => {
+    if (syncOn()) sync();
+  });
 
-initStoreCoordination(startSync, message => {
-  const node = $("#store-guard");
-  node.hidden = !message;
-  node.textContent = message;
-  paintFoot();
-});
-initSync();
-startRenewal();
+  // Wire dependencies before registering UI events or running the initial sync.
+  connectSync(render, paintFoot);
+  connectAccount(accountAccess, cloudState);
+  connectFilmAccess(cloudState, filmSession);
+  initWrites(offerUndo);
+  initPagination();
+  initFilters();
+  initMotion();
+  initFinishing();
+  initClicks();
+  initMobileNavigation(handleNavigation);
+  initGestures();
+  initKeyboard();
+  initInputs();
+  initProfile();
+  initFriends((id) => handleNavigation($("#" + id)));
+  initCloudPanel();
+  initMobileToolbar();
+  initMobileViewport();
+  initPreferences();
+  initDialog();
+  initSearch();
+  initDrafts();
+  $("#draft-alert").hidden = !pendingDrafts().length;
+
+  if (!storeInfo().locked) snapshot(appState.store);
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:")
+    navigator.serviceWorker
+      .register("./sw.js", { updateViaCache: "none" })
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => {
+        const node = $("#offline-status");
+        if (node) node.textContent = "Offline app ready on this device.";
+      })
+      .catch(() => {
+        const node = $("#offline-status");
+        if (node) node.textContent = "Offline setup unavailable. Use HTTPS and upload all app files.";
+      });
+
+  // Enable the initial controls only once their event handlers are registered.
+  $("#app").inert = false;
+  initNavigation();
+
+  initStoreCoordination(startSync, message => {
+    const node = $("#store-guard");
+    node.hidden = !message;
+    node.textContent = message;
+    paintFoot();
+  });
+  initSync();
+  startRenewal();
+  void removeLeftovers(activeLibrary);
+  if (appState.store.entries.length) void askToKeep();
+}

@@ -276,7 +276,7 @@ html[data-motion="full"] .switch input:active::after {
   transition: color var(--hover-time) var(--ease-out);
 }
 html[data-motion="full"]
-  :is(.nav, .vt, .seg, .df-chips, .disc-tabs, .toggles, .stat-toolbar nav)
+  :is(.nav, .vt, .seg, .disc-tabs, .toggles, .page-tabs)
   button[aria-pressed] {
   transition-property: scale, color;
 }
@@ -409,7 +409,7 @@ html[data-motion="full"] summary::after {
     }
     html[data-motion="full"] select:not([multiple], [size])::picker(select) {
       border: 1px solid var(--line-hi);
-      border-radius: 12px;
+      border-radius: var(--r-md);
       background: var(--surf-2);
       color: var(--ink);
       box-shadow: 0 12px 28px #0005;
@@ -438,7 +438,7 @@ html[data-motion="full"] summary::after {
     }
     html[data-motion="full"] select:not([multiple], [size]) option {
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: var(--r-sm);
       background: transparent;
       color: var(--ink);
       font-size: 14px;
@@ -491,7 +491,7 @@ html[data-motion="reduced"] :is(button, .switch input, .toast, .scrim, .sheet) {
   pointer-events: none;
   display: grid;
   overflow: clip;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   z-index: 2;
 }
 
@@ -502,7 +502,7 @@ html[data-motion="full"] .rubber-y > *,
 html[data-motion="full"].rubber-y .main {
   translate: 0 var(--pull);
 }
-:is(.hscroll, .disc-strip):is(.more-left, .more-right) {
+:is(.hscroll, .disc-strip, .page-tabs):is(.more-left, .more-right) {
   mask-image: linear-gradient(
     to right,
     var(--left-edge, black),
@@ -527,9 +527,9 @@ html[data-motion="full"].rubber-y .main {
 html
   body
   :is(.art-loading, .disc-skeleton, .skel, .tile-score[aria-label^="Loading"], .hint.loading) {
-  background-image: linear-gradient(108deg, #2b2042 32%, #47365f 48%, #2b2042 64%);
+  background-image: linear-gradient(108deg, var(--surf-2) 32%, #47365f 48%, var(--surf-2) 64%);
   background-size: 280% 100%;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
 }
 html[data-motion="full"]
   body
@@ -574,7 +574,7 @@ html[data-motion="full"] :is(#d-prov > :not(.loading), .tile-score.score-ready) 
   position: absolute;
   inset: 0 auto auto 0;
   pointer-events: none;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background-size: cover;
   z-index: 3;
 }
@@ -885,7 +885,7 @@ html[data-motion="full"] #s-chips [data-s] {
   font-weight: 600;
   background: var(--ink);
   color: var(--bg);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   box-shadow: 0 4px 16px #0004;
 }
 
@@ -904,7 +904,7 @@ html[data-motion="full"] #s-chips [data-s] {
   background: transparent;
   border: none;
   color: var(--mute);
-  font-size: 23px;
+  font-size: 24px;
   border-radius: 50%;
 }
 .search input:placeholder-shown + .clear-query {
@@ -932,7 +932,7 @@ html[data-motion="full"] .search .clear-query {
   #tools input[type="checkbox"] {
     appearance: none;
     border: 1px solid var(--line-hi);
-    border-radius: 5px;
+    border-radius: var(--r-xs);
     display: inline-grid;
     place-items: center;
     vertical-align: middle;

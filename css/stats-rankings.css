@@ -78,10 +78,10 @@
   overflow: hidden;
   display: block;
   width: 100%;
-  background: linear-gradient(155deg, #140e26, #1b1132);
-  border-radius: 12px;
-  fill: #3b3054;
-  stroke: #1c1233;
+  background: linear-gradient(155deg, var(--accent-ink), var(--deep));
+  border-radius: var(--r-md);
+  fill: var(--line);
+  stroke: var(--deep);
   stroke-width: 1.5;
   fill-rule: evenodd;
 }
@@ -92,7 +92,7 @@
   fill: #9885f1;
 }
 .world-map .shade3 {
-  fill: #bfb1ff;
+  fill: var(--film);
 }
 .world-map .shade4 {
   fill: #6dd8db;
@@ -119,8 +119,8 @@
   display: inline-block;
   width: 72px;
   height: 7px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, #7762bf, #bfb1ff, #41f2bf);
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, #7762bf, var(--film), #41f2bf);
 }
 .eras {
   display: flex;
@@ -147,13 +147,13 @@
   width: 72px;
   aspect-ratio: 2/3;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: linear-gradient(120deg, var(--line), var(--surf-2));
 }
 .era i {
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
   width: 80%;
-  background: linear-gradient(#c3b4ff, #745be0);
+  background: linear-gradient(var(--link), #745be0);
 }
 .era:hover {
   color: var(--star);
@@ -178,7 +178,7 @@
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #533877, #332652);
+  background: linear-gradient(145deg, #533877, var(--line));
   color: #e3d9ff;
   overflow: hidden;
   border: 1px solid #b59af758;
@@ -210,7 +210,7 @@
 .tv-status {
   background: var(--surf);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   padding: 0 12px;
 }
 .tv-status summary {
@@ -258,8 +258,8 @@
   width: 100%;
   min-height: 38px;
   border: none;
-  border-radius: 7px;
-  color: #110c22;
+  border-radius: var(--r-xs);
+  color: var(--bg);
   font-weight: 800;
 }
 .season-grid td button:hover {

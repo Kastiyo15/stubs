@@ -6,7 +6,7 @@ import { castKey, creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $ } from "../core/dom.js";
 import { uid } from "../core/format.js";
 import { candidateTitle, libraryMatch } from "../core/title-candidates.js";
-import { norm, raw } from "../core/library.js";
+import { entryById, norm, raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { seasonInfo } from "../core/season-data.js";
 import { appState, editor, ui, viewState } from "../core/state.js";
@@ -23,7 +23,7 @@ const enriching = new Set();
 
 async function enrichEntry(id, quiet, watchlistAddition = false) {
   if (!canLookUp() || enriching.has(id)) return false;
-  const e0 = raw().find((x) => x.id === id);
+  const e0 = entryById(id);
   if (!e0 || !e0.tmdb) return false;
   enriching.add(id);
   try {
@@ -31,7 +31,7 @@ async function enrichEntry(id, quiet, watchlistAddition = false) {
       d = await tmdb("/" + (tv ? "tv" : "movie") + "/" + e0.tmdb, {
         append_to_response: tv ? "credits,aggregate_credits,external_ids" : "credits,external_ids",
       });
-    const cur = raw().find((x) => x.id === id);
+    const cur = entryById(id);
     if (!cur || cur.tmdb !== e0.tmdb || cur.kind !== e0.kind) return false;
     const o = detailsFrom(d, tv),
       m = Object.assign({}, cur);

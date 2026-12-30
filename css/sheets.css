@@ -93,7 +93,7 @@
   right: calc(var(--sh-x) + 8px);
 }
 .sheet h2 {
-  font: 800 22px/1.15 var(--body);
+  font: 800 21px/1.15 var(--body);
   letter-spacing: -0.01em;
   margin: 0 0 14px;
   padding-right: 56px;

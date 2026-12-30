@@ -4,7 +4,7 @@ import { render } from "./navigation.js";
 import { manageFeedback, rememberChoice } from "../features/discovery-taste.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
 import { addWl } from "../features/metadata.js";
-import { invalidateSug, drawSug, nopeAdd, paintSug, saveSug, sug, sugDef, sugRun } from "../features/suggestions.js";
+import { invalidateSug, drawSug, paintSug, saveSug, sug, sugDef, sugRun } from "../features/suggestions.js";
 
 /* ---------- watchlist suggestions ---------- */
 import { GM, GNAME, GT, NOPE, SUGK } from "./genre-ids.js";

@@ -1,7 +1,7 @@
 // Pure comparison between a device library and an account library. It decides
 // nothing risky by itself: anything that differs, repeats or was deleted before
 // is reported for the person to choose. Records are never rewritten or re-keyed.
-import { wireText, contentText } from "./wire.js";
+import { contentText } from "./wire.js";
 import { norm } from "./library.js";
 import { keyer } from "./title-identity.js";
 

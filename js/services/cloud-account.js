@@ -7,6 +7,7 @@ import { changePassword, deleteAccount, finishRecovery, openRecovery, readAuthFr
 import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
 import { LIMITS } from "../core/account-limits.js";
 import { parseLibrary } from "../core/library-scope.js";
+import { accountFetch } from "./network.js";
 import { createSupabaseProvider } from "./supabase-provider.js";
 import { prepareLocalCopy, readLocalCopy, removeLocalCopy } from "./library-copy.js";
 
@@ -113,7 +114,7 @@ async function connectClient() {
   client = createClient(config.url, config.key, { auth: {
     storageKey: cloudSessionKey(config), persistSession: true, autoRefreshToken: true,
     flowType: "pkce", detectSessionInUrl: false
-  } });
+  }, global: { fetch: accountFetch } });
   connected();
   subscription = client.auth.onAuthStateChange((event, session) => {
     applySession(event, session);
@@ -313,7 +314,7 @@ export async function openAccountLibrary(allowPartial = false, home = false) {
   await run(async () => {
     const access = accountAccess(), library = accountLibrary();
     // Already in this browser: open it at once and let automatic sync catch up.
-    if (readLocalCopy(library)) return leave(library, "Your account library is open.", home);
+    if (await readLocalCopy(library)) return leave(library, "Your account library is open.", home);
     if (!access) throw new Error("Connect to the internet to open this account’s library here for the first time.");
     try { await prepareLocalCopy(access.provider, library, { allowPartial }); }
     catch (e) { partial = e.code === "partial"; throw e; }

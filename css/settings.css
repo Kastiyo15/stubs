@@ -6,7 +6,7 @@
   margin: 0 0 16px;
 }
 .setsec > h2 {
-  font: 700 17px/1.2 var(--body);
+  font: var(--panel-head);
   margin: 0 0 4px;
 }
 .setsec > .hint {
@@ -132,7 +132,7 @@
   display: none;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   border: 0;
   background: rgba(15, 8, 35, 0.72);
   color: #fff;
@@ -177,7 +177,7 @@
   top: 8px;
   left: 8px;
   padding: 4px 7px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .bar.mini {
   display: block;
@@ -192,16 +192,7 @@ img.broken {
   visibility: hidden;
 }
 
-.settings-tabs {
-  display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px;
-}
-.settings-tabs .chip {min-height:40px;white-space:nowrap}
-.settings-tabs .chip[aria-pressed="true"] {background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .setpage [data-settings-panel][hidden] {display:none!important}
-@media (max-width:640px) {
-  .settings-tabs {gap:6px}
-  .settings-tabs .chip {flex:0 0 auto;padding-inline:10px;font-size:13px}
-}
 
 /* Cloud authentication is an independent immediate-action settings section. */
 #cloud-account-body [role="status"]:empty {

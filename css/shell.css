@@ -2,7 +2,7 @@
 body {
   position: relative;
   isolation: isolate;
-  background: #0e0719;
+  background: var(--bg);
 }
 body::after {
   content: "";
@@ -52,7 +52,7 @@ body::after {
   height: 28px;
   flex: 0 0 auto;
   fill: none;
-  stroke: #c9bfff;
+  stroke: var(--link);
   stroke-width: 2.4;
   stroke-linejoin: round;
 }
@@ -70,7 +70,7 @@ body::after {
   background: transparent;
   color: var(--ink);
   padding: 13px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   font: 600 16px/1 var(--body);
   text-align: left;
 }
@@ -96,7 +96,7 @@ body::after {
   margin: 0 -28px 20px;
   background:
     url(../assets/banner.jpg) 72% center/cover no-repeat,
-    #1b1233;
+    var(--deep);
   border-bottom: 1px solid var(--line);
 }
 .pagehead h1 {
@@ -106,7 +106,7 @@ body::after {
 }
 .pagehead .count {
   margin: 8px 0 0;
-  color: #b7a9ff;
+  color: var(--film);
   font-size: 18px;
 }
 .logbtn {

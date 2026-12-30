@@ -28,11 +28,6 @@ export function importMatches(entry, results) {
   return [...matches.values()];
 }
 
-export function exactImportMatch(entry, results) {
-  const matches = importMatches(entry, results);
-  return matches.length === 1 ? matches[0] : null;
-}
-
 // Use the *current raw record*, not the import snapshot. Skip any changed,
 // deleted or already linked entry. Never replace personal or nonempty fields.
 export function missingImportPatch(before, current, metadata, activeId) {

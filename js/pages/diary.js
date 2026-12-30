@@ -11,7 +11,7 @@ import {
 import { cardPage, diaryArt } from "../components/pagination.js";
 import { MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate, parseDate } from "../core/format.js";
+import { parseDate } from "../core/format.js";
 import { diaryEntries, keyer, libraryDomains, uniq } from "../core/library.js";
 import { ui } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
@@ -183,4 +183,4 @@ function drawBody() {
     });
 }
 
-export { latestTvIds, renderDiary };
+export { renderDiary };

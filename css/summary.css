@@ -11,24 +11,24 @@
 .sum-page .sum-note { margin: -16px 0 30px; }
 .sum-posters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .sum-poster { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.sum-poster > :is(img, .noposter) { display: block; width: 100%; height: auto; aspect-ratio: 2/3; border-radius: 12px; object-fit: cover; background: var(--surf-2); }
+.sum-poster > :is(img, .noposter) { display: block; width: 100%; height: auto; aspect-ratio: 2/3; border-radius: var(--r-md); object-fit: cover; background: var(--no-poster); }
 .sum-poster b { display: block; margin-top: 8px; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
 .sum-poster small { font-size: 14px; }
 .sum-bars { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 8px; padding: 16px 14px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); list-style: none; }
 .sum-bars li { flex: 1; min-width: 0; }
-.sum-bars :is(a, div) { display: grid; gap: 5px; border-radius: 6px; color: var(--mute); font-size: 13px; text-align: center; text-decoration: none; }
+.sum-bars :is(a, div) { display: grid; gap: 5px; border-radius: var(--r-xs); color: var(--mute); font-size: 13px; text-align: center; text-decoration: none; }
 .sum-bars em { color: var(--ink); font-style: normal; }
-.sum-bars i { display: block; border-radius: 6px 6px 0 0; background: var(--accent); }
-.sum-bars a:hover i { background: #c3b7ff; }
+.sum-bars i { display: block; border-radius: var(--r-xs) var(--r-xs) 0 0; background: var(--accent); }
+.sum-bars a:hover i { background: var(--link); }
 .sum-bars .hi i { background: var(--star); }
 .sum-bars .none i { background: var(--line); }
 .sum-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .sum-facts li { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); overflow-wrap: anywhere; }
 .sum-facts small { color: var(--mute); font-size: 14px; }
-.sum-facts div { margin-top: 4px; font-weight: 700; font-size: 17px; }
+.sum-facts div { margin-top: 4px; font-weight: 700; font-size: 16px; }
 .share-image { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 24px; align-items: center; }
 .share-stage { display: grid; place-items: center; }
-.share-stage canvas { display: block; max-width: 100%; max-height: min(62vh, 560px); border-radius: 14px; background: var(--bg); }
+.share-stage canvas { display: block; max-width: 100%; max-height: min(62vh, 560px); border-radius: var(--r-lg); background: var(--bg); }
 .share-image .lab { margin: 0 0 8px; }
 .share-image .frow { margin-bottom: 18px; }
 @media (max-width: 700px) {

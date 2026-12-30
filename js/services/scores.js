@@ -1,6 +1,6 @@
 import { popup, tool } from "../components/dialog.js";
 import { $ } from "../core/dom.js";
-import { all, diaryEntries, wlAll } from "../core/library.js";
+import { diaryEntries, savedRows, watchedRows } from "../core/library.js";
 import { ui, viewState } from "../core/state.js";
 import { render } from "../core/navigation.js";
 import { tmdb } from "./tmdb.js";
@@ -140,7 +140,7 @@ async function showPublicScore(e, box, data) {
 
 async function loadScores() {
   const origin = ui.view;
-  const rows = origin === "watch" ? wlAll() : origin === "lists" && viewState.smartDetail ? viewState.smartDetail.pool || [] : origin === "diary" ? diaryEntries() : all();
+  const rows = origin === "watch" ? savedRows() : origin === "lists" && viewState.smartDetail ? viewState.smartDetail.pool || [] : origin === "diary" ? diaryEntries() : watchedRows();
   const paths = [...new Set(rows.filter(e => Number.isSafeInteger(e.tmdb) && e.tmdb > 0).map(scorePath))];
   const todo = paths.filter(path => !cachedScore(path));
   popup(

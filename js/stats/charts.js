@@ -4,30 +4,6 @@ import { avgOf } from "../core/library.js";
 import { viewState } from "../core/state.js";
 
 /* ---------- stats ---------- */
-function bars(rows, max, fmt, fx) {
-  return (
-    '<div class="rows">' +
-    rows
-      .map((r) => {
-        const inner =
-          '<span class="n" title="' +
-          esc(r.name) +
-          '">' +
-          esc(r.name) +
-          '</span><span class="bar"><i style="width:' +
-          Math.max(4, Math.round((r.n / max) * 100)) +
-          '%"></i></span><span class="v">' +
-          fmt(r) +
-          "</span>";
-        return fx
-          ? '<button type="button" class="row fx" ' + fx(r) + ">" + inner + "</button>"
-          : '<div class="row">' + inner + "</div>";
-      })
-      .join("") +
-    "</div>"
-  );
-}
-
 function cols(vals, labels, fx) {
   const max = Math.max(1, ...vals);
   return (

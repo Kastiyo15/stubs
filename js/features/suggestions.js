@@ -1,11 +1,8 @@
-import { nopeSet, savedDismissals } from "../core/discovery-feedback.js";
-import { XSVG } from "../components/sheets.js";
-import { GENRES, IMG } from "../core/constants.js";
+import { nopeSet } from "../core/discovery-feedback.js";
+import { GENRES } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { cleanName, today, yearOf } from "../core/format.js";
-import { GM, GT, NOPE, SUGK } from "../core/genre-ids.js";
-import { raw, titleKey } from "../core/library.js";
-import { safeImg } from "../core/validation.js";
+import { today } from "../core/format.js";
+import { GM, GT, SUGK } from "../core/genre-ids.js";
 import { candidateKey, fromResult } from "../core/title-candidates.js";
 import { suggestionRows } from "../components/suggestion-rows.js";
 import { profile, match } from "./discovery-taste.js";
@@ -118,14 +115,6 @@ function saveSug() {
         mode: sug.mode,
       }),
     );
-  } catch (e) {}
-}
-
-function nopeAdd(k) {
-  try {
-    const a = [...savedDismissals()];
-    a.push(k);
-    localStorage.setItem(NOPE, JSON.stringify(a.slice(-600)));
   } catch (e) {}
 }
 
@@ -393,4 +382,4 @@ async function sugRun(more) {
   drawSug();
 }
 
-export { invalidateSug, drawSug, nopeAdd, nopeSet, paintSug, saveSug, sug, sugDef, sugItem, sugRead, sugRun };
+export { invalidateSug, drawSug, nopeSet, paintSug, saveSug, sug, sugDef, sugItem, sugRead, sugRun };

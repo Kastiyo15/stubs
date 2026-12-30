@@ -27,7 +27,8 @@ import { toast } from "../components/toast.js";
 import { $ } from "../core/dom.js";
 import { today } from "../core/format.js";
 import { handleSuggestions } from "../core/genres.js";
-import { all, diaryEntries, raw, uniq, wlAll } from "../core/library.js";
+import { all, diaryEntries, entryById, libraryDomains, raw, uniq } from "../core/library.js";
+import { watchingNow } from "../core/watching.js";
 import { handleNavigation, render } from "../core/navigation.js";
 import { remember } from "../core/preferences.js";
 import { editor, ui, viewState } from "../core/state.js";
@@ -51,7 +52,7 @@ import { doSearch } from "../features/title-search.js";
 import { handleDetails, openDetail } from "../features/title-details.js";
 import { tonight } from "../features/watch-tonight.js";
 import { handleCalendar } from "../pages/calendar.js";
-import { latestTvIds, renderDiary } from "../pages/diary.js";
+import { renderDiary } from "../pages/diary.js";
 import { customHome, homeNames } from "../pages/home.js";
 import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
@@ -62,7 +63,7 @@ import { handleReleases } from "../pages/releases.js";
 import { handleTags, openTags } from "../pages/tags.js";
 import { handleGoals } from "../pages/goals.js";
 import { handleStatistics, renderStats, showStatSection } from "../pages/stats.js";
-import { renderWatchList, resetWatchFilters, wlView } from "../pages/watchlist.js";
+import { resetWatchFilters, wlView } from "../pages/watchlist.js";
 import { loadScores } from "../services/scores.js";
 import { chooseServices } from "../services/streaming.js";
 import { handleSummary } from "../stats/year-review.js";
@@ -258,7 +259,7 @@ function initClicks() {
 
     if (a === "new") return ui.view === "watch" ? openSheet(null, { wl: true }) : ui.view === "watched" ? openSheet(null, { watchedOnly: true }) : openSheet();
     if (a === "login") {
-      const it = wlAll().find((x) => x.id === t.dataset.id);
+      const it = entryById(t.dataset.id, true);
       return it && openQuickLog(it.id);
     }
     if (t.classList.contains("cmain")) return openDetail(t.dataset.id, {source:t});
@@ -319,10 +320,8 @@ function initClicks() {
       let rows = k === "timeline" ? diaryEntries(a) : uniq(a, k === "recent" ? "latest" : "rated").sort((x, y) => y.last.localeCompare(x.last));
       if (k === "recent") rows = rows.filter(e => e.last);
       if (k === "favourites") rows = rows.filter((x) => x.fav);
-      if (k === "resume") {
-        const latest = latestTvIds();
-        rows = a.filter((x) => x.status === "watching" && latest.has(x.id));
-      }
+      // Dated by the last episode, so the dates shown match the order.
+      if (k === "resume") rows = watchingNow(libraryDomains()).map(({ row, last }) => ({ ...row, watched: last }));
       if (k === "memories")
         rows = a.filter((e) => e.watched < today() && e.watched.slice(5) === today().slice(5));
       browseRows(k === "resume" ? "Continue watching" : homeNames[k] || "Viewing timeline", rows);

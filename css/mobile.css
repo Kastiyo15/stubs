@@ -145,7 +145,7 @@
     min-width: 0;
   }
   .pagehead:not(.smart-pagehead) h1 {
-    font-size: 26px;
+    font-size: 24px;
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
@@ -163,7 +163,7 @@
   .pagehead .iconbtn {
     width: 40px;
     height: 40px;
-    border-radius: 11px;
+    border-radius: var(--r-sm);
   }
   /* Keep global TMDB search available even beside a page-specific filter. */
 
@@ -344,7 +344,7 @@
   #home .continue-section-title {
     display: block;
     margin: 0 0 10px;
-    font: 800 18px/1.2 var(--display);
+    font: var(--section-head);
     letter-spacing: -0.025em;
   }
   #home .continue-head {
@@ -353,6 +353,9 @@
   #home .continue-tabs {
     width: 100%;
     min-width: 0;
+  }
+  #home .continue-tabs:has(> :only-child) {
+    width: auto;
   }
   #home .continue-tabs > button {
     flex: 1 0 auto;
@@ -455,7 +458,7 @@
     bottom: var(--mobile-viewport-bottom);
     padding-inline: max(8px, var(--stubs-safe-left)) max(8px, var(--stubs-safe-right));
     /* An opaque layer avoids WebKit's fixed/backdrop-filter compositing issues. */
-    background: #10091c;
+    background: var(--bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -546,10 +549,6 @@
   #home .home-head {
     min-height: 0;
     margin-bottom: 6px;
-  }
-  #home .home-head h2,
-  #home .memory-panel > h2 {
-    font-size: 18px;
   }
   #home .memory-panel {
     padding: 12px;
@@ -774,16 +773,49 @@
     font: 700 18px/1.2 var(--body);
     outline: none;
   }
-  .tb-view-group {
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 8px;
-  }
-  .tb-view-group > summary {
-    min-height: 44px;
+  .tb-view-group .tb-name {
+    margin: 0;
+    color: var(--mute);
     font: 700 14px/1.2 var(--body);
   }
   .tb-view-group .tb-view-grid {
-    padding: 6px 0 8px;
+    padding: 10px 0 20px;
+  }
+
+  /* A title's buttons share one line. */
+  .actions.one-line,
+  .actions.one-line > div {
+    flex-wrap: nowrap;
+  }
+  .actions.one-line > div {
+    margin: 0;
+    flex: 0 1 auto;
+  }
+  .actions.one-line > .grp {
+    flex: 1 1 auto;
+  }
+  .actions.one-line .btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  .actions.one-line .btn[data-act="d-fav"] {
+    flex: 0 0 44px;
+    padding: 0;
+  }
+  @media (max-width: 380px) {
+    .actions.one-line,
+    .actions.one-line > div {
+      gap: 6px;
+    }
+    .actions.one-line .btn {
+      padding-inline: 5px;
+    }
+  }
+  @media (max-width: 345px) {
+    .actions.one-line {
+      flex-wrap: wrap;
+    }
   }
 
   /* The six quick filters fit together without horizontal swiping. */
@@ -829,7 +861,7 @@
 }
 
 @media (max-width: 570px) {
-  .nav button { font-size: clamp(8.5px, 2.35vw, 11px); }
+  .nav button { font-size: clamp(10px, 2.35vw, 12px); }
   #seen-grid.grid.poster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
 
@@ -849,14 +881,14 @@
     display:none; position:fixed; z-index:38;
     width:min(260px,calc(100vw - 24px)); overflow-y:auto;
     padding:6px; border:1px solid var(--line-hi); border-radius:var(--r-lg);
-    background:#211631; box-shadow:0 12px 32px #0008;
+    background:var(--surf); box-shadow:0 12px 32px #0008;
     transform-origin:bottom right; color:var(--ink);
     overscroll-behavior:contain;
   }
   .nav-overflow.is-open {display:grid;gap:3px}
   .nav-overflow button {
     display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px;
-    width:100%; min-height:44px; padding:10px 12px; border:0; border-radius:12px;
+    width:100%; min-height:44px; padding:10px 12px; border:0; border-radius:var(--r-md);
     background:transparent; color:var(--ink); font:600 14px/1 var(--body); text-align:left;
   }
   .nav-overflow button[aria-pressed="true"] {background:var(--accent);color:var(--accent-ink)}

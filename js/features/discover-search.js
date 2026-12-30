@@ -2,7 +2,7 @@
 // People open the full profile sheet; studios open an in-page view of their work.
 // Titles use the same poster cards and actions as the rest of Discover.
 import { IMG } from "../core/constants.js";
-import { $, esc } from "../core/dom.js";
+import { esc } from "../core/dom.js";
 import { today } from "../core/format.js";
 import { raw } from "../core/library.js";
 import { fromResult, libraryMatch } from "../core/title-candidates.js";
@@ -69,7 +69,7 @@ export function mountSearch(feed, deps) {
     const prev = stack.pop();
     if (prev) prev();
   }
-  const backButton = () => '<button type="button" class="btn sm" data-back>← Back to results</button>';
+  const backButton = () => '<button type="button" class="btn sm" data-back>‹ Results</button>';
 
   async function results(q, my = ++token) {
     stack.length = 0;
