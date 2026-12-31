@@ -15,13 +15,13 @@ import { appState, editor } from "../core/state.js";
 import { STATUS, okDate } from "../core/validation.js";
 import { isFav, setFav } from "./favourites.js";
 import { autoFill } from "./metadata.js";
-import { fmtSeasons, parseSeasons } from "./progress.js";
+import { fmtSeasons, parseSeasons, resumeIncomplete } from "./progress.js";
 import { flagButtons, hideSwitch } from "../components/viewing-marks.js";
 import { contextFields, planFields, wireContext, wirePlan } from "../components/context-fields.js";
 import { contextOf, planOf } from "../core/viewing-context.js";
 import { reviewFields, wireTags } from "./review-fields.js";
 import { clearSeasonDates } from "../core/episode-dates.js";
-import { paintSeasons, refreshSeasons } from "./seasons.js";
+import { completeDraftSeasons, paintSeasons, refreshSeasons } from "./seasons.js";
 import { doSearch, pickResult } from "./title-search.js";
 import { offerUndo } from "./undo.js";
 import { removeEntry, saveEntry } from "../services/writes.js";
@@ -149,6 +149,7 @@ function openSheet(id, opts) {
   editor.draft.gp = editor.draft.gp || {};
   editor.draft.sn = editor.draft.sn || {};
   editor.draft.status = editor.draft.status || "completed";
+  editor.draft._completeSeasons = opts.restore ? !!editor.draft._completeSeasons : !found && !wl;
   editor.draft.eps = editor.draft.eps || {};
   editor.draft.epr = editor.draft.epr || {};
   editor.draft.epd = editor.draft.epd || {};
@@ -509,6 +510,7 @@ function commitAll() {
 
 function buildOut(forceWl) {
   commitAll();
+  if (!forceWl) completeDraftSeasons(editor.draft);
   const f = readForm(),
     wl = !!(forceWl || editor.draft.wl),
     y = parseInt(f.year, 10),
@@ -659,7 +661,10 @@ function handleEditor(t, a) {
   if (t.dataset.status) {
     editor.draft.status = t.dataset.status;
     editor.draft.ongoing = editor.draft.status === "watching";
+    editor.draft._completeSeasons = editor.draft.status === "completed";
+    if (!editor.draft._completeSeasons) editor.draft._autoSeasons = [];
     paintStatus();
+    paintSeasons();
     return bump(t);
   }
   if (a === "save-wl") return doSave(true);
@@ -706,6 +711,8 @@ function handleEditor(t, a) {
   if (t.dataset.s) {
     const n = +t.dataset.s;
     if (editor.draft.sel.has(n)) {
+      resumeIncomplete(editor.draft);
+      paintStatus();
       editor.draft.sel.delete(n);
       delete editor.draft.sn[String(n)];
       clearSeasonDates(editor.draft, n);
@@ -742,6 +749,7 @@ export {
   openSheet,
   paintGenres,
   paintKind,
+  paintStatus,
   paintTags,
   rateFromX,
   readForm,

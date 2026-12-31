@@ -1,3 +1,5 @@
+import { countedSeasons, seasonIds } from "../core/season-data.js";
+
 const airedEp = (x) => {
   if (x.u) return false; // listed, but not scheduled yet
   const d = Date.parse(x.d);
@@ -118,4 +120,44 @@ function fmtSeasons(set) {
   return out.join(", ");
 }
 
-export { airedEp, epDone, epProgress, epToggle, fmtSeasons, freezeSn, parseSeasons, seasonToggle };
+
+// Completing a show means its known seasons were watched. Keep personal
+// episode dates/ratings untouched and use the same aired-episode boundary
+// as the episode panel; a later release must not extend that boundary.
+function completedSeasonProgress(t, data = null) {
+  if (t.kind !== "tv" || t.wl || t.status !== "completed") return {};
+  const sel = new Set(t.sel instanceof Set ? t.sel : parseSeasons(t.seasons));
+  const sn = { ...t.sn }, eps = { ...t.eps };
+  const catalog = new Map((data?.seasons || []).map((s) => [s.n, s.eps || []]));
+  const listed = seasonIds(t.availableSeasons);
+  const known = seasonIds([...(listed.length ? listed : countedSeasons(t.ns)), ...catalog.keys(), ...(!listed.length && !t.ns && !catalog.size ? countedSeasons(t.manualCount) : [])]);
+  for (const n of known) {
+    const episodes = catalog.get(n);
+    const aired = episodes?.filter(airedEp);
+    // A future-only season is not watched just because it is announced.
+    if (episodes && !aired.length) continue;
+    sel.add(n);
+    if (aired?.length) {
+      const limit = Math.max(...aired.map((x) => x.e));
+      sn[n] = Math.max(sn[n] || 0, limit);
+      // Keep explicitly ticked episodes beyond a frozen season boundary.
+      const extra = (eps[n] || []).filter((e) => e > sn[n]);
+      if (extra.length) eps[n] = extra;
+      else delete eps[n];
+    }
+    // Without a catalogue, keep any frozen boundary; the Episodes panel
+    // freezes new season markers the first time it learns their lengths.
+  }
+  return { seasons: fmtSeasons(sel), sn, eps };
+}
+
+function resumeIncomplete(t) {
+  if (t.kind === "tv" && !t.wl && t.status === "completed") {
+    t.status = "watching";
+    t.ongoing = true;
+    t._completeSeasons = false;
+    t._autoSeasons = [];
+  }
+}
+
+export { completedSeasonProgress, resumeIncomplete, airedEp, epDone, epProgress, epToggle, fmtSeasons, freezeSn, parseSeasons, seasonToggle };

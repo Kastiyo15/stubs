@@ -18,9 +18,10 @@ import {
   fmtSeasons,
   freezeSn,
   parseSeasons,
+  resumeIncomplete,
   seasonToggle,
 } from "./progress.js";
-import { readForm } from "./review-editor.js";
+import { paintStatus, readForm } from "./review-editor.js";
 import { paintSeasons } from "./seasons.js";
 import { openDetail } from "./title-details.js";
 import { canBeWatchedOn, clearSeasonDates, datedInSeason, datesOf, episodeHistory, setDates } from "../core/episode-dates.js";
@@ -334,6 +335,7 @@ function epsCommit() {
   const t = epsT;
   if (!t) return;
   if (editor.draft && t === editor.draft) {
+    paintStatus();
     paintSeasons();
     return;
   }
@@ -367,7 +369,7 @@ function seasonDone(t, S) {
 function markSeason(S, how) {
   const before = new Set(S.eps.filter((x) => epDone(epsT, epsT.sel, S.n, x.e)).map((x) => x.e)), done = seasonDone(epsT, S);
   seasonToggle(epsT, S);
-  if (done) clearSeasonDates(epsT, S.n);
+  if (done) { resumeIncomplete(epsT); clearSeasonDates(epsT, S.n); }
   else if (how === "today") for (const x of S.eps) if (!before.has(x.e) && epDone(epsT, epsT.sel, S.n, x.e)) setDates(epsT, S.n, x.e, [today()]);
   if (epsCommit()===false && !editor.epsOpen) return;
   paintEps('[data-act="ep-season"][data-sn="' + S.n + '"]');
@@ -482,7 +484,9 @@ function handleEpisodes(t, a) {
   if (a === "ep-toggle" && epsT && editor.epsData && epsSel) {
     const S = editor.epsData.seasons.find((x) => x.n === epsSel.s);
     if (S) {
+      const wasDone = epDone(epsT, epsT.sel, S.n, epsSel.e);
       epToggle(epsT, S, epsSel.e);
+      if (wasDone) resumeIncomplete(epsT);
       setDates(epsT, S.n, epsSel.e, epDone(epsT, epsT.sel, S.n, epsSel.e) ? [today()] : []);
       if (epsCommit()===false && !editor.epsOpen) return;
       paintEps('[data-act="ep"][data-sn="' + S.n + '"][data-en="' + epsSel.e + '"]');

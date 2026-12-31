@@ -12,6 +12,7 @@ import { plusDays } from "../core/releases.js";
 import { appState } from "../core/state.js";
 import { loggedFrom } from "../core/viewing-context.js";
 import { canBeWatchedOn } from "../core/episode-dates.js";
+import { episodesOf } from "../services/episodes.js";
 import { saveEntry } from "../services/writes.js";
 import { openSheet } from "./review-editor.js";
 import { offerUndo } from "./undo.js";
@@ -71,7 +72,7 @@ export function openQuickLog(id) {
     const latest = entryById(id, true);
     if (!latest) { tool.close(); return toast("That title isn’t on your watchlist any more."); }
     const before = structuredClone(appState.store);
-    if (!saveEntry(loggedFrom(latest, { ...q, again }))) { get("error").textContent = "Couldn’t save. This browser’s storage may be full."; return; }
+    if (!saveEntry(loggedFrom(latest, { ...q, again }, episodesOf(latest)))) { get("error").textContent = "Couldn’t save. This browser’s storage may be full."; return; }
     tool.close();
     offerUndo(before, "Logged " + latest.title);
     render();

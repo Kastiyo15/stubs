@@ -1,7 +1,7 @@
 import { $ } from "../core/dom.js";
 import { countedSeasons, seasonIds, seasonInfo } from "../core/season-data.js";
 import { appState, editor } from "../core/state.js";
-import { fmtSeasons } from "./progress.js";
+import { completedSeasonProgress, fmtSeasons, parseSeasons } from "./progress.js";
 import { clearSeasonDates } from "../core/episode-dates.js";
 import { episodesOf } from "../services/episodes.js";
 import { omdb } from "../services/omdb.js";
@@ -39,9 +39,21 @@ async function refreshSeasons(t, skipTMDB = false) {
   } catch {}
 }
 
+function completeDraftSeasons(t, data) {
+  if (!t._completeSeasons || t.status !== "completed" || t.kind !== "tv" || t.wl) return;
+  // Re-evaluate automatically added marks if more metadata arrives before
+  // saving; keep marks the user had already selected themselves.
+  const base = new Set(t.sel);
+  for (const n of t._autoSeasons || []) base.delete(n);
+  Object.assign(t, completedSeasonProgress({ ...t, sel: base }, data ?? episodesOf(t)));
+  t.sel = parseSeasons(t.seasons);
+  t._autoSeasons = [...t.sel].filter((n) => !base.has(n));
+}
+
 function paintSeasons() {
   const box = $("#s-chips");
   if (!box || !editor.draft) return;
+  completeDraftSeasons(editor.draft);
   const known = knownSeasons(editor.draft),
     manual = !known.length;
   const ids = manual
@@ -99,4 +111,4 @@ function paintSeasons() {
   }
 }
 
-export { paintSeasons, refreshSeasons };
+export { completeDraftSeasons, paintSeasons, refreshSeasons };
