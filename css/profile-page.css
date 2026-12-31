@@ -47,7 +47,7 @@ html .pro-acts .more-menu > .btn { min-height: var(--ctl-sm); padding-block: 0; 
 .pro-posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; margin: 0; padding: 0; list-style: none; }
 .pro-posters.eight { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .pro-posters.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.pro-posters.fan { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pro-posters.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .pro-posters.dense { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .pro-posters li { min-width: 0; }
 .pro-poster { position: relative; display: block; aspect-ratio: 2/3; overflow: hidden; border-radius: var(--r-xs); background: linear-gradient(140deg, var(--surf-2), var(--bg)); box-shadow: 0 0 0 1px #ffffff1f; }
@@ -55,7 +55,7 @@ html .pro-acts .more-menu > .btn { min-height: var(--ctl-sm); padding-block: 0; 
 .pro-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pro-posters .title-open { border-radius: var(--r-xs); }
 .pro-posters .title-open:hover .pro-poster { box-shadow: 0 0 0 2px var(--accent); }
-.fan .pro-poster span { font-size: 0; }
+.five .pro-poster span { font-size: 0; }
 .pro-favs { display: flex; gap: 24px; }
 .pro-favs > div { flex: 1; min-width: 0; }
 .pro-favs > div:only-child { flex: 0 1 50%; }

@@ -93,7 +93,7 @@ export function profileOverview(v, s, opts = {}) {
   const picks = (kind) => rows(v.favourites).filter((t) => (t.kind === "tv") === (kind === "tv"));
   const favs = [["film", "Films"], ["tv", "Shows"]].filter(([k]) => picks(k).length).map(([k, label]) => "<div>" + posters(picks(k), open, null, " four") + '<p class="pro-under">' + label + "</p></div>").join("");
   const saved = rows(v.watchlist), both = rows(c?.watchlist), n = whole(c?.saved);
-  const watchlist = saved.length ? section("watchlist", "Watchlist", posters(saved.slice(0, 5), open, null, " fan") + (n && both[0] ? '<p class="pro-under">' + (n === 1 ? "<b>" + esc(text(both[0].title)) + "</b> is" : "<b>" + number(n) + " titles</b> are") + " on yours too</p>" : ""), tag("watchlist") + all("watchlist", whole(v.saved) || saved.length, "Whole watchlist")) : "";
+  const watchlist = saved.length ? section("watchlist", "Watchlist", posters(saved.slice(0, 5), open, null, " five") + (n && both[0] ? '<p class="pro-under">' + (n === 1 ? "<b>" + esc(text(both[0].title)) + "</b> is" : "<b>" + number(n) + " titles</b> are") + " on yours too</p>" : ""), tag("watchlist") + all("watchlist", whole(v.saved) || saved.length, "Whole watchlist")) : "";
   const lists = rows(v.lists).length ? section("lists", "Lists", listLinks(rows(v.lists).slice(0, 3), fixed ? null : opts.listHref), all("lists", rows(v.lists).length, "All lists")) : "";
   const recent = log.slice(0, 8), loved = rows(s?.loved);
   const main = (favs || opts.hint ? section("favourites", "Favourites", (favs && '<div class="pro-favs">' + favs + "</div>") + (opts.hint || ""), tag("favourites") + (opts.change || "")) : "") +
