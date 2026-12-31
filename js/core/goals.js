@@ -69,6 +69,23 @@ export function goalPace(g, range, done, now) {
     aWeek: state === "open" ? Math.max(1, Math.ceil((g.target - done) * 7 / Math.max(7, left))) : 0 };
 }
 
+// How a goal has gone so far: [share of the period gone, amount done], at up to 27 points.
+export function goalTrail(g, range, rows, lengths, now) {
+  const all = days(range.first, range.last) + 1, gone = Math.min(all, days(range.first, now) + 1);
+  if (gone < 1) return [];
+  const step = Math.max(1, Math.ceil(all / 26)), out = [[0, 0]];
+  for (let d = step; d < gone + step; d += step) {
+    const n = Math.min(d, gone), last = new Date(Date.parse(range.first) + (n - 1) * DAY).toISOString().slice(0, 10);
+    out.push([n / all, countGoal(g, { ...range, last }, rows, lengths).done]);
+  }
+  return out;
+}
+// What it takes to get there from the start, as [how many, "week" | "month" | "day"].
+export function goalRate(g, range) {
+  const all = days(range.first, range.last) + 1, week = (g.target * 7) / all;
+  return week > 7 ? [Math.ceil(week / 7), "day"] : week > 0.75 || g.span === "month" ? [Math.ceil(week), "week"] : [Math.ceil((g.target * 30.4) / all), "month"];
+}
+
 export const periodName = (of, now) => (of.length === 4 ? of : MONTHS[+of.slice(5) - 1] + (of.slice(0, 4) === now.slice(0, 4) ? "" : " " + of.slice(0, 4)));
 export function goalTitle(g, now) {
   if (g.count === "franchise") return "Finish " + (g.name || "a franchise");

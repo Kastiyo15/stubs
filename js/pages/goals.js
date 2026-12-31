@@ -1,13 +1,14 @@
 // The Goals tab in Stats, and the goals on Home.
 import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
-import { GENRES } from "../core/constants.js";
+import { GENRES, MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { today } from "../core/format.js";
 import { availableFranchises } from "../core/franchise-library.js";
 import { periodName } from "../core/goals.js";
-import { deleteGoal, goalViews, readGoals, saveGoal } from "../services/goals.js";
+import { deleteGoal, goalDetail, goalViews, readGoals, saveGoal } from "../services/goals.js";
 import { statNote } from "../stats/charts.js";
+import { aside, cap, h2, inWords, part, perMark, say, tab, words } from "../stats/kit.js";
 
 const num = (n) => n.toLocaleString("en-GB"), plural = (n, one, many = one + "s") => num(n) + " " + (n === 1 ? one : many);
 const good = (t) => '<span class="goal-ok">' + t + "</span>", late = (t) => '<span class="goal-late">' + t + "</span>";
@@ -30,13 +31,35 @@ function card(v, home) {
 }
 const cards = (views, home = false) => '<ul class="goals">' + views.map((v) => card(v, home)).join("") + "</ul>";
 
+/* ---------- the goal shown large ---------- */
+const TICKET = '<path d="M3 7.5 20.5 5l.5 3.5a2.5 2.5 0 0 0 .7 5L22 17 4.5 19.5 4 16a2.5 2.5 0 0 0-.7-5z"/>', TICKETS = 100;
+const changeButton = (v) => '<button type="button" class="sx-link" data-goal="edit" data-id="' + esc(v.g.id) + '" aria-label="' + esc("Change goal: " + v.title) + '">Change</button>';
+const nounOf = ({ count, genre }, n) => (count === "hour" ? (n === 1 ? "hour" : "hours") + (genre ? " of " + genre.toLowerCase() : "") : (genre ? genre.toLowerCase() + " " : "") + { film: "film", tv: "show", episode: "episode", franchise: "title" }[count] + (n === 1 ? "" : "s"));
+// The current goal that matters most now: one under way before one still to start.
+export const leadGoal = (views) => ["open", "waiting", "reached"].flatMap((s) => views.filter((v) => v.state === s)).sort((a, b) => (a.state === "open" && b.state === "open" ? (b.g.span === "year") - (a.g.span === "year") : 0))[0];
+function paceChart(v, d) {
+  const month = v.g.span === "month", most = Math.max(v.target, ...d.trail.map((x) => x[1])), y = (n) => (100 - (100 * n) / most).toFixed(1), x = (share) => (365 * share).toFixed(1);
+  const names = month ? ["1st", "8th", "15th", "22nd", "29th"].map((t, i) => '<span style="left:' + (100 * i * 7 / +d.range.last.slice(8)).toFixed(1) + '%">' + t + "</span>") : MONTHS.map((m, i) => '<span style="left:' + (100 * i / 12).toFixed(1) + '%">' + m.slice(0, 3) + "</span>");
+  const half = v.target / 2, marks = [v.target, ...(half % 1 ? [] : [half])];
+  return part("pace", '<div class="sx-head">' + h2("Your pace") + '<p class="sx-aside"><span class="sx-dash" aria-hidden="true"></span> An even pace to ' + num(v.target) + '</p></div><div class="sx-pace"' + (d.trail.length ? " data-draw" : "") + '><svg viewBox="0 0 365 100" preserveAspectRatio="none" aria-hidden="true">' + marks.map((n) => '<path class="rule" d="M0 ' + y(n) + 'H365"/>').join("") + '<path class="even" d="M0 100L365 ' + y(v.target) + '"/>' +
+    (d.trail.length > 1 ? '<polyline points="' + d.trail.map(([a, n]) => x(a) + "," + y(n)).join(" ") + '"/>' : "") + "</svg>" + marks.map((n) => '<b style="top:' + y(n) + '%">' + num(n) + "</b>").join("") + '</div><p class="sx-pace-names" aria-hidden="true">' + names.join("") + "</p>");
+}
+function leadPart(v) {
+  const d = goalDetail(v), waiting = v.state === "waiting", big = waiting ? v.target : v.done, each = perMark(v.target, TICKETS), full = Math.min(Math.floor(v.done / each), Math.ceil(v.target / each));
+  const rate = d && cap(inWords(d.rate[0])) + " a " + d.rate[1] + (d.rate[0] === 1 && d.rate[1] === "week" ? " gets you there." : " will get you there.");
+  const one = nounOf(v.g, 1), tickets = '<svg viewBox="0 0 24 24" class="on">' + TICKET + "</svg>", empty = '<svg viewBox="0 0 24 24">' + TICKET + "</svg>";
+  return part("goal", '<div class="sx-words"><div class="sx-head"><p class="sx-s sx-film">' + (d ? "Your goal for " + d.name : esc(v.title)) + "</p>" + changeButton(v) + '</div><h2 class="sx-count"><b class="sx-num">' + num(big) + "</b><span" + (waiting ? ' class="sx-xl">' : ' class="sx-m">of ' + num(v.target) + " ") + nounOf(v.g, v.target) + "</span></h2>" +
+    '<p class="sx-s">' + paceHtml(v) + (waiting && rate ? ". " + rate : "") + "</p>" + (v.g.again ? aside("Rewatches count.") : "") + (v.unknown ? aside(plural(v.unknown, "viewing") + " left out, with no length saved.") : "") + "</div>" +
+    '<div class="sx-words"><div class="sx-goal-tickets' + (Math.ceil(v.target / each) > 60 ? " many" : "") + '" data-wipe="right" role="progressbar" aria-label="' + esc(v.title) + '" aria-valuemin="0" aria-valuemax="' + v.target + '" aria-valuenow="' + Math.min(v.done, v.target) + '">' + tickets.repeat(full) + empty.repeat(Math.max(0, Math.ceil(v.target / each) - full)) + "</div>" +
+    say("<b>" + num(v.done) + " of " + num(v.target) + ".</b> " + (each > 1 ? "Each ticket is " + inWords(each) + " " + nounOf(v.g, each) + "." : v.g.franchise ? "A ticket fills in for each one you finish." : v.g.count === "hour" ? "A ticket fills in for each hour." : "A ticket fills in each time you " + (v.g.count === "tv" ? "finish a show." : "log " + (/^[aeiou]/.test(one) ? "an " : "a ") + one + "."))) + "</div>", "sx-two sx-goal") + (d ? paceChart(v, d) : "");
+}
+
 export function goalsHtml() {
-  const views = goalViews().reverse(), now = views.filter((v) => !v.over), past = views.filter((v) => v.over);
-  return (now.length ? cards(now) : '<div class="empty"><h3>' + (past.length ? "No current goals" : "No goals yet") + '</h3><p>Try 100 films this year, 30 episodes this month, or finishing a franchise.</p><button type="button" class="btn pri" data-goal="new">Set a goal</button></div>') +
-    (now.some((v) => v.at) ? '<p class="note">The gold line is where an even pace would have you today.</p>' : "") +
+  const views = goalViews().reverse(), now = views.filter((v) => !v.over), past = views.filter((v) => v.over), lead = leadGoal(now), others = now.filter((v) => v !== lead);
+  return tab("goals", (now.length ? (lead ? leadPart(lead) : "") : '<div class="empty"><h3>' + (past.length ? "No current goals" : "No goals yet") + '</h3><p>Try 100 films this year, 30 episodes this month, or finishing a franchise.</p><button type="button" class="btn pri" data-goal="new">Set a goal</button></div>') +
+    (others.length ? part("others", h2(lead ? "Your other goals" : "Your goals", "m") + cards(others) + (others.some((v) => v.at) ? aside("The gold line is where an even pace would have you today.") : "")) : "") +
     (past.length ? '<details class="goal-past"' + ($("#stats .goal-past")?.open ? " open" : "") + "><summary>Past goals · " + past.length + "</summary>" + cards(past) + "</details>" : "") +
-    '<details class="cloud-advanced"><summary>What counts</summary><p class="note">Goals count from the dates in your diary. A film counts once, even if you’d seen it before, unless you choose to count rewatches. A show counts when it’s finished, by the date on its entry. Episodes count when you’ve given them a date. Hours add up every viewing, and episodes need their list loaded on this device.</p></details>' +
-    '<p class="note">Only you see your goals. Doing it with friends? <a class="plink" href="#/friends/challenges">See challenges</a></p>';
+    part("about", '<div class="sx-words"><h3 class="sx-m">What counts</h3>' + say("Goals count from the dates in your diary. A film counts once unless you count rewatches. A show counts when it’s finished.") + aside("Episodes count when you’ve given them a date. Hours add up every viewing, and episodes need their list loaded on this device.") + '</div><div class="sx-words"><h3 class="sx-m">Doing it with friends?</h3>' + say('Only you see your goals. <a class="sx-link" href="#/friends/challenges">See challenges</a> to share one.') + "</div>", "sx-two"));
 }
 // Goals under way, for Home. Reached ones stay until the year or month is over.
 export function homeGoals() {

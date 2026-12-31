@@ -152,10 +152,6 @@ summary::after {
   transform-origin: left;
   animation: fillx var(--d3) var(--ease-out) backwards;
 }
-.col i {
-  transform-origin: bottom;
-  animation: filly var(--d3) var(--ease-out) backwards;
-}
 @keyframes fillx {
   from {
     clip-path: inset(0 100% 0 0);
@@ -190,7 +186,7 @@ summary::after {
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.disc-strip, .hscroll, .caststrip, .artstrip, .escroll, .eras, .stat-scroll) {
+  :is(.disc-strip, .hscroll, .caststrip, .artstrip, .escroll) {
     cursor: grab;
   }
 }
@@ -461,12 +457,7 @@ html:is([data-motion="reduced"], [data-motion="off"]) *::after {
   scroll-behavior: auto !important;
 }
 html:is([data-motion="reduced"], [data-motion="off"])
-  :is(
-    .poster-choice img,
-    .qa,
-    #stats .era:hover img,
-    #stats .person-line:hover .face
-  ) {
+  :is(.poster-choice img, .qa) {
   transform: none !important;
 }
 html[data-motion="reduced"] :is(button, .switch input, .toast, .scrim, .sheet) {
@@ -829,8 +820,7 @@ html[data-motion="full"] #s-chips [data-s] {
 .watch-confirm path {
   transform-origin: 12px 12px;
 }
-.match-badge,
-.stat-kpi b {
+.match-badge {
   font-variant-numeric: tabular-nums;
 }
 #my-pick .tonight-winner {
@@ -839,7 +829,7 @@ html[data-motion="full"] #s-chips [data-s] {
 }
 
 /* Stats own their viewport reveals. Do not restart the generic bar animations. */
-#stats :is(.bar i, .split i, .col i) {
+#stats :is(.bar i, .split i) {
   animation: none;
 }
 @property --sweep {
@@ -852,25 +842,9 @@ html[data-motion="full"] #s-chips [data-s] {
   inherits: false;
   initial-value: 0%;
 }
-.stat-ring {
-  background:
-    conic-gradient(transparent var(--sweep), var(--surf) 0),
-    conic-gradient(var(--film) var(--share), var(--tv) 0);
-}
 #stats .chart-active :is(.bar i, i),
 #stats .chart-active[data-country] {
   filter: brightness(1.18);
-}
-#stats
-  :is(
-    .rank-line,
-    .person-line,
-    .stat-heat button,
-    .stat-plot button,
-    .stat-line button
-  ).chart-active {
-  outline: 2px solid var(--film);
-  outline-offset: 1px;
 }
 .chart-tip {
   position: fixed;

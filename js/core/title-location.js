@@ -24,9 +24,11 @@ export function languageCode(value) {
   codes.set(code, language);
   return language;
 }
+// TMDB has its own code for Cantonese, which browsers don't know.
+const tmdbLanguages = { cn: "Cantonese" };
 export function languageName(value) {
   const code = languageCode(value);
-  return code ? displayName(code, "language") : "";
+  return Object.hasOwn(tmdbLanguages, code) ? tmdbLanguages[code] : code ? displayName(code, "language") : "";
 }
 // Merge the common TMDB, ISO and manually-entered aliases without changing
 // any saved tag. Unknown values remain unknown, never a guessed origin.

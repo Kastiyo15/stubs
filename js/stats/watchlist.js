@@ -1,33 +1,58 @@
 // The Watchlist tab in Stats.
-import { IMG, MONTHS } from "../core/constants.js";
+import { MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { scrollPage } from "../core/page-scroll.js";
 import { ui } from "../core/state.js";
 import { watchlistInsights } from "../core/viewing-log.js";
-import { statGrid, statMetrics, statMore, statNote, statPanel } from "./charts.js";
+import { aside, cap, h2, inDays, inWords, lines, more, num, part, perMark, poster, say, strip, tab, titleLines, words } from "./kit.js";
 
-export const hours = (m) => (m ? (m >= 60 ? Math.floor(m / 60).toLocaleString("en-GB") + "h " : "") + (m % 60) + "m" : "–");
+export const hours = (m) => (m ? (m >= 60 ? Math.floor(m / 60).toLocaleString("en-GB") + "h " : "") + (m % 60 || m < 60 ? (m % 60) + "m" : "") : "–").trim();
 export const ago = (n) => (n < 1 ? "today" : n === 1 ? "1 day" : n < 60 ? n + " days" : n < 730 ? Math.round(n / 30.4) + " months" : Math.floor(n / 365.25) + " years");
-const link = (key, value, name, n, max) => '<button type="button" class="rank-line" data-wait="' + key + '" data-v="' + esc(value) + '"><span>' + esc(name) + '</span><span class="bar"><i style="width:' + (100 * n) / max + '%"></i></span><b>' + n + "</b><small></small></button>";
 
+const TICKETS = 60;
+const LENGTHS = { short: ["Under 90 minutes", "s"], medium: ["90 minutes to 2 hours", "m"], long: ["Two hours or more", "l"] };
+function waitingPart(w) {
+  const rows = [...w.lengths.map(([, v, n]) => [...LENGTHS[v], n, 'data-wait="runtime" data-v="' + v + '"', ""]), ["No length yet", "m", w.untimed, "", " faint"], ["TV shows", "m", w.shows, "", " tv"]].filter((x) => x[2]);
+  const each = perMark(Math.max(0, ...rows.map((x) => x[2])), TICKETS), days = inDays(w.minutes);
+  const tickets = rows.map(([name, size, n, go, cls]) => { const inner = "<span>" + name + "</span><b>" + num(n) + '</b><span class="sx-tickets ' + size + cls + '" aria-hidden="true">' + "<i></i>".repeat(Math.ceil(n / each)) + "</span>"; return "<li>" + (go ? '<button type="button" ' + go + ">" + inner + "</button>" : "<div>" + inner + "</div>") + "</li>"; }).join("");
+  return part("waiting", '<div class="sx-words"><h2 class="sx-count"><b class="sx-num">' + num(w.titles) + '</b><span class="sx-l">' + (w.titles === 1 ? "title" : "titles") + " waiting for you</span></h2>" + (w.minutes ? '<p class="sx-s sx-film">' + hours(w.minutes) + " of film." + (days ? " That’s " + days + "." : "") + "</p>" : "") +
+    (each > 1 ? aside("One ticket for every " + inWords(each) + " titles.") : "") + "</div>" + (rows.length ? '<ol class="sx-queue" data-wipe="right">' + tickets + "</ol>" : ""), "sx-two sx-waiting");
+}
+export function flowHeadline(added, seen) {
+  if (!seen) return "Plenty in, none out.";
+  if (seen > added) return "More out than in.";
+  const each = Math.round(added / seen);
+  return added === seen ? "One in, one out." : each < 2 ? "More in than out." : cap(inWords(each)) + " in, one out.";
+}
+function flowPart(w) {
+  const sum = (k) => w.months.reduce((n, x) => n + x[k], 0), added = sum("added"), seen = sum("watched");
+  if (!added && !seen) return "";
+  const top = Math.max(1, ...w.months.map((x) => x.added)), down = Math.max(1, ...w.months.map((x) => x.watched)), scale = Math.max(top, down), name = (k) => MONTHS[+k.slice(5) - 1];
+  const busy = w.months.filter((x) => x.added || x.watched).length > 1, label = (n) => (busy && n ? "<small>" + num(n) + "</small>" : ""), bar = (n, most) => '<i class="sx-grow" style="height:' + (100 * n / most).toFixed(1) + '%"></i>';
+  const months = w.months.map((x, i) => "<li" + (i === 11 ? ' class="now"' : "") + ' data-tip title="' + name(x.k) + ": " + x.added + " added, " + x.watched + ' watched"><span class="in">' + label(x.added) + bar(x.added, top) + "</span><b>" + name(x.k).slice(0, 3) + '</b><span class="out">' + bar(x.watched, down) + label(x.watched) + "</span></li>").join("");
+  return part("flow", words(h2(flowHeadline(added, seen), "xl") + say("In the last 12 months you added <b class=\"sx-film\">" + num(added) + "</b> and watched <b class=\"sx-tv\">" + num(seen) + "</b>" + (added > seen ? ", so your watchlist is growing." : added < seen ? ", so your watchlist is shrinking." : ".") + (w.took === null ? "" : " The ones you do get to, you usually watch after <b>" + ago(w.took) + "</b>.")) +
+    aside("Titles you took off without watching aren’t counted." + (w.watched > seen ? " You’ve watched " + num(w.watched) + " from your watchlist since you started." : ""))) +
+    '<div class="sx-flow-side"><p class="sx-total"><b class="sx-film">' + num(added) + '</b> added</p><ol class="sx-flow" data-chart style="--up:' + (top / scale).toFixed(3) + ";--down:" + (down / scale).toFixed(3) + '">' + months + '</ol><p class="sx-total"><b class="sx-tv">' + num(seen) + "</b> watched</p></div>", "sx-two sx-flow-row");
+}
+function longestPart(w) {
+  if (!w.aged.length) return "";
+  const kind = (e) => (e.kind === "tv" ? "TV" : "Film") + (e.year ? ", " + e.year : ""), rows = w.aged.slice(0, 30);
+  return part("longest", words(h2("Still waiting") + say("These have been on the list longest. A typical title has waited <b>" + (w.wait ? ago(w.wait) : "less than a day") + "</b> so far.")) +
+    strip('<ol class="sx-longest">' + rows.slice(0, 5).map(({ e, days }) => '<li><button type="button" data-detail="' + esc(e.id) + '">' + poster(e, "w342") + "<b>" + cap(ago(days)) + "</b><strong>" + esc(e.title) + "</strong><small>" + kind(e) + "</small></button></li>").join("") + "</ol>", 0) +
+    more("Show more", rows.length > 5 ? titleLines(rows.slice(5).map(({ e, days }) => ({ e, note: kind(e), value: cap(ago(days)) }))) : ""));
+}
+function moodPart(w) {
+  if (!w.genres.length) return "";
+  const most = w.genres[0].n, go = (g) => 'data-wait="genres" data-v="' + esc(g.name) + '"';
+  return part("mood", h2("What you’re in the mood for") + '<ol class="sx-mood">' + w.genres.slice(0, 7).map((g) => '<li><button type="button" ' + go(g) + ' style="--s:' + (g.n / most).toFixed(3) + '"><span>' + esc(g.name) + '</span><span><i class="sx-grow" style="width:' + Math.max(5, 100 * g.n / most).toFixed(1) + '%"></i><b>' + num(g.n) + "</b></span></button></li>").join("") + "</ol>" +
+    more("View all " + w.genres.length + " genres", w.genres.length > 7 ? lines(w.genres.slice(7).map((g) => ({ attrs: go(g), name: g.name, share: g.n / most, n: g.n }))) : ""));
+}
 export function statWatchlist() {
   const w = watchlistInsights(raw().filter((e) => ui.skind === "all" || e.kind === ui.skind));
   if (!w.titles && !w.watched) return '<div class="empty"><h3>Nothing to show yet</h3><p>Add titles to your watchlist to see how long they wait and what gets watched.</p></div>';
-  const sum = (k) => w.months.reduce((n, x) => n + x[k], 0), added = sum("added"), seen = sum("watched"), top = Math.max(1, ...w.months.flatMap((x) => [x.added, x.watched]));
-  const name = (k) => MONTHS[+k.slice(5) - 1].slice(0, 3), bar = (n, kind) => '<i class="' + kind + '" style="height:' + (n ? Math.max(4, (n / top) * 100) : 2) + '%"></i>';
-  const chart = '<div class="stat-scroll"><div class="stat-pairs" role="img" aria-label="' + esc(w.months.map((x) => name(x.k) + ": " + x.added + " added, " + x.watched + " watched").join("; ")) + '">' +
-    w.months.map((x) => '<div><span>' + bar(x.added, "added") + bar(x.watched, "seen") + "</span><em>" + x.added + " / " + x.watched + "</em><small>" + name(x.k) + "</small></div>").join("") + '</div></div><div class="legend"><span class="wait-added">Added</span><span class="wait-seen">Watched</span></div>';
-  return statMetrics([["Waiting", w.titles, w.films + (w.films === 1 ? " film, " : " films, ") + w.shows + (w.shows === 1 ? " show" : " shows"), 0],
-    ["Film time waiting", hours(w.minutes), w.untimed ? w.untimed + " without a length" : "Films only", 4],
-    ["Typical wait so far", w.wait === null ? "–" : ago(w.wait), "Since you added them", 1],
-    ["Watched from it", w.watched, w.took === null ? "Titles logged after adding" : "Usually after " + ago(w.took), 2]]) +
-    (added || seen ? statNote("In the last 12 months you added " + added + " and watched " + seen + (added > seen ? ", so your watchlist is growing." : added < seen ? ", so your watchlist is shrinking." : ".")) : "") +
-    statGrid(statPanel("Added and watched", chart + statNote("Titles you took off without watching aren’t counted."), true) +
-      statPanel("Waiting longest", w.aged.length ? statMore(w.aged.slice(0, 30).map(({ e, days }) => '<button type="button" class="stat-pair" data-detail="' + esc(e.id) + '">' + (e.po ? '<img alt="" loading="lazy" src="' + IMG + "w92" + e.po + '">' : "") + "<span><b>" + esc(e.title) + "</b><small>" + (e.kind === "tv" ? "TV" : "Film") + (e.year ? " · " + e.year : "") + "</small></span><strong>" + ago(days) + "</strong></button>"), 5, "titles", "Show more") : statNote("Nothing waiting.")) +
-      statPanel("Genres waiting", w.genres.length ? statMore(w.genres.map((g) => link("genres", g.name, g.name, g.n, w.genres[0].n)), 7, "genres") : statNote("No genres saved yet.")) +
-      (w.films - w.untimed ? statPanel("Films by length", w.lengths.map(([label, v, n]) => link("runtime", v, label, n, Math.max(1, ...w.lengths.map((x) => x[2])))).join("")) : ""));
+  return tab("watchlist", waitingPart(w) + flowPart(w) + longestPart(w) + moodPart(w));
 }
 // Opens the watchlist filtered to one bar.
 export function openWaiting(key, value) {

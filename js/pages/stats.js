@@ -13,10 +13,11 @@ import { statOverview } from "../stats/overview.js";
 import { bindPeople, faceObserver, statPeople } from "../stats/people.js";
 import { bindCompare, statRatings } from "../stats/ratings.js";
 import { statTaste } from "../stats/taste.js";
-import { loadLengths, statTV } from "../stats/television.js";
+import { loadLengths, openShowsWith, statTV } from "../stats/television.js";
 import { summaryHash } from "../core/routes.js";
 import { renderSummary } from "../stats/year-review.js";
 import { openWaiting, statWatchlist } from "../stats/watchlist.js";
+import { settleStrips } from "../stats/kit.js";
 import { dayEvents, episodeViewings } from "../core/viewing-log.js";
 import { episodesOf } from "../services/episodes.js";
 
@@ -52,7 +53,7 @@ function bindAdvanced(el, ctx) {
   faceObserver?.disconnect();
   if (statSection === "People") bindPeople(ctx.u);
   if (statSection !== "Taste") return;
-  const map = el.querySelector(".world-map");
+  const map = el.querySelector(".sx-map");
   if (!map) return;
   const readout = $("#map-readout"),
     defaultText = readout.textContent;
@@ -83,9 +84,7 @@ function renderStats(entering = false) {
     const held = el.contains(document.activeElement) && (document.activeElement.dataset.stat || document.activeElement.id);
     el.innerHTML = statToolbar(typeSelect) + statWatchlist();
     wireType(el);
-    // Narrow screens start at the latest month.
-    const months = el.querySelector(".stat-pairs")?.parentElement;
-    if (months) months.scrollLeft = months.scrollWidth;
+    settleStrips(el);
     if (held) el.querySelector(held === "stat-type" ? "#stat-type" : '[data-stat="Watchlist"]').focus({ preventScroll: true });
     afterStats(el, statSection, positions);
     return;
@@ -156,6 +155,7 @@ function renderStats(entering = false) {
       preventScroll: true,
     });
   if (statSection === "Ratings") bindCompare(rated);
+  settleStrips(el);
   bindAdvanced(el, ctx);
   afterStats(el, statSection, positions);
   if (statSection === "Overview") observeCatalogueArtwork(el);
@@ -176,6 +176,7 @@ function handleStatistics(t, a) {
   }
   if (t.dataset.wait) return openWaiting(t.dataset.wait, t.dataset.v);
   if (t.dataset.lengths) return void loadLengths(renderStats);
+  if (t.dataset.tvStatus) return openShowsWith(t.dataset.tvStatus);
   if (t.dataset.dayLog) return openDayLog(t.dataset.dayLog);
   if (t.dataset.stat) {
     if (t.dataset.stat === statSection) return;

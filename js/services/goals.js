@@ -3,7 +3,7 @@
 import { availableFranchises } from "../core/franchise-library.js";
 import { franchiseProgressFor } from "../core/franchise-model.js";
 import { today } from "../core/format.js";
-import { countGoal, goalOver, goalPace, goalRange, goalTitle, normGoals, periodName } from "../core/goals.js";
+import { countGoal, goalOver, goalPace, goalRange, goalRate, goalTitle, goalTrail, normGoals, periodName } from "../core/goals.js";
 import { raw } from "../core/library.js";
 import { readPreference, writePreference } from "../core/preference-store.js";
 import { episodesOf } from "./episodes.js";
@@ -17,6 +17,13 @@ function write(list) {
 }
 export const saveGoal = (goal) => write(normGoals([...readGoals().filter((g) => g.id !== goal.id), goal]));
 export const deleteGoal = (id) => write(readGoals().filter((g) => g.id !== id));
+
+// The extra detail behind the goal shown large in Stats.
+export function goalDetail(v, now = today()) {
+  if (v.g.count === "franchise") return null;
+  const range = goalRange(v.g, now);
+  return { range, name: periodName(range.of, now), rate: goalRate(v.g, range), trail: goalTrail(v.g, range, raw(), episodesOf, now) };
+}
 
 // Everything a card shows, for goals that share one look through the library.
 export function goalViews(goals = readGoals(), now = today()) {

@@ -3,9 +3,9 @@ import { RM } from "../core/motion.js";
 import { countTo, numericLabel, tween, visible } from "../core/feedback.js";
 
 const history = new Map();
-const GROUPS = ".stat-kpi,.panel,.ov-lead";
-const ranked = ".rank-line,.person-line";
-const bars = ".bar > i,.split > i,.col > i,.era > i";
+const GROUPS = ".sx-part,.panel,.ov-lead";
+const ranked = "[data-row]";
+const bars = ".split > i";
 let observer, tip, anchor, activeSection, nativeTitle;
 
 function rowKey(row) {
@@ -13,9 +13,7 @@ function rowKey(row) {
 }
 
 function describe(group, index) {
-  const heading =
-    group.querySelector("h3")?.textContent || group.querySelector("span")?.textContent;
-  return group.classList.contains("stat-kpi") ? "kpi:" + heading : heading || String(index);
+  return group.dataset.part || group.querySelector("h2,h3,span")?.textContent || String(index);
 }
 
 // Capture only visible rankings before a same-section change. A tab switch
@@ -30,7 +28,7 @@ export function beforeStats(root, section, entering = false) {
     for (const row of root.querySelectorAll(ranked)) {
       if (visible(row))
         positions.set(
-          describe(row.closest(".panel")) + rowKey(row),
+          describe(row.closest(GROUPS)) + rowKey(row),
           row.getBoundingClientRect().top,
         );
     }
@@ -95,8 +93,8 @@ export function afterStats(root, section, positions) {
         change(target, id, n, (from) => countTo(node, from ?? 0, "--stats-time", "--stats-ease"));
     }
 
-    counter(group.querySelector(":scope > b,.ov-num"), "count", group);
-    const ring = owned(".stat-ring")[0];
+    counter(group.querySelector(".ov-num,.sx-num"), "count", group);
+    const ring = owned(".sx-ring")[0];
     if (ring) {
       counter(ring.querySelector("b"), "ring-count", ring);
       const share = ring.style.getPropertyValue("--share");
@@ -114,62 +112,25 @@ export function afterStats(root, section, positions) {
         tween(row, [{ translate: "0 " + dy + "px" }, { translate: "0 0" }], "--card-time");
     }
     owned(bars).forEach((bar, i) => {
-      const rank = bar.closest(".rank-line");
-      const id = rank ? "rank:" + rowKey(rank) : "bar:" + i;
-      const axis = bar.style.height ? "height" : "width";
-      const size = bar.style[axis];
-      if (!size) return;
-      const host = bar.closest(".col,.era,.bar,.split");
-      const chart = host.closest(".cols,.eras") || host;
-      const delay = chart.matches(".cols,.eras")
-        ? Math.min([...chart.children].indexOf(host) * 28, 210)
-        : 0;
-      change(chart, id, size, (start) => {
-        if (bar.classList.contains("z")) return;
-        play(
-          bar,
-          [{ [axis]: start || "0" + (size.endsWith("%") ? "%" : "px") }, { [axis]: size }],
-          delay,
-        );
-      });
-      if (host.matches(".col,.era")) counter(host.querySelector("em,b"), "label:" + i, chart);
-      if (rank) counter(rank.querySelector("b"), "rank-count:" + rowKey(rank), host);
+      const size = bar.style.width, host = bar.closest(".split");
+      change(host, "split:" + i, size, (start) => play(bar, [{ width: start || "0%" }, { width: size }]));
     });
-
-    for (const line of owned(".stat-line")) {
-      const points = line.querySelector("polyline")?.getAttribute("points");
-      if (!points) continue;
-      change(line, "path", points, () => {
-        play(line.querySelector("svg"), [
-          { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0 0 0)" },
-        ]);
-        const buttons = [...line.querySelectorAll("button")];
-        for (const [i, dot] of buttons.entries())
-          play(dot, [{ opacity: 0 }, { opacity: 1 }], Math.min(i * 70, 350));
-      });
-    }
-
-    for (const [i, map] of owned(".stat-heat,.world-map,.stat-plot").entries()) {
-      const signature = [...map.querySelectorAll("[data-country],button:not(:disabled)")]
-        .map(
-          (n) =>
-            (n.getAttribute("title") || n.querySelector("title")?.textContent || n.textContent) +
-            "|" +
-            n.getAttribute("class") +
-            "|" +
-            n.getAttribute("style"),
-        )
-        .join("|");
-      change(map, "map:" + i, signature, () => {
-        if (map.matches(".world-map")) play(map, [{ opacity: 0.45 }, { opacity: 1 }]);
-        else
-          play(map, [
-            {
-              clipPath: map.matches(".stat-heat") ? "inset(0 100% 0 0)" : "inset(100% 0 0 0)",
-            },
-            { clipPath: "inset(0 0 0 0)" },
-          ]);
+    // Bars grow from their base. Those in one chart follow each other.
+    owned(".sx-grow").forEach((bar, i) => {
+      const axis = bar.style.height ? "height" : "width", size = bar.style[axis], chart = bar.closest("[data-chart]"), row = bar.closest("[data-row]");
+      if (!size || size === "0px") return;
+      const place = chart ? [...chart.querySelectorAll(".sx-grow")].indexOf(bar) : 0;
+      change(chart || bar.closest("li") || bar, row ? "row:" + rowKey(row) : "bar:" + i, size, (start) =>
+        play(bar, [{ [axis]: start || "0px" }, { [axis]: size }], Math.min(place * 28, 330)));
+    });
+    // Lines are drawn from left to right, and blocks of marks are uncovered.
+    for (const [i, chart] of owned("[data-draw],[data-wipe],[data-fade]").entries()) {
+      const signature = [...chart.querySelectorAll("polyline")].map((n) => n.getAttribute("points")).join() || chart.textContent + chart.querySelectorAll("*").length;
+      change(chart, "chart:" + i, signature, () => {
+        if ("fade" in chart.dataset) return play(chart, [{ opacity: 0.45 }, { opacity: 1 }]);
+        const up = chart.dataset.wipe === "up", target = "draw" in chart.dataset ? chart.querySelector("svg") : chart;
+        play(target, [{ clipPath: up ? "inset(100% -20px -40px -20px)" : "inset(-20px 100% -20px -20px)" }, { clipPath: "inset(-20px -20px -40px -20px)" }]);
+        if (target !== chart) for (const [n, dot] of [...chart.querySelectorAll("button")].entries()) play(dot, [{ opacity: 0 }, { opacity: 1 }], Math.min(n * 40, 400));
       });
     }
   }
@@ -189,24 +150,12 @@ function bindTips(root) {
   tip = document.createElement("div");
   tip.className = "chart-tip";
   tip.setAttribute("aria-hidden", "true");
-  const selectors =
-    ".col,.rank-line,.row,.era,.stat-line button,.stat-heat button,.stat-plot button,.world-map [data-country]";
+  const selectors = "[data-tip],.sx-map [data-country]";
   function show(event) {
     const item = event.target.closest?.(selectors);
     if (!item || item === anchor || !root.contains(item) || event.pointerType === "touch") return;
     hideTip();
     let text = item.getAttribute("title") || item.querySelector("title")?.textContent;
-    if (item.matches(".col"))
-      text =
-        item.querySelector("small").textContent +
-        " · " +
-        (item.querySelector("em")?.textContent || "0");
-    if (item.closest(".stat-line")) text += " · " + item.textContent + " ★";
-    if (!text)
-      text = [...item.children]
-        .map((n) => n.textContent.trim())
-        .filter(Boolean)
-        .join(" · ");
     if (!text) return;
     nativeTitle = item.getAttribute("title");
     if (nativeTitle) item.removeAttribute("title");
@@ -237,7 +186,7 @@ function bindTips(root) {
     "toggle",
     (event) => {
       const box = event.target;
-      if (!box.matches("details.stat-more") || !box.open || RM.matches) return;
+      if (!box.matches("details.sx-more") || !box.open || RM.matches) return;
       for (const [i, node] of [...box.querySelectorAll(ranked)].slice(0, 8).entries())
         tween(
           node,
