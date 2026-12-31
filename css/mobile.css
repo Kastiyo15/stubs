@@ -782,30 +782,27 @@
     padding: 10px 0 20px;
   }
 
-  /* A title's buttons share one line. */
-  .actions.one-line,
-  .actions.one-line > div {
+  /* A title's buttons share one line. The two groups dissolve into it, because
+     Safari sized them without their fixed-width button and let it overlap. */
+  .actions.one-line {
     flex-wrap: nowrap;
   }
   .actions.one-line > div {
-    margin: 0;
-    flex: 0 1 auto;
-  }
-  .actions.one-line > .grp {
-    flex: 1 1 auto;
+    display: contents;
   }
   .actions.one-line .btn {
     flex: 1 1 auto;
+    min-width: 0;
     padding-inline: 8px;
     white-space: nowrap;
   }
   .actions.one-line .btn[data-act="d-fav"] {
-    flex: 0 0 44px;
+    flex: none;
+    width: 44px;
     padding: 0;
   }
   @media (max-width: 380px) {
-    .actions.one-line,
-    .actions.one-line > div {
+    .actions.one-line {
       gap: 6px;
     }
     .actions.one-line .btn {

@@ -55,3 +55,10 @@ test("A closed filter section says what is in it, or what is chosen", () => {
   assert.equal(sectionNote([["genres", "Genre"], ["release", "Release year"], ["cast", "Actor"]], new Map([["genres", "Drama"], ["cast", "Ann"]])), "Genre: Drama · Actor: Ann");
   assert.equal(sectionNote([["genres", "Genre"], ["release", "Release year"]], new Map()), "Genre, release year");
 });
+
+// Safari sized the nested groups without their fixed-width button, so it overlapped the next one.
+test("A title's buttons sit directly in one row on phones", async () => {
+  const css = await (await import("node:fs/promises")).readFile(new URL("../css/mobile.css", import.meta.url), "utf8");
+  assert.match(css, /\.actions\.one-line > div \{\s*display: contents;/);
+  assert.match(css, /\.actions\.one-line \.btn\[data-act="d-fav"\] \{\s*flex: none;\s*width: 44px;/);
+});

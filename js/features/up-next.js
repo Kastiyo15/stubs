@@ -15,10 +15,13 @@ const about = (e) => (e.kind === "tv" ? "TV" + (e.ns ? " · " + e.ns + (e.ns ===
 export function paintUpNext(rows) {
   const el = $("#upnext"), queue = queueOf(rows);
   if (!rows.length) { el.innerHTML = ""; return queue; }
-  const at = el.querySelector(".upnext-row")?.scrollLeft || 0, films = queue.reduce((n, e) => n + (e.kind === "film" ? e.runtime : 0), 0), wide = queue.length > 1;
-  el.innerHTML = '<div class="upnext-head"><h2>Up next</h2>' + (queue.length ? "<small>" + queue.length + (wide ? " titles" : " title") + (films ? " · " + length(films) + (queue.every((e) => e.kind === "film") ? "" : " of films") : "") + "</small>" : "<small>Put a few titles in the order you want to watch them.</small>") +
-    '<button type="button" class="btn sm" data-upnext="order">' + (queue.length ? "Change order" : "Choose titles") + "</button></div>" +
-    (queue.length ? '<ol class="upnext-row">' + queue.map((e, i) => '<li class="panel"><button type="button" class="upnext-main" data-detail="' + esc(e.id) + '"><span class="upnext-art"' + (e.bd || e.po ? " style=\"--img:url('" + IMG + (e.bd ? "w300" + e.bd : "w342" + e.po) + "')\"" : "") + "><b>" + (i + 1) + '</b></span><span class="upnext-t">' + esc(e.title) + "</span><small>" + esc(about(e)) + '</small></button><button type="button" class="btn sm' + (i ? "" : " pri") + '" data-upnext="log" data-id="' + esc(e.id) + '" aria-label="' + esc("Log " + e.title) + '">Log it</button></li>').join("") + "</ol>" : "");
+  if (!queue.length) {
+    el.innerHTML = '<button type="button" class="upnext-start" data-upnext="order"><span class="upnext-ic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 5v2M4 11v2M4 17v2"/></svg></span><span class="upnext-copy"><b>Up next</b><small>Choose what to watch first</small></span></button>';
+    return queue;
+  }
+  const at = el.querySelector(".upnext-row")?.scrollLeft || 0, films = queue.reduce((n, e) => n + (e.kind === "film" ? e.runtime : 0), 0);
+  el.innerHTML = '<div class="upnext-head"><h2>Up next</h2><small>' + queue.length + (queue.length > 1 ? " titles" : " title") + (films ? " · " + length(films) + (queue.every((e) => e.kind === "film") ? "" : " of films") : "") + '</small><button type="button" class="part-link" data-upnext="order">Change order</button></div>' +
+    '<ol class="upnext-row">' + queue.map((e, i) => '<li class="panel"><button type="button" class="upnext-main" data-detail="' + esc(e.id) + '"><span class="upnext-art"' + (e.bd || e.po ? " style=\"--img:url('" + IMG + (e.bd ? "w300" + e.bd : "w342" + e.po) + "')\"" : "") + "><b>" + (i + 1) + '</b></span><span class="upnext-t">' + esc(e.title) + "</span><small>" + esc(about(e)) + '</small></button><button type="button" class="btn sm' + (i ? "" : " pri") + '" data-upnext="log" data-id="' + esc(e.id) + '" aria-label="' + esc("Log " + e.title) + '">Log it</button></li>').join("") + "</ol>";
   if (at) el.querySelector(".upnext-row")?.scrollTo({ left: at, behavior: "instant" });
   return queue;
 }

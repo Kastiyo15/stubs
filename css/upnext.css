@@ -1,10 +1,16 @@
 /* Up next, quick log, and where and with whom */
 #upnext { margin: 0 0 22px; }
 #upnext:empty { display: none; }
-.upnext-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
-.upnext-head h2 { margin: 0; font: var(--section-head); }
-.upnext-head small { color: var(--mute); font-size: 14px; }
-.upnext-head .btn { margin-left: auto; }
+.upnext-start { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 440px; min-height: 64px; padding: 10px 18px 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); color: var(--ink); text-align: left; }
+.upnext-start::after { content: ""; flex: none; width: 9px; height: 9px; border: solid var(--mute); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.upnext-ic { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.upnext-copy { flex: 1; min-width: 0; }
+.upnext-copy b { display: block; font: 700 16px/1.25 var(--body); }
+.upnext-copy small { color: var(--mute); font-size: 14px; }
+@media (max-width: 640px) { .upnext-start { max-width: none; } }
+.upnext-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.upnext-head h2 { flex: none; margin: 0; font: var(--section-head); }
+.upnext-head small { flex: 1; min-width: 0; overflow: hidden; color: var(--mute); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .upnext-row { display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 12px; margin: 0; padding: 2px 2px 10px; overflow-x: auto; overscroll-behavior-x: contain; list-style: none; }
 .upnext-row > li { display: flex; flex-direction: column; margin: 0; padding: 0 0 12px; overflow: hidden; }
 .upnext-main { display: block; flex: 1; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
