@@ -2,7 +2,8 @@
 -- works with or without CLD-3C (shared film lookups), SOC-1A (profiles),
 -- SOC-1B (friends), SOC-1C (activity), SOC-2A (compare), SOC-2B
 -- (recommendations), SOC-2C (shared watchlists), SOC-2D (likes and comments) and
--- SOC-2E (challenges) and PRO-1 (profile pages), and checks those too.
+-- SOC-2E (challenges) and PRO-1 and PRO-2 (the new profile and Friends pages),
+-- and checks those too.
 -- Checks that accounts can't read or change each other's data. It creates two
 -- made-up accounts, tries every route between them and undoes it all, so your
 -- own data is never touched. Success = every row in the result says PASS.
@@ -28,6 +29,11 @@ begin
     nothing := '[][][][][]'; shown := 5;
     activity := activity || ' || (public.stubs_person_titles($1, ''diary'') -> ''rows'')::text || (public.stubs_person_titles($1, ''titles'') -> ''rows'')::text || coalesce(public.stubs_person_stats($1)::text, '''')';
   end if;
+  -- With PRO-2, so does the new Friends page.
+  if to_regprocedure('public.stubs_friends_activity(jsonb, jsonb, jsonb)') is not null then
+    nothing := nothing || '[]'; shown := shown + 1;
+    activity := activity || ' || (public.stubs_friends_activity() -> ''items'')::text';
+  end if;
   select array_agg(c.relname::text order by c.relname) into tables from pg_class c
     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname like 'stubs\_%' and c.relname not in ('stubs_invites', 'stubs_friends', 'stubs_blocks', 'stubs_social_usage', 'stubs_recommendations', 'stubs_group_lists', 'stubs_group_members', 'stubs_group_items', 'stubs_review_likes', 'stubs_review_comments', 'stubs_review_closed', 'stubs_challenges', 'stubs_challenge_members') and c.relname not like 'stubs\_film\_%';
   -- Nobody using the app may touch these at all, not even their own rows.
@@ -48,7 +54,7 @@ begin
       and (has_function_privilege('anon', p.oid, 'execute')
         or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_delete_profile', 'stubs_preview_profile',
           'stubs_find_people', 'stubs_my_people', 'stubs_request_count', 'stubs_view_person', 'stubs_connect',
-          'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more', 'stubs_compare', 'stubs_person_stats', 'stubs_person_titles',
+          'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more', 'stubs_compare', 'stubs_person_stats', 'stubs_person_titles', 'stubs_friends_activity', 'stubs_friends_glance',
           'stubs_recommend', 'stubs_recommended_to', 'stubs_my_recommendations', 'stubs_answer_recommendation',
           'stubs_my_group_lists', 'stubs_group_list', 'stubs_group_save', 'stubs_group_act', 'stubs_group_item',
           'stubs_review_marks', 'stubs_review_thread', 'stubs_review_act', 'stubs_review_comment', 'stubs_review_uncomment', 'stubs_review_news', 'stubs_my_remarks',
@@ -345,6 +351,7 @@ begin
       || case when to_regprocedure('public.stubs_save_profile(jsonb)') is null then '{}'::text[] else array['select public.stubs_save_profile(''{}'')', 'select public.stubs_preview_profile(true)', 'select public.stubs_delete_profile()'] end
       || case when to_regprocedure('public.stubs_connect(uuid, text)') is null then '{}'::text[] else array['select public.stubs_find_people(''check'')', 'select public.stubs_my_people()', 'select public.stubs_request_count()', 'select public.stubs_view_person(null)', 'select public.stubs_connect(null, ''ask'')'] end
       || case when to_regprocedure('public.stubs_person_stats(uuid, boolean)') is null then '{}'::text[] else array['select public.stubs_person_stats(null)', 'select public.stubs_person_titles(null, ''diary'')'] end
+      || case when to_regprocedure('public.stubs_friends_glance()') is null then '{}'::text[] else array['select public.stubs_friends_activity()', 'select public.stubs_friends_glance()'] end
       || case when to_regprocedure('public.stubs_friend_feed(jsonb, jsonb)') is null then '{}'::text[] else array['select public.stubs_friend_feed()', 'select public.stubs_title_friends(''film'', 1)', 'select public.stubs_person_more(null, ''activity'', null)'] end
       || case when to_regprocedure('public.stubs_compare(uuid, integer)') is null then '{}'::text[] else array['select public.stubs_compare(null)'] end
       || case when to_regprocedure('public.stubs_recommend(uuid[], jsonb, text)') is null then '{}'::text[] else array['select public.stubs_recommend(null, null)', 'select public.stubs_recommended_to(null, null)', 'select public.stubs_my_recommendations()', 'select public.stubs_answer_recommendation(null)'] end

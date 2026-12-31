@@ -34,10 +34,10 @@ const bar = (done, goal, label) => '<progress class="collection-progress" max="'
 const reached = (done, goal) => done + " of " + goal + (done >= goal ? " · done" : "");
 
 /* ---------- on the Friends page ---------- */
-export const raceInviteCard = (c) => waitCard({ label: "Challenge from " + esc(c.person.name), face: avatar(c.person), title: "<b>" + esc(c.name) + "</b>", sub: rulesText(c),
+export const raceInviteCard = (c) => waitCard({ label: "<b>" + esc(c.person.name) + "</b> invited you to a challenge", face: avatar(c.person, "line"), title: "<b>" + esc(c.name) + "</b>", sub: rulesText(c),
   note: "Everyone in it sees your name, photo and how many of your titles count, even if you don’t share activity. Never which titles.", acts: button("join", c.id, "Join", c.name, " pri") + button("decline", c.id, "Decline", c.name) });
 const byScore = (people) => people.filter((p) => p.role !== "invited").sort((a, b) => b.done - a.done);
-export const racesHtml = (joined, look = "") => (joined.length ? '<ul class="race-cards' + look + '">' + joined.map((c) => '<li><button type="button" class="panel race-card" data-race="open" data-id="' + esc(c.id) + '"><span class="race-top"><b>' + esc(c.name) + "</b><small>" + timeLeft(c) + '</small></span><small>' + rulesText(c) + "</small>" +
+export const racesHtml = (joined) => (joined.length ? '<ul class="race-cards">' + joined.map((c) => '<li><button type="button" class="race-card" data-race="open" data-id="' + esc(c.id) + '"><span class="race-top"><b>' + esc(c.name) + "</b><small>" + timeLeft(c) + '</small></span><small>' + rulesText(c) + "</small>" +
   (c.together ? '<span class="race-line">' + bar(c.total, c.goal, "Shared progress") + "<small>" + reached(c.total, c.goal) + "</small></span>"
     : byScore(c.people).slice(0, 3).map((p) => '<span class="race-line">' + avatar(p, "small") + bar(p.done, c.goal, (p.me ? "Your" : p.name + "’s") + " progress") + "<small>" + reached(p.done, c.goal) + "</small></span>").join("")) + "</button></li>").join("") + "</ul>"
   : '<p class="hint">Set a goal with friends, such as 10 horror films in October. It counts from each person’s diary.</p>');

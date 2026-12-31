@@ -1,14 +1,11 @@
 // Likes and comments on reviews. The buttons start empty and appear once the account
 // says the review can be liked, so older projects and lost connections show nothing.
 import { popup, tool } from "../components/dialog.js";
-import { waitCard } from "../components/page-hero.js";
 import { avatar, reviewText, starsHtml, titleRow } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
-import { IMG } from "../core/constants.js";
 import { esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { seenCheck } from "../core/title-identity.js";
-import { safeImg } from "../core/validation.js";
 import { openPerson } from "../pages/friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { actOnReview, deleteComment, readMarks, readThread, sendComment } from "../services/friends.js";
@@ -64,11 +61,6 @@ async function like(b, person, id, liked) {
   catch (e) { toast(e.message); return false; }
   finally { if (b.isConnected) b.disabled = false; }
 }
-
-/* ---------- new on your reviews, on the Friends page ---------- */
-export const newsCard = (n) => waitCard({ label: "On your review", face: safeImg(n.po) ? '<img alt="" loading="lazy" src="' + IMG + "w92" + safeImg(n.po) + '">' : '<span class="noposter" aria-hidden="true"></span>', title: "<b>" + esc(n.title) + "</b>",
-  sub: esc([n.likes.length ? names(n.likes) + " liked it." : "", n.comments.length ? names(n.comments) + " commented." : ""].filter(Boolean).join(" ")),
-  acts: '<button type="button" class="btn sm pri" data-news="open" data-id="' + esc(n.id) + '" aria-label="' + esc("View: " + n.title) + '">View</button><button type="button" class="btn sm" data-news="seen" data-id="' + esc(n.id) + '" data-at="' + esc(n.at) + '" aria-label="' + esc("Mark as read: " + n.title) + '">Mark as read</button>' });
 
 /* ---------- one review and its comments ---------- */
 export async function openThread(person, id) {

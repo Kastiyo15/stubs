@@ -1,0 +1,161 @@
+/* The Friends page: short rows of activity with small parts beside them. It uses
+   the same quiet headings and columns as a person's page (profile-page.css). */
+.fr-cols { grid-template-columns: minmax(0, 1fr) 330px 330px; }
+.fr-people { grid-template-columns: minmax(0, 1fr) 330px; }
+.avatar.line { width: 38px; height: 38px; font-size: 16px; }
+.avatar.strip { width: 52px; height: 52px; font-size: 21px; }
+.fr-alone { max-width: 420px; margin: 0 auto 20px; }
+
+/* Activity */
+.fr-rows { margin: 0; padding: 0; list-style: none; }
+#friend-feed[aria-busy="true"] .fr-rows { opacity: .5; }
+.fr-row { display: grid; grid-template-columns: 38px 36px minmax(0, 1fr) auto 44px; align-items: center; gap: 0 12px; margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.fr-row .avatar { box-shadow: none; }
+.fr-row > .face-link { position: relative; justify-self: start; }
+.fr-row > .face-link::before { content: ""; position: absolute; inset: -4px; }
+.fr-row > :is(img, .noposter), .fr-poster :is(img, .noposter) { display: block; width: 36px; height: 54px; border-radius: var(--r-xs); object-fit: cover; background: var(--no-poster); }
+.fr-words { min-width: 0; overflow-wrap: anywhere; }
+.fr-words p { margin: 0; color: var(--mute); line-height: 1.35; }
+.fr-words p > b, .fr-words .title-open b { color: var(--ink); font-weight: 600; }
+.fr-words p > .title-open { display: inline; }
+.fr-words small { color: var(--mute); font-size: inherit; }
+.fr-words > .marks { display: flex; margin-top: 4px; gap: 0 7px; }
+.fr-words > .marks .stars { font-size: 15px; }
+.fr-words > .marks .i { width: 14px; height: 14px; }
+.fr-words > .marks:empty { display: none; }
+.fr-mine { text-align: right; }
+.fr-age { color: var(--mute); font-size: 13px; text-align: right; }
+.fr-event, .fr-group { grid-template-columns: 38px minmax(0, 1fr) auto 44px; align-items: start; }
+.fr-event { align-items: center; }
+.fr-group > .fr-age { grid-column: 4; padding-top: 3px; }
+.fr-words .fr-said { margin-top: 3px; color: var(--soft); }
+.fr-new { margin-left: 6px; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 12px; }
+.fr-many { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 8px 0 0; padding: 0; list-style: none; }
+.fr-many li { width: 42px; margin: 0; text-align: center; }
+.fr-many :is(img, .noposter) { display: block; width: 42px; height: 63px; border-radius: var(--r-xs); object-fit: cover; background: var(--no-poster); }
+.fr-many .title-open { border-radius: var(--r-xs); }
+.fr-score { display: block; margin-top: 3px; color: var(--mute); font-size: 13px; }
+:is(.fr-score, .fr-by) .star { margin-left: 2px; color: var(--star); }
+.fr-many .fr-rest { align-self: flex-start; color: var(--mute); font-size: 14px; line-height: 63px; }
+.fr-review { grid-template-columns: 38px 74px minmax(0, 1fr) 44px; align-items: start; padding: 14px 0; }
+.fr-review > .fr-poster :is(img, .noposter), .fr-review > :is(img, .noposter) { width: 74px; height: 111px; }
+.fr-review .fr-words > p:first-child { font-size: 13px; }
+.fr-title b { font: 700 18px/1.3 var(--display); }
+.fr-review .fr-title small { font-size: 15px; }
+.fr-review .fr-words .profile-review { display: -webkit-box; overflow: hidden; margin: 8px 0 0; -webkit-box-orient: vertical; -webkit-line-clamp: 5; color: var(--soft); font-size: 15px; line-height: 1.5; }
+.fr-review .review-cover { margin-top: 6px; }
+.fr-review .review-acts { margin: 4px 0 0 -10px; gap: 2px; }
+.fr-review .review-acts .btn { min-height: 36px; padding: 0 10px; border-color: transparent; background: none; color: var(--link); }
+.fr-review .review-acts .dmeta { margin-left: 10px; }
+.fr-rows + .profile-more { margin-top: 16px; }
+
+/* Waiting for an answer */
+.wait-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.wait-card { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 12px; }
+.wait-card > .avatar { justify-self: center; }
+.wait-card > :is(img, .noposter) { width: 56px; height: 84px; border-radius: var(--r-xs); object-fit: cover; background: var(--no-poster); }
+.wait-card > div { min-width: 0; overflow-wrap: anywhere; }
+.wait-label { margin: 0; color: var(--mute); line-height: 1.35; }
+.wait-label b { color: var(--ink); font-weight: 600; }
+.wait-card b { font-weight: 600; }
+.wait-card small { display: block; color: var(--soft); font-size: 14px; }
+.wait-card .note { margin: 4px 0 0; font-size: 13px; }
+.wait-card .person-acts { justify-content: flex-start; gap: 6px; margin-top: 8px; }
+.wait-card .person-acts .btn:not(.pri) { border-color: transparent; background: none; color: var(--link); }
+
+/* Friends */
+.fr-friends { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: -4px 0 0; padding: 0; list-style: none; }
+.fr-friend { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit; text-align: left; }
+.fr-friend > span:nth-child(2) { flex: 1; min-width: 0; }
+.fr-friend b { display: block; overflow: hidden; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.fr-friend small { display: block; overflow: hidden; color: var(--mute); font-size: 13px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.fr-friend:hover > span > b { text-decoration: underline; }
+.fr-friend .fr-match { flex: none; text-align: right; }
+.fr-friend:hover .fr-match b { text-decoration: none; }
+.fr-friends.wide { gap: 0; margin-top: -12px; }
+.fr-friends.wide .fr-friend { min-height: 68px; padding: 10px 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.fr-friends.wide small > span { display: inline-block; min-width: min(100%, 260px); margin-right: 20px; }
+.fr-by { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--mute); font-size: 13px; }
+.fr-faces { display: none; }
+.pro-find input { width: 100%; }
+#friend-results:not(:empty) { margin-top: 10px; }
+#friends .people { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+#friends .person { padding: 10px 0; border-bottom: 1px solid var(--line); }
+
+/* Shared watchlists and challenges */
+.list-cards, .race-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.list-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit; text-align: left; }
+.list-card > span:last-child, .race-top b { min-width: 0; overflow-wrap: anywhere; }
+:is(.list-card, .race-card) b { display: block; font-weight: 600; line-height: 1.3; }
+:is(.list-card, .race-card) small { color: var(--mute); font-size: 13px; }
+:is(.list-card, .race-card):hover b { text-decoration: underline; }
+.faces-small { display: flex; flex: none; }
+.faces-small .avatar + .avatar { margin-left: -12px; box-shadow: 0 0 0 2px var(--bg); }
+.race-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; width: 100%; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: inherit; text-align: left; }
+.race-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.race-top small { flex: none; }
+.fr-tab { display: grid; gap: 30px; }
+.fr-tab :is(.list-cards, .race-cards, .wait-cards) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px 44px; }
+.fr-tab .pro-head { padding-bottom: 10px; }
+
+/* Two columns, then one. */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .fr-cols, .fr-people { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+/* With little room, your own rating goes under theirs. */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .fr-row:not(.fr-review, .fr-event, .fr-group) { grid-template-columns: 38px 36px minmax(0, 1fr) 44px; }
+  .fr-row:not(.fr-review, .fr-event, .fr-group) > :not(.fr-words, .fr-mine) { grid-row: 1 / 3; }
+  .fr-row:not(.fr-review, .fr-event, .fr-group) > .fr-mine { grid-area: 2 / 3; text-align: left; }
+  .fr-row:not(.fr-review, .fr-event, .fr-group) > .fr-mine .pro-add { min-height: 32px; }
+  .fr-row:not(.fr-review) > .fr-words > p > small { display: none; }
+}
+@media (max-width: 899px) {
+  .fr-faces { display: flex; gap: 14px; margin: 0 -16px 20px; padding: 0 16px 2px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+  .fr-faces::-webkit-scrollbar { display: none; }
+  .fr-faces li { flex: none; margin: 0; }
+  .fr-faces button { display: grid; justify-items: center; gap: 6px; width: 58px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink); font-weight: 600; font-size: 13px; }
+  .fr-faces button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fr-find { display: grid; place-items: center; width: 52px; height: 52px; border: 1px dashed var(--line-hi); border-radius: 50%; color: var(--link); font-size: 24px; }
+  /* What needs an answer comes first, then the feed. The strip replaces the list. */
+  .fr-cols > div > * { order: 2; }
+  .fr-cols > div:first-child > #friend-feed { order: 1; }
+  .fr-cols .pro-waiting { order: 0; }
+  .fr-cols .pro-friends { display: none; }
+  .fr-people .pro-find { order: 0; }
+  .fr-cols .pro-waiting .pro-head { display: none; }
+  .fr-cols .wait-card { padding: 12px; border-radius: var(--r-md); background: var(--surf); }
+  .fr-cols .wait-cards { gap: 10px; }
+  /* A friend's own page shows only them, so there is no list to choose from here. */
+  .fr-cols .pro-tools { padding-bottom: 10px; }
+  .fr-cols .pro-picks { display: none; }
+  .fr-row { grid-template-columns: 34px minmax(0, 1fr) auto 44px; gap: 0 12px; padding: 10px 0; }
+  .fr-row .avatar.line { width: 34px; height: 34px; font-size: 15px; }
+  .fr-row:not(.fr-review, .fr-event, .fr-group) > :is(.fr-poster, img, .noposter) { grid-area: 1 / 4 / 3 / 5; }
+  .fr-row:not(.fr-review, .fr-event, .fr-group) > :is(.fr-poster, img, .noposter), .fr-row:not(.fr-review) > .fr-poster :is(img, .noposter) { width: 44px; height: 66px; }
+  .fr-row > .face-link, .fr-row > .avatar { grid-area: 1 / 1 / 3 / 2; align-self: start; }
+  .fr-row > .fr-words { grid-area: 1 / 2; align-self: end; }
+  .fr-row > .fr-mine { grid-area: 2 / 2; align-self: start; min-height: 0; text-align: left; }
+  .fr-row > .fr-age { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+  .fr-row .fr-mine .pro-add { min-height: 32px; }
+  .fr-row .fr-mine .pro-you { display: block; margin-top: 3px; }
+  .fr-row:not(.fr-review) > .fr-words > p > small { display: none; }
+  .fr-group { grid-template-columns: 34px minmax(0, 1fr) auto; }
+  .fr-row.fr-group > .fr-words { grid-area: 1 / 2 / 2 / 4; }
+  .fr-row.fr-group > .fr-age { grid-area: 1 / 3; align-self: start; }
+  .fr-group > .fr-words > p { padding-right: 50px; }
+  .fr-event { grid-template-columns: 34px minmax(0, 1fr) auto auto; }
+  .fr-row.fr-event > :is(.fr-words, .fr-mine, .fr-age) { grid-row: 1; align-self: center; }
+  .fr-row.fr-event > .fr-words { grid-column: 2; }
+  .fr-row.fr-event > .fr-mine { grid-column: 3; }
+  .fr-row.fr-event > .fr-age { grid-column: 4; }
+  .fr-row.fr-event .pro-add { min-height: 44px; }
+  .fr-review { grid-template-columns: 34px 66px minmax(0, 1fr); }
+  .fr-row.fr-review > :is(.fr-poster, img, .noposter) { grid-area: 1 / 2; }
+  .fr-review > .fr-poster :is(img, .noposter), .fr-review > :is(img, .noposter) { width: 66px; height: 99px; }
+  .fr-row.fr-review > .fr-words { grid-area: 1 / 3; align-self: start; }
+  .fr-row.fr-review > .fr-age { grid-area: 1 / 3; align-self: start; justify-self: end; }
+  .fr-review .review-acts .btn { min-height: 44px; }
+  .fr-friends.wide small > span { display: block; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fr-tab .pro-head .btn { padding-inline: 12px; }
+}

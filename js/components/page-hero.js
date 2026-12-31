@@ -34,8 +34,8 @@ export const block = (title, body, side = "", id = "") => '<section class="page-
 export const section = (id, title, body, side = "") => '<section class="pro-sec pro-' + id + '"><div class="pro-head"><h2>' + title + "</h2>" + (side ? '<div class="pro-side">' + side + "</div>" : "") + "</div>" + body + "</section>";
 
 // A small card for something that needs an answer. All of it is HTML.
-export const waitCard = ({ label, face, title, sub, note = "", acts }) => '<li class="wait-card"><p class="wait-label">' + label + '</p><div class="wait-main">' + face + "<div>" + title + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>" +
-  (note ? '<p class="note">' + note + "</p>" : "") + '<div class="person-acts">' + acts + "</div></li>";
+export const waitCard = ({ label, face, title, sub = "", note = "", acts }) => '<li class="wait-card">' + face + '<div><p class="wait-label">' + label + "</p>" + title + (sub ? "<small>" + sub + "</small>" : "") +
+  (note ? '<p class="note">' + note + "</p>" : "") + '<div class="person-acts">' + acts + "</div></div></li>";
 
 // Starts a page inside Friends. Whoever fills it checks box.isConnected first,
 // because the reader may have moved on.

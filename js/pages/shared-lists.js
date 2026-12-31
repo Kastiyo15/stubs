@@ -23,14 +23,14 @@ let reread = () => {};
 const changed = () => { void refresh(); void reread(); };
 
 /* ---------- on the Friends page ---------- */
-export const inviteCard = (l) => waitCard({ label: "Shared watchlist", face: avatar(l.person), title: "<b>" + esc(l.name) + "</b>", sub: esc(l.person.name) + " invited you",
+export const inviteCard = (l) => waitCard({ label: "<b>" + esc(l.person.name) + "</b> invited you to a shared watchlist", face: avatar(l.person, "line"), title: "<b>" + esc(l.name) + "</b>",
   note: "Everyone on it will see your name, photo and the titles you add.", acts: button("join", l.id, "Join", l.name, " pri") + button("decline", l.id, "Decline", l.name) });
-export function groupsHtml(joined, look = "") {
+export function groupsHtml(joined) {
   const others = (l) => l.people.filter((p) => !p.me && p.role !== "invited").map((p) => p.name);
   // Without posters yet, the people on it stand in for them.
-  const art = (l) => (l.covers?.length ? covers(l.covers) : '<span class="faces-small">' + l.people.filter((p) => p.role !== "invited").slice(0, 3).map((p) => avatar(p)).join("") + "</span>");
-  return joined.length ? '<ul class="list-cards' + look + '">' + joined.map((l) => '<li><button type="button" class="list-card" data-group="open" data-id="' + esc(l.id) + '">' + art(l) + "<span><b>" + esc(l.name) + "</b><small>" + titles(l.count) + " · " +
-    (others(l).length ? "with " + esc(others(l).slice(0, 3).join(", ")) + (others(l).length > 3 ? " and " + (others(l).length - 3) + " more" : "") : "only you so far") + "</small></span></button></li>").join("") + "</ul>"
+  const art = (l) => (l.covers?.length ? covers(l.covers) : '<span class="faces-small">' + l.people.filter((p) => p.role !== "invited").slice(0, 3).map((p) => avatar(p, "line")).join("") + "</span>");
+  return joined.length ? '<ul class="list-cards">' + joined.map((l) => '<li><button type="button" class="list-card" data-group="open" data-id="' + esc(l.id) + '">' + art(l) + "<span><b>" + esc(l.name) + "</b><small>" + titles(l.count) + " · " +
+    (others(l).length ? "you and " + esc(others(l).slice(0, 3).join(", ")) + (others(l).length > 3 ? " and " + (others(l).length - 3) + " more" : "") : "only you so far") + "</small></span></button></li>").join("") + "</ul>"
     : '<p class="hint">Keep a list with friends of what to watch together. Everyone on it can add and remove titles.</p>';
 }
 

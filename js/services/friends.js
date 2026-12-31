@@ -22,12 +22,18 @@ export const viewPerson = (person) => call("stubs_view_person", { person });
 export const connectWith = (person, action) => call("stubs_connect", { person, action });
 export const requestCount = () => call("stubs_request_count", {});
 const callActivity = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-1C");
-// 30 viewings at a time, newest first. `last` is the last one already shown.
-export async function readFeed(last) {
-  const { items, people } = await callActivity("stubs_friend_feed", { after: last ? { watched: last.watched, person: last.person.id, id: last.id } : null, known: known() });
+const callPage = (name, args) => askAccount((client) => client.rpc(name, args), "PRO-2");
+// 30 viewings at a time, newest first. `last` is the last one already shown. With
+// `pick`, only some of them; without, it works before the PRO-2 SQL is run too.
+export async function readFeed(last, pick = null) {
+  const args = { after: last ? { watched: last.watched, person: last.person.id, id: last.id } : null, known: known() };
+  const { items, people } = await (pick ? callPage("stubs_friends_activity", { ...args, pick }) : callActivity("stubs_friend_feed", args));
   const who = new Map(people.map((p) => [p.id, withPhoto(p)]));
   return items.map((x) => ({ ...x, person: who.get(x.person) || { id: x.person } }));
 }
+// The parts beside the feed, and what happened on the reader's own reviews.
+export const readGlance = () => callPage("stubs_friends_glance", {});
+export const needsPageSql = (e) => /PRO-2 SQL/.test(e.message);
 export const friendsOnTitle = async (media, title) => (await callActivity("stubs_title_friends", { media, title, known: known() })).map((x) => ({ ...x, person: withPhoto(x.person) }));
 export const morePerson = (person, part, after, list = null) => callActivity("stubs_person_more", { person, part, after, list });
 const callProfile = (name, args) => askAccount((client) => client.rpc(name, args), "PRO-1");
@@ -66,7 +72,6 @@ export async function readThread(person, review) {
 export const actOnReview = (person, review, action, upto = null) => callReviews("stubs_review_act", { person, review, action, upto });
 export const sendComment = (person, review, body, id) => callReviews("stubs_review_comment", { person, review, body, id });
 export const deleteComment = (comment) => callReviews("stubs_review_uncomment", { comment });
-export const readReviewNews = () => callReviews("stubs_review_news", {});
 const callChallenges = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-2E");
 const withPhotos = (c) => ({ ...c, people: c.people.map(withPhoto) });
 export async function readChallenges() {
