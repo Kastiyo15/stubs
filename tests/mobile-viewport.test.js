@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keyboardState, viewportGeometry } from "../js/components/mobile-viewport.js";
+import { readFile } from "node:fs/promises";
+import { keyboardState, TYPING_ZOOM, viewportGeometry } from "../js/components/mobile-viewport.js";
 
 test("fixed mobile chrome follows the visual viewport, including offset and a signed correction", () => {
   assert.deepEqual(viewportGeometry({ top: 0, bottom: 844 }, { height: 844 }), { height: 844, top: 0, bottom: 0 });
@@ -40,4 +41,17 @@ test("installed app ignores stale keyboard geometry once focus has left", async 
   assert.equal(state.open, true, "a subsequent editor can still detect the keyboard");
   state = standaloneKeyboardState(state, { ...sample, height: 844, editing: true });
   assert.equal(state.open, false);
+});
+
+test("the zoom an iPhone adds while typing doesn't switch the keyboard handling off", () => {
+  const fixed = { top: 0, bottom: 844 }, zoomed = { height: 446, scale: 1.14 };
+  assert.equal(viewportGeometry(fixed, zoomed), null);
+  assert.deepEqual(viewportGeometry(fixed, zoomed, TYPING_ZOOM), { height: 446, top: 0, bottom: 398 });
+  assert.equal(viewportGeometry(fixed, { height: 422, scale: 2 }, TYPING_ZOOM), null);
+  assert.ok(TYPING_ZOOM >= 16 / 12, "12px is the smallest text in the app");
+});
+test("popups with a text box keep their top edge still, and no box is small enough to zoom", async () => {
+  const css = await readFile(new URL("../css/mobile.css", import.meta.url), "utf8");
+  assert.match(css, /#tools:modal:has\(input[^{]*textarea\) \{\s*margin: 12px auto auto;/);
+  assert.match(css, /:is\(#app, #sheet, #eps, #tools\) :is\(input[^{]*select, textarea[^{]*\{\s*font-size: 16px;/);
 });

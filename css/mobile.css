@@ -493,6 +493,20 @@
     margin: auto;
     max-height: min(90dvh, calc(var(--mobile-viewport-height) - var(--stubs-safe-top) - var(--mobile-safe-bottom) - 24px));
   }
+  /* A popup you type in is held by its top edge. Centred, it would move each
+     time its results grew or shrank. */
+  #tools:modal:has(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="date"]), textarea) {
+    margin: 12px auto auto;
+  }
+  /* Room for results is kept while typing, so the box above them stays still. */
+  html.mobile-keyboard-open :is(#custom-title-results, #order-found, #l-res, [data-picker-options]) {
+    min-height: 200px;
+  }
+  /* A sheet you type in fills the space above the keyboard, for the same reason. */
+  html.mobile-keyboard-open :is(.sheet, .tb-panel:modal):focus-within {
+    height: calc(var(--mobile-viewport-height) - var(--stubs-safe-top) - 16px);
+    max-height: none;
+  }
   .toast, #undo-box, #change-undo {
     bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 12px);
   }
@@ -502,8 +516,9 @@
   .savebar {
     bottom: calc(max(0px, var(--mobile-viewport-bottom)) + var(--mobile-nav-clearance) + 12px);
   }
-  /* Avoid automatic focus zoom on small iOS text fields; pinch zoom stays enabled. */
-  :is(#app, #sheet, #eps, #tools) :is(input:not([type]), input[type="text"], input[type="search"], input[type="password"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], textarea, [contenteditable="true"]) {
+  /* An iPhone zooms in on a box or menu with text under 16px, which puts the
+     keyboard and popups out of step. Pinch zoom stays enabled. */
+  :is(#app, #sheet, #eps, #tools) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, [contenteditable="true"]) {
     font-size: 16px;
   }
 

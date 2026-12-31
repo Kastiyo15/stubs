@@ -2,10 +2,13 @@ import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 
 // Keep fixed mobile UI aligned to the visual viewport, not just the layout
 // viewport. Safari's browser chrome and keyboard can move the two independently.
-export function viewportGeometry(fixed, visual) {
+// maxZoom: an iPhone zooms in by up to a third when a small box is tapped. While
+// someone types, that much zoom still has to keep clear of the keyboard.
+export const TYPING_ZOOM = 1.35;
+export function viewportGeometry(fixed, visual, maxZoom = 1.02) {
   const { height, offsetTop = 0, scale = 1 } = visual;
   if (!Number.isFinite(height) || height <= 0 || !Number.isFinite(offsetTop) ||
-      !Number.isFinite(scale) || Math.abs(scale - 1) > 0.02) return null;
+      !Number.isFinite(scale) || scale < 0.98 || scale > maxZoom) return null;
   if (![fixed.top, fixed.bottom].every(Number.isFinite)) return null;
   return {
     height: Math.round(height),
@@ -30,6 +33,7 @@ export function keyboardState(previous, { height, layoutHeight, width, editing }
   };
 }
 
+const RESULTS = 170; // px for about three results
 const textTypes = new Set(["text", "search", "email", "url", "tel", "number", "password"]);
 function textEntry(node) {
   return !!node && !node.readOnly && !node.disabled && (
@@ -96,8 +100,15 @@ export function initMobileViewport() {
     const area = scroll.getBoundingClientRect(), rect = field.getBoundingClientRect();
     const header = scroll.matches("#tools") ? scroll.querySelector("header") : null;
     const top = Math.max(area.top + (header?.offsetHeight || 0), vv?.offsetTop || 0) + 10;
-    const bottom = Math.min(area.bottom, (vv?.offsetTop || 0) + geometry.height) - 10;
+    // A pinned row of buttons covers the end of the panel.
+    const foot = [...scroll.querySelectorAll(".tb-panel-foot, .smart-builder-actions")].find((x) => x.offsetHeight);
+    const bottom = Math.min(area.bottom, (vv?.offsetTop || 0) + geometry.height) - (foot?.offsetHeight || 0) - 10;
     if (bottom <= top) return;
+    // Results open under a search box in a panel, so leave them room.
+    if (!scroll.matches("#app > .main") && field.matches('[type="search"], #l-q') && bottom - rect.bottom < RESULTS) {
+      scroll.scrollTop += rect.top - top;
+      return;
+    }
     // For a very tall textarea prioritise its top rather than oscillate.
     if (rect.height > bottom - top || rect.top < top) {
       if (rect.top < top || rect.top > bottom) scroll.scrollTop += rect.top - top;
@@ -118,7 +129,9 @@ export function initMobileViewport() {
     }
     enabled = true;
     const fixed = probe.getBoundingClientRect();
-    const geometry = viewportGeometry(fixed, vv || { height: window.innerHeight });
+    const active = document.activeElement, installed = root.classList.contains("mobile-app-shell");
+    const editing = (touch.matches || navigator.maxTouchPoints > 0) && textEntry(active);
+    const geometry = viewportGeometry(fixed, vv || { height: window.innerHeight }, editing ? TYPING_ZOOM : undefined);
     const navHeight = nav.offsetHeight;
     if (navHeight > 0) set("--mobile-nav-height", navHeight + "px");
     if (!geometry) {
@@ -128,12 +141,11 @@ export function initMobileViewport() {
       for (const variable of vars.slice(0, 3)) root.style.removeProperty(variable);
       return;
     }
-    const active = document.activeElement, installed = root.classList.contains("mobile-app-shell");
-    const editing = (touch.matches || navigator.maxTouchPoints > 0) && textEntry(active);
     if (wasEditing && !editing) blurAt = performance.now();
     wasEditing = editing;
     const sample = {
-      height: geometry.height,
+      // Zoom shrinks the visible height too. Only the rest is the keyboard.
+      height: Math.round(geometry.height * (vv?.scale || 1)),
       layoutHeight: Math.max(fixed.height, root.clientHeight, window.innerHeight),
       width: window.innerWidth,
       editing,
