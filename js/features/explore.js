@@ -47,7 +47,7 @@ export function filtersHtml() {
    ["vote_count.desc", "Most votes"],
  ])}</div>
  <p class="hint">Use two-letter country and language codes. Explicit origin or language filters allow international titles; a selected hidden genre overrides its exclusion. Runtime for TV is per episode. Presets approximate moods using genre, release date and ratings.</p>
- <p role="alert"></p><div class="frow"><button class="btn pri sm">Apply filters</button><button type="reset" class="btn sm">Clear all</button></div></form></details>`;
+ <p role="alert"></p><div class="act-row"><button type="reset" class="btn sm">Clear all</button><button class="btn pri sm">Apply filters</button></div></form></details>`;
 }
 export function bindFilters(run) {
   const form = document.querySelector("#explore-form");

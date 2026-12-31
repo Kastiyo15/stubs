@@ -1,3 +1,4 @@
+import { ask } from "./confirm-panel.js";
 import { pageScrollY } from "../core/page-scroll.js";
 import { candidateFromItem } from "../core/title-candidates.js";
 import { openQuickLog } from "../features/quick-log.js";
@@ -85,10 +86,6 @@ function collectionLists() { return [...smartLists(), ...handpickedLists()]; }
 function smartBody() {
   const l = collectionLists().find((x) => x.id === qm.id);
   if (!l) return "";
-  if (qm.mode === "confirm")
-    return '<p class="qt">Delete <b>' + esc(l.name) + '</b>? Your titles will stay in your library.</p>' +
-      '<div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button>' +
-      '<button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">Delete</button></div>';
   return qItem("edit", QIC.edit, l.rule ? "Edit rules" : l.franchise ? "Edit franchise" : "Edit list") +
     qItem("duplicate", QIC.copy, l.franchise ? "Duplicate franchise" : "Duplicate list") +
     qItem("pin", QIC.pin, l.pinned ? (l.franchise ? "Unpin franchise" : "Unpin list") : (l.franchise ? "Pin franchise" : "Pin list"), l.pinned ? " on" : "") +
@@ -103,28 +100,10 @@ function qBody() {
   if (custom && !currentMembership()) return "";
   if (!e && !custom) return "";
   const nm = esc(custom ? item.title : e.title);
-  if (custom && qm.mode === "confirm")
-    return '<p class="qt">Remove <b>' + nm + '</b> from this list? Your diary and watchlist will stay unchanged.</p>' +
-      '<div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button>' +
-      '<button type="button" role="menuitem" class="btn sm dng" data-qact="remove-membership">Remove</button></div>';
   const destructive = custom
     ? '<div class="qsep"></div>' + qItem("confirm", QIC.trash, handpickedLists().some(l=>l.franchise&&l.id===qm.collection)?"Remove from this franchise…":"Remove from this list…", " dng")
     : qm.context ? "" : '<div class="qsep"></div>' +
         qItem("confirm", QIC.trash, e.wl ? "Remove from watchlist…" : e.watched ? "Delete viewing…" : "Remove watched title…", " dng");
-  if (qm.mode === "confirm") {
-    const w = e.wl ? "Remove" : "Delete";
-    return (
-      '<p class="qt">' +
-      w +
-      " <b>" +
-      nm +
-      "</b>" +
-      (e.wl ? " from your watchlist?" : e.watched ? " viewing? Other viewings and lists will stay unchanged." : " from Watched? Other logs and lists will stay unchanged.") +
-      '</p><div class="qb"><button type="button" role="menuitem" class="btn sm" data-qact="back">Cancel</button><button type="button" role="menuitem" class="btn sm dng" data-qact="delete-yes">' +
-      w +
-      "</button></div>"
-    );
-  }
   if (qm.mode === "lists") {
     const ls = handpickedLists().filter(l => l.id !== qm.collection).sort((a, b) => b.u - a.u);
     return (
@@ -149,12 +128,12 @@ function qBody() {
     return qItem("back", QIC.back, "Back") + '<div class="qsep"></div>' + Object.entries(PRIORITIES).map(([k, t]) =>
       '<button type="button" role="menuitem" class="qi' + ((e.prio || "normal") === k ? " on" : "") + '" data-qact="set-priority" data-v="' + k + '">' + ic((e.prio || "normal") === k ? QIC.check : QIC.flag) + "<span>" + t + "</span></button>").join("");
   if (!e) return qItem("view", QIC.check, "View title") +
-    qItem("log", QIC.check, "Log title") + qItem("watchlist", QIC.plus, "Add to watchlist") +
+    qItem("log", QIC.check, "Log") + qItem("watchlist", QIC.plus, "Add to watchlist") +
     qItem("lists", QIC.list, "Add to list…") + destructive;
   if (e.wl)
     return (
       qItem("view", QIC.check, "View title") +
-      qItem("log", QIC.check, "Log title") +
+      qItem("log", QIC.check, "Log") +
       qItem("queue", QIC.queue, e.upnext ? "Remove from Up next" : "Add to Up next", e.upnext ? " on" : "") +
       qItem("priority", QIC.flag, "Priority: " + PRIORITIES[e.prio || "normal"]) +
       qItem("edit", QIC.edit, "Edit watchlist item") +
@@ -167,7 +146,7 @@ function qBody() {
     qItem("edit", QIC.edit, e.watched ? "Edit viewing" : "Edit watched title") +
     qItem("fav", QIC.crown, fv ? "Remove from favourites" : "Add to favourites", fv ? " on" : "") +
     qItem("like", QIC.heart, (e.liked ? "Unlike viewing" : "Like viewing") + (qm.context && e.watched ? " · " + esc(fmtDate(e.watched)) : ""), e.liked ? " on" : "") +
-    qItem("again", QIC.again, e.watched ? "Log another viewing" : "Log a viewing") +
+    qItem("again", QIC.again, e.watched ? "Log another viewing" : "Log") +
     qItem("lists", QIC.list, "Add to list…") +
     destructive
   );
@@ -208,7 +187,7 @@ function paintQM() {
   m.hidden = false;
   placeQM();
   popMenu(m, qm.btn.getBoundingClientRect());
-  const f = m.querySelector(qm.mode === "confirm" ? '[data-qact="back"]' : "button");
+  const f = m.querySelector("button");
   if (f) f.focus({ preventScroll: true });
 }
 
@@ -253,10 +232,6 @@ function refocusQA(id) {
 function smartAction(a) {
   const l = collectionLists().find((x) => x.id === qm.id);
   if (!l) return closeQM(false);
-  if (a === "back" || a === "confirm") {
-    qm.mode = a === "back" ? "main" : "confirm";
-    return paintQM();
-  }
   if (a === "edit") {
     closeQM(true);
     return l.rule ? smartEdit(l) : openList(l.id);
@@ -274,11 +249,12 @@ function smartAction(a) {
     revealListType(l.rule ? "smart" : l.franchise ? "franchises" : "custom");
     render();
     toast(l.franchise ? "Franchise duplicated." : "List duplicated.");
-  } else if (a === "delete-yes") {
-    if (!removeList(l.id)) return refocusQA(l.id);
-    render();
-    $("#fab").focus({ preventScroll: true });
-    return;
+  } else if (a === "confirm") {
+    return void ask("Delete " + l.name + "?", "Your titles will stay in your library.", "Delete").then((yes) => {
+      if (!yes || !removeList(l.id)) return refocusQA(l.id);
+      render();
+      $("#fab").focus({ preventScroll: true });
+    });
   }
   refocusQA(focusId);
 }
@@ -294,18 +270,22 @@ function qAction(a, t) {
       render();
       return toast("This list changed. Open the menu again.");
     }
-    if (a === "remove-membership") {
+    if (a === "confirm") {
+      const at = { id: qm.id, collection: qm.collection, index: qm.index, membership: qm.membership };
       closeQM(false);
-      if (transaction(() => saveList(updated, true), "Removed from list")) {
+      return void ask("Remove " + at.membership.title + " from this list?", "Your diary and watchlist will stay unchanged.", "Remove").then((yes) => {
+        if (!yes) return refocusQA(at.id);
+        // Syncing can change the list while this is open.
+        const next = withoutListItem(handpickedLists().find((l) => l.id === at.collection), at.index, at.membership);
+        if (!next) { render(); return toast("This list changed. Open the menu again."); }
+        if (!transaction(() => saveList(next, true), "Removed from list")) return;
         render();
         toast("Removed from this list.");
         $("#fab").focus({ preventScroll: true });
-      }
-      return;
+      });
     }
-    if (a === "delete-yes") return closeQM(false);
   }
-  if (qm.context && qm.context !== "custom" && (a === "delete-yes" || a === "confirm")) return closeQM(false);
+  if (qm.context && qm.context !== "custom" && a === "confirm") return closeQM(false);
   if (!e && qm.context !== "custom") return closeQM(false);
   if (a === "back") {
     qm.mode = "main";
@@ -315,9 +295,21 @@ function qAction(a, t) {
     qm.mode = "lists";
     return paintQM();
   }
-  if (a === "confirm" || a === "priority") {
+  if (a === "priority") {
     qm.mode = a;
     return paintQM();
+  }
+  if (a === "confirm") {
+    if (!e) return closeQM(false);
+    closeQM(false);
+    const word = e.wl ? "Remove" : "Delete";
+    return void ask(word + " " + e.title + (e.wl ? " from your watchlist?" : e.watched ? "?" : " from Watched?"),
+      e.wl ? "Your diary and lists will stay unchanged." : "Other viewings and lists will stay unchanged.", word).then((yes) => {
+      if (!yes) return refocusQA(e.id);
+      if (!removeEntry(e.id)) return;
+      render();
+      toast(e.wl ? "Removed from your watchlist." : "Deleted.");
+    });
   }
   if (a === "queue" || a === "set-priority") {
     const id = qm.id, v = t.dataset.v;
@@ -384,14 +376,6 @@ function qAction(a, t) {
   if (a === "list-new" || a === "franchise-new") {
     closeQM(false);
     return newList(item,{franchise:a === "franchise-new"});
-  }
-  if (a === "delete-yes" && e && !qm.context) {
-    closeQM(false);
-    if (removeEntry(id)) {
-      render();
-      toast(e.wl ? "Removed from your watchlist." : "Deleted.");
-    }
-    return;
   }
 }
 

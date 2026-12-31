@@ -1,3 +1,4 @@
+import { showTab } from "../components/page-hero.js";
 import { franchiseShelf, newFranchise } from "./franchises.js";
 import { filterFranchises } from "../core/franchise-model.js";
 import { renderCollectionOverview } from "./collections.js";
@@ -57,7 +58,7 @@ function selectListTab(tab) {
   ui.ltab = tab;
   ui.lkind = "all";
   renderLists(true);
-  if (tab === "collections") $("#lists .list-tabs [data-list-tab=collections]")?.scrollIntoView({block:"nearest",inline:"nearest"});
+  showTab($("#lists"));
 }
 function selectListKind(kind) {
   if (!["all", "smart", "custom"].includes(kind) || kind === ui.lkind) return;

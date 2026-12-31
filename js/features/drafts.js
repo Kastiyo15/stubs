@@ -1,3 +1,4 @@
+import { ask } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { PREFIX, scopedKey } from "../core/library-scope.js";
@@ -71,7 +72,7 @@ function draftPanel() {
           new Date(time).toLocaleString("en-GB") +
           '</small></span><button class="btn sm" data-restore="' +
           i +
-          '">Resume</button><button class="btn sm" data-forget="' +
+          '">Resume</button><button class="btn sm dng" data-forget="' +
           i +
           '">Discard</button></div>',
       )
@@ -79,8 +80,8 @@ function draftPanel() {
   );
   tool.querySelectorAll("[data-forget]").forEach(
     (b) =>
-      (b.onclick = () => {
-        if (confirm("Discard this draft?")) {
+      (b.onclick = async () => {
+        if (await ask("Discard this draft?", "What you wrote in it is lost.", "Discard")) {
           localStorage.removeItem(scopedKey("draft-") + rows[b.dataset.forget].data.id);
           $("#draft-alert").hidden = !pendingDrafts().length;
           draftPanel();

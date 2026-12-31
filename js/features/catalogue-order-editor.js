@@ -21,7 +21,7 @@ export function editCatalogueWatchOrder(l, onSave) {
     '</div><p class="hint franchise-order-hint">Drag titles, use arrow keys or enter a watch position.</p>' +
     '<div id="catalogue-order-rows" class="franchise-draft-order" aria-label="Titles in custom watch order"></div>' +
     '<span class="sr-only" id="catalogue-order-status" role="status"></span>' +
-    '<div class="smart-builder-actions"><button type="button" class="btn" id="catalogue-order-cancel">Cancel</button><button type="submit" class="btn pri">Save custom order</button></div></form>');
+    '<div class="act-row"><button type="button" class="btn" id="catalogue-order-cancel">Cancel</button><button type="submit" class="btn pri">Save custom order</button></div></form>');
   const form = $(".catalogue-order-editor"), box = $("#catalogue-order-rows");
   const token = () => JSON.stringify(draft.map(orderKey));
   function draw() {

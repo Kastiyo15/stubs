@@ -278,7 +278,6 @@ function initClicks() {
 
     if (a === "close") return requestClose();
     if (a === "keep") return clearNotice();
-    if (a === "discard") return closeEntryOrReturn();
     if (a === "export") return doExport();
     if (a === "pick") {
       const i = $("#imp");

@@ -1,3 +1,5 @@
+import { toast } from "../components/toast.js";
+import { ask } from "../components/confirm-panel.js";
 import { paintConflicts } from "../features/sync-conflicts.js";
 import { cloudAccountHtml, paintAccountSync } from "./cloud-account.js";
 import { publishRecovery, recoverySettingsHtml } from "../myspace/recovery.js";
@@ -127,21 +129,31 @@ function selectSettingsTab(tab) {
 }
 function updateSavebar() {
   const bar = $("#settings .savebar");
-  if (bar) bar.hidden = !viewState.settingsDirty && !["general","connections"].includes(settingsTab);
+  if (bar) bar.hidden = !viewState.settingsDirty && !settingsTab !== "connections";
 }
+const REGION_NOTE = "Two-letter country code for “where to watch”.";
 // Only a connected GitHub library syncs as part of saving.
 const saveLabel = () => (!activeLibrary && syncOn() ? "Save and sync" : "Save");
-// Switches apply at once. Typed settings wait for Save.
-function saveHome(on) {
+// Everything saves as it changes, except keys and the GitHub connection.
+function savePart(part) {
   const before = appState.config;
-  appState.config = { ...before, home: on };
+  appState.config = { ...before, ...part };
   if (saveCfg()) {
     if (activeLibrary) schedule();
     return true;
   }
   appState.config = before;
-  setNote("err", "That couldn’t be saved. Check browser storage.");
+  toast("That couldn’t be saved. Check browser storage.");
   return false;
+}
+const saveHome = (on) => savePart({ home: on });
+function saveRegion(box) {
+  const typed = box.value.trim(), region = typed ? typed.toUpperCase() : "GB", ok = /^[A-Z]{2}$/.test(region);
+  if (ok) box.removeAttribute("aria-invalid"); else box.setAttribute("aria-invalid", "true");
+  $("#c-region-n").textContent = ok ? REGION_NOTE : "Use two letters, such as GB or US. Your region is still " + appState.config.region + ".";
+  if (!ok) return;
+  if (region !== appState.config.region && savePart({ region })) toast("Streaming region saved.");
+  box.value = appState.config.region;
 }
 function markSettingsDirty() {
   viewState.settingsDirty = true;
@@ -149,7 +161,7 @@ function markSettingsDirty() {
   updateSavebar();
 }
 const keysHtml = () =>
-    '<section class="panel setsec" aria-labelledby="s-keys"><h2 id="s-keys">API keys</h2><p class="hint">Free keys that unlock title lookups and episode ratings.</p>' +
+    '<section class="panel setsec" aria-labelledby="s-keys"><h2 id="s-keys">API keys</h2><p class="hint">Free keys that unlock title lookups and episode ratings. Select Save after changing one.</p>' +
     setField(
       "c-tmdb",
       "TMDB API key",
@@ -203,7 +215,7 @@ function settingsHtml() {
     '<div data-settings-panel="general"'+(settingsTab==="general"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-pref"><h2 id="s-pref">Preferences</h2>' +
     motionField() +
-    '<label class="switch"><span>Open Home when no page is specified<small class="note">Applies straight away.</small></span><input type="checkbox" id="c-home"' +
+    '<label class="switch"><span>Open Home when no page is specified</span><input type="checkbox" id="c-home"' +
     (appState.config.home ? " checked" : "") +
     "></label>" +
     '<div class="f" style="margin-top:12px">' +
@@ -213,17 +225,17 @@ function settingsHtml() {
       appState.config.region,
       "text",
       "GB",
-      "Two-letter country code for “where to watch”.",
+      REGION_NOTE,
       ' maxlength="2" autocapitalize="characters"',
     ).replace('<div class="f">', "<div>") +
     "</div>" +
-    '</section><section class="panel setsec" aria-labelledby="s-spoil"><h2 id="s-spoil">Spoilers</h2><p class="hint">These apply straight away, on every device you’re signed in on.</p>' +
+    '</section><section class="panel setsec" aria-labelledby="s-spoil"><h2 id="s-spoil">Spoilers</h2><p class="hint">These apply on every device you’re signed in on.</p>' +
     spoilerSwitch("spoil", "Hide episodes I haven’t watched", "Covers their names and ratings everywhere, including the calendar.", hideEpisodes()) +
     spoilerSwitch("spoilstory", "Cover descriptions of titles I haven’t finished", "Descriptions open when you ask for them.", hideStories()) +
     '<p class="note">Friends’ reviews of titles you haven’t seen are always covered.</p></section><section class="panel setsec"><h2>Streaming preferences</h2><div class="setrow"><div><b>Services</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div></section></div>' +
     panel("integrations",widgetSettingsHtml()+recoverySettingsHtml()) +
     '<div data-settings-panel="data"'+(settingsTab==="data"?"":" hidden")+'>' +
-    '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Import, export and recovery</h2><p class="hint">These actions apply immediately. You don’t need to save Settings.</p>' +
+    '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Import, export and recovery</h2>' +
     '<div class="setrow"><div><b>Recovery</b><p class="note" id="offline-status">' +
     (navigator.serviceWorker?.controller
       ? "Offline app ready on this device."
@@ -255,7 +267,7 @@ function settingsHtml() {
     appState.store.lists.length +
     '</b></div><div id="storage-info"></div>' +
     '<p class="hint">Episode ratings come from OMDb.</p>' + tmdbCredit() + "</section></div>" +
-    '<div class="savebar"'+(!["general","connections"].includes(settingsTab)?" hidden":"")+'><p class="note" id="cfg-note" role="status" aria-live="polite">' +
+    '<div class="savebar"'+(settingsTab!=="connections"?" hidden":"")+'><p class="note" id="cfg-note" role="status" aria-live="polite">' +
     esc(syncOn() ? footText() : "Saved on this device only.") +
     '</p><button class="btn pri" data-act="save-cfg" type="button">' + saveLabel() + '</button></div></div>'
   );
@@ -285,7 +297,7 @@ function setNote(cls, txt) {
   }
 }
 
-function saveSettings() {
+async function saveSettings() {
   // Account libraries have no GitHub fields.
   const v = (id) => $(id)?.value.trim() ?? "";
   document
@@ -316,19 +328,17 @@ function saveSettings() {
   const targetChanged = repo.toLowerCase() !== previous.repo.trim().toLowerCase() || path !== previous.path.trim();
   const hasData = appState.store.entries.length || appState.store.lists.length || Object.keys(appState.store.tomb).length;
   if (repo && token && hasData && (targetChanged || !previous.token.trim()) &&
-      !window.confirm("Connect this diary to " + repo + "/" + path + "? This will merge the current local library (including deletions) with that file. Only continue if it belongs to you. To use another person's diary, use a separate browser profile. Export a backup first if unsure.")) {
+      !(await ask("Connect this diary to " + repo + "/" + path + "?", "This will merge the current local library (including deletions) with that file. Only continue if it belongs to you. To use another person's diary, use a separate browser profile. Export a backup first if unsure.", "Connect", { tone: "pri" }))) {
     setNote("", "Connection cancelled. No settings or diary changes were made.");
     return;
   }
   appState.config = {
-    ...previous,
+    ...appState.config,
     repo,
     path,
     token,
     tmdb: v("#c-tmdb"),
     omdb: v("#c-omdb"),
-    region: /^[A-Za-z]{2}$/.test(v("#c-region")) ? v("#c-region").toUpperCase() : "GB",
-    home: $("#c-home").checked,
   };
   if (!saveCfg()) {
     appState.config = previous;
@@ -345,21 +355,15 @@ function saveSettings() {
     $("#c-repo").value = appState.config.repo;
     $("#c-path").value = appState.config.path;
   }
-  $("#c-region").value = appState.config.region;
   if (appState.config.token && appState.config.repo) {
     setNote("", "Saved. Syncing…");
     sync();
   } else {
-    setNote("ok", activeLibrary ? "Saved on this device." : "Saved on this device.");
+    setNote("ok", "Saved on this device.");
     paintFoot();
-    // Region and Home preferences follow an account library.
-    if (activeLibrary) {
-      setNote("ok", "Saved on this device.");
-      schedule();
-    }
   }
 }
 
-export { openSettings, saveHome, saveSettings, selectSettingsTab, markSettingsDirty, setNote, settingsHtml, showStorage };
+export { openSettings, saveHome, saveRegion, saveSettings, selectSettingsTab, markSettingsDirty, setNote, settingsHtml, showStorage };
 
 export { paintFoot };

@@ -85,7 +85,7 @@ const LOCK = '<span class="pro-lock"><svg class="i" viewBox="0 0 24 24" aria-hid
 const back = (label) => '<button type="button" class="hero-back" data-profile="done"><span aria-hidden="true">‹</span> <span>' + label + "</span></button>";
 const facesHtml = () => '<div class="pro-faces">' + friends.slice(0, 7).map((p) => '<button type="button" class="face-link" data-face="' + esc(p.id) + '" title="' + esc(p.name) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p) + "</button>").join("") + "</div>";
 function page() {
-  if (sharing) return hero({ back: back("Your profile"), title: "Who can see what" }) + '<div class="setpage pro-sharing">' + sharingHtml() + '<section class="panel setsec">' + row("See what others see", "Your page exactly as a friend, or anyone else on Stubs, gets it.", button("view", "Preview")) + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " danger")) + "</section></div>";
+  if (sharing) return hero({ back: back("Your profile"), title: "Who can see what" }) + '<div class="setpage pro-sharing">' + sharingHtml() + '<section class="panel setsec">' + row("See what others see", "Your page exactly as a friend, or anyone else on Stubs, gets it.", button("view", "Preview")) + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " dng")) + "</section></div>";
   if (preview) return hero({ back: back("Your profile"), title: "How others see you" }) +
     '<div class="frow" role="group" aria-label="View as"><button type="button" class="chip" data-as="friend" aria-pressed="' + (preview === "friend") + '">A friend</button><button type="button" class="chip" data-as="member" aria-pressed="' + (preview === "member") + '">Anyone else on Stubs</button></div><div id="view-as" aria-live="polite">' + previewed + "</div>";
   const { v, s, written, missing } = ownPage(), tabs = personTabs(v, s, false), locked = (k) => (levelOf(profile.sharing, k) === "me" ? LOCK : "");
@@ -191,7 +191,7 @@ function editPanel() {
     (creating ? "<h3>Who can see the rest</h3>" + PARTS.map(([key, title, note]) => row(title, note, levels("pf-" + key, STARTING[key], title))).join("") +
       '<fieldset class="profile-when"><legend>Which viewings</legend><label><input type="radio" name="pf-when" value="all" checked> <span>All of them, including ' + n(ratings, "rating", "ratings") + " and " + n(reviews, "review", "reviews") + ' you’ve already written</span></label><label><input type="radio" name="pf-when" value="from"> <span>Only viewings dated from today</span></label></fieldset>' +
       '<p class="note">Lists start as Only me. You can change all of this later, and mark any single viewing as private.</p>' : "") +
-    '<p class="note err" id="pf-note" role="alert"></p><div class="cloud-actions"><button type="submit" class="btn pri">' + (creating ? "Create profile" : "Save") + '</button> <button type="button" class="btn" id="pf-cancel">Cancel</button></div></form>');
+    '<p class="note err" id="pf-note" role="alert"></p><div class="act-row"><button type="button" class="btn" id="pf-cancel">Cancel</button><button type="submit" class="btn pri">' + (creating ? "Create profile" : "Save") + '</button></div></form>');
   const at = (id) => tool.querySelector("#" + id), form = at("profile-form"), note = at("pf-note");
   const face = () => { at("pf-face").innerHTML = avatar({ photo, name: at("pf-name").value || at("pf-user").value }, "big"); at("pf-clear").hidden = !photo; };
   face();
@@ -236,7 +236,7 @@ function favouritesPanel() {
   const titles = pickable(raw()), known = new Map(titles.map((t) => [t.key, t]));
   let chosen = profile.favourites.map(favouriteKey).filter((k) => known.has(k));
   popup("Choose favourites", '<div id="pick-now"></div><input type="search" id="pick-find" placeholder="Search your watched titles" aria-label="Search your watched titles"><div id="pick-list" class="profile-picks"></div>' +
-    '<p class="note">Titles need a TMDB link to appear here. Viewings hidden from friends are left out.</p><p class="note err" id="pick-note" role="alert"></p><div class="cloud-actions"><button type="button" class="btn pri" id="pick-save">Save favourites</button> <button type="button" class="btn" id="pick-cancel">Cancel</button></div>');
+    '<p class="note">Titles need a TMDB link to appear here. Viewings hidden from friends are left out.</p><p class="note err" id="pick-note" role="alert"></p><div class="act-row"><button type="button" class="btn" id="pick-cancel">Cancel</button><button type="button" class="btn pri" id="pick-save">Save favourites</button></div>');
   const at = (id) => tool.querySelector("#" + id), list = at("pick-list"), note = at("pick-note");
   const of = (kind) => chosen.filter((k) => known.get(k).kind === kind).length;
   const draw = () => {
@@ -291,7 +291,7 @@ async function look(as) {
 }
 function removePanel() {
   popup("Remove your profile?", statNote("This removes your name, username, photo, bio, favourites and every sharing choice, ends your friendships and requests, and deletes shared watchlists and challenges you own and your likes and comments. Your library stays exactly as it is. Someone else could then take @" + esc(profile.username) + ".") +
-    '<p class="note err" id="remove-note" role="alert"></p><div class="cloud-actions"><button type="button" class="btn danger" id="remove-yes">Remove profile</button> <button type="button" class="btn" id="remove-no">Cancel</button></div>');
+    '<p class="note err" id="remove-note" role="alert"></p><div class="act-row"><button type="button" class="btn" id="remove-no">Cancel</button><button type="button" class="btn dng" id="remove-yes">Remove profile</button></div>');
   tool.querySelector("#remove-no").onclick = () => tool.close();
   tool.querySelector("#remove-yes").onclick = async (ev) => {
     const note = tool.querySelector("#remove-note");

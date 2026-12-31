@@ -56,7 +56,7 @@ async function artwork(e) {
     strip("bd", "Backdrop", d.backdrops) +
     strip("po", "Poster", d.posters) +
     (!d.backdrops && !d.posters ? statNote("No alternatives available.") : "") +
-    '<p class="hint">Applies to this entry. Existing rewatch entries keep their artwork.</p><button class="btn pri" id="art-save">Save artwork</button>';
+    '<p class="hint">Applies to this entry. Existing rewatch entries keep their artwork.</p><div class="act-row"><button class="btn pri" id="art-save">Save artwork</button></div>';
   const paint = () => {
     $("#art-preview").style.backgroundImage = pick.bd ? "url(" + IMG + "w780" + pick.bd + ")" : "none";
     $("#art-preview").style.backgroundPosition = "center " + pick.focus + "%";

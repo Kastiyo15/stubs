@@ -160,7 +160,7 @@ function renderHome(returning = false) {
     const watchCount = savedRows().length;
     el.innerHTML = !watchCount ? welcomeHtml() :
       '<div class="empty home-empty"><h2>Your diary is empty</h2><p>You have ' + watchCount + (watchCount === 1 ? " title" : " titles") + " on your watchlist. Log a viewing to start your diary." +
-      '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log something</button><button type="button" class="btn" data-home-watchlist>View watchlist</button></div></div>';
+      '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log a title</button><button type="button" class="btn" data-home-watchlist>View watchlist</button></div></div>';
     if (watchCount) {
       const welcome = el.firstElementChild;
       arrangeHome(el, list);
@@ -329,7 +329,7 @@ function customHome() {
               "</label></div>",
           )
           .join("") +
-        '<p class="hint">Empty sections are hidden.</p><button id="save-home" class="btn pri">Save layout</button>',
+        '<p class="hint">Empty sections are hidden.</p><div class="act-row"><button id="save-home" class="btn pri">Save layout</button></div>',
     );
     tool.querySelectorAll("[data-section]").forEach(
       (n) =>

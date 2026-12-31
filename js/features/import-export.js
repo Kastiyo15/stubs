@@ -219,7 +219,7 @@ function previewImport({ incoming, rows, us, lists = [], bad = 0, collapsed = 0,
       newLists.map((l) => "<p>List · " + esc(l.name) + "</p>").join("") +
       "</div>" +
       (preferences ? '<label class="preview-item"><input type="checkbox" id="import-prefs"><span>Restore preferences too<small>Replaces this library’s sorting, layout, sections and discovery choices.</small></span></label>' : "") +
-      '<button class="btn pri" id="confirm-import">Import selected</button>',
+      '<div class="act-row"><button class="btn pri" id="confirm-import">Import selected</button></div>',
   );
   if (rows) {
     $("#date-order").value = us ? "us" : "uk";

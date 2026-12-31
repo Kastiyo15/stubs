@@ -70,7 +70,7 @@ function previewRestore(copy) {
   const removed=current.entries.filter(e=>!data.entries.some(x=>x.id===e.id)).length;
   const listsRemoved=current.lists.filter(e=>!data.lists.some(x=>x.id===e.id)).length;
   popup("Restore diary snapshot",statNote("Restore "+new Date(copy.time).toLocaleString("en-GB")+"? This replaces diary entries and lists, including older reviews. "+removed+" newer entries and "+listsRemoved+" newer lists would be removed. This is a new edit and may sync to GitHub. Preferences and credentials stay unchanged.")+
-    '<p><label for="restore-confirm">Type RESTORE to confirm</label><input id="restore-confirm" type="text" autocomplete="off" placeholder="RESTORE"></p><button class="btn" id="restore-cancel">Cancel</button> <button class="btn pri" id="restore-apply" disabled>Restore snapshot</button>');
+    '<p><label for="restore-confirm">Type RESTORE to confirm</label><input id="restore-confirm" type="text" autocomplete="off" placeholder="RESTORE"></p><div class="act-row"><button class="btn" id="restore-cancel">Cancel</button><button class="btn pri" id="restore-apply" disabled>Restore snapshot</button></div>');
   $("#restore-confirm").oninput=e=>$("#restore-apply").disabled=e.target.value!=="RESTORE";
   $("#restore-cancel").onclick=()=>backupPanel();
   $("#restore-apply").onclick=()=>{

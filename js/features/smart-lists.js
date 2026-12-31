@@ -1,3 +1,4 @@
+import { ask } from "../components/confirm-panel.js";
 import { opts, popup, tool } from "../components/dialog.js";
 import { IMG } from "../core/constants.js";
 import { smartIndex, smartTitles } from "../core/smart-list-model.js";
@@ -49,8 +50,8 @@ function smartEdit(l) {
     '<div class="smart-builder-heading"><h3 id="smart-preview-heading">Live preview</h3>' +
     '<span id="matches" role="status" aria-live="polite"></span></div>' +
     '<div id="smart-preview-art"></div></section>' +
-    '<div class="smart-builder-actions">' +
-    (l ? '<button type="button" class="btn dng" id="smart-delete">Delete list</button>' : "") +
+    '<div class="act-row">' +
+    (l ? '<button type="button" class="btn dng away" id="smart-delete">Delete list</button>' : "") +
     '<button type="submit" id="smart-save" class="btn pri">' + (l ? "Save changes" : "Create Smart List") + '</button></div></form>',
   );
   const editor = $(".smart-builder"), box = $("#smart-rule-rows"), add = $("#smart-add-rule"),
@@ -174,11 +175,11 @@ function smartEdit(l) {
   if (!l) {
     const select = $("#smart-template"), name = $("#smart-name");
     let templateName = "";
-    select.onchange = () => {
+    select.onchange = async () => {
       const template = templates.find((t) => t.id === select.value);
       select.value = "";
       if (!template) return;
-      if (rows.length && !confirm("Replace the current rules with this template?")) return;
+      if (rows.length && !(await ask("Replace the current rules?", "The rules from this template take their place.", "Replace", { tone: "pri" }))) return;
       const height = box.getBoundingClientRect().height;
       box.getAnimations().forEach((a) => a.cancel());
       box.replaceChildren();
@@ -205,9 +206,9 @@ function smartEdit(l) {
     }
   };
   if (l)
-    $("#smart-delete").onclick = () => {
+    $("#smart-delete").onclick = async () => {
       if (!safe()) return toolFailure();
-      if (confirm("Delete this Smart List? Your titles will stay in the library.") && removeList(l.id)) {
+      if ((await ask("Delete " + l.name + "?", "Your titles will stay in your library.", "Delete list")) && removeList(l.id)) {
         tool.close();
         render();
       }

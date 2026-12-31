@@ -15,7 +15,7 @@ import { checking, checkReleases, keptDates, needsCheck } from "../services/rele
 const page = { mode: "", kind: "all", month: "", day: "", error: "" };
 const chosenMode = () => page.mode || readPreferenceRaw("calendarmode") || (matchMedia("(max-width: 700px)").matches ? "list" : "month");
 const regionName = () => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(regionCode()); } catch { return regionCode(); } };
-const chip = (name, value, label, on) => '<button type="button" class="chip" data-cal-' + name + '="' + value + '" aria-pressed="' + on + '">' + label + "</button>";
+const chip = (name, value, label, on, look = "chip") => '<button type="button" class="' + look + '" data-cal-' + name + '="' + value + '" aria-pressed="' + on + '">' + label + "</button>";
 const nice = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const subject = (x) => x.what + (x.name && !hideEpisodes() ? " · " + x.name : "");
 
@@ -59,7 +59,7 @@ export function renderReleases(entering = false) {
   $("#count").textContent = titles.length ? (ahead.length ? soon + " in the next 7 days · " + ahead.length + " with dates" : "Nothing dated yet") : "What’s coming out for your titles";
   const undated = titles.filter(({ e }) => e.kind === "film" && (page.kind === "all" || page.kind === "film") && keptDates(e) && !Object.values(keptDates(e).film || {}).some(Boolean)).map((t) => t.e);
   const focus = document.activeElement?.closest?.("#calendar [data-cal-day], #calendar [data-cal-mode], #calendar [data-cal-kind], #calendar [data-cal-move]"), name = focus && [...focus.attributes].find((a) => a.name.startsWith("data-cal-"));
-  el.innerHTML = '<div class="tb-chips release-bar"><span role="group" aria-label="Layout">' + chip("mode", "month", "Month", mode === "month") + chip("mode", "list", "List", mode === "list") + '</span><span role="group" aria-label="Type">' +
+  el.innerHTML = '<div class="tb-chips release-bar"><span class="seg" role="group" aria-label="Layout">' + chip("mode", "month", "Month", mode === "month", "") + chip("mode", "list", "List", mode === "list", "") + '</span><span role="group" aria-label="Type">' +
     [["all", "All"], ["film", "Films"], ["tv", "TV"]].map(([v, l]) => chip("kind", v, l, page.kind === v)).join("") + "</span></div>" +
     (!titles.length ? '<div class="empty"><h2>Nothing to follow yet</h2><p>Add films and shows to your watchlist, or mark a show as Watching, and their release dates appear here.</p></div>'
       : mode === "month" ? monthHtml(events) : listHtml(events) || '<p class="hint">' + (checking() ? "Looking for dates…" : "Nothing dated yet. New dates appear here as they’re announced.") + "</p>") +

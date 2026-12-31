@@ -1,5 +1,6 @@
 // Titles that were changed in two places. Everything else keeps syncing while
 // these wait; until a choice is made the account's version is shown everywhere.
+import { ask } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
@@ -88,8 +89,8 @@ export function showConflicts(continuing = false) {
     (edited.length > 1 ? '<div class="cloud-actions"><button type="button" class="btn sm" data-all="mine">Use this device’s for all ' + edited.length + '</button> <button type="button" class="btn sm" data-all="account">Keep the account’s for all ' + edited.length + "</button></div>" : "") +
     items.slice(0, LIMIT).map(card).join("") + (items.length > LIMIT ? statNote("Showing the first " + LIMIT + " of " + items.length + ".") : ""));
   tool.querySelectorAll("[data-choose]").forEach((b) => (b.onclick = () => choose([items[b.dataset.at]], b.dataset.choose)));
-  tool.querySelectorAll("[data-all]").forEach((b) => (b.onclick = () => {
-    if (window.confirm(b.textContent + " titles? A backup is saved in this browser first.")) choose(edited, b.dataset.all);
+  tool.querySelectorAll("[data-all]").forEach((b) => (b.onclick = async () => {
+    if (await ask(b.textContent + " titles?", "A backup is saved in this browser first.", "Use for all", { tone: "pri" })) choose(edited, b.dataset.all);
   }));
 }
 export function paintConflicts() {

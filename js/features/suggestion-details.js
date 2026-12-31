@@ -53,7 +53,7 @@ export function previewActions() {
   return '<div class="actions one-line suggestion-actions"><div class="lgrp"><button type="button" class="btn" data-act="d-list">+ List</button></div>' +
     '<div class="grp"><button type="button" class="btn" data-act="suggestion-add">+ Watchlist</button>' +
     '<button type="button" class="btn" data-act="suggestion-watched">+ Watched</button>' +
-    '<button type="button" class="btn pri" data-act="suggestion-log">Log title</button></div></div>';
+    '<button type="button" class="btn pri" data-act="suggestion-log">Log</button></div></div>';
 }
 
 export function suggestionListItem(ctx, entry) {

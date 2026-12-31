@@ -21,7 +21,7 @@ export function openRecommendTo(person) {
     if (!box.isConnected) return;
     const again = had?.includes(person.id);
     box.innerHTML = '<form><ul class="profile-logs rec-title">' + titleRow(t, again ? '<p class="note">You’ve already sent this to ' + esc(person.name) + ".</p>" : "", false) + "</ul>" + (again ? "" : noteField) +
-      '<div class="cloud-actions">' + (again ? "" : '<button type="submit" class="btn pri">Send</button> ') + '<button type="button" class="btn" id="rec-back">Choose another</button></div></form>';
+      '<div class="act-row"><button type="button" class="btn" id="rec-back">Choose another</button>' + (again ? "" : '<button type="submit" class="btn pri">Send</button>') + '</div></form>';
     const form = box.querySelector("form"), submit = form.querySelector("[type=submit]");
     box.querySelector("#rec-back").onclick = () => openRecommendTo(person);
     (submit ? box.querySelector("#rec-note") : box.querySelector("#rec-back")).focus();
@@ -48,7 +48,7 @@ export async function openRecommend(e, sent, onSent) {
   const has = new Set(sent);
   box.innerHTML = '<form><fieldset class="rec-people"><legend class="lab">Send to</legend>' + friends.map((p) => '<label class="rec-person"><input type="checkbox" value="' + esc(p.id) + '"' + (has.has(p.id) ? " disabled" : "") + ">" + avatar(p) +
     "<span><b>" + esc(p.name) + "</b><small>" + (has.has(p.id) ? "Already sent" : "@" + esc(p.username)) + "</small></span></label>").join("") + "</fieldset>" +
-    noteField + '<div class="cloud-actions"><button type="submit" class="btn pri" disabled>Send</button> <button type="button" class="btn" id="rec-cancel">Cancel</button></div></form>';
+    noteField + '<div class="act-row"><button type="button" class="btn" id="rec-cancel">Cancel</button><button type="submit" class="btn pri" disabled>Send</button></div></form>';
   const form = box.querySelector("form"), submit = form.querySelector("[type=submit]"), error = box.querySelector("#rec-error");
   const chosen = () => [...form.querySelectorAll("input:checked:not(:disabled)")].map((i) => i.value);
   form.onchange = () => {

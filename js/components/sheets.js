@@ -1,3 +1,4 @@
+import { ask } from "./confirm-panel.js";
 import { preparePanel } from "./detail-motion.js";
 import { clearConfirmation } from "./review-motion.js";
 import { trail } from "./dialog.js";
@@ -131,9 +132,10 @@ function requestClose() {
     editor.draft &&
     JSON.stringify(readForm()) !== editor.draft._snap
   ) {
-    showNotice(
-      '<p>You have unsaved changes. Discard them?</p><div class="nbtns"><button class="btn sm" data-act="keep">Keep editing</button><button class="btn sm dng" data-act="discard">Discard</button></div>',
-    );
+    const draft = editor.draft;
+    void ask("Discard your changes?", "They haven’t been saved.", "Discard", { cancel: "Keep editing" }).then((yes) => {
+      if (yes && editor.draft === draft) closeEntryOrReturn();
+    });
     return;
   }
   const returnTo = editor.sheetKind === "detail" && !trail.length ? editor.suggestion?.opts.returnTo : null;

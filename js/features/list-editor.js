@@ -1,3 +1,4 @@
+import { ask } from "../components/confirm-panel.js";
 import { bindFranchiseOrder, orderControls, orderKey } from "../components/franchise-order.js";
 import { candidateFromItem } from "../core/title-candidates.js";
 import { suggestionInfo } from "./suggestion-details.js";
@@ -82,7 +83,7 @@ function newList(item, { franchise = false, name = "" } = {}) {
     picker.html +
     '<input type="search" id="custom-title-search" aria-label="Search titles" autocomplete="off" placeholder="' + (franchise ? "Search library or TMDB" : "Search diary or watchlist") + '">' +
     '<div id="custom-title-results"></div><p class="hint custom-add-hint">' + (franchise ? "Edit the franchise anytime to change the watch order or add more titles." : "Add more titles anytime through Edit list.") + '</p></section>' +
-    '<div class="smart-builder-actions"><button type="submit" class="btn pri" id="custom-save">' + (franchise ? "Create Franchise" : "Create Custom List") + '</button></div></form>'
+    '<div class="act-row"><button type="submit" class="btn pri" id="custom-save">' + (franchise ? "Create Franchise" : "Create Custom List") + '</button></div></form>'
   );
   const form = $(".custom-create-builder"), search = $("#custom-title-search");
   $("#custom-name").value = name.slice(0,80);
@@ -208,7 +209,7 @@ function listRow(l, i, S, mv) {
   const status=label?" · "+label:"";
   const controls=l.franchise&&mv ? orderControls(i,it.title,n) : l.ranked ? '<span class="rk">'+(i+1)+'</span>' : "";
   const titleAction=rep?.id ? '<button type="button" class="btn sm" data-detail="'+esc(rep.id)+'">View</button>' :
-    '<button type="button" class="btn sm" data-act="'+(l.franchise?"fr-view":"l-log")+'" data-i="'+i+'">'+(l.franchise?"View":"Log it")+'</button>';
+    '<button type="button" class="btn sm" data-act="'+(l.franchise?"fr-view":"l-log")+'" data-i="'+i+'">'+(l.franchise?"View":"Log")+'</button>';
   return '<div class="li'+(l.franchise?" franchise-order-row":"")+'" data-k="'+esc(l.franchise?orderKey(it):it.kind+"|"+it.title+"|"+it.year)+'"'+(l.franchise&&mv?' data-fr-pos="'+i+'"':'')+'>'+controls+
     (it.po?'<img alt="" loading="lazy" src="'+IMG+'w92'+esc(it.po)+'">':'<span class="nopost"></span>')+
     '<div class="lt"><b>'+esc(it.title)+'</b><small>'+esc((it.year?it.year+" · ":"")+(it.kind==="tv"?"TV":"Film")+status)+'</small>'+
@@ -338,7 +339,7 @@ function openList(id) {
     '<div class="smart-builder-heading custom-edit-items-heading"><h3>Titles</h3><span id="l-prog" role="status"></span></div>' +
     '<div class="lfbar" id="l-fbar" hidden><div class="chips" style="margin:0"><button type="button" class="c" data-lfilt="all" aria-pressed="true">All</button><button type="button" class="c" data-lfilt="film" aria-pressed="false">Films</button><button type="button" class="c" data-lfilt="tv" aria-pressed="false">TV</button><button type="button" class="c" data-lfilt="todo" aria-pressed="false">' + (l.franchise?"Remaining":"Not logged") + '</button><button type="button" class="c" data-lfilt="done" aria-pressed="false">' + (l.franchise?"Completed":"Logged") + '</button>' + (l.franchise?'<button type="button" class="c" data-lfilt="watchlist" aria-pressed="false">Watchlist</button><button type="button" class="c" data-lfilt="upcoming" aria-pressed="false">Upcoming</button>':"") + '</div><select id="l-sort" aria-label="Sort this list"><option value="manual">' + (l.franchise?"Watch order":"Your order") + '</option><option value="title">Title A–Z</option><option value="year">Newest first</option><option value="rating">My rating</option></select></div>' +
     '<div class="f" id="l-items"></div>' +
-    '<div class="smart-builder-actions"><button class="btn dng" data-act="l-del" id="l-del" type="button">' + (l.franchise?"Delete franchise":"Delete list") + '</button><button type="button" class="btn pri" data-act="l-done">Done</button></div></div>';
+    '<div class="act-row"><button class="btn dng away" data-act="l-del" id="l-del" type="button">' + (l.franchise?"Delete franchise":"Delete list") + '</button><button type="button" class="btn pri" data-act="l-done">Done</button></div></div>';
   popup(l.franchise ? "Edit Franchise" : "Edit Custom List", h);
   ctx.form = $(".custom-edit-builder");
   const signal = ctx.listeners.signal;
@@ -363,7 +364,6 @@ function openList(id) {
       return;
     }
     if (t.dataset.act === "l-done") return closeList(ctx);
-    if (t.dataset.act === "l-keep") return clearListNotice();
     handleList(t, t.dataset.act);
   });
   if(l.franchise) bindFranchiseOrder($("#l-items"),{token:()=>JSON.stringify(handpickedLists().find(x=>x.id===ctx.id)?.items),move:(from,to,expected)=>moveSavedOrder(from,to,expected)});
@@ -556,24 +556,12 @@ function handleList(t, a) {
       }
       if (a === "l-del") {
         const n = l.items.length;
-        showListNotice(
-          "<p>Delete <b>" +
-            esc(l.name) +
-            "</b>" +
-            (n ? " and its " + n + (n === 1 ? " title" : " titles") : "") +
-            "? Your diary and watchlist will stay unchanged.</p>" +
-            '<div class="nbtns"><button class="btn sm" data-act="l-keep" type="button">Cancel</button><button class="btn sm dng" data-act="l-del-yes" type="button">' + (l.franchise?"Delete franchise":"Delete list") + '</button></div>',
-        );
-        setTimeout(() => {
-          const b = document.querySelector('#custom-edit-notice [data-act="l-keep"]');
-          if (b) b.focus({ preventScroll: true });
-        }, 0);
+        void ask("Delete " + l.name + "?", (n ? "It has " + n + (n === 1 ? " title. " : " titles. ") : "") + "Your diary and watchlist will stay unchanged.", l.franchise ? "Delete franchise" : "Delete list").then((yes) => {
+          if (!yes || !removeList(l.id)) return;
+          closeList();
+          toast(l.franchise ? "Franchise deleted." : "List deleted.");
+        });
         return;
-      }
-      if (a === "l-del-yes") {
-        if (!removeList(l.id)) return;
-        closeList();
-        return toast(l.franchise?"Franchise deleted.":"List deleted.");
       }
     }
   }

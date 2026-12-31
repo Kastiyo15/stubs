@@ -20,7 +20,7 @@ import { doSearch } from "../features/title-search.js";
 import { renderDiary } from "../pages/diary.js";
 import { setListPageSize, smartPanel, updateSmartDetail } from "../pages/smart-list-detail.js";
 import { renderLists } from "../pages/lists.js";
-import { markSettingsDirty, saveHome } from "../pages/settings.js";
+import { markSettingsDirty, saveHome, saveRegion } from "../pages/settings.js";
 import { initWatched } from "../pages/watched.js";
 import { renderWatch, renderWatchList, watchPanel } from "../pages/watchlist.js";
 import { saveList } from "../services/writes.js";
@@ -54,6 +54,7 @@ function initInputs() {
       if (!saveHome(ev.target.checked)) ev.target.checked = !ev.target.checked;
       return;
     }
+    if (ev.target.id === "c-region") return saveRegion(ev.target);
     if (ev.target.id === "l-sort" && viewState.list) {
       viewState.list.sort = ev.target.value;
       return paintListBody();
@@ -186,7 +187,7 @@ function initInputs() {
   });
 
   document.addEventListener("input", (ev) => {
-    if (ev.target.matches?.("#c-repo,#c-path,#c-token,#c-tmdb,#c-omdb,#c-region")) {
+    if (ev.target.matches?.("#c-repo,#c-path,#c-token,#c-tmdb,#c-omdb")) {
       markSettingsDirty();
       return;
     }

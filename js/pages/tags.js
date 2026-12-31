@@ -55,7 +55,7 @@ function openForm(names) {
   if (!tags.length) return;
   popup(many ? "Merge tags" : "Edit tag", (many ? "<p>" + esc(listed(tags.map((t) => t.name))) + " become one tag.</p>" : "") +
     '<form id="tag-form"><div class="f"><label for="tag-name">' + (many ? "Name to keep" : "Name") + '</label><input id="tag-name" type="text" maxlength="' + TAG_LENGTH + '" value="' + esc(tags[0].name) + '" autocomplete="off"><p class="note" id="tag-note" role="status"></p></div>' + swatches(tags[0].color) +
-    '<div class="tag-acts"><button type="submit" class="btn pri">Review changes</button>' + (many ? "" : '<button type="button" class="btn dng" id="tag-delete">Delete tag</button>') + "</div></form>");
+    '<div class="act-row">' + (many ? "" : '<button type="button" class="btn dng away" id="tag-delete">Delete tag</button>') + '<button type="submit" class="btn pri">Review changes</button></div></form>');
   const input = $("#tag-name"), note = $("#tag-note"), others = all.map((t) => t.name);
   const target = () => existingTag(cleanTag(input.value), others, names);
   const joins = () => { const to = target(); return !names.includes(to) && others.includes(to) ? to : ""; };
@@ -88,7 +88,7 @@ function review(names, to, color) {
     (plan.stranded.length ? statNote((plan.stranded.length === 1 ? "The Smart List " : "The Smart Lists ") + esc(listed(plan.stranded.map((l) => l.name))) + (plan.stranded.length === 1 ? " looks" : " look") + " for this tag and will be empty until you change the rule.") : "") +
     (to ? "" : statNote("Only the tag is removed. Your titles, ratings and reviews stay.")) +
     '<div class="preview-rows">' + plan.entries.slice(0, 200).map(({ e }) => "<div>" + esc(e.title) + "</div>").join("") + (n > 200 ? "<div>and " + (n - 200).toLocaleString("en-GB") + " more</div>" : "") +
-    '</div><div class="tag-acts"><button type="button" class="btn" id="tag-back">Cancel</button><button type="button" class="btn ' + (to ? "pri" : "dng") + '" id="tag-apply">' + (to ? "Apply to " : "Delete from ") + plural(n, "entry", "entries") + "</button></div>");
+    '</div><div class="act-row"><button type="button" class="btn" id="tag-back">Cancel</button><button type="button" class="btn ' + (to ? "pri" : "dng") + '" id="tag-apply">' + (to ? "Apply to " : "Delete from ") + plural(n, "entry", "entries") + "</button></div>");
   $("#tag-back").onclick = () => tool.close();
   $("#tag-apply").onclick = () => {
     // Syncing can change the library while this is open.

@@ -272,7 +272,7 @@ html[data-motion="full"] .switch input:active::after {
   transition: color var(--hover-time) var(--ease-out);
 }
 html[data-motion="full"]
-  :is(.nav, .vt, .seg, .disc-tabs, .toggles, .page-tabs)
+  :is(.nav, .vt, .seg, .toggles, .page-tabs)
   button[aria-pressed] {
   transition-property: scale, color;
 }
@@ -300,7 +300,7 @@ html[data-motion="full"] .glide-group .glide-destination {
 }
 
 /* Leave focus restoration, inertness and dismissal to the native dialog. */
-html[data-motion="full"] #tools {
+html[data-motion="full"] :is(#tools, #ask) {
   opacity: 0;
   transform: translateY(var(--menu-shift, -5px)) scale(0.97);
   transition:
@@ -309,18 +309,18 @@ html[data-motion="full"] #tools {
     display 150ms allow-discrete,
     overlay 150ms allow-discrete;
 }
-html[data-motion="full"] #tools[open] {
+html[data-motion="full"] :is(#tools, #ask)[open] {
   opacity: 1;
   transform: none;
   transition:
     opacity var(--menu-time) var(--ease-out),
     transform var(--menu-time) var(--ease-out);
 }
-html[data-motion="full"] #tools:not([open]) {
+html[data-motion="full"] :is(#tools, #ask):not([open]) {
   pointer-events: none;
 }
 @starting-style {
-  html[data-motion="full"] #tools[open] {
+  html[data-motion="full"] :is(#tools, #ask)[open] {
     opacity: 0;
     transform: translateY(var(--menu-shift, -5px)) scale(0.97);
   }
@@ -704,9 +704,6 @@ html[data-motion="full"] #s-chips [data-s] {
 }
 .heart-icon {
   display: inline-block;
-}
-[data-flag="liked"][aria-pressed="true"] .heart-icon {
-  color: #bc245b;
 }
 .ep-progress {
   height: 5px;

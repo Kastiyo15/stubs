@@ -82,7 +82,6 @@ html .pro-acts .more-menu > .btn { min-height: var(--ctl-sm); padding-block: 0; 
 .pro-day, .pro-year { color: var(--mute); }
 .pro-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line-hi); }
 .pro-chips, .pro-picks { display: flex; flex-wrap: wrap; gap: 8px; }
-.pro-tools .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .pro-tools select { min-height: var(--ctl-sm); padding-block: 6px; font-size: 14px; font-weight: 600; }
 .pro-found > .pro-posters { margin-top: 16px; }
 .with-aside { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 44px; }

@@ -1,3 +1,4 @@
+import { asking } from "../components/confirm-panel.js";
 import { tool } from "../components/dialog.js";
 import { closeQM, qm } from "../components/quick-actions.js";
 import { requestClose } from "../components/sheets.js";
@@ -11,7 +12,7 @@ import { saveSettings } from "../pages/settings.js";
 
 function initKeyboard() {
   document.addEventListener("keydown", (ev) => {
-    if (tool.open) return;
+    if (tool.open || asking()) return;
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k" && !editor.sheetKind) {
       ev.preventDefault();
       return globalFind();
@@ -72,6 +73,8 @@ function initKeyboard() {
       ev.target.type !== "checkbox"
     ) {
       ev.preventDefault();
+      // Leaving the box saves it.
+      if (ev.target.id === "c-region") return ev.target.blur();
       return saveSettings();
     }
     if (!editor.draft) return;

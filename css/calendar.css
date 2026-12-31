@@ -1,6 +1,6 @@
 /* Release calendar */
 .release-bar { justify-content: space-between; }
-.release-bar > span { display: flex; flex-wrap: wrap; gap: 8px; }
+.release-bar > span:not(.seg) { display: flex; flex-wrap: wrap; gap: 8px; }
 .release-grid .cd { aspect-ratio: auto; min-height: 104px; padding: 7px; }
 .release-grid .cd.off { min-height: 0; }
 .release-grid .cd.has { background: linear-gradient(#0e071955, #0e0719e0), var(--surf) var(--img, none) center/cover; }

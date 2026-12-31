@@ -19,7 +19,7 @@ const btn = (act, label, primary) => '<button type="button" class="btn' + (prima
 const hero = (title, text, actions, after = "") => '<div class="empty home-empty" data-welcome><h2>' + title + "</h2><p>" + text + '</p><div class="home-empty-actions">' + actions + "</div>" + after + "</div>";
 const option = (title, text, act, label) => '<section class="panel onboarding-options"><div><h2>' + title + "</h2><p>" + text + "</p></div>" + btn(act, label) + "</section>";
 export function welcomeHtml() {
-  const now = painted = stage(), start = btn("new", "Log something", true) + btn("onboard-import", "Import watch history");
+  const now = painted = stage(), start = btn("new", "Log a title", true) + btn("onboard-import", "Import watch history");
   if (now === "join") return hero("Welcome to Stubs", "Your private film and TV diary. Create an account to keep it in step on every device, or keep it on this one.",
     btn("welcome-signup", "Create account", true) + btn("welcome-signin", "Sign in") + btn("welcome-skip", "Use without an account"),
     '<p class="welcome-note">' + (cloudState().config.preset ? "New accounts are by invitation. " : "") + '<button type="button" class="textbtn" data-act="privacy">Privacy</button></p>');

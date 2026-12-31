@@ -105,7 +105,7 @@ async function chooseServices(onSaved) {
             "</label>",
         )
         .join("") +
-      '</div><button class="btn pri" id="store-services">Save services</button>';
+      '</div><div class="act-row"><button class="btn pri" id="store-services">Save services</button></div>';
     $("#store-services").onclick = () => {
       if (
         writePref(

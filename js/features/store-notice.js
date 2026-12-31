@@ -12,7 +12,7 @@ const MESSAGES = {
 };
 export function storeNotice(kind) {
   const [title, text] = MESSAGES[kind];
-  const show = () => popup(title, "<p>" + text + "</p>" + '<div class="cloud-actions"><button type="button" class="btn pri" id="store-ok">OK</button></div>');
+  const show = () => popup(title, "<p>" + text + "</p>" + '<div class="act-row"><button type="button" class="btn pri" id="store-ok">OK</button></div>');
   // Wait for any open window or form rather than replace it.
   const open = () => {
     if (document.querySelector("dialog[open]") || document.hidden) return setTimeout(open, 1500);

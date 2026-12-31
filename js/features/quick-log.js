@@ -27,7 +27,7 @@ export function openQuickLog(id) {
     (e.kind === "tv" ? '<div class="f"><span class="lab">How far</span><div class="toggles" id="q-status"></div></div>' : "") +
     '<div class="f"><span class="lab" id="q-rate-l">Rating, if you like</span><div class="q-rate-row"><div id="q-rate" role="slider" tabindex="0" aria-labelledby="q-rate-l" aria-valuemin="0" aria-valuemax="5"></div><span id="q-rate-v" class="note"></span></div></div>' + contextFields() +
     (again ? '<p class="note">You’ve logged this before, so it’s saved as a rewatch.</p>' : "") + '<p class="note err" id="q-error" role="alert"></p>' +
-    '<div class="cloud-actions"><button type="button" class="btn pri" id="q-save">Save</button> <button type="button" class="btn" id="q-full">Full form</button></div></div>');
+    '<div class="act-row"><button type="button" class="btn" id="q-full">Full form</button><button type="button" class="btn pri" id="q-save">Save</button></div></div>');
   const get = (s) => tool.querySelector("#q-" + s), rate = get("rate"), date = get("date");
   const paint = () => {
     get("when").innerHTML = chip("when", now, "Today", !other && q.watched === now) + chip("when", plusDays(now, -1), "Yesterday", !other && q.watched !== now) + chip("when", "other", "Another day", other);

@@ -1,3 +1,4 @@
+import { ask } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { esc } from "../core/dom.js";
@@ -30,13 +31,13 @@ const field = (id, label, attrs) => '<div class="f"><label for="' + id + '">' + 
 const connectForm = () => '<form data-cloud-form="connect">' +
   field("cloud-url", "Project URL", 'type="url" required placeholder="https://project.supabase.co" autocomplete="off" spellcheck="false"') +
   field("cloud-key", "Publishable key", 'type="text" required placeholder="sb_publishable_…" autocomplete="off" spellcheck="false"') +
-  '<button type="submit" class="btn pri">Connect project</button></form>';
+  '<div class="act-row"><button type="submit" class="btn pri">Connect project</button></div></form>';
 const advanced = html => '<details class="cloud-advanced"><summary>Advanced</summary>' + html + '</details>';
 const row = (title, note, control) => '<div class="setrow"><div><b>' + title + '</b><p class="note">' + note + '</p></div>' + control + '</div>';
 const passwordForm = (kind, email, extra) => '<form data-cloud-form="' + kind + '"><input type="text" hidden autocomplete="username" value="' + esc(email) + '">' + extra +
   field("cloud-new", "New password", 'type="password" required minlength="8" autocomplete="new-password"') +
   field("cloud-again", "New password again", 'type="password" required autocomplete="new-password"') +
-  '<div class="cloud-actions"><button type="submit" class="btn pri">Save password</button> ' + (kind === "recover" ? button("recover-cancel", "Cancel") : "") + "</div></form>";
+  '<div class="act-row">' + (kind === "recover" ? button("recover-cancel", "Cancel") : "") + '<button type="submit" class="btn pri">Save password</button></div></form>';
 // The typed password, or null after pointing out what is wrong with it.
 function newPassword(form) {
   const again = form.querySelector("#cloud-again"), value = form.querySelector("#cloud-new").value;
@@ -69,10 +70,10 @@ function deletePanel() {
   popup("Delete account", statNote("This permanently deletes " + esc(s.email || "your account") + ", every entry, list and setting stored in it, your profile, and its copy in this browser. It can’t be undone.") +
     statNote("This device’s own library is kept. Other devices keep their copy until you remove it there." + (s.config.preset ? " To come back, you would need a new invitation." : "")) +
     (left ? '<p class="note err">' + left + (left === 1 ? " change hasn’t" : " changes haven’t") + " synced and will be lost. Use Export diary under Library to keep them.</p>" : "") +
-    '<p class="cloud-actions">' + '<button type="button" class="btn" id="delete-export">Download account data first</button></p>' +
+    '<p><button type="button" class="btn" id="delete-export">Download account data first</button></p>' +
     '<form><input type="text" hidden autocomplete="username" value="' + esc(s.email) + '">' +
     field("delete-password", "Enter your password to confirm", 'type="password" required autocomplete="current-password"') +
-    '<div class="cloud-actions"><button type="submit" class="btn danger">Delete account permanently</button> <button type="button" class="btn" id="delete-cancel">Cancel</button></div></form>' +
+    '<div class="act-row"><button type="button" class="btn" id="delete-cancel">Cancel</button><button type="submit" class="btn dng">Delete account permanently</button></div></form>' +
     '<p class="note" id="delete-note" role="status"></p>');
   const form = tool.querySelector("form"), note = tool.querySelector("#delete-note"), buttons = tool.querySelectorAll(".tool-content button");
   tool.querySelector("#delete-export").onclick = () => exportAccount({ label: "Back to Delete account", run: deletePanel });
@@ -92,7 +93,7 @@ function removeCopyPanel() {
   const left = waiting();
   popup("Remove this copy?", statNote("This removes the account library’s copy from this browser. Nothing in the account changes, and this device’s own library is kept.") +
     statNote(left === 0 ? "Everything in it had synced." : "Some changes may never have synced. Download a backup first if you want to keep them.") +
-    '<div class="cloud-actions"><button type="button" class="btn" id="remove-export">Download backup</button> <button type="button" class="btn danger" id="remove-go">Remove copy</button> <button type="button" class="btn" id="remove-stay">Cancel</button></div>');
+    '<div class="act-row"><button type="button" class="btn away" id="remove-export">Download backup</button><button type="button" class="btn" id="remove-stay">Cancel</button><button type="button" class="btn dng" id="remove-go">Remove copy</button></div>');
   tool.querySelector("#remove-export").onclick = doExport;
   tool.querySelector("#remove-stay").onclick = () => tool.close();
   tool.querySelector("#remove-go").onclick = () => { tool.close(); void removeAccountCopy(); };
@@ -129,8 +130,8 @@ function body() {
     field("cloud-email", "Email", 'type="email" required autocomplete="email" autocapitalize="none" value="' + esc(s.lastEmail) + '"') +
     (joining ? field("cloud-password", "Choose a password, at least 8 characters", 'type="password" required minlength="8" autocomplete="new-password"') :
       field("cloud-password", "Password", 'type="password" required autocomplete="current-password"')) +
-    '<div class="cloud-actions">' + (joining ? '<button type="submit" class="btn pri" value="signup">Create account</button>' :
-      '<button type="submit" class="btn pri" value="signin">Sign in</button> ' + button("forgot", "Forgot password?")) + "</div></form>" + message +
+    '<div class="act-row">' + (joining ? '<button type="submit" class="btn pri" value="signup">Create account</button>' :
+      button("forgot", "Forgot password?") + '<button type="submit" class="btn pri" value="signin">Sign in</button>') + "</div></form>" + message +
     (s.unconfirmed ? button("resend", "Resend confirmation email") : "") +
     (s.library ? "" : '<p class="note auth-switch">' + (joining ? "Already have an account? " + link("mode-signin", "Sign in") : "New to Stubs? " + link("mode-signup", "Create account")) + "</p>") +
     '<p class="note">' + link("privacy", "What Stubs stores and who can see it") + "</p>" +
@@ -195,8 +196,8 @@ function refresh() {
   if (cloudState().busy) for (const el of node.querySelectorAll("input,button")) el.disabled = true;
 }
 export async function openLibrary(home = false) {
-  if (await openAccountLibrary(false, home) === "partial" && window.confirm(
-    "A copy to this account hasn’t finished, so some titles may be missing. Open what has arrived so far?"))
+  if (await openAccountLibrary(false, home) === "partial" && await ask(
+    "Open what has arrived so far?", "A copy to this account hasn’t finished, so some titles may be missing.", "Open", { tone: "pri" }))
     await openAccountLibrary(true, home);
   if (home && !cloudState().busy && cloudState().status && !document.getElementById("cloud-account-body")) toast(cloudState().status);
 }
@@ -227,12 +228,12 @@ async function leaveAccount() {
   toast("Checking that everything has synced…");
   const synced = await syncNow(), drafts = pendingDrafts().length;
   if (!cloudState().library) return;
-  const choices = '<p class="note" id="leave-note" role="status"></p><div class="cloud-actions">';
+  const choices = '<p class="note" id="leave-note" role="status"></p><div class="act-row">';
   if (synced && !drafts) popup("Sign out?", statNote("Everything in this library is in your account. Its copy, including any API keys entered in it, is removed from this browser and downloads again when you sign in. This device’s own library is not touched.") +
-    choices + '<button type="button" class="btn pri" id="leave-go">Sign out</button> <button type="button" class="btn" id="leave-stay">Cancel</button></div>');
+    choices + '<button type="button" class="btn" id="leave-stay">Cancel</button><button type="button" class="btn pri" id="leave-go">Sign out</button></div>');
   else popup("Some changes haven’t synced", statNote(esc(drafts && synced ? "There are unfinished entries in this library." : footText())) +
     statNote("Stay signed in to let them sync. If you sign out now, this browser keeps its copy of the library so nothing is lost. Anyone using this browser profile could read it.") +
-    choices + '<button type="button" class="btn pri" id="leave-stay">Stay signed in</button> <button type="button" class="btn" id="leave-export">Download backup</button> <button type="button" class="btn" id="leave-go">Sign out and keep this copy</button></div>');
+    choices + '<button type="button" class="btn" id="leave-export">Download backup</button><button type="button" class="btn" id="leave-go">Sign out and keep this copy</button><button type="button" class="btn pri" id="leave-stay">Stay signed in</button></div>');
   document.getElementById("leave-stay").onclick = () => tool.close();
   if (document.getElementById("leave-export")) document.getElementById("leave-export").onclick = doExport;
   document.getElementById("leave-go").onclick = () => { tool.close(); void signOutCloud(synced && !drafts); };

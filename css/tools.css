@@ -1,4 +1,4 @@
-#tools {
+:is(#tools, #ask) {
   color: var(--ink);
   background: var(--surf);
   border: 1px solid var(--line-hi);
@@ -7,16 +7,25 @@
   width: min(680px, 96vw);
   max-height: 90dvh;
   overscroll-behavior: contain;
+  --window-x: 18px;
+  --window-y: 16px;
   box-shadow: 0 24px 75px #0009;
 }
-#tools::backdrop {
+#ask {
+  width: min(440px, calc(100vw - 32px));
+}
+#ask p {
+  overflow-wrap: anywhere;
+}
+#tools::backdrop,
+#ask::backdrop {
   background: #090414bc;
   backdrop-filter: blur(5px);
 }
-html:has(#tools[open]) {
+html:has(:is(#tools, #ask)[open]) {
   overflow: hidden;
 }
-#tools header {
+:is(#tools, #ask) header {
   position: sticky;
   top: 0;
   display: flex;
@@ -24,12 +33,12 @@ html:has(#tools[open]) {
   justify-content: space-between;
   gap: 8px;
   background: var(--surf);
-  padding: 14px 18px;
+  padding: 14px var(--window-x);
   border-bottom: 1px solid var(--line);
   z-index: 2;
 }
-#tools h2 {
-  font: 800 21px var(--display);
+:is(#tools, #ask) h2 {
+  font: 800 21px/1.15 var(--display);
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -38,7 +47,7 @@ html:has(#tools[open]) {
   margin: 18px 0 6px;
 }
 .tool-content {
-  padding: 16px 18px;
+  padding: var(--window-y) var(--window-x);
 }
 #tools input[type="search"] {
   width: 100%;
@@ -316,8 +325,9 @@ html:has(#tools[open]) {
   overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
-  .tool-content {
-    padding: 12px;
+  :is(#tools, #ask) {
+    --window-x: 14px;
+    --window-y: 12px;
   }
   #sheet .detail-cover .hero-t b {
     font-size: 21px;
@@ -346,7 +356,6 @@ html:has(#tools[open]) {
     flex-basis: 100%;
   }
 }
-#tools [data-exit],
 #find-any {
   display: grid;
   place-items: center;

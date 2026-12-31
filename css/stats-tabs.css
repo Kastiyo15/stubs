@@ -183,7 +183,7 @@
 /* Taste */
 .sx-modes { display: flex; gap: 8px; }
 .sx-modes button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line-hi); border-radius: 99px; background: none; color: var(--ink); font: 600 15px/1 var(--body); }
-.sx-modes [aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--accent-ink); }
+.sx-modes [aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .sx-genres button { display: grid; width: 100%; height: calc(44px + 4.3cqi * var(--s)); min-height: 48px; grid-template-columns: 23cqi minmax(0, 1fr) 6.8cqi 82px; align-items: center; gap: 1.5cqi; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; }
 .sx-genres button > span { font: 800 calc((1.6cqi + 3.8cqi * var(--s)) * var(--fit))/1 var(--display); letter-spacing: -.03em; white-space: nowrap; }
 .sx-genres i { height: calc(.6cqi + 2.1cqi * var(--s)); border-radius: 0 var(--r-md) var(--r-md) 0; background: var(--midfilm); }

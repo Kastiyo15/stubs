@@ -60,7 +60,6 @@ button.res:disabled {
 }
 
 /* Lists navigation and Smart List collection cards. */
-#lists .list-tabs { margin: 0 0 14px; }
 #lists .list-heading {
   font: var(--section-head);
   letter-spacing: -0.02em;
@@ -510,7 +509,7 @@ html[data-motion="full"] .smart-cover img {
 }
 
 /* Smart List rule builder — only the active conditions take up space. */
-#tools:has(.smart-builder) { scroll-padding-block: 80px 76px; }
+#tools:has(.act-row) { scroll-padding-block: 80px 76px; }
 .smart-builder { display: grid; gap: 20px; }
 .smart-builder .f { margin: 0; }
 .smart-builder-heading {
@@ -599,20 +598,6 @@ html[data-motion="full"] .smart-cover img {
   color: var(--mute);
 }
 .smart-preview-empty .i { flex: 0 0 24px; width: 24px; height: 24px; }
-.smart-builder-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding: 12px 0 12px;
-  margin-bottom: -12px;
-  background: var(--surf);
-  border-top: 1px solid var(--line);
-}
-#smart-save { margin-left: auto; }
 @media (max-width: 600px) {
   .smart-builder { gap: 17px; }
   .smart-rule-row { gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 40px; }
@@ -620,7 +605,6 @@ html[data-motion="full"] .smart-cover img {
   .smart-remove-rule { width: 40px; }
   .smart-builder-preview { padding: 11px; }
   .smart-preview-grid { gap: 7px; }
-  .smart-builder-actions .btn { font-size: 14px; }
 }
 @media (max-width: 350px) {
   .smart-rule-row { grid-template-columns: minmax(0, 1fr) 40px; }
@@ -681,7 +665,6 @@ html[data-motion="full"] .smart-cover img {
 .custom-edit-builder .li { min-width: 0; }
 .custom-edit-builder .li .lt { overflow-wrap: anywhere; }
 .custom-edit-builder .li .lb { max-width: 100%; }
-.custom-edit-builder .smart-builder-actions .pri { margin-left: auto; }
 @media (max-width: 600px) {
   .custom-edit-builder { gap: 15px; }
   .custom-edit-builder .ladd { padding: 11px; }
@@ -1031,5 +1014,4 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
   .franchise-watch-order-top { align-items:stretch; flex-direction:column; }
   .franchise-watch-options .chip { flex:1 1 0; padding-inline:9px; }
 }
-.franchise-watch-options .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
 #catalogue-order-status { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

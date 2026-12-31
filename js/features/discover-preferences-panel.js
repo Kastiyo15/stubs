@@ -22,8 +22,8 @@ export function showDiscoverPreferences(redraw) {
       <fieldset class="discover-pref-fieldset"><legend>Hide content types</legend>
       <div class="discover-pref-grid">${EXCLUSION_OPTIONS.map(([id, name]) => checkbox("excluded", id, name, p.excluded.includes(id))).join("")}</div></fieldset>
       <p class="hint">Explicit country or language choices in Explore allow international titles. Selecting a hidden genre overrides that exclusion. Saved titles and search results are not restricted.</p>
-      <div class="frow"><button type="submit" class="btn pri">Save preferences</button><button type="button" class="btn" id="discover-defaults">Reset defaults</button></div>
       <button type="button" class="plink" id="discover-feedback">Manage recommendation feedback</button>
+      <div class="act-row"><button type="button" class="btn" id="discover-defaults">Reset defaults</button><button type="submit" class="btn pri">Save preferences</button></div>
     </form>`);
   const form = $("#discover-prefs-form");
   function fill(value) {

@@ -53,7 +53,7 @@ function newRace() {
     '<div class="two">' + field("race-goal", "How many", '<input type="number" id="race-goal" required min="1" max="999" step="1" inputmode="numeric" value="10">') + field("race-who", "Counted", select("race-who", [["", "For each person"], ["1", "All together"]])) + "</div>" +
     '<div class="two">' + field("race-media", "What", select("race-media", [["film", "Films"], ["tv", "Shows"], ["", "Films and shows"]])) + field("race-genre", "Genre", select("race-genre", [["", "Any genre"], ...GENRES.map((g) => [g, g])])) + "</div>" +
     '<div class="two">' + field("race-first", "From", '<input type="date" id="race-first" required value="' + now.slice(0, 8) + '01">') + field("race-last", "To", '<input type="date" id="race-last" required value="' + end + '">') + "</div>" +
-    '<p class="note">Only the name can be changed later, because friends join on these terms. A challenge can start up to a month ago and last up to a year.</p><p class="note err" id="race-error" role="alert"></p><div class="cloud-actions"><button type="submit" class="btn pri">Create</button></div></form>');
+    '<p class="note">Only the name can be changed later, because friends join on these terms. A challenge can start up to a month ago and last up to a year.</p><p class="note err" id="race-error" role="alert"></p><div class="act-row"><button type="submit" class="btn pri">Create</button></div></form>');
   const form = tool.querySelector("form"), get = (k) => tool.querySelector("#race-" + k), submit = form.querySelector("[type=submit]");
   get("name").focus();
   form.onsubmit = async (ev) => {

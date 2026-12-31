@@ -47,7 +47,7 @@ export function libraryCard(e,{mode="diary",layout="grid",lazyBackground=false,d
     : '<div class="meta"><span class="row-kind">'+kind+statusHtml+'</span><span class="rating-group">'+titleFlags(e,{favourite,summary:seen||summary,rewatch:!seen})+'</span></div>'+
       (where?'<div class="card-location-row">'+where+'</div>':"");
   const date=!watch&&!seen?'<span class="row-date">'+esc(fmtDate(e.watched)||"Undated")+'</span>':"";
-  const cta=watch?'<button type="button" class="btn pri sm wl-act" data-act="login" data-id="'+esc(e.id)+'" aria-label="Log title · '+esc(e.title)+'">Log title</button>':"";
+  const cta=watch?'<button type="button" class="btn pri sm wl-act" data-act="login" data-id="'+esc(e.id)+'" aria-label="Log '+esc(e.title)+'">Log</button>':"";
   return '<article class="card library-card'+(watch?' wl':seen?' watched-card':'')+'"><button type="button" class="cmain" style="--card-fy:'+Number(e.focus??25)+'%" data-id="'+esc(e.id)+'">'+art+
     '<div class="cbody">'+title+details+date+(notes?'<p class="rev">'+esc(notes)+'</p>':"")+(seen&&layout==="poster"?"":genres(e,watch?3:4))+'</div></button>'+cta+
     qaBtn(e, seen&&e.views || summary?{scope:"summary"}:undefined)+'</article>';

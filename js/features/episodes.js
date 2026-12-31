@@ -68,7 +68,7 @@ function seasonAsk(data, t) {
   if (!S) return "";
   const b = (how, text, more = "") => '<button type="button" class="btn sm' + more + '" data-act="ep-season-do" data-how="' + how + '">' + text + "</button>";
   return '<div role="group" aria-label="Season ' + S.n + '">' + (seasonDone(t, S)
-    ? "<b>Mark season " + S.n + " unwatched?</b><br>This also removes the dates saved for " + dated + (dated === 1 ? " episode." : " episodes.") + '<div class="eprow">' + b("off", "Mark unwatched", " danger")
+    ? "<b>Mark season " + S.n + " unwatched?</b><br>This also removes the dates saved for " + dated + (dated === 1 ? " episode." : " episodes.") + '<div class="eprow">' + b("off", "Mark unwatched", " dng")
     : "<b>Mark season " + S.n + " watched</b><br>When did you watch the episodes you haven’t ticked yet?" + '<div class="eprow">' + b("today", "Today", " pri") + b("undated", "Earlier, no dates")) +
     b("cancel", "Cancel") + "</div></div>";
 }

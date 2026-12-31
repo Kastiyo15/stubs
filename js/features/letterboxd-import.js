@@ -65,7 +65,7 @@ function review(x) {
     groups.map((g) => '<div class="lb-group"><label class="preview-item"><input type="checkbox" data-lb-group="' + g[0] + '"' + (g[4] ? " checked" : "") + "><span>" + g[1] + '<small data-lb-count="' + g[0] + '"></small></span></label>' + (g[2] ? '<p class="note">' + g[2] + "</p>" : "") +
       '<details data-lb-rows="' + g[0] + '"><summary>Show all</summary><div class="preview-rows"></div></details></div>').join("") +
     (left.length ? '<details class="lb-left"><summary>Left out: ' + esc(left.join(", ")) + "</summary>" + (s.skipped.length ? statNote(esc(s.skipped.slice(0, 200).join(", ")) + (s.skipped.length > 200 ? " and " + num(s.skipped.length - 200) + " more" : "")) : "") + "</details>" : "") +
-    '<p class="note" id="lb-note" role="status"></p>' + (groups.length ? '<button type="button" class="btn pri" id="lb-go">Import</button>' : ""));
+    '<p class="note" id="lb-note" role="status"></p>' + (groups.length ? '<div class="act-row"><button type="button" class="btn pri" id="lb-go">Import</button></div>' : ""));
   if (!groups.length) return;
   const update = () => {
     for (const g of groups) $('[data-lb-count="' + g[0] + '"]').textContent = on.get(g[0]) ? num(count(g)) + " of " + num(g[3].length) + " selected" : "Not selected · " + num(g[3].length) + " available";

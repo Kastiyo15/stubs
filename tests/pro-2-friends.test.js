@@ -179,6 +179,6 @@ test("A project without this SQL says what to do", () => {
 test("Profile and Friends styles share no class names with the Lists page", async () => {
   const { readFile } = await import("node:fs/promises");
   const names = async (file) => new Set([...(await readFile(new URL("../css/" + file, import.meta.url), "utf8")).replace(/\/\*[^]*?\*\//g, "").matchAll(/[^{}]+(?=\{)/g)].flatMap(([selector]) => selector.match(/\.[a-z][\w-]*/gi) || []));
-  const lists = await names("list-page.css"), common = new Set([".btn", ".chip", ".i", ".title", ".card", ".collection-progress"]);
+  const lists = await names("list-page.css"), common = new Set([".btn", ".chip", ".i", ".title", ".card", ".collection-progress", ".page-tabs"]);
   for (const file of ["profile-page.css", "friend-feed.css", "friends.css"]) assert.deepEqual([...(await names(file))].filter((c) => lists.has(c) && !common.has(c)), [], file);
 });

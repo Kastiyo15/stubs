@@ -262,13 +262,13 @@ function openDetail(id, opts) {
         id2 +
         '" type="button">Edit</button><button class="btn pri" data-act="d-log" data-id="' +
         id2 +
-        '" type="button">Log it</button>'
+        '" type="button">Log</button>'
       : (hasEpisodes(e)
           ? '<button class="btn" data-act="eps" type="button">Episodes</button>'
           : "") +
         '<button class="btn" data-act="d-again" data-id="' +
         id2 +
-        '" type="button">' + (e.watched ? "Rewatch" : '<span>Log<span class="bar-word"> a viewing</span></span>') + '</button><button class="btn pri" data-act="d-edit" data-id="' +
+        '" type="button">' + (e.watched ? "Rewatch" : "Log") + '</button><button class="btn pri" data-act="d-edit" data-id="' +
         id2 +
         '" type="button">Edit</button>') +
     "</div></div>";
@@ -403,7 +403,7 @@ function handleDetails(t, a) {
     return showNotice(
       "<p>Add <b>" +
         esc(editor.detail.title) +
-        '</b> to a list:</p><div class="nbtns">' +
+        '</b> to a list:</p><div class="nbtns choices">' +
         ls
           .map(
             (l) =>
@@ -414,7 +414,7 @@ function handleDetails(t, a) {
               "</button>",
           )
           .join("") +
-        '<button type="button" class="btn sm pri" data-act="d-list-new">New list…</button><button type="button" class="btn sm" data-act="d-franchise-new">New franchise…</button><button type="button" class="btn sm" data-act="keep">Cancel</button></div>',
+        '</div><div class="nbtns"><button type="button" class="btn sm" data-act="keep">Cancel</button><button type="button" class="btn sm" data-act="d-franchise-new">New franchise…</button><button type="button" class="btn sm pri" data-act="d-list-new">New list…</button></div>',
     );
   }
   if (a === "d-list-add" && editor.detail) {

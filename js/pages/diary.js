@@ -125,7 +125,7 @@ function drawBody() {
     fvi = favInfo();
   if (!list.length) {
     el.innerHTML =
-      '<div class="empty"><h2>Your diary is empty</h2><p>Log a film or show with a viewing date. Undated titles are in Watched.</p><button class="btn pri" data-act="new">Log something</button></div>';
+      '<div class="empty"><h2>Your diary is empty</h2><p>Log a film or show with a viewing date. Undated titles are in Watched.</p><button class="btn pri" data-act="new">Log a title</button></div>';
     return;
   }
   if (!items.length) {

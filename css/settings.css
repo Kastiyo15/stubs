@@ -204,11 +204,6 @@ img.broken {
 #cloud-account-body > .note {
   overflow-wrap: anywhere;
 }
-#cloud-account-body .cloud-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 #cloud-account-body .setrow {
   margin-top: 12px;
 }
@@ -235,9 +230,6 @@ img.broken {
   min-height: 40px;
   line-height: 40px;
 }
-#copy-retry, #copy-open, #copy-pause {
-  margin-top: 12px;
-}
 .tool-content .cloud-actions {
   display: flex;
   flex-wrap: wrap;
@@ -252,10 +244,6 @@ img.broken {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-.btn.danger {
-  border-color: var(--heart);
-  color: var(--heart);
 }
 #cloud-account-body > .hint {
   margin-bottom: 14px;

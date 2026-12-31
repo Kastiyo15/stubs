@@ -85,7 +85,7 @@ function tonight({ choices: restoredChoices } = {}) {
       ${select("tag","Watchlist tag",[["","Any tag"],...filterOptions("tags",savedPool)])}
     </div></details>
     <p class="hint" id="pick-hint"></p>
-    </div><div class="frow"><button class="btn pri" id="pick-one">Find five picks</button><button class="btn" id="pick-clear">Reset filters</button><button class="plink" data-new="services">Set services</button></div><div id="my-pick" aria-live="polite"></div>`);
+    </div><button class="plink" data-new="services">Set services</button><div id="my-pick" aria-live="polite"></div><div class="act-row"><button class="btn" id="pick-clear">Reset filters</button><button class="btn pri" id="pick-one">Find five picks</button></div>`);
   $("#tools [data-new=services]").onclick = ev => { ev.stopPropagation(); chooseServices(tonight); };
   const controls = $("#pick-controls"), result = $("#my-pick"), button = $("#pick-one");
   const fields = ["src","mood","time","sv","score","year","country","lang","recorded","tag"];
@@ -202,7 +202,7 @@ function tonight({ choices: restoredChoices } = {}) {
           `<button class="tool-row" data-pick="${i}">${thumb(c)}<span>${esc(c.title)}<small>${c.wl ? "Watchlist" : "Discover"} · ${c.kind === "tv" ? "TV" : "Film"} · ${esc(c.year || "")}</small></span></button>`,
         )
         .join("") +
-      (choices.length > 1 ? '<button class="btn pri sm" id="decide">Pick for me</button>' : "");
+      (choices.length > 1 ? '<button class="btn sm" id="decide">Pick for me</button>' : "");
     result.querySelectorAll(".tool-row").forEach((row, i) => {
       const y = previous ? previous.top - row.getBoundingClientRect().top : 8;
       tween(
@@ -232,7 +232,14 @@ function tonight({ choices: restoredChoices } = {}) {
       };
   };
   if (restoredChoices?.length) { paint(restoredChoices); button.textContent = "Try another selection"; }
-  button.onclick = async () => {
+  // The button stays in view, so the picks may be further down than the reader is.
+  const reveal = () => result.isConnected && result.textContent && result.scrollIntoView({ block: "nearest" });
+  button.onclick = () => {
+    const done = find();
+    reveal();
+    return done.then(reveal);
+  };
+  const find = async () => {
     const run = ++version, active = () => run === version && result.isConnected && result.closest("dialog")?.open;
     const f = read(); previous=f;
     const kinds = f.kind === "both" ? ["film","tv"] : [f.kind];

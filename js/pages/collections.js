@@ -92,7 +92,7 @@ function emptyHtml(s, total, hiddenCount) {
     return '<div class="empty"><h2>No matching collections</h2><p>Try a different search or status.</p><button type="button" class="btn" data-act="collections-clear">Clear filters</button></div>';
   if (s.found && !total) return '<div class="empty"><h2>All collections are hidden</h2><p>Restore the collections you want to track.</p><button type="button" class="btn" data-act="collections-hidden">View hidden collections</button></div>';
   if (collectionScanBusy()) return '<div class="empty collection-scanning"><span class="collection-spinner" aria-hidden="true"></span><h2>Finding your collections</h2><p>Checking TMDB for films in your diary and watchlist.</p></div>';
-  if (!s.linked) return '<div class="empty"><h2>No linked films yet</h2><p>Log or watchlist films linked to TMDB to discover their collections.</p><button type="button" class="btn" data-act="collections-log">Log a film</button></div>';
+  if (!s.linked) return '<div class="empty"><h2>No linked films yet</h2><p>Log or watchlist films linked to TMDB to discover their collections.</p><button type="button" class="btn" data-act="collections-log">Log a title</button></div>';
   if (!key) return '<div class="empty"><h2>Find your collections</h2><p>' + lookupHelp("discover the collections in your library") + '</p></div>';
   if (s.pending) return '<div class="empty"><h2>Find your collections</h2><p>Check your library for related films and see how much of each collection you’ve watched.</p></div>';
   return '<div class="empty"><h2>No collections found</h2><p>No checked film belongs to a collection with at least two known films yet. New films may reveal more collections.</p></div>';

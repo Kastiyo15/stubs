@@ -160,16 +160,3 @@
   margin: 4px 6px;
   background: var(--line);
 }
-.qt {
-  margin: 8px 10px 12px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.qb {
-  display: flex;
-  gap: 8px;
-  padding: 0 6px 6px;
-}
-.qb .btn {
-  flex: 1;
-}

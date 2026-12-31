@@ -60,7 +60,7 @@ export async function showReport() {
     '<p>Copy these details and send them to the person who invited you, with a line about what you were doing. ' +
     "They leave out your titles, reviews, email address and keys. Nothing is sent by itself.</p>" +
     '<textarea id="report-text" class="report" readonly rows="12" aria-label="Problem details">' + esc(text) + "</textarea>" +
-    '<div class="setrow"><p class="note" id="report-note" role="status"></p><button type="button" class="btn pri" id="report-copy">Copy details</button></div>');
+    '<p class="note" id="report-note" role="status"></p><div class="act-row"><button type="button" class="btn pri" id="report-copy">Copy details</button></div>');
   $("#report-copy").onclick = async () => {
     const box = $("#report-text");
     let copied = false;

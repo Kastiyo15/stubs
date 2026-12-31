@@ -87,7 +87,7 @@ export async function openThread(person, id) {
   box.innerHTML = '<ul class="profile-logs">' + titleRow(t, '<p class="note">' + starsHtml(t.rating) + "</p>", true, "", "w185") + "</ul>" +
     (covered ? '<details class="review-cover"><summary>Show review and comments · not watched yet</summary>' : "<div>") + reviewText(t.review) + '<div id="review-likes"></div><div id="review-comments" aria-live="polite"></div>' +
     '<form id="review-form"><div class="f"><label for="review-body">Add a comment</label><textarea id="review-body" rows="3" maxlength="1000" required></textarea></div><p class="note">' +
-    (t.mine ? "Friends who can see this review will see it." : "Other friends of theirs who can see this review will see your name, username, photo and comment.") + '</p><p class="note err" id="review-error" role="alert"></p><div class="cloud-actions"><button type="submit" class="btn pri">Post</button></div></form>' + (covered ? "</details>" : "</div>");
+    (t.mine ? "Friends who can see this review will see it." : "Other friends of theirs who can see this review will see your name, username, photo and comment.") + '</p><p class="note err" id="review-error" role="alert"></p><div class="act-row"><button type="submit" class="btn pri">Post</button></div></form>' + (covered ? "</details>" : "</div>");
   const form = box.querySelector("#review-form"), body = box.querySelector("#review-body"), error = box.querySelector("#review-error");
   const paint = () => {
     const who = new Map(t.people.map((p) => [p.id, p])), name = (p) => '<button type="button" class="feed-who" data-act2="person" data-id="' + esc(p.id) + '">' + avatar(p, "small") + "<b>" + esc(p.name) + "</b></button>";

@@ -87,7 +87,7 @@
   background: var(--line-hi);
 }
 
-/* Segmented tabs: the one style for switching sections (Lists, Discover, Home). */
+/* Segmented tabs: for switching a view in place. Sections of a page use .page-tabs. */
 .seg {
   display: inline-flex;
   align-items: center;
@@ -144,11 +144,6 @@
 }
 .tb-chips .chip {
   border-color: var(--line);
-}
-.tb-chips .chip[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
 }
 .tb-sep {
   flex: none;

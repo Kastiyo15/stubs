@@ -38,7 +38,7 @@ export function watchCopy(refresh) {
 export function copyRows(row, button) {
   if (running) return row("Copying your library", esc(progressText()), button("copy-view", "View"));
   if (job) return row("Copy not finished", esc(message || "Your device library is safe. Resume to send only what is still missing."),
-    '<span class="cloud-actions">' + button("copy-resume", "Resume", true) + button("copy-cancel", "Cancel copy") + "</span>");
+    '<span class="act-row">' + button("copy-cancel", "Cancel copy") + button("copy-resume", "Resume", true) + "</span>");
   if (!hasLibrary()) return "";
   return row("Copy this device’s library to your account", esc(message || "Preview it first. Nothing is uploaded until you confirm, and this library stays as it is."),
     button("copy-preview", "Preview copy", true));
@@ -50,7 +50,7 @@ export function copyAction(action) {
   return true;
 }
 function problem(title, text, retry) {
-  popup(title, statNote(esc(text)) + (retry ? '<button type="button" class="btn pri" id="copy-retry">' + retry[0] + "</button>" : ""));
+  popup(title, statNote(esc(text)) + (retry ? '<div class="act-row"><button type="button" class="btn pri" id="copy-retry">' + retry[0] + "</button></div>" : ""));
   if (retry) $("#copy-retry").onclick = retry[1];
 }
 const OFFLINE = "Your account can’t be reached right now. Check your connection, then try again.";
@@ -89,7 +89,7 @@ async function preview() {
     '<div class="copy-options"><label class="preview-item"><input type="checkbox" id="copy-prefs" checked><span>Include display and discovery preferences<small>Only fills in what the account hasn’t set.</small></span></label>' +
     (keys.length ? '<label class="preview-item"><input type="checkbox" id="copy-keys"><span>Use this device’s ' + keys.map((k) => k === "tmdb" ? "TMDB" : "OMDb").join(" and ") + " key in the account library<small>Copied within this browser only. Keys are never uploaded.</small></span></label>" : "") + "</div>" +
     statNote("A backup is saved in this browser first. You can also download one. Unfinished drafts are not copied.") +
-    '<p class="note" id="copy-note" role="status"></p><div class="cloud-actions"><button type="button" class="btn pri" id="copy-start"></button> <button type="button" class="btn" id="copy-export">Download backup</button></div>');
+    '<p class="note" id="copy-note" role="status"></p><div class="act-row"><button type="button" class="btn" id="copy-export">Download backup</button><button type="button" class="btn pri" id="copy-start"></button></div>');
   const picked = () => new Set([...tool.querySelectorAll("[data-copy]:checked")].map((n) => +n.dataset.copy));
   const button = $("#copy-start");
   const unfinished = current.library?.state === "importing";
@@ -128,7 +128,7 @@ async function preview() {
 
 function showProgress() {
   popup("Copying your library", '<p class="note" id="copy-text" role="status" aria-live="polite"></p><progress class="copy-progress" id="copy-bar"></progress>' +
-    statNote("You can close this window and keep using Stubs. If this page closes, sign in again and choose Resume.") + '<button type="button" class="btn" id="copy-pause">Pause</button>');
+    statNote("You can close this window and keep using Stubs. If this page closes, sign in again and choose Resume.") + '<div class="act-row"><button type="button" class="btn" id="copy-pause">Pause</button></div>');
   $("#copy-pause").onclick = () => { paused = true; $("#copy-pause").disabled = true; };
   paintProgress();
 }
@@ -159,7 +159,7 @@ async function start(current, takeOver = false) {
     if (watching()) {
       popup("Your library is in your account", statNote(plural(result.copied, "item") + " copied and checked against your account. This device’s own library is unchanged.") +
         statNote("Open the account library and use it from now on. It syncs by itself on every device where you sign in. This device’s own library does not.") +
-        '<button type="button" class="btn pri" id="copy-open">Open account library</button>');
+        '<div class="act-row"><button type="button" class="btn pri" id="copy-open">Open account library</button></div>');
       $("#copy-open").onclick = () => { tool.close(); void openAccountLibrary(); };
     }
   } else if (error?.code === "review") {
@@ -182,7 +182,7 @@ function cancel() {
   if (!current || running) return;
   if (!access) return problem("Cancel copy", OFFLINE);
   popup("Cancel this copy?", statNote("Items this copy already added are removed from your account, and anything it replaced is put back. This device’s library is not touched.") +
-    '<p class="note" id="copy-note" role="status"></p><div class="cloud-actions"><button type="button" class="btn pri" id="copy-undo">Cancel copy</button> <button type="button" class="btn" id="copy-keep">Keep it</button></div>');
+    '<p class="note" id="copy-note" role="status"></p><div class="act-row"><button type="button" class="btn" id="copy-keep">Keep it</button><button type="button" class="btn dng" id="copy-undo">Cancel copy</button></div>');
   $("#copy-keep").onclick = () => tool.close();
   $("#copy-undo").onclick = async () => {
     $("#copy-undo").disabled = true;

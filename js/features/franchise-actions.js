@@ -15,7 +15,7 @@ export function chooseFranchiseForCollection(collection) {
   popup("Add to franchise", '<p class="hint">' + esc(collection.name) + ' · ' + items.length + ' films, in collection release order.</p>' +
     franchises.map((l,i) => '<button type="button" class="tool-row" data-franchise-choice="' + i + '"><span>' + esc(l.name) +
       '<small>' + l.items.length + ' titles</small></span><span aria-hidden="true">+</span></button>').join("") +
-    '<button type="button" class="btn pri" id="new-from-collection">New franchise</button>');
+    '<div class="act-row"><button type="button" class="btn pri" id="new-from-collection">New franchise</button></div>');
   for (const button of tool.querySelectorAll("[data-franchise-choice]")) button.onclick = () => {
     const target = rawFranchises().find(l => l.id === franchises[+button.dataset.franchiseChoice]?.id);
     if (!target) return toast("This franchise is no longer available.");

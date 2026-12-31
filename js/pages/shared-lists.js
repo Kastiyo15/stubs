@@ -47,7 +47,7 @@ export async function change(b, work) {
   catch (e) { toast(e.message); if (b?.isConnected) b.disabled = false; return false; }
 }
 export function nameForm(title, value, label, save) {
-  popup(title, '<form id="group-form"><div class="f"><label for="group-name">Name</label><input type="text" id="group-name" required maxlength="80" placeholder="e.g. Friday films" value="' + esc(value) + '"></div><p class="note err" id="group-error" role="alert"></p><div class="cloud-actions"><button type="submit" class="btn pri">' + label + "</button></div></form>");
+  popup(title, '<form id="group-form"><div class="f"><label for="group-name">Name</label><input type="text" id="group-name" required maxlength="80" placeholder="e.g. Friday films" value="' + esc(value) + '"></div><p class="note err" id="group-error" role="alert"></p><div class="act-row"><button type="submit" class="btn pri">' + label + "</button></div></form>");
   const form = tool.querySelector("form"), input = tool.querySelector("#group-name"), submit = form.querySelector("[type=submit]");
   input.focus();
   form.onsubmit = async (ev) => {
@@ -83,7 +83,7 @@ export async function openInvites(opts) {
   const on = new Map(l.people.map((p) => [p.id, p.role]));
   const row = (p) => '<li class="person"><div class="person-main">' + avatar(p) + "<span><b>" + esc(p.name) + "</b><small>" + ({ member: opts.on, invited: "Invited, hasn’t answered" }[on.get(p.id)] || "@" + esc(p.username)) + '</small></span></div><div class="person-acts">' +
     (on.has(p.id) ? button("remove", p.id, on.get(p.id) === "invited" ? "Cancel invitation" : "Remove", p.name) : button("invite", p.id, "Invite", p.name, " pri")) + "</div></li>";
-  box.innerHTML = (friends.length ? '<ul class="people">' + friends.map(row).join("") + "</ul>" : statNote("Add a friend first, then invite them here.")) + '<p class="note">' + opts.note + '</p><div class="cloud-actions"><button type="button" class="btn" data-group="done">Done</button></div>';
+  box.innerHTML = (friends.length ? '<ul class="people">' + friends.map(row).join("") + "</ul>" : statNote("Add a friend first, then invite them here.")) + '<p class="note">' + opts.note + '</p><div class="act-row"><button type="button" class="btn pri" data-group="done">Done</button></div>';
   box.onclick = async (ev) => {
     const b = ev.target.closest("[data-group]");
     if (!b) return;

@@ -1,3 +1,4 @@
+import { ask } from "../components/confirm-panel.js";
 import { option, popup, tool } from "../components/dialog.js";
 import { ratingOpts, stars } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
@@ -109,7 +110,7 @@ function library(mode = "bulk") {
         )
         .join("") +
       (!groups.length ? statNote("No repeated titles found.") : "");
-    box.onclick = (ev) => {
+    box.onclick = async (ev) => {
       const b = ev.target.closest("button");
       if (!b) return;
       if (b.dataset.inspect) {
@@ -118,27 +119,12 @@ function library(mode = "bulk") {
       }
       const e = rows.find((x) => x.id === b.dataset.drop);
       if (!e) return;
-      popup(
-        "Remove this entry?",
-        "<h3>" +
-          esc(e.title) +
-          "</h3><p>" +
-          esc(e.wl ? "Watchlist" : fmtDate(e.watched)) +
-          " · " +
-          stars(e.rating) +
-          "</p>" +
-          statNote(
-            "This also removes its notes, reviews and episode progress. Other viewings stay in your diary.",
-          ) +
-          '<button class="btn" id="dup-no">Cancel</button> <button class="btn dng" id="dup-yes">Remove entry</button>',
-      );
-      $("#dup-no").onclick = () => library(mode);
-      $("#dup-yes").onclick = () => {
-        if (!changed([e]) && removeEntry(e.id)) {
-          render();
-          library(mode);
-        } else toolFailure();
-      };
+      const what = e.title + " · " + (e.wl ? "Watchlist" : fmtDate(e.watched));
+      if (!(await ask("Remove this entry?", what + ". This also removes its notes, reviews and episode progress. Other viewings stay in your diary.", "Remove entry"))) return;
+      if (!changed([e]) && removeEntry(e.id)) {
+        render();
+        library(mode);
+      } else toolFailure();
     };
     return;
   }
@@ -173,9 +159,9 @@ function library(mode = "bulk") {
           .join("") +
         '</select><div id="edit-value"></div></div>'
       : statNote("Fill only missing fields on linked titles. Use Edit to find an unlinked title.")) +
-    '<button id="apply-many" class="btn pri">' +
+    '<p id="manager-note" role="status"></p><div class="act-row"><button id="apply-many" class="btn pri">' +
     (bulk ? "Preview edits" : "Fill selected") +
-    '</button><p id="manager-note" role="status"></p>';
+    "</button></div>";
   $("#scope").value = initial;
   let matches = [],
     limit = 50;
@@ -367,9 +353,9 @@ function library(mode = "bulk") {
               "<div>" + esc(e.title) + " · " + (e.wl ? "Watchlist" : fmtDate(e.watched)) + "</div>",
           )
           .join("") +
-        '</div><button class="btn" id="back-edit">Cancel</button> <button class="btn pri" id="commit-many">Apply ' +
+        '</div><div class="act-row"><button class="btn" id="back-edit">Cancel</button><button class="btn pri" id="commit-many">Apply ' +
         changes.length +
-        " changes</button>",
+        " changes</button></div>",
     );
     $("#back-edit").onclick = () => library();
     $("#commit-many").onclick = () => {

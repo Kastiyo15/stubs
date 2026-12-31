@@ -10,7 +10,10 @@ import { $, RM } from "./dom.js";
 import { diaryEntries, savedRows, uniq, watchedRows, watchedTitles } from "./library.js";
 import { appState, editor, ui, viewState } from "./state.js";
 import { showHero } from "../components/page-hero.js";
-import { closeSheet } from "../components/sheets.js";
+import { closeSheet, requestClose, trailBack } from "../components/sheets.js";
+import { ask, asking, stopAsking } from "../components/confirm-panel.js";
+import { trail } from "../components/dialog.js";
+import { closeEps } from "../features/episodes.js";
 import { renderDiary } from "../pages/diary.js";
 import { closeDiscoverAutocomplete, renderDiscover } from "../pages/discover.js";
 import { renderHome } from "../pages/home.js";
@@ -186,17 +189,34 @@ function rememberScroll() {
 function restoreScroll() {
   scrollPage(ui.view === "diary" ? diaryNav.scroll : ui.view === "watch" ? watchNav.scroll : ui.view === "watched" ? watchedNav.scroll : ui.view === "friends" ? friendScroll.get(currentHash()) || 0 : 0);
 }
+function closeTop() {
+  if (asking()) return stopAsking();
+  const tools = $("#tools"), panel = document.querySelector(".tb-panel:modal");
+  // The same as its Close button, which some windows use to save first.
+  if (tools.open) return tools.querySelector("[data-exit]").click();
+  if (panel) return panel.querySelector("[data-close-panel]").click();
+  if (editor.epsOpen) return closeEps();
+  if (trail.length) return trailBack();
+  requestClose();
+}
+function leaveSettings(go) {
+  void ask("Leave without saving?", "Your changes to keys and connections haven’t been saved.", "Leave", { cancel: "Stay" }).then((yes) => {
+    if (!yes) return;
+    viewState.settingsDirty = false;
+    go();
+  });
+}
 function applyLocation(initial = false) {
   if (!initial && location.hash === committedHash) return;
-  // A browser Back gesture must not silently discard an open entry or tool.
-  if (!initial && (editor.sheetKind || $("#tools").open || document.querySelector(".tb-panel:modal"))) {
+  // Going back closes what is open over the page first. Unsaved entries still ask.
+  if (!initial && (asking() || editor.sheetKind || editor.epsOpen || $("#tools").open || document.querySelector(".tb-panel:modal"))) {
     try { history.pushState(null,"",committedHash); } catch {}
-    toast("Close the open panel before changing pages.");
-    return;
+    return closeTop();
   }
-  if (!initial && ui.view==="settings" && viewState.settingsDirty && !confirm("Leave Settings without saving your changes?")) {
+  if (!initial && ui.view==="settings" && viewState.settingsDirty) {
+    const to = location.hash;
     try { history.pushState(null,"",committedHash); } catch {}
-    return;
+    return leaveSettings(() => { location.hash = to; });
   }
   const route = parseRoute(location.hash);
   const missing = !!location.hash && !route;
@@ -273,7 +293,7 @@ function handleNavigation(t, a) {
       "v-profile": "profile",
     };
     if (NAV[t.id]) {
-      if (ui.view==="settings" && viewState.settingsDirty && !confirm("Leave Settings without saving your changes?")) return;
+      if (ui.view==="settings" && viewState.settingsDirty) return leaveSettings(() => handleNavigation(t, a));
       if (NAV[t.id] === ui.view) {
         if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
         if (ui.view === "friends" && viewState.friendPage) return goFriends();

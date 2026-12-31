@@ -18,6 +18,5 @@
 .tag-colours span { display: block; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--tc) 44%, transparent); border-radius: 30px; background: color-mix(in srgb, var(--tc) 12%, transparent); color: var(--tc); font-size: 14px; }
 .tag-colours input:checked + span { background: var(--tc); color: var(--bg); font-weight: 700; }
 .tag-colours input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
-.tag-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .tag-what { font-weight: 700; overflow-wrap: anywhere; }
 .synopsis-cover summary { min-height: 44px; color: var(--mute); line-height: 44px; cursor: pointer; }

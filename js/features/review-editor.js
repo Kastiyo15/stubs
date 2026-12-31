@@ -1,3 +1,4 @@
+import { ask } from "../components/confirm-panel.js";
 import { fieldVisible, accent, saving, markCard } from "../components/review-motion.js";
 import { stars } from "../components/ratings.js";
 import { closeEntryOrReturn, openEntryWithCollectionReturn, showNotice, showSheet } from "../components/sheets.js";
@@ -275,7 +276,7 @@ function openSheet(id, opts) {
       ? '<button class="btn" data-act="again" type="button">Watched again</button>'
       : "") +
     (found && wl
-      ? '<button class="btn" data-act="login-sheet" type="button">Log it</button>'
+      ? '<button class="btn" data-act="login-sheet" type="button">Log</button>'
       : "") +
     (!found && !wl
       ? '<button class="btn" data-act="save-wl" type="button">Save to watchlist</button>'
@@ -589,7 +590,7 @@ async function doSave(asWl) {
           esc(out.title) +
           "</b> (last on " +
           (ex[0].watched ? fmtDate(ex[0].watched) : "an unknown date") +
-          '). Is this a rewatch?</p><div class="nbtns"><button class="btn sm pri" data-act="dup-rewatch">Save as rewatch</button><button class="btn sm" data-act="dup-anyway">Save as new</button><button class="btn sm" data-act="keep">Cancel</button></div>',
+          '). Is this a rewatch?</p><div class="nbtns"><button class="btn sm" data-act="keep">Cancel</button><button class="btn sm" data-act="dup-anyway">Save as new</button><button class="btn sm pri" data-act="dup-rewatch">Save as rewatch</button></div>',
       );
       return;
     }
@@ -628,24 +629,12 @@ async function doSave(asWl) {
   }
 }
 
-function askDelete() {
-  if (!editor.draft) return;
-  const w = editor.draft.wl ? "Remove" : "Delete";
-  showNotice(
-    "<p>" +
-      w +
-      " <b>" +
-      esc(editor.draft.title || "this entry") +
-      "</b>" +
-      (editor.draft.wl ? " from your watchlist?" : "?") +
-      '</p><div class="nbtns"><button class="btn sm" data-act="keep" type="button">Cancel</button><button class="btn sm dng" data-act="delete-yes" type="button">' +
-      w +
-      "</button></div>",
-  );
-  setTimeout(() => {
-    const b = document.querySelector('#notice [data-act="keep"]');
-    if (b) b.focus({ preventScroll: true });
-  }, 0);
+async function askDelete() {
+  const draft = editor.draft;
+  if (!draft) return;
+  const name = draft.title || "this entry", done = draft.wl ? "Remove" : "Delete";
+  const yes = await ask(done + " " + name + (draft.wl ? " from your watchlist?" : "?"), draft.wl ? "" : "Other viewings and lists stay unchanged.", done);
+  if (yes && editor.draft === draft) doDelete();
 }
 
 let deleting = false;
@@ -676,7 +665,6 @@ function handleEditor(t, a) {
   if (a === "save-wl") return doSave(true);
   if (a === "save") return doSave();
   if (a === "delete") return askDelete();
-  if (a === "delete-yes") return doDelete();
   if (a === "search") return doSearch();
   if (a === "pick-res") return pickResult(+t.dataset.i);
   if (a === "dup-rewatch") {
@@ -697,7 +685,7 @@ function handleEditor(t, a) {
   }
   if (a === "login-sheet") {
     if (JSON.stringify(readForm()) !== editor.draft._snap)
-      return showNotice("<p>Save or discard your changes first, then choose Log it.</p>");
+      return showNotice("<p>Save or discard your changes first, then choose Log.</p>");
     const src = entryById(editor.draft.id, true);
     if (!src) return;
     return openEntryWithCollectionReturn(() => openSheet(null, { fromWl: src }));

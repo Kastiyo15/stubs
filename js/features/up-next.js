@@ -21,7 +21,7 @@ export function paintUpNext(rows) {
   }
   const at = el.querySelector(".upnext-row")?.scrollLeft || 0, films = queue.reduce((n, e) => n + (e.kind === "film" ? e.runtime : 0), 0);
   el.innerHTML = '<div class="upnext-head"><h2>Up next</h2><small>' + queue.length + (queue.length > 1 ? " titles" : " title") + (films ? " · " + length(films) + (queue.every((e) => e.kind === "film") ? "" : " of films") : "") + '</small><button type="button" class="part-link" data-upnext="order">Change order</button></div>' +
-    '<ol class="upnext-row">' + queue.map((e, i) => '<li class="panel"><button type="button" class="upnext-main" data-detail="' + esc(e.id) + '"><span class="upnext-art"' + (e.bd || e.po ? " style=\"--img:url('" + IMG + (e.bd ? "w300" + e.bd : "w342" + e.po) + "')\"" : "") + "><b>" + (i + 1) + '</b></span><span class="upnext-t">' + esc(e.title) + "</span><small>" + esc(about(e)) + '</small></button><button type="button" class="btn sm' + (i ? "" : " pri") + '" data-upnext="log" data-id="' + esc(e.id) + '" aria-label="' + esc("Log " + e.title) + '">Log it</button></li>').join("") + "</ol>";
+    '<ol class="upnext-row">' + queue.map((e, i) => '<li class="panel"><button type="button" class="upnext-main" data-detail="' + esc(e.id) + '"><span class="upnext-art"' + (e.bd || e.po ? " style=\"--img:url('" + IMG + (e.bd ? "w300" + e.bd : "w342" + e.po) + "')\"" : "") + "><b>" + (i + 1) + '</b></span><span class="upnext-t">' + esc(e.title) + "</span><small>" + esc(about(e)) + '</small></button><button type="button" class="btn sm' + (i ? "" : " pri") + '" data-upnext="log" data-id="' + esc(e.id) + '" aria-label="' + esc("Log " + e.title) + '">Log</button></li>').join("") + "</ol>";
   if (at) el.querySelector(".upnext-row")?.scrollTo({ left: at, behavior: "instant" });
   return queue;
 }
@@ -46,7 +46,7 @@ export function setPriority(id, value) {
 export function openOrder() {
   let ids = queueOf(raw()).map((e) => e.id);
   const from = new Set(ids);
-  popup("Up next", '<ol class="order-list" id="order-list"></ol><div class="f"><label for="order-find">Add from your watchlist</label><input type="search" id="order-find" autocomplete="off" placeholder="Search your watchlist"></div><div id="order-found"></div><p class="note err" id="order-error" role="alert"></p><div class="cloud-actions"><button type="button" class="btn pri" id="order-save">Save order</button></div>');
+  popup("Up next", '<ol class="order-list" id="order-list"></ol><div class="f"><label for="order-find">Add from your watchlist</label><input type="search" id="order-find" autocomplete="off" placeholder="Search your watchlist"></div><div id="order-found"></div><p class="note err" id="order-error" role="alert"></p><div class="act-row"><button type="button" class="btn pri" id="order-save">Save order</button></div>');
   const box = tool.querySelector("#order-list"), find = tool.querySelector("#order-find"), found = tool.querySelector("#order-found");
   const move = (i, by, label, icon, off) => '<button type="button" class="btn sm" data-order-move="' + by + '" data-at="' + i + '" aria-label="' + label + '"' + (off ? " disabled" : "") + ">" + icon + "</button>";
   const draw = () => {

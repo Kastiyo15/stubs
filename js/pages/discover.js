@@ -1,3 +1,4 @@
+import { pageTabs, showTab } from "../components/page-hero.js";
 import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { discoverPreferences } from "../core/discover-preferences-store.js";
 import { orderDiscoverCandidates } from "../core/discover-preferences.js";
@@ -87,11 +88,8 @@ function toolbar() {
     Object.entries(list)
       .map(([id, name]) => `<button class="chip" data-${attr}="${id}" aria-pressed="${id === current}">${name}</button>`)
       .join("");
-  const tabButtons = Object.entries(tabs)
-    .map(([id, name]) => `<button type="button" data-discovery="${id}" aria-pressed="${!searchQ && id === mode}">${name}</button>`)
-    .join("");
   const shuffleIcon = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c5 0 7-12 12-12h3m-3-3 3 3-3 3"/></svg>';
-  return ` <div class="disc-tabrow"><div class="seg disc-tabs" role="group" aria-label="Discover sections">${tabButtons}</div>
+  return ` <div class="disc-tabrow">${pageTabs(Object.entries(tabs), searchQ ? "" : mode, "discovery", "Discover sections")}
  <div class="disc-page-actions"><div class="tb-chips disc-kind" role="group" aria-label="Media type">${[["both", "All"], ["film", "Films"], ["tv", "TV"]].map(([id, name]) => `<button type="button" class="chip" data-disc-kind="${id}" aria-pressed="${id === filter}">${name}</button>`).join("")}</div>${mode === "personal" && !searchQ ? `<button class="btn sm" id="disc-shuffle" title="Shuffle recommendations">${shuffleIcon}Shuffle</button>` : ""}${mode === "stream" && !searchQ ? '<button class="btn sm" data-new="services">Services · ' + services().length + "</button>" : ""}</div></div>
  ${mode === "explore" && !searchQ ? '<div class="tb-chips categories">' + chips({ genre: "Genres", rated: "Highly rated", gem: "Hidden gems", ...(Object.keys(applied).length ? { filtered: "Filtered" } : {}) }, category, "category") + "</div>" : ""}
  ${mode === "explore" && !searchQ ? filtersHtml() : ""}<div id="discover-feed"></div>${tmdbCredit()}`;
@@ -244,7 +242,7 @@ async function renderDiscover(returning = false, outgoing = null, fromSearch = f
   while (bar.nextSibling) bar.nextSibling.remove();
   bar.insertAdjacentHTML("afterend", toolbar());
   const currentRender=retained;
-  for (const tabs of root.querySelectorAll(".disc-tabs, .categories")) {
+  for (const tabs of root.querySelectorAll(".categories")) {
     const active = tabs.querySelector('[aria-pressed="true"]');
     if (active)
       tabs.scrollLeft =
@@ -252,6 +250,7 @@ async function renderDiscover(returning = false, outgoing = null, fromSearch = f
         tabs.getBoundingClientRect().left -
         (tabs.clientWidth - active.offsetWidth) / 2;
   }
+  showTab(root);
   const feed = $("#discover-feed");
   const reset = () => {
     page = 1;

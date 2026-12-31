@@ -16,7 +16,7 @@ function popup(title, body, look = "") {
   tool.innerHTML =
     '<header><h2 id="tools-title">' +
     esc(title) +
-    '</h2><button class="iconbtn" aria-label="Close" data-exit>' +
+    '</h2><button type="button" class="x" aria-label="Close" data-exit>' +
     XSVG +
     '</button></header><div class="tool-content">' +
     body +

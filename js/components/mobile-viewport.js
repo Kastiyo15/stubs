@@ -101,7 +101,7 @@ export function initMobileViewport() {
     const header = scroll.matches("#tools") ? scroll.querySelector("header") : null;
     const top = Math.max(area.top + (header?.offsetHeight || 0), vv?.offsetTop || 0) + 10;
     // A pinned row of buttons covers the end of the panel.
-    const foot = [...scroll.querySelectorAll(".tb-panel-foot, .smart-builder-actions")].find((x) => x.offsetHeight);
+    const foot = [...scroll.querySelectorAll(".tb-panel-foot, .act-row")].find((x) => x.offsetHeight);
     const bottom = Math.min(area.bottom, (vv?.offsetTop || 0) + geometry.height) - (foot?.offsetHeight || 0) - 10;
     if (bottom <= top) return;
     // Results open under a search box in a panel, so leave them room.

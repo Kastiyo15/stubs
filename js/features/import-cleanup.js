@@ -25,7 +25,7 @@ export function previewCleanup(plan) {
     '</b> source identities to record · <b>' + result.skipped.length + '</b> changed or missing entries skipped.</p>' +
     (rows.length ? '<details><summary>Duplicate titles</summary><p>' + rows.join(", ") + '</p></details>' : "") +
     (result.skipped.length ? '<details><summary>Skipped entries</summary><p>' + result.skipped.map(esc).join(", ") + '</p></details>' : "") +
-    '<button type="button" class="btn pri" id="apply-diary-cleanup">Apply repair</button>');
+    '<div class="act-row"><button type="button" class="btn pri" id="apply-diary-cleanup">Apply repair</button></div>');
   const button = $("#apply-diary-cleanup");
   button.disabled = !result.remove.length && !result.update.length;
   button.onclick = () => {

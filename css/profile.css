@@ -1,5 +1,4 @@
 /* Profile page, and a profile as other people see it. */
-#profile .cloud-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 #profile .switch { padding-top: 14px; border-top: 1px dashed var(--line); }
 #profile .cloud-advanced { margin-top: 14px; }
 #profile .cloud-advanced > summary { min-height: 40px; line-height: 40px; cursor: pointer; }
@@ -56,7 +55,6 @@
 /* Friends */
 #friend-q { width: 100%; max-width: 420px; }
 #friend-results .hint { margin: 10px 0 0; }
-.friend-confirm { margin-top: 14px; }
 .people { margin: 0; padding: 0; list-style: none; }
 #friend-results:not(:empty) { margin-top: 12px; }
 .person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

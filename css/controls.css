@@ -119,6 +119,7 @@ details.more {
   border-color: transparent;
 }
 .btn.dng {
+  border-color: var(--heart);
   color: var(--heart);
 }
 .btn.sm {
@@ -159,9 +160,9 @@ details.more {
 .tg[aria-pressed="true"],
 .chips .c[aria-pressed="true"],
 .chips .c.on {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 .chips .c.x2::after {
   content: "×";
@@ -197,10 +198,54 @@ details.more {
 .notice p {
   margin: 0 0 10px;
 }
+/* Every row of buttons that ends a window or a form: Cancel left, main action
+   right. A delete button beside a main action keeps to the far left. */
+.act-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.act-row > .away {
+  margin-right: auto;
+}
+.setrow .act-row {
+  margin-top: 0;
+}
+/* In a window it stays in view while the rest scrolls. */
+.tool-content .act-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 16px calc(-1 * var(--window-x)) 0;
+  padding: 12px var(--window-x);
+  background: var(--surf);
+  border-top: 1px solid var(--line);
+}
+.tool-content > .act-row:last-child,
+.tool-content > :last-child > .act-row:last-child,
+.tool-content > :last-child > :last-child > .act-row:last-child {
+  margin-bottom: calc(-1 * var(--window-y));
+}
+.tool-content .smart-builder > .act-row {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  .tool-content .act-row > .btn {
+    flex: 1 1 auto;
+  }
+}
 .nbtns {
+  justify-content: flex-end;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+.nbtns.choices {
+  justify-content: flex-start;
+  margin-bottom: 10px;
 }
 .rate-row {
   display: flex;

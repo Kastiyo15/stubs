@@ -41,7 +41,7 @@ async function missingArtwork(store, key, data) {
 }
 // Not while someone is editing, on another tab, offline or saving data.
 const quiet = () => canLookUp() && !document.hidden && navigator.onLine !== false && !navigator.connection?.saveData &&
-  !editor.sheetKind && !tool.open && canWriteStore();
+  !editor.sheetKind && !document.querySelector("dialog[open]") && canWriteStore();
 
 // Renews one title. Resolves to how long to wait before the next, in milliseconds.
 export async function renewNext(now = Date.now()) {

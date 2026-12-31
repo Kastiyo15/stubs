@@ -148,7 +148,7 @@ async function loadScores() {
     canLookUp()
       ? "<p>" +
           todo.length +
-          ' linked titles need scores. Scores are cached for one day.</p><button id="score-start" class="btn pri">Load scores</button>'
+          ' linked titles need scores. Scores are cached for one day.</p><div class="act-row"><button id="score-start" class="btn pri">Load scores</button></div>'
       : "<p>" + lookupHelp("load scores") + "</p>",
   );
   const b = $("#score-start");

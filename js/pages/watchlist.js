@@ -77,7 +77,7 @@ function drawBody() {
   $("#wsort").value = ui.wsort;
   if (!total) {
     el.innerHTML =
-      '<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log title” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';
+      '<div class="empty"><h2>Nothing on your watchlist</h2><p>Add films and shows you want to see. Tap “Log” when you’ve watched one.</p><button class="btn pri" data-act="new">Add a title</button></div>';
     return;
   }
   if (!w.length && plain) {

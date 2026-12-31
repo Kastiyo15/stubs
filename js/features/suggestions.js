@@ -165,7 +165,7 @@ function sugHtml() {
       .join("") +
     "</div>" +
     '<p class="hint" id="sug-note" style="margin:0 0 12px"></p>' +
-    '<div class="eprow" style="margin:0 0 4px"><button type="button" class="btn pri" data-act="sug-go">Get suggestions</button><button type="button" class="btn" data-act="sug-clear">Reset</button></div>' +
+    '<div class="act-row"><button type="button" class="btn" data-act="sug-clear">Reset</button><button type="button" class="btn pri" data-act="sug-go">Get suggestions</button></div>' +
     '<button class="plink" data-act="sug-feedback">Recommendation feedback</button><div id="sug-res"></div></details>'
   );
 }
