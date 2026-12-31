@@ -118,8 +118,7 @@ function paintOverview() {
   }
   const resultCount = $("#collection-results");
   const filtered = ui.collectionQuery.trim() || ui.collectionFilter !== "all";
-  resultCount.hidden = !filtered;
-  resultCount.textContent = !filtered ? "" : ui.collectionFilter === "hidden"
+  resultCount.textContent = !filtered ? $("#count").textContent : ui.collectionFilter === "hidden"
     ? result.length + (result.length === 1 ? " hidden collection" : " hidden collections")
     : result.length + " of " + total + " collections";
   $("#collections-controls").hidden = !snapshot.found && !ui.collectionQuery && ui.collectionFilter === "all";

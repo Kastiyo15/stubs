@@ -19,7 +19,7 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- npm run build updates the versions of both generated files. -->
-    <link rel="stylesheet" href="generated/app.css?v=37760704887a8235" />
+    <link rel="stylesheet" href="generated/app.css?v=711afd6769d3ec55" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
   </head>
@@ -408,13 +408,6 @@
               <option value="6">Up to 6</option>
             </select></label><button type="button" class="btn sm" data-act="quick-show" id="quick-show" hidden>Show quick lists</button></div></details>
           </div></div>
-          <div id="franchise-filters" class="franchise-overview-filters tb-chips" role="group" aria-label="Franchise status" hidden>
-            <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
-            <button type="button" class="chip" data-franchise-filter="completed" aria-pressed="false">Completed</button>
-            <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
-          </div>
-          <p id="franchise-results" class="franchise-results tb-meta" role="status" hidden></p>
           <section id="continue" class="list-part" aria-labelledby="continue-heading" hidden>
             <div class="list-head"><h2 id="continue-heading">Continue</h2><small>Franchises you’ve started</small><button type="button" class="part-link" data-franchises-view="all">All franchises</button></div>
             <div id="continue-grid"></div>
@@ -433,7 +426,13 @@
             <div id="quick-grid"></div>
           </section>
           <section id="franchises" aria-labelledby="franchise-heading" hidden>
-            <h2 id="franchise-heading" class="list-heading">Franchises</h2>
+            <div class="list-head"><h2 id="franchise-heading">Franchises</h2><small id="franchise-results" role="status"></small>
+              <div id="franchise-filters" class="franchise-filters list-kinds" role="group" aria-label="Franchise status" hidden>
+                <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
+                <button type="button" class="chip" data-franchise-filter="completed" aria-pressed="false">Completed</button>
+                <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
+              </div></div>
             <p id="franchise-overview-note" class="franchise-overview-note note" hidden>Franchises connect films and TV shows across collections. Matches from your diary and watchlist appear automatically.</p>
             <div id="franchise-grid" class="grid"></div>
             <section id="franchise-catalogue" aria-labelledby="franchise-catalogue-heading" hidden>
@@ -456,15 +455,15 @@
                   <option value="rating">Highest rated</option><option value="remaining">Fewest films left</option><option value="size">Most films</option>
                 </select>
               </div>
-              <div class="collection-filters tb-chips" role="group" aria-label="Collection status">
-                <button type="button" class="chip" data-collection-filter="all" aria-pressed="true">All</button>
-                <button type="button" class="chip" data-collection-filter="in-progress" aria-pressed="false">In progress</button>
-                <button type="button" class="chip" data-collection-filter="completed" aria-pressed="false">Completed</button>
-                <button type="button" class="chip" data-collection-filter="not-started" aria-pressed="false">Not started</button>
-                <button type="button" class="chip" data-collection-filter="watchlisted" aria-pressed="false">Watchlisted</button>
-                <button type="button" class="chip" data-collection-filter="hidden" aria-pressed="false" hidden>Hidden</button>
-              </div>
-              <p id="collection-results" class="collection-results tb-meta" role="status"></p>
+              <div class="list-head"><h2>Your collections</h2><small id="collection-results" role="status"></small>
+                <div class="collection-filters list-kinds" role="group" aria-label="Collection status">
+                  <button type="button" class="chip" data-collection-filter="all" aria-pressed="true">All</button>
+                  <button type="button" class="chip" data-collection-filter="in-progress" aria-pressed="false">In progress</button>
+                  <button type="button" class="chip" data-collection-filter="completed" aria-pressed="false">Completed</button>
+                  <button type="button" class="chip" data-collection-filter="not-started" aria-pressed="false">Not started</button>
+                  <button type="button" class="chip" data-collection-filter="watchlisted" aria-pressed="false">Watchlisted</button>
+                  <button type="button" class="chip" data-collection-filter="hidden" aria-pressed="false" hidden>Hidden</button>
+                </div></div>
             </div>
             <div id="collection-grid" class="grid"></div>
           </section>
@@ -583,6 +582,6 @@
     ><datalist id="dl-directors"></datalist><datalist id="dl-countries"></datalist
     ><datalist id="dl-languages"></datalist>
 
-    <script src="generated/app.js?v=8fb9bf404d4d3acb"></script>
+    <script src="generated/app.js?v=e72b66959b56791c"></script>
   </body>
 </html>

@@ -111,7 +111,7 @@ function drawBody() {
   $("#collections-overview").hidden = !showCollections;
   $("#fab").hidden = showCollections;
   if (showCollections) {
-    hide("ltools", "continue", "your-lists", "quick-lists", "franchises", "lists-empty", "franchise-filters", "franchise-results");
+    hide("ltools", "continue", "your-lists", "quick-lists", "franchises", "lists-empty");
     return renderCollectionOverview(true);
   }
   const franchiseTab = tab === "franchises";
@@ -119,7 +119,6 @@ function drawBody() {
   const opts = {query:ui.lq,sort:franchiseTab ? ui.franchiseSort : ui.lsort,filter:franchiseTab ? ui.franchiseFilter : "all"};
   $("#lsort").hidden = franchiseTab;
   $("#franchiseSort").hidden = !franchiseTab;
-  $("#franchise-filters").hidden = !franchiseTab;
   $("#lsq").placeholder = franchiseTab ? "Search franchises or their titles" : "Search lists or the titles in them";
   const frRows = tab === "lists" ? [] : filterFranchises(franchises, data, opts);
   const browseRows = franchiseTab ? filterFranchises(library.browse, data, opts) : [];
@@ -134,12 +133,11 @@ function drawBody() {
     $("#count").textContent = franchises.length + (franchises.length === 1 ? " franchise" : " franchises");
     $("#ltools").hidden = false;
     $("#franchiseSort").value = ui.franchiseSort;
-    const narrowed = !!q || ui.franchiseFilter !== "all", results = $("#franchise-results");
-    results.hidden = !narrowed;
-    results.textContent = narrowed ? frRows.length + " of " + franchises.length + " franchises" : "";
+    const narrowed = !!q || ui.franchiseFilter !== "all";
+    $("#franchise-results").textContent = (narrowed ? frRows.length + " of " : "") + franchises.length + (franchises.length === 1 ? " franchise" : " franchises");
     return hide("continue", "your-lists", "quick-lists", "lists-empty");
   }
-  $("#franchise-results").hidden = true;
+  $("#franchise-results").textContent = "";
   const own = custom.length + smart.length, count = tab === "lists" ? own : own + franchises.length;
   $("#count").textContent = count + (count === 1 ? " list" : " lists");
   $("#ltools").hidden = !appState.store.lists.length && !franchises.length && !ui.lq && !quickHidden;

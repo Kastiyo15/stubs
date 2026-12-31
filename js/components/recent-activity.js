@@ -19,7 +19,7 @@ const stripRow = (x) => '<li><button type="button" class="recent-row" data-detai
 export function stripHtml(items, open) {
   if (!items.length) return "";
   const latest = items[0];
-  return '<details class="recent"' + (open ? " open" : "") + '><summary><span class="recent-head">Recent activity</span><span class="recent-latest">' + shortDate(latest.watched) + " · " + esc(latest.e.title) + (latest.eps.length ? " · " + episodeText(latest.eps) : "") + "</span></summary>" +
+  return '<details class="diary-recent"' + (open ? " open" : "") + '><summary><span class="recent-head">Recent activity</span><span class="recent-latest">' + shortDate(latest.watched) + " · " + esc(latest.e.title) + (latest.eps.length ? " · " + episodeText(latest.eps) : "") + "</span></summary>" +
     '<ul class="recent-rows">' + items.slice(0, ROWS).map(stripRow).join("") + "</ul>" +
     (items.length > ROWS ? '<button type="button" class="plink recent-all" data-act="recent-all">See all</button>' : "") + "</details>";
 }

@@ -726,7 +726,6 @@ html[data-motion="full"] .smart-cover img {
   overflow-wrap: anywhere;
 }
 .collection-scan-row .btn { flex: 0 0 auto; white-space: nowrap; }
-.collection-results { min-height: 1.4em; }
 #collection-grid {
   position: relative;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
@@ -899,8 +898,6 @@ html[data-motion="full"] .collection-spinner { animation: collection-spin .9s li
   .collection-scan-row .btn { grid-column: 2; grid-row: 1; min-height: 36px; padding-inline: 10px; font-size: 13px; }
   .collection-tools .search { flex-basis: 100%; }
   .collection-tools select { width: 100%; }
-  .collection-filters { gap: 6px; }
-  .collection-filters .chip { padding-inline: 10px; font-size: 13px; }
   .collection-body { padding: 10px; gap: 10px; }
   .collection-title { font-size: 15px; }
   .collection-stat-row { font-size: 12px; }

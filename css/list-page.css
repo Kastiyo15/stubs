@@ -85,5 +85,13 @@ img.broken:is(.fan-card img, .fan-glow img, .continue-art img, .quick-art img) {
   .fan-card { height: calc(178px * var(--s, 1)); }
   .list-head > small { font-size: 13px; }
   :is(#continue, #quick-lists) .list-head > small { display: none; }
-  .list-kinds .chip { padding-inline: 12px; }
+  .list-kinds .chip { flex: none; padding-inline: 12px; }
+}
+/* Where the buttons don't fit beside the title, they get a row that scrolls to the screen edge. */
+@media (max-width: 899px) {
+  .list-head > .collection-filters:last-child:not(small) { flex: 0 0 calc(100% + 32px); margin: 0 -16px 6px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+}
+@media (max-width: 680px) {
+  .list-head > .franchise-filters:last-child:not(small) { flex: 0 0 calc(100% + 32px); margin: 0 -16px 6px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .list-head > :is(.franchise-filters, .collection-filters) .chip { font-size: 13px; }
 }
