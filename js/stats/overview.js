@@ -2,7 +2,7 @@ import { franchiseOverview } from "../features/franchise-integrations.js";
 import { collectionStats } from "../core/collection-integration.js";
 import { hiddenCollections } from "../features/collection-integrations.js";
 import { collectionSnapshot } from "../services/collections.js";
-import { today } from "../core/format.js";
+import { plural, today } from "../core/format.js";
 import { keyer, tally } from "../core/library.js";
 import { allEpisodeTime } from "../core/viewing-log.js";
 import { episodesOf } from "../services/episodes.js";
@@ -51,7 +51,7 @@ function statOverview(ctx) {
   const lengths = filmLengths(rated, u), genres = genreFacts(u);
   const repeat = u.filter((e) => e.views > 1).sort((a, b) => b.views - a.views)[0], oldest = u.filter((e) => e.year).sort((a, b) => a.year - b.year)[0];
   const facts = [
-    fact("Longest streak", streak ? streak + (streak === 1 ? " day" : " days in a row") : "–"),
+    fact("Longest streak", streak ? plural(streak, "day", "days in a row") : "–"),
     ...(oldest ? [titleFact("Oldest title", oldest, ", " + oldest.year)] : []),
     ...(repeat ? [titleFact("Most logged", repeat, repeat.views === 2 ? ", twice" : ", " + repeat.views + " times")] : []),
     ...(dated.length ? [titleFact("Most recent", dated.at(-1))] : []),

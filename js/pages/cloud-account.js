@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { ask } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
@@ -69,7 +70,7 @@ function deletePanel() {
   const s = cloudState(), left = s.library ? waiting() : 0;
   popup("Delete account", statNote("This permanently deletes " + esc(s.email || "your account") + ", every entry, list and setting stored in it, your profile, and its copy in this browser. It can’t be undone.") +
     statNote("This device’s own library is kept. Other devices keep their copy until you remove it there." + (s.config.preset ? " To come back, you would need a new invitation." : "")) +
-    (left ? '<p class="note err">' + left + (left === 1 ? " change hasn’t" : " changes haven’t") + " synced and will be lost. Use Export diary under Library to keep them.</p>" : "") +
+    (left ? '<p class="note err">' + plural(left, "change hasn’t", "changes haven’t") + " synced and will be lost. Use Export diary under Library to keep them.</p>" : "") +
     '<p><button type="button" class="btn" id="delete-export">Download account data first</button></p>' +
     '<form><input type="text" hidden autocomplete="username" value="' + esc(s.email) + '">' +
     field("delete-password", "Enter your password to confirm", 'type="password" required autocomplete="current-password"') +
@@ -116,6 +117,7 @@ function body() {
   const project = '<p class="note">Project: ' + esc(s.config.url) + '</p>';
   if (s.recovery) return library + row("Choose a new password", s.recovery.email ? "For " + esc(s.recovery.email) + ". Your other devices will need to sign in again. Nothing in any library changes." : "Checking your reset link…", "") +
     (s.recovery.email ? passwordForm("recover", s.recovery.email, "") : button("recover-retry", "Try again") + " " + button("recover-cancel", "Cancel")) + message;
+  if (!s.ready && s.busy) return library + message;
   if (!s.ready) return library + message + button("retry","Retry connection") + (s.library || s.signedIn ? "" : advanced(project + button("disconnect","Remove connection")));
   if (s.signedIn) return row(s.live ? "Signed in" : "Signed in · offline", esc(s.email || "Cloud account"), button("signout","Sign out")) +
     row("Password", "Other devices need to sign in again after a change.", button("password", "Change password")) +
@@ -214,7 +216,7 @@ function arrive() {
   if (activeLibrary || !cloudState().live) return;
   const { entries, lists } = appState.store;
   if (!entries.length && !lists.length) return void openLibrary(true);
-  const count = entries.length ? entries.length.toLocaleString() + (entries.length === 1 ? " entry" : " entries") : lists.length + (lists.length === 1 ? " list" : " lists");
+  const count = entries.length ? plural(entries.length, "entry", "entries") : plural(lists.length, "list");
   popup("You’re signed in", statNote("This device already has its own diary, with " + count + ". Nothing has been uploaded. What would you like to do?") +
     '<div class="arrive-choices"><button type="button" class="btn pri" id="arrive-copy">Copy it to my account</button><button type="button" class="btn" id="arrive-open">Open my account library</button><button type="button" class="btn" id="arrive-stay">Keep using this device’s diary</button></div>' +
     statNote("Copying shows a preview first and never changes this device’s diary. You can do any of these later under Settings, Account."));

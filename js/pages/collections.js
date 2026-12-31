@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { catalogueParent } from "../core/franchise-catalogue.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
@@ -54,7 +55,7 @@ function collectionCard(c, hidden) {
       '</span>' + rating + '</span>' +
       (c.total ? '<progress class="collection-progress" value="' + c.watched + '" max="' + c.total + '" aria-label="' + esc(name + ": " + c.percent + "% watched") + '"></progress>' : '') +
       '<span class="collection-stat-row collection-foot"><span>' +
-      (c.total ? (c.remaining ? c.remaining + (c.remaining === 1 ? " film left" : " films left") : "All watched") : "Release dates pending") +
+      (c.total ? (c.remaining ? plural(c.remaining, "film left", "films left") : "All watched") : "Release dates pending") +
       '</span>' + (c.total ? '<span class="collection-percent">' + c.percent + '%</span>' : '') + '</span>' +
       (future ? '<span class="collection-future">' + esc(future) + '</span>' : '');
   const label = (hidden ? "Show " : "Hide ") + name;
@@ -79,7 +80,7 @@ export function groupCollectionCards(rows, hidden) {
   }
   return [...groups.values()].map(({parent,collections}) => {
     const head = parent
-      ? '<div class="collection-group-heading"><div><h3>' + esc(parent.name) + '</h3><small>' + collections.length + (collections.length === 1 ? " film collection" : " film collections") + ' in this franchise</small></div><button type="button" class="btn sm" data-open-franchise="' + esc(parent.id) + '">View franchise ›</button></div>'
+      ? '<div class="collection-group-heading"><div><h3>' + esc(parent.name) + '</h3><small>' + plural(collections.length, "film collection") + ' in this franchise</small></div><button type="button" class="btn sm" data-open-franchise="' + esc(parent.id) + '">View franchise ›</button></div>'
       : (groups.size > 1 ? '<div class="collection-group-heading"><h3>Other collections</h3></div>' : "");
     return head + collections.map(c=>collectionCard(c,hidden.has(c.id))).join("");
   }).join("");
@@ -106,7 +107,7 @@ function paintOverview() {
   const result = filterCollections(snapshot.collections, {
     query: ui.collectionQuery, filter: ui.collectionFilter, sort: ui.collectionSort, hidden,
   });
-  $("#count").textContent = total + (total === 1 ? " collection" : " collections");
+  $("#count").textContent = plural(total, "collection");
   $("#collections-query").value = ui.collectionQuery;
   $("#collectionSort").value = ui.collectionSort;
   for (const button of document.querySelectorAll("[data-collection-filter]")) {
@@ -119,7 +120,7 @@ function paintOverview() {
   const resultCount = $("#collection-results");
   const filtered = ui.collectionQuery.trim() || ui.collectionFilter !== "all";
   resultCount.textContent = !filtered ? $("#count").textContent : ui.collectionFilter === "hidden"
-    ? result.length + (result.length === 1 ? " hidden collection" : " hidden collections")
+    ? plural(result.length, "hidden collection")
     : result.length + " of " + total + " collections";
   $("#collections-controls").hidden = !snapshot.found && !ui.collectionQuery && ui.collectionFilter === "all";
   paintCollectionScanControls(snapshot);

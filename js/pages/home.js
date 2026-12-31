@@ -10,7 +10,7 @@ import { diaryArt } from "../components/pagination.js";
 import { personalStars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { $, RM, esc } from "../core/dom.js";
-import { parseDate, today } from "../core/format.js";
+import { parseDate, plural, today } from "../core/format.js";
 import { libraryDomains, savedRows, uniq, watchedRows } from "../core/library.js";
 import { viewState } from "../core/state.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
@@ -159,7 +159,7 @@ function renderHome(returning = false) {
     $("#count").textContent = "";
     const watchCount = savedRows().length;
     el.innerHTML = !watchCount ? welcomeHtml() :
-      '<div class="empty home-empty"><h2>Your diary is empty</h2><p>You have ' + watchCount + (watchCount === 1 ? " title" : " titles") + " on your watchlist. Log a viewing to start your diary." +
+      '<div class="empty home-empty"><h2>Your diary is empty</h2><p>You have ' + plural(watchCount, "title") + " on your watchlist. Log a viewing to start your diary." +
       '</p><div class="home-empty-actions"><button type="button" class="btn pri" data-act="new">Log a title</button><button type="button" class="btn" data-home-watchlist>View watchlist</button></div></div>';
     if (watchCount) {
       const welcome = el.firstElementChild;
@@ -178,11 +178,9 @@ function renderHome(returning = false) {
       : "–";
   const monthLogs = list.filter((e) => e.watched.startsWith(ym)).length;
   $("#count").textContent =
-    u.length +
-    (u.length === 1 ? " title watched" : " titles watched") +
+    plural(u.length, "title watched", "titles watched") +
     " · " +
-    monthLogs +
-    (monthLogs === 1 ? " log this month" : " logs this month") +
+    plural(monthLogs, "log this month", "logs this month") +
     (rated.length ? " · " + avg + " avg ★" : "");
   let h = "";
   const latest = uniq(list, "latest");

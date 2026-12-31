@@ -6,7 +6,7 @@ import { reflow } from "../core/reflow.js";
 import { popup } from "../components/dialog.js";
 import { continueCard, listCard, quickCard } from "../components/list-cards.js";
 import { toast } from "../components/toast.js";
-import { uid } from "../core/format.js";
+import { plural, uid } from "../core/format.js";
 import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.js";
 import { quickChoices, quickLists } from "../core/quick-lists.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
@@ -131,16 +131,16 @@ function drawBody() {
   const quickHidden = readPreferenceRaw(HIDDEN) === "1";
   $("#quick-show").hidden = franchiseTab || !quickHidden;
   if (franchiseTab) {
-    $("#count").textContent = franchises.length + (franchises.length === 1 ? " franchise" : " franchises");
+    $("#count").textContent = plural(franchises.length, "franchise");
     $("#ltools").hidden = false;
     $("#franchiseSort").value = ui.franchiseSort;
     const narrowed = !!q || ui.franchiseFilter !== "all";
-    $("#franchise-results").textContent = (narrowed ? frRows.length + " of " : "") + franchises.length + (franchises.length === 1 ? " franchise" : " franchises");
+    $("#franchise-results").textContent = (narrowed ? frRows.length + " of " : "") + plural(franchises.length, "franchise");
     return hide("continue", "your-lists", "quick-lists", "lists-empty");
   }
   $("#franchise-results").textContent = "";
   const own = custom.length + smart.length, count = tab === "lists" ? own : own + franchises.length;
-  $("#count").textContent = count + (count === 1 ? " list" : " lists");
+  $("#count").textContent = plural(count, "list");
   $("#ltools").hidden = !appState.store.lists.length && !franchises.length && !ui.lq && !quickHidden;
   $("#lsort").value = ui.lsort;
 
@@ -160,7 +160,7 @@ function drawBody() {
   ].filter(({ l, matches }) => matchesSearch(l, matches, q)).sort((a, b) => compareLists(a, b, ui.lsort));
   const none = !!q && !rows.length && ui.lkind === "all";
   $("#your-lists").hidden = none;
-  $("#your-lists-count").textContent = rows.length + (rows.length === 1 ? " list" : " lists");
+  $("#your-lists-count").textContent = plural(rows.length, "list");
   for (const b of document.querySelectorAll("[data-list-kind]"))
     b.setAttribute("aria-pressed", String(b.dataset.listKind === ui.lkind));
   $("#llist").innerHTML = rows.map(({ l, matches }) => listCard(l, matches)).join("") + (rows.length ? (tab === "lists" && !q ? createTile() : "") : none ? "" : emptyLists(q));

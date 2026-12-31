@@ -1,5 +1,6 @@
 // The Tags page, opened from Settings: every tag, how often it is used, and changing
 // one everywhere at once.
+import { num, plural } from "../core/format.js";
 import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
@@ -13,11 +14,10 @@ import { statNote } from "../stats/charts.js";
 
 const COLOURS = ["Lilac", "Mint", "Pink", "Gold", "Blue", "Lime"];
 const page = { q: "", sort: "used", chosen: new Set() };
-const plural = (n, one, many = one + "s") => n.toLocaleString("en-GB") + " " + (n === 1 ? one : many);
 const lists = () => appState.store.lists;
 const usage = () => tagUsage(libraryRows(), lists());
 const pill = (t) => '<button type="button" class="user-tag" style="--tc:' + t.color + '" data-tag-search="' + esc(t.name) + '" aria-label="Show titles tagged ' + esc(t.name) + '">' + esc(t.name) + "</button>";
-const uses = (t) => [t.diary && plural(t.diary, "diary entry", "diary entries"), t.watch && t.watch.toLocaleString("en-GB") + " on your watchlist", t.lists && plural(t.lists, "Smart List")].filter(Boolean).join(" · ");
+const uses = (t) => [t.diary && plural(t.diary, "diary entry", "diary entries"), t.watch && num(t.watch) + " on your watchlist", t.lists && plural(t.lists, "Smart List")].filter(Boolean).join(" · ");
 const listed = (names) => names.map((n) => "“" + n + "”").join(", ");
 
 function rowsHtml(tags) {
@@ -83,11 +83,11 @@ function review(names, to, color) {
   if (!n && !plan.lists.length) { tool.close(); return toast("Nothing to change."); }
   const diary = plan.entries.filter(({ e }) => !e.wl).length, renamed = names.some((x) => x !== to);
   const what = !to ? "Delete " + listed(names) : renamed ? listed(names.filter((x) => x !== to)) + " → “" + to + "”" : "New colour for “" + to + "”";
-  popup("Review tag changes", '<p class="tag-what">' + esc(what) + "</p><p><b>" + plural(n, "entry", "entries") + "</b> will change: " + diary.toLocaleString("en-GB") + " in your diary and " + (n - diary).toLocaleString("en-GB") + " on your watchlist." +
+  popup("Review tag changes", '<p class="tag-what">' + esc(what) + "</p><p><b>" + plural(n, "entry", "entries") + "</b> will change: " + num(diary) + " in your diary and " + num(n - diary) + " on your watchlist." +
     (plan.lists.length ? " " + plural(plan.lists.length, "Smart List") + " will follow the new name." : "") + "</p>" +
     (plan.stranded.length ? statNote((plan.stranded.length === 1 ? "The Smart List " : "The Smart Lists ") + esc(listed(plan.stranded.map((l) => l.name))) + (plan.stranded.length === 1 ? " looks" : " look") + " for this tag and will be empty until you change the rule.") : "") +
     (to ? "" : statNote("Only the tag is removed. Your titles, ratings and reviews stay.")) +
-    '<div class="preview-rows">' + plan.entries.slice(0, 200).map(({ e }) => "<div>" + esc(e.title) + "</div>").join("") + (n > 200 ? "<div>and " + (n - 200).toLocaleString("en-GB") + " more</div>" : "") +
+    '<div class="preview-rows">' + plan.entries.slice(0, 200).map(({ e }) => "<div>" + esc(e.title) + "</div>").join("") + (n > 200 ? "<div>and " + num(n - 200) + " more</div>" : "") +
     '</div><div class="act-row"><button type="button" class="btn" id="tag-back">Cancel</button><button type="button" class="btn ' + (to ? "pri" : "dng") + '" id="tag-apply">' + (to ? "Apply to " : "Delete from ") + plural(n, "entry", "entries") + "</button></div>");
   $("#tag-back").onclick = () => tool.close();
   $("#tag-apply").onclick = () => {

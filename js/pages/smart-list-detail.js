@@ -9,7 +9,7 @@ import { createFilterPanel, matchesExtra, titleScore } from "../components/filte
 import { PAGE_SORTS } from "../core/title-sort.js";
 import { TITLE_FILTERS } from "../core/title-filters.js";
 import { norm } from "../core/library.js";
-import { uid } from "../core/format.js";
+import { plural, uid } from "../core/format.js";
 import { saveEntry, transaction } from "../services/writes.js";
 import { titleArtwork, titleLocation, titleKind, titleFlags } from "../components/title-card.js";
 import { observeScores, tileScore } from "../services/scores.js";
@@ -115,7 +115,7 @@ function viewStatus(e, compact = false, franchise = false) {
   }
   if (!e.seen) return "Not logged";
   if (!e.views) return "Watched";
-  if (compact && e.kind !== "tv") return e.views + (e.views === 1 ? " view" : " views");
+  if (compact && e.kind !== "tv") return plural(e.views, "view");
   if (e.kind === "tv") {
     const status = STATUS[e.status] || "Logged";
     return status + (e.views > 1 ? " · " + e.views + " logs" : "");
@@ -158,7 +158,7 @@ function resultPage(state, results) {
   select.value = size;
   $("#smart-result-bar").hidden = false;
   $("#smart-result-count").textContent = !results.length ? "0 titles" :
-    "Showing " + (start + 1) + "–" + end + " of " + results.length + (results.length === 1 ? " title" : " titles");
+    "Showing " + (start + 1) + "–" + end + " of " + plural(results.length, "title");
   return results.slice(start, end);
 }
 
@@ -189,7 +189,7 @@ function franchiseHeader(p, l) {
     (next ? '<button type="button" class="collection-link franchise-next" data-act="franchise-next"><span class="collection-link-art">' + art + '</span>' +
       '<span class="collection-link-copy"><small>Up next in ' + watchOrderDescription[p.orderMode] + ' · ' + (next.kind === "tv" ? "TV" : "Film") + '</small><strong>' + esc(next.title) + '</strong><small>' + esc(viewStatus(next,false,true)) + '</small></span><span class="collection-link-arrow" aria-hidden="true">›</span></button>' : "") +
     '<div class="franchise-detail-actions"><button type="button" class="btn pri" data-act="franchise-bulk"' + (p.addable.length ? "" : " disabled") + '>' +
-    (p.addable.length ? "Add " + p.addable.length + (p.addable.length === 1 ? " title" : " titles") + " to watchlist" : "No new titles to add") + '</button>' + (l.catalogue ? '<button type="button" class="btn" data-act="catalogue-follow" aria-pressed="' + !!l.followed + '">' + (l.followed ? '✓ Following' : '+ Follow franchise') + '</button><button type="button" class="btn" data-act="smart-edit">Create custom copy</button>' : '<button type="button" class="btn" data-act="smart-edit">' + (p.orderMode==="custom" ? "Edit watch order" : "Edit franchise") + '</button>') + '</div>';
+    (p.addable.length ? "Add " + plural(p.addable.length, "title") + " to watchlist" : "No new titles to add") + '</button>' + (l.catalogue ? '<button type="button" class="btn" data-act="catalogue-follow" aria-pressed="' + !!l.followed + '">' + (l.followed ? '✓ Following' : '+ Follow franchise') + '</button><button type="button" class="btn" data-act="smart-edit">Create custom copy</button>' : '<button type="button" class="btn" data-act="smart-edit">' + (p.orderMode==="custom" ? "Edit watch order" : "Edit franchise") + '</button>') + '</div>';
 }
 function bulkFranchiseWatchlist(state) {
   const l = availableFranchises().find(x => x.id === state.id);
@@ -197,10 +197,10 @@ function bulkFranchiseWatchlist(state) {
   const p = franchiseProgressFor(l,raw()), add = p.addable;
   if (!add.length) return;
   const records = add.map(e => norm({...l.items[e.itemIndex], po:e.po, bd:e.bd, id:uid(), added:Date.now(), wl:true, watched:"", rating:0}));
-  if (transaction(() => records.forEach(e => saveEntry(e,true)), records.length + (records.length === 1 ? " title added to watchlist" : " titles added to watchlist"))) {
+  if (transaction(() => records.forEach(e => saveEntry(e,true)), plural(records.length, "title added to watchlist", "titles added to watchlist"))) {
     render();
     ($("#franchise-detail-extra [data-act=franchise-next]") || $("#ptitle")).focus({preventScroll:true});
-    toast(records.length + (records.length === 1 ? " title added to Watchlist." : " titles added to Watchlist."));
+    toast(plural(records.length, "title added to Watchlist.", "titles added to Watchlist."));
   }
 }
 
@@ -250,7 +250,7 @@ function paintDetail(l) {
   smartPanel.draw();
   $("#smart-pages").setAttribute("aria-label", custom ? "Custom List pages" : "Smart List pages");
   $("#smart-detail .vt").setAttribute("aria-label", custom ? "Custom List layout" : "Smart List layout");
-  $("#smart-total").textContent = titles.length + (titles.length === 1 ? " title" : " titles");
+  $("#smart-total").textContent = plural(titles.length, "title");
   $("#smart-progress-text").textContent = franchise ? progress.completed + " of " + progress.total + " completed" : seen + " logged · " + titles.filter((e) => e.completed).length + " completed";
   const extra = $("#franchise-detail-extra");
   extra.hidden = !franchise;

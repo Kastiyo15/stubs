@@ -57,4 +57,8 @@ function union(a, b) {
   return [...names.values()];
 }
 
-export { addUnique, canonGenre, cleanName, fmtDate, parseDate, today, uid, union, yearOf };
+// "1 film", "1,204 films", "3 entries".
+const num = (n) => (+n || 0).toLocaleString("en-GB");
+const plural = (n, one, many = one + "s") => num(n) + " " + (n === 1 ? one : many);
+
+export { addUnique, canonGenre, cleanName, fmtDate, num, parseDate, plural, today, uid, union, yearOf };

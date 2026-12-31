@@ -8,7 +8,7 @@ import { PLACES } from "../core/viewing-context.js";
 import { STATUS } from "../core/validation.js";
 import { openConflicts, resolveConflict } from "../core/account-merge.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate } from "../core/format.js";
+import { fmtDate, plural } from "../core/format.js";
 import { norm } from "../core/library.js";
 import { normList } from "../core/lists.js";
 import { render } from "../core/navigation.js";
@@ -33,7 +33,7 @@ function value(name, v) {
   if (typeof x === "boolean") return x ? "Yes" : "No";
   if (name === "place") return PLACES[x] || String(x);
   if (name === "rating") return stars(x);
-  if (name === "items") return x.length + (x.length === 1 ? " title: " : " titles: ") + x.map((i) => i.title).join(", ");
+  if (name === "items") return plural(x.length, "title: ", "titles: ") + x.map((i) => i.title).join(", ");
   if (Array.isArray(x)) return x.join(", ");
   if (typeof x === "object") return Object.entries(x).map(([k, y]) => k.replace(".", "×") + ": " + (typeof y === "object" ? JSON.stringify(y) : y)).join(", ") || NONE;
   return String(x);

@@ -3,13 +3,15 @@ import { locationStats } from "../core/location-stats.js";
 import { esc } from "../core/dom.js";
 import { avgOf, tally } from "../core/library.js";
 import { viewState } from "../core/state.js";
-import { tasteWorld } from "../data/world-map.js";
+import { mapPart } from "../core/parts.js";
 import { statNote, statPct, statRank } from "./charts.js";
 import { aside, cap, filter, h2, inWords, lines, more, num, part, placeLabels, plural, poster, say, score, strip, tab, words } from "./kit.js";
 
-const regions = tasteWorld
+// The outlines are large, so they arrive the first time Taste is opened.
+let regions = null, mapped = [];
+const readRegions = ({ tasteWorld }) => (regions ||= tasteWorld
   .concat([["HK", "Hong Kong", ""], ["SG", "Singapore", ""], ["MT", "Malta", ""]])
-  .map(([code, name, d]) => ({ code, name, d, keys: new Set([countryName(code).toLowerCase(), countryName(name).toLowerCase()]) }));
+  .map(([code, name, d]) => ({ code, name, d, keys: new Set([countryName(code).toLowerCase(), countryName(name).toLowerCase()]) })));
 const markers = { HK: [1765, 376], SG: [1703, 502], MT: [1167, 295] };
 const average = (r) => (r.r ? r.sum / r.r : 0);
 const rated = (r) => (r.r ? score(avgOf(r)) : "–");
@@ -53,16 +55,24 @@ function lovedPart(genres) {
 }
 
 /* ---------- countries ---------- */
+const outlines = (rows) => (regions || []).map(({ code, d, keys }) => {
+  const r = rows.find((x) => keys.has(x.name.toLowerCase())), shade = r ? Math.max(1, Math.ceil((Math.log1p(r.n) / Math.log1p(rows[0].n)) * 5)) : 0;
+  const attrs = r ? ' data-country="' + esc(r.name) + '" class="shade' + shade + '"' : "", title = r ? "<title>" + esc(r.name) + ": " + r.n + "</title>" : "";
+  if (d) return '<path d="' + d + '"' + attrs + ">" + title + "</path>";
+  return r ? '<circle cx="' + markers[code][0] + '" cy="' + markers[code][1] + '" r="9"' + attrs + ">" + title + "</circle>" : "";
+}).join("");
+// Draws the map into the space already kept for it. False means it couldn't load.
+export async function fillMap(map) {
+  if (regions) return true;
+  try { readRegions(await mapPart()); } catch { return false; }
+  if (map.isConnected) map.innerHTML = outlines(mapped);
+  return true;
+}
 function worldPart(rows, known, total) {
   if (!rows.length) return part("world", words(h2("Where in the world?") + aside("Titles need a country before they can appear on the map.")));
-  const geo = regions.map(({ code, d, keys }) => {
-    const r = rows.find((x) => keys.has(x.name.toLowerCase())), shade = r ? Math.max(1, Math.ceil((Math.log1p(r.n) / Math.log1p(rows[0].n)) * 5)) : 0;
-    const attrs = r ? ' data-country="' + esc(r.name) + '" class="shade' + shade + '"' : "", title = r ? "<title>" + esc(r.name) + ": " + r.n + "</title>" : "";
-    if (d) return '<path d="' + d + '"' + attrs + ">" + title + "</path>";
-    return r ? '<circle cx="' + markers[code][0] + '" cy="' + markers[code][1] + '" r="9"' + attrs + ">" + title + "</circle>" : "";
-  }).join("");
+  mapped = rows;
   const top = rows.slice(0, SHOWN).map((r) => '<li><button type="button" ' + filter("countries", r.name) + "><b>" + num(r.n) + "</b><span>" + esc(r.name) + "</span><small>" + rated(r) + "</small></button></li>").join("");
-  return part("world", '<svg class="sx-map" data-fade viewBox="0 0 2160 800" aria-label="Countries by title count" role="img">' + geo + '</svg><div class="sx-map-words"><b class="sx-num">' + rows.length + "</b><h2 class=\"sx-m\">" + (rows.length === 1 ? "country" : "countries") + ", without leaving the sofa.</h2></div>" +
+  return part("world", '<svg class="sx-map" data-fade viewBox="0 0 2160 800" aria-label="Countries by title count" role="img">' + outlines(rows) + '</svg><div class="sx-map-words"><b class="sx-num">' + rows.length + "</b><h2 class=\"sx-m\">" + (rows.length === 1 ? "country" : "countries") + ", without leaving the sofa.</h2></div>" +
     '<ol class="sx-countries">' + top + '</ol><div class="sx-foot"><p class="sx-aside" id="map-readout">Titles made in more than one country count for each. Select a country to see its titles.</p>' + (known < total ? aside(num(known) + " of your " + num(total) + " titles have a country.") : "") + "</div>" +
     more("View all " + rows.length + " countries", rows.length > SHOWN ? lines(rows.map((r) => ({ attrs: filter("countries", r.name), name: r.name, share: r.n / rows[0].n, n: r.n, note: rated(r) }))) + aside("Small places are listed here even when they’re missing from the map.") : ""), "sx-world");
 }

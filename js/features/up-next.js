@@ -1,4 +1,5 @@
 // "Up next": the part of the watchlist that has an order.
+import { plural } from "../core/format.js";
 import { popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
@@ -10,7 +11,7 @@ import { lastPlace, PRIORITIES, queueOf, reorderQueue } from "../core/viewing-co
 import { saveEntry, transaction } from "../services/writes.js";
 
 const length = (m) => (m >= 60 ? Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "m" : "") : m + "m");
-const about = (e) => (e.kind === "tv" ? "TV" + (e.ns ? " · " + e.ns + (e.ns === 1 ? " season" : " seasons") : "") : "Film" + (e.runtime ? " · " + length(e.runtime) : ""));
+const about = (e) => (e.kind === "tv" ? "TV" + (e.ns ? " · " + plural(e.ns, "season") : "") : "Film" + (e.runtime ? " · " + length(e.runtime) : ""));
 
 export function paintUpNext(rows) {
   const el = $("#upnext"), queue = queueOf(rows);

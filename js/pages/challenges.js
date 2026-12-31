@@ -7,7 +7,7 @@ import { avatar, posterRow } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { GENRES } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate, today } from "../core/format.js";
+import { fmtDate, plural, today } from "../core/format.js";
 import { goFriends } from "../core/navigation.js";
 import { okDate } from "../core/validation.js";
 import { challengeAct, readChallenge, saveChallenge } from "../services/friends.js";
@@ -28,7 +28,7 @@ function timeLeft(c) {
   if (now < c.first) { const n = days(now, c.first); return "Starts " + (n === 1 ? "tomorrow" : "in " + n + " days"); }
   if (now > c.last) return "Finished";
   const n = days(now, c.last);
-  return n ? n + (n === 1 ? " day left" : " days left") : "Last day";
+  return n ? plural(n, "day left", "days left") : "Last day";
 }
 const bar = (done, goal, label) => '<progress class="collection-progress" max="' + goal + '" value="' + Math.min(done, goal) + '" aria-label="' + esc(label) + '"></progress>';
 const reached = (done, goal) => done + " of " + goal + (done >= goal ? " · done" : "");

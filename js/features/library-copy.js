@@ -4,7 +4,7 @@ import { $, esc } from "../core/dom.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { overLimit } from "../core/account-limits.js";
 import { compareLibraries, chosenRecords } from "../core/library-copy.js";
-import { fmtDate } from "../core/format.js";
+import { fmtDate, plural } from "../core/format.js";
 import { preferenceProfile } from "../core/preference-store.js";
 import { appState } from "../core/state.js";
 import { backupError, backupQueue, snapshot } from "../services/backups.js";
@@ -14,7 +14,6 @@ import { statNote } from "../stats/charts.js";
 import { doExport } from "./import-export.js";
 
 let account = "", job = null, running = false, paused = false, progress = null, message = "", notify = () => {};
-const plural = (n, one, many = one + "s") => n + " " + (n === 1 ? one : many);
 const hasLibrary = () => !!(appState.store.entries.length || appState.store.lists.length);
 const progressText = () => progress?.stage === "checking" ? "Checking every item in your account…" :
   progress ? "Copied " + progress.done + " of " + progress.total : "Starting…";

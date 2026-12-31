@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { toast } from "../components/toast.js";
 import { ask } from "../components/confirm-panel.js";
 import { paintConflicts } from "../features/sync-conflicts.js";
@@ -257,12 +258,10 @@ function settingsHtml() {
     '<div data-settings-panel="about"'+(settingsTab==="about"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-about"><h2 id="s-about">About</h2><p class="hint">Stubs is a private film and TV diary. Your entries live in this browser, and in your account if you use one. <button type="button" class="textbtn" data-act="privacy">Privacy</button> · <button type="button" class="textbtn" data-act="report">Report a problem</button></p>' +
     '<div class="hl"><span>Logged</span><b>' +
-    logged +
-    (logged === 1 ? " viewing" : " viewings") +
-    '</b></div><div class="hl"><span>Watched</span><b>' + watched + (watched === 1 ? " title" : " titles") +
+    plural(logged, "viewing") +
+    '</b></div><div class="hl"><span>Watched</span><b>' + plural(watched, "title") +
     '</b></div><div class="hl"><span>Watchlist</span><b>' +
-    wl +
-    (wl === 1 ? " title" : " titles") +
+    plural(wl, "title") +
     '</b></div><div class="hl"><span>Lists</span><b>' +
     appState.store.lists.length +
     '</b></div><div id="storage-info"></div>' +

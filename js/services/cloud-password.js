@@ -3,10 +3,11 @@
 // in to somebody's account.
 import { cloudSessionKey } from "./cloud-config.js";
 import { accountFetch } from "./network.js";
+import { accountPart } from "../core/parts.js";
 
 let made = 0;
 async function temporaryClient(config, name) {
-  const { createClient } = await import("../vendor/supabase.js");
+  const { createClient } = await accountPart();
   return createClient(config.url, config.key, { auth: {
     storageKey: cloudSessionKey(config) + ":" + name + ++made, persistSession: false, autoRefreshToken: false,
     // Reset links work in any browser. The app's usual flow only works in the one

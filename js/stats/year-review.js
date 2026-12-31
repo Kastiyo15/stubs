@@ -1,4 +1,5 @@
 // The page for one year or month, opened from Stats at #/stats/2026 or #/stats/2026-10.
+import { num, plural } from "../core/format.js";
 import { stars } from "../components/ratings.js";
 import { block, hero, showHero, tiles } from "../components/page-hero.js";
 import { IMG } from "../core/constants.js";
@@ -12,7 +13,6 @@ import { episodesOf } from "../services/episodes.js";
 import { readGoals } from "../services/goals.js";
 import { tl } from "./charts.js";
 
-const num = (n) => n.toLocaleString("en-GB"), plural = (n, one, many = one + "s") => num(n) + " " + (n === 1 ? one : many);
 const day = (d, weekday = false) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(weekday ? { weekday: "long" } : {}) });
 const length = (m) => (m >= 60 ? Math.floor(m / 60) + "h " : "") + (m % 60 ? (m % 60) + "m" : "");
 const person = (x, field) => '<button type="button" class="plink" data-fx="p:' + field + '" data-fv="' + esc(x.name) + '">' + esc(x.name) + "</button> · " + plural(x.n, "title");

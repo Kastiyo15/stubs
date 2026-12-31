@@ -8,9 +8,9 @@ const indexUrl = urlFor("index.html");
 // How long opening the app may wait for the network when a saved copy is ready.
 const PATIENCE = 2500;
 
-// The page names its script and stylesheet by fingerprint, such as generated/app.js?v=1a2b.
-const BUNDLES = /generated\/app\.(?:js|css)\?v=[0-9a-f]+/g;
-const isBundle = (url) => /\/generated\/app\.(?:js|css)$/.test(url.pathname) && url.href.startsWith(self.registration.scope);
+// The page names its scripts and stylesheet by fingerprint, such as generated/app.js?v=1a2b.
+const BUNDLES = /generated\/(?:app\.css|(?:app|account|map)\.js)\?v=[0-9a-f]+/g;
+const isBundle = (url) => /\/generated\/(?:app\.css|(?:app|account|map)\.js)$/.test(url.pathname) && url.href.startsWith(self.registration.scope);
 async function matches(response, expected) {
   const text = (await response.text()).replaceAll("\r", "");
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));

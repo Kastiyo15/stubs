@@ -6,7 +6,7 @@ import { smartTemplates, ruleFields, activeRules, availableFields, completeRule,
 import { animate } from "../core/motion.js";
 import { revealListType } from "../pages/lists.js";
 import { $, esc } from "../core/dom.js";
-import { cleanName, uid } from "../core/format.js";
+import { cleanName, plural, uid } from "../core/format.js";
 import { libraryRows, raw } from "../core/library.js";
 import { normList } from "../core/lists.js";
 import { render } from "../core/navigation.js";
@@ -60,7 +60,7 @@ function smartEdit(l) {
   const rule = () => buildRule(fields, rows, saved);
   function refreshPreview() {
     const matches = smartRows(rule(), index);
-    $("#matches").textContent = matches.length + (matches.length === 1 ? " title matches" : " titles match");
+    $("#matches").textContent = plural(matches.length, "title matches", "titles match");
     const sample = matches.slice(0, 4);
     const key = JSON.stringify(sample.map((e) => [e.key, e.title, e.po, e.bd]));
     if (key === previewKey) return;

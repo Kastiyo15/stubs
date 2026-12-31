@@ -8,6 +8,7 @@ import { activeLibrary, switchLibrary, takeNotice } from "./library-switch.js";
 import { LIMITS } from "../core/account-limits.js";
 import { parseLibrary } from "../core/library-scope.js";
 import { accountFetch } from "./network.js";
+import { accountPart } from "../core/parts.js";
 import { createSupabaseProvider } from "./supabase-provider.js";
 import { prepareLocalCopy, readLocalCopy, removeLocalCopy } from "./library-copy.js";
 
@@ -109,7 +110,7 @@ async function connectClient() {
   if (!config || !supported() || client) return;
   account = rememberedAccount(config);
   closeForeignLibrary();
-  const { createClient } = await import("../vendor/supabase.js");
+  const { createClient } = await accountPart();
   // Separate session storage from portable preferences and all diary data.
   client = createClient(config.url, config.key, { auth: {
     storageKey: cloudSessionKey(config), persistSession: true, autoRefreshToken: true,
@@ -168,7 +169,10 @@ export function initCloudAccount(onChange, arrive = () => {}) {
   return { notice, link: linked };
 }
 function listen() {
-  window.addEventListener("online", () => { if (account && !live) void restore(); });
+  window.addEventListener("online", () => {
+    if (config && !client) void retryCloud(); // The account part itself never arrived.
+    else if (account && !live) void restore();
+  });
   window.addEventListener("storage", ev => {
     if (ev.key === CLOUD_CONFIG_KEY || ev.key === null) {
       const next = readCloudConfig();

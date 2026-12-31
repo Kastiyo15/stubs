@@ -6,7 +6,7 @@ import { collectionItems, franchiseProgressFor, franchiseReleaseOrder, mergeFran
 import { collectionSnapshot } from "../services/collections.js";
 import { tmdb } from "../services/tmdb.js";
 import { locationFromResult } from "../core/title-location.js";
-import { yearOf } from "../core/format.js";
+import { plural, yearOf } from "../core/format.js";
 import { openFranchiseDetail } from "../pages/smart-list-detail.js";
 import { reflow } from "../core/reflow.js";
 import { popup, tool } from "../components/dialog.js";
@@ -50,7 +50,7 @@ function collectionPicker() {
     '</select><button type="button" class="btn" id="franchise-add-collection">Add</button></div></div>' : "" };
 }
 function announceMerge(result) {
-  toast("Added " + result.added + (result.added === 1 ? " title" : " titles") +
+  toast("Added " + plural(result.added, "title") +
     (result.skipped ? " · " + result.skipped + " already included" : "") +
     (result.full ? " · 500-title limit reached" : "") + ".");
 }
@@ -108,7 +108,7 @@ function newList(item, { franchise = false, name = "" } = {}) {
       q ? '<p class="hint">' + (loading ? "Searching TMDB…" : searchError || (franchise && canLookUp() ? "No matching titles." : "No more matching titles in your library.")) + '</p>' : "";
   }
   function drawSelected() {
-    $("#custom-selected-count").textContent = selected.length + (selected.length === 1 ? " title" : " titles") + " selected";
+    $("#custom-selected-count").textContent = plural(selected.length, "title") + " selected";
     picks.innerHTML = franchise ? selected.map((e,i)=>'<div class="li franchise-order-row" data-k="'+esc(orderKey(e))+'" data-fr-pos="'+i+'">'+orderControls(i,e.title,selected.length)+
       (e.po?'<img alt="" loading="lazy" src="'+IMG+'w92'+esc(e.po)+'">':'<span class="nopost"></span>')+
       '<div class="lt"><b>'+esc(e.title)+'</b><small>'+esc([e.year||"",e.kind==="tv"?"TV":"Film"].filter(Boolean).join(" · "))+'</small></div>'+
@@ -469,7 +469,7 @@ function handleList(t, a) {
           if (r === "added") n++;
         }
         paintListBody();
-        return toast("Added " + n + (n === 1 ? " title." : " titles."));
+        return toast("Added " + plural(n, "title.", "titles."));
       }
       if (a === "l-paste-go") return pasteAdd();
       if (a === "fr-release-order" && l.franchise) {
@@ -556,7 +556,7 @@ function handleList(t, a) {
       }
       if (a === "l-del") {
         const n = l.items.length;
-        void ask("Delete " + l.name + "?", (n ? "It has " + n + (n === 1 ? " title. " : " titles. ") : "") + "Your diary and watchlist will stay unchanged.", l.franchise ? "Delete franchise" : "Delete list").then((yes) => {
+        void ask("Delete " + l.name + "?", (n ? "It has " + plural(n, "title. ", "titles. ") : "") + "Your diary and watchlist will stay unchanged.", l.franchise ? "Delete franchise" : "Delete list").then((yes) => {
           if (!yes || !removeList(l.id)) return;
           closeList();
           toast(l.franchise ? "Franchise deleted." : "List deleted.");

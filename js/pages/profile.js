@@ -7,7 +7,7 @@ import { avatar } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { today } from "../core/format.js";
+import { plural, today } from "../core/format.js";
 import { all, libraryRows, newestFirst, raw, watchedTitles, wlAll } from "../core/library.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { handpickedLists } from "../core/lists.js";
@@ -41,7 +41,6 @@ const levels = (id, value, label) => '<select id="' + id + '" aria-label="' + es
   LEVELS.map(([k, name]) => '<option value="' + k + '"' + (k === value ? " selected" : "") + ">" + name + "</option>").join("") + "</select>";
 const row = (title, note, control) => '<div class="setrow"><div><b>' + title + "</b>" + (note ? '<p class="note">' + note + "</p>" : "") + "</div>" + control + "</div>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
-const n = (count, one, many) => count.toLocaleString() + " " + (count === 1 ? one : many);
 const waysIn = () => cloudState().signedIn && activeLibrary;
 
 function sharingHtml() {
@@ -53,7 +52,7 @@ function sharingHtml() {
       (profile.shared_from ? '<input type="date" id="share-from" aria-label="Share viewings from" value="' + esc(profile.shared_from) + '">' : "") + "</div>") +
     '<label class="switch"><span>Let people find me by searching</span><input type="checkbox" id="share-find"' + (profile.findable ? " checked" : "") + "></label>" +
     (lists.length ? '<details class="cloud-advanced" id="share-lists"><summary>Lists · ' + (shared ? shared + " shared" : "none shared") + '</summary><p class="hint">Sharing a list includes its name, description and titles. Smart Lists can’t be shared yet.</p>' +
-      lists.map((l, i) => row(esc(l.name), n(l.items.length, "title", "titles"), (levelOf(profile.lists, l.id) === "me" ? "" : '<button type="button" class="btn sm" data-profile="link" data-list="' + esc(l.id) + '" aria-label="' + esc("Copy link: " + l.name) + '">Copy link</button>') +
+      lists.map((l, i) => row(esc(l.name), plural(l.items.length, "title", "titles"), (levelOf(profile.lists, l.id) === "me" ? "" : '<button type="button" class="btn sm" data-profile="link" data-list="' + esc(l.id) + '" aria-label="' + esc("Copy link: " + l.name) + '">Copy link</button>') +
         levels("share-list-" + i, levelOf(profile.lists, l.id), l.name).replace("<select ", '<select data-list="' + esc(l.id) + '" '))).join("") + "</details>" : "") +
     '<p class="hint profile-never">Never shared: your email address, notes, guided reflections, tags, detailed scores and any viewing hidden from friends.</p></section>';
 }
@@ -94,13 +93,13 @@ function page() {
   const body = {
     profile: () => profileOverview(v, s, { ...opts, tags: { favourites: locked("favourites"), activity: locked("activity"), reviews: locked("activity") || locked("reviews"), watchlist: locked("watchlist") },
       change: '<button type="button" class="part-link" data-profile="favourites" aria-label="' + (v.favourites.length ? "Change favourites" : "Choose favourites") + '">' + (v.favourites.length ? "Change" : "Choose") + "</button>",
-      hint: v.favourites.length || missing ? (missing ? '<p class="note">' + n(missing, "favourite isn’t", "favourites aren’t") + " shown, because the title is private or no longer in your library.</p>" : "") : '<p class="hint">Pick up to four films and four shows.</p>',
+      hint: v.favourites.length || missing ? (missing ? '<p class="note">' + plural(missing, "favourite isn’t", "favourites aren’t") + " shown, because the title is private or no longer in your library.</p>" : "") : '<p class="hint">Pick up to four films and four shows.</p>',
       people: friends?.length ? facesHtml() : "", peopleSide: friends?.length ? '<button type="button" class="part-link" data-profile="friends" aria-label="All your friends">' + friends.length + "</button>" : "" }),
     reviews: () => reviewsTab(written.slice(0, shown), { ...opts, more: written.length > shown }),
     watchlist: () => watchlistTab({ watchlist: v.watchlist.slice(0, shown), saved: v.saved }, { open: "own", more: true }),
     lists: () => listLinks(v.lists, opts.listHref),
   };
-  return personHead({ name: profile.display_name, face: avatar(v, "huge"), sub: "@" + esc(profile.username) + (friends?.length ? '<span class="pro-since"> · ' + n(friends.length, "friend", "friends") + "</span>" : ""), bio: esc(profile.bio), stats: statStrip(v, s),
+  return personHead({ name: profile.display_name, face: avatar(v, "huge"), sub: "@" + esc(profile.username) + (friends?.length ? '<span class="pro-since"> · ' + plural(friends.length, "friend", "friends") + "</span>" : ""), bio: esc(profile.bio), stats: statStrip(v, s),
     acts: button("edit", "Edit profile", " sm pri") + button("sharing", "Who can see what", " sm") + moreMenu("More for your profile", button("link", "Copy link", " sm") + button("view", "Preview as a friend", " sm")) }).replace("<header ", '<header data-tab="' + tab + '" ') +
     personTabBar(tabs, tab, "Your profile") + '<div id="profile-body">' + (body[tab]?.() || "") + "</div>";
 }
@@ -189,7 +188,7 @@ function editPanel() {
     field("pf-bio", "Bio", '<textarea id="pf-bio" rows="3" maxlength="' + BIO + '">' + esc(p.bio) + "</textarea>") +
     '<p class="note">Everyone on Stubs can see these.</p>' +
     (creating ? "<h3>Who can see the rest</h3>" + PARTS.map(([key, title, note]) => row(title, note, levels("pf-" + key, STARTING[key], title))).join("") +
-      '<fieldset class="profile-when"><legend>Which viewings</legend><label><input type="radio" name="pf-when" value="all" checked> <span>All of them, including ' + n(ratings, "rating", "ratings") + " and " + n(reviews, "review", "reviews") + ' you’ve already written</span></label><label><input type="radio" name="pf-when" value="from"> <span>Only viewings dated from today</span></label></fieldset>' +
+      '<fieldset class="profile-when"><legend>Which viewings</legend><label><input type="radio" name="pf-when" value="all" checked> <span>All of them, including ' + plural(ratings, "rating", "ratings") + " and " + plural(reviews, "review", "reviews") + ' you’ve already written</span></label><label><input type="radio" name="pf-when" value="from"> <span>Only viewings dated from today</span></label></fieldset>' +
       '<p class="note">Lists start as Only me. You can change all of this later, and mark any single viewing as private.</p>' : "") +
     '<p class="note err" id="pf-note" role="alert"></p><div class="act-row"><button type="button" class="btn" id="pf-cancel">Cancel</button><button type="submit" class="btn pri">' + (creating ? "Create profile" : "Save") + '</button></div></form>');
   const at = (id) => tool.querySelector("#" + id), form = at("profile-form"), note = at("pf-note");

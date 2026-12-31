@@ -15,7 +15,7 @@ You can also open index.html directly from the extracted folder. Browsers may is
 | index.html | Page structure, navigation and dialog containers |
 | css/ | Stylesheets, joined in the order listed in css/app.css. Keep that order when moving styles. |
 | js/app.js | Entry point: loads data and connects handlers |
-| generated/ | The single script and stylesheet the page loads, and the offline file list. Made by npm run build |
+| generated/ | The script and stylesheet the page loads, the two parts it loads later (account and map), and the offline file list. Made by npm run build |
 | assets/fonts/ | The two typefaces and their licences |
 | js/pages/ and js/stats/ | Page rendering and individual statistics sections |
 | js/components/ | Shared controls and reusable UI |

@@ -1,8 +1,10 @@
+import { plural } from "./format.js";
 import { friendHash, parseRoute, routeHash, summaryHash } from "./routes.js";
 import { closeMore, updateMore } from "../components/mobile-navigation.js";
 import { toast } from "../components/toast.js";
 import { pageScrollY, scrollPage } from "./page-scroll.js";
 import { reflow } from "./reflow.js";
+import { doLater, dropLater } from "./later.js";
 import { animate } from "./motion.js";
 import { renderFilters } from "../components/filters.js";
 import { diaryNav, watchLayout, watchNav } from "../components/pagination.js";
@@ -47,7 +49,13 @@ function applyLayout() {
 }
 
 /* ---------- render ---------- */
+// Redraws the page a moment after a small change, once the button itself has
+// answered. Several quick taps share one redraw, and any other redraw replaces it.
+function renderSoon(after, wait = 300) {
+  doLater(() => { render(); after?.(); }, wait);
+}
 function render() {
+  dropLater();
   const id = { diary: "list", watched: "seen-grid", watch: "wlist", lists: "llist" }[ui.view];
   if (id && ui.view === lastView) return reflow(id, paint);
   return paint();
@@ -103,13 +111,13 @@ function paint() {
         : v === "watched"
           ? watchedTitles(library).length + " titles watched"
           : v === "watch"
-          ? wn + (wn === 1 ? " title to watch" : " titles to watch")
+          ? plural(wn, "title to watch", "titles to watch")
           : v === "lists"
-            ? ln + (ln === 1 ? " list" : " lists")
+            ? plural(ln, "list")
             : v === "home"
               ? ""
-              : n + (n === 1 ? " title logged" : " titles logged") +
-                " · " + diary.length + (diary.length === 1 ? " viewing" : " viewings");
+              : plural(n, "title logged", "titles logged") +
+                " · " + plural(diary.length, "viewing");
   if (v === "stats") $("#count").textContent = watchedTitles(library).length + " titles watched · " + diary.length + " logs";
   for (const k of ["home", "diary", "watched", "watch", "discover", "calendar", "lists", "stats", "friends", "profile"]) {
     $("#v-" + k).setAttribute("aria-pressed", String(v === k));
@@ -310,4 +318,4 @@ function handleNavigation(t, a) {
   return false;
 }
 
-export { goFriends, handleNavigation, initNavigation, render };
+export { goFriends, handleNavigation, initNavigation, render, renderSoon };

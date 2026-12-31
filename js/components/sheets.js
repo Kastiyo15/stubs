@@ -3,6 +3,7 @@ import { preparePanel } from "./detail-motion.js";
 import { clearConfirmation } from "./review-motion.js";
 import { trail } from "./dialog.js";
 import { $ } from "../core/dom.js";
+import { doNow } from "../core/later.js";
 import { editor } from "../core/state.js";
 import { clearDraft } from "../features/drafts.js";
 import { captureCollectionPanel, openCollectionDetail } from "../features/collection-panel.js";
@@ -67,6 +68,7 @@ function showSheet(focusSel, keepScroll) {
 }
 
 function closeSheet() {
+  doNow(); // The page underneath must be up to date before it can be used.
   editor.rateDrag = false;
   if (editor.sheetKind === "entry") clearDraft();
   trail.length = 0;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { keyboardState, TYPING_ZOOM, viewportGeometry } from "../js/components/mobile-viewport.js";
+import { keyboardState, onGlass, TYPING_ZOOM, viewportGeometry } from "../js/components/mobile-viewport.js";
 
 test("fixed mobile chrome follows the visual viewport, including offset and a signed correction", () => {
   assert.deepEqual(viewportGeometry({ top: 0, bottom: 844 }, { height: 844 }), { height: 844, top: 0, bottom: 0 });
@@ -54,4 +54,10 @@ test("popups with a text box keep their top edge still, and no box is small enou
   const css = await readFile(new URL("../css/mobile.css", import.meta.url), "utf8");
   assert.match(css, /#tools:modal:has\(input[^{]*textarea\) \{\s*margin: 12px auto auto;/);
   assert.match(css, /:is\(#app, #sheet, #eps, #tools\) :is\(input[^{]*select, textarea[^{]*\{\s*font-size: 16px;/);
+});
+
+test("a panel in the installed app ignores the page sliding up behind the keyboard", () => {
+  // From a recording on a real iPhone: the page slid up 350px and the panel went down 350px.
+  const fixed = { top: 0, bottom: 926 }, still = { height: 580, top: 0, bottom: 346 };
+  for (const offsetTop of [0, 28, 350, 402]) assert.deepEqual(viewportGeometry(fixed, onGlass({ height: 580, offsetTop }), TYPING_ZOOM), still);
 });

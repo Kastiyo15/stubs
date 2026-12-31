@@ -25,6 +25,20 @@ select {
   background: var(--bg);
   color: var(--ink);
 }
+/* An iPhone gives date boxes a width of their own, which ran off the screen. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"] {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+  }
+}
 .secret {
   -webkit-text-security: disc;
 }
@@ -327,3 +341,9 @@ details.more {
 #f-log-mode { width: 100%; }
 #f-log-hint { margin: 6px 0 0; }
 #sheet .two:has(#f-date:disabled) { grid-template-columns: 1fr; }
+
+/* Small links that stand alone, and tags, take a tap from a finger's width around
+   them. Links inside a sentence stay as they are, so close ones can't be mixed up. */
+.user-tag, .ov-five .ov-link, .ov-head .ov-link, .sx-link:not([data-detail]) { position: relative; }
+.user-tag::before { position: absolute; inset: -6px -3px; content: ""; }
+:is(.ov-five .ov-link, .ov-head .ov-link, .sx-link:not([data-detail]))::before { position: absolute; inset: -12px -4px; content: ""; }

@@ -20,7 +20,7 @@ function spreadPart(rated, titles) {
   const { rating, top, tied, headline } = comfortZone(bins, ui.year !== "all"), low = [...rated].sort((a, b) => a.rating - b.rating)[0], left = titles - rated.length;
   const lowBin = Math.round(low.rating * 2) - 1, showLow = low.po && rated.length > 1 && bins[lowBin] / top <= 0.2;
   const bars = bins.map((n, i) => {
-    const stars = (i + 1) / 2, about = plural(n, "title") + " at " + stars + (stars === 1 ? " star" : " stars");
+    const stars = (i + 1) / 2, about = plural(n, "title") + " at " + plural(stars, "star");
     const inner = (showLow && i === lowBin ? poster(low) : "") + "<b>" + (n ? num(n) : "") + '</b><i class="sx-grow" style="--shade:' + (0.38 + 0.62 * (stars / 5) ** 1.6).toFixed(2) + ";height:" + (n ? "calc((100% - var(--room)) * " + (n / top).toFixed(4) + ")" : "0px") + '"></i>';
     return "<li" + (stars === rating ? ' class="peak"' : "") + ">" + (n ? '<button type="button" data-tip title="' + about + '" aria-label="' + about + '" ' + filter("rating", stars) + ">" + inner + "</button>" : "<div>" + inner + "</div>") + "</li>";
   }).join("");

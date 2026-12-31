@@ -3,19 +3,17 @@
 import { stars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { esc } from "../core/dom.js";
-import { parseDate } from "../core/format.js";
+import { num, parseDate, plural } from "../core/format.js";
 import { catalogueKey } from "../core/franchise-catalogue.js";
 import { avgOf } from "../core/library.js";
 import { safeImg } from "../core/validation.js";
 
-const count = (n) => n.toLocaleString("en-GB");
-const plural = (n, one, many = one + "s") => count(n) + " " + (n === 1 ? one : many);
 const percent = (n, d) => Math.round((100 * n) / d) + "%";
 const STAR = '<span class="ov-star" aria-hidden="true">★</span><span class="sr"> stars</span>';
 const rated = (n) => '<b class="ov-gold">' + n + " " + STAR + "</b>";
 const and = (parts) => (parts.length < 2 ? parts.join("") : parts.slice(0, -1).join(", ") + " and " + parts.at(-1));
 const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-const inWords = (n) => words[n] ?? count(n);
+const inWords = (n) => words[n] ?? num(n);
 const longDate = (day) => { const d = parseDate(day); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); };
 // A button wraps as one box, so words that must follow the title without a gap go inside it.
 const link = (e, tail = "") => '<button type="button" class="ov-link" data-detail="' + esc(e.id) + '">' + (tail ? "<u>" + esc(e.title) + "</u>" + esc(tail) : esc(e.title)) + "</button>";
@@ -42,13 +40,13 @@ export function leadSection({ kind, year, films, tv, completed, average, filmMin
   const when = year === "all" ? "You’ve" : "In " + year + (year === thisYear ? " you’ve" : " you");
   const what = when + " watched" + (inHours ? (kind === "film" ? " films" : kind === "tv" ? " TV" : "") + " for" : "");
   const kinds = and([films && plural(films, "film"), tv && plural(tv, "show")].filter(Boolean));
-  const finished = titles < 2 || !completed ? "" : completed === titles ? ", all of them finished" : ", " + count(completed) + " of them finished";
+  const finished = titles < 2 || !completed ? "" : completed === titles ? ", all of them finished" : ", " + num(completed) + " of them finished";
   const split = kind === "all" && inHours && filmMinutes && tvMinutes
     ? '<div class="ov-split"><div class="split" aria-hidden="true"><i style="width:' + percent(tvMinutes, total) + ';background:var(--tv)"></i><i style="width:' + (100 - Math.round((100 * tvMinutes) / total)) + '%;background:var(--film)"></i></div>' +
       "<p><span>" + plural(tvHours, "hour") + " of TV</span><span>" + plural(hours - tvHours, "hour") + " of film</span></p></div>" : "";
   const kindName = art?.kind === "tv" ? "shows" : "films";
   return '<section class="ov-lead' + (art ? "" : " plain") + '">' + (art ? '<div class="ov-lead-art" aria-hidden="true">' + cover(art) + "</div>" : "") +
-    '<div class="ov-lead-words"><h2><span>' + what + '</span><strong class="ov-num">' + count(inHours ? hours : titles) + "</strong><span>" + (inHours ? (hours === 1 ? "hour" : "hours") : titles === 1 ? NOUN[kind] : NOUN[kind] + "s") + "</span></h2>" +
+    '<div class="ov-lead-words"><h2><span>' + what + '</span><strong class="ov-num">' + num(inHours ? hours : titles) + "</strong><span>" + (inHours ? (hours === 1 ? "hour" : "hours") : titles === 1 ? NOUN[kind] : NOUN[kind] + "s") + "</span></h2>" +
     (lengthInDays(total) ? '<p class="ov-days">' + lengthInDays(total) + "</p>" : "") +
     "<p><b>" + kinds + "</b>" + finished + "." + (average ? " You rate them " + rated(average) + " on average." : "") + "</p>" + split +
     (unknown ? '<p class="ov-aside">' + plural(unknown, "episode") + " without a length " + (unknown === 1 ? "isn’t" : "aren’t") + " counted in the time.</p>" : "") + "</div>" +
@@ -62,7 +60,7 @@ export function favouritesSection(top, five, ratedCount, kind) {
   const kindOf = (e) => '<span class="kind ' + e.kind + '">' + (e.kind === "tv" ? "TV" : "Film") + "</span>";
   const score = (e) => '<span class="stars" aria-label="' + e.rating + ' out of 5">' + stars(e.rating) + "</span>";
   const noun = NOUN[kind] + (five === 1 ? " has" : "s have");
-  const tally = five ? '<div class="ov-five"><strong>' + count(five) + "</strong><p>" + noun + " your full five stars, " + percent(five, ratedCount) + " of all you’ve rated.</p>" +
+  const tally = five ? '<div class="ov-five"><strong>' + num(five) + "</strong><p>" + noun + " your full five stars, " + percent(five, ratedCount) + " of all you’ve rated.</p>" +
     '<button type="button" class="ov-link" data-fx="rating" data-fv="5">See ' + (five === 1 ? "it" : "them all") + "</button></div>" : "";
   return '<section class="ov-favourites"><h2>Your favourites</h2><div class="ov-podium' + (rest.length || tally ? "" : " alone") + '">' +
     '<button type="button" class="ov-first" data-detail="' + esc(first.id) + '">' + cover(first) + '<span class="ov-rank" aria-hidden="true">1</span><span class="ov-first-words"><b>' + esc(first.title) + "</b><span>" + kindOf(first) + score(first) + "</span></span></button>" +
@@ -96,7 +94,7 @@ export function monthPart(peak, year) {
   const [month, n] = peak, name = MONTHS[+month.slice(5) - 1] + (year === "all" ? " " + month.slice(0, 4) : "");
   return '<article class="ov-month"><div class="ov-words">' + heading(name + " was your busiest month.", "mid") +
     '<div class="ov-tickets" aria-hidden="true">' + TICKET.repeat(Math.min(n, MOST_TICKETS)) + "</div>" +
-    "<p>" + count(n) + " viewings" + (n <= MOST_TICKETS ? ", one stub for each." : ".") + "</p></div></article>";
+    "<p>" + num(n) + " viewings" + (n <= MOST_TICKETS ? ", one stub for each." : ".") + "</p></div></article>";
 }
 // `long` and `short` are { n, average } for films either side of two hours.
 export function lengthPart({ long, short, longest }) {
@@ -134,11 +132,11 @@ function world({ l, progress: p }, size) {
   const pool = [...seen, ...(p.next ? [p.next] : []), ...p.titles], e = pool.find(wideOf) || pool.find(posterOf);
   return '<button type="button" class="ov-world" data-open-franchise="' + esc(l.id) + '"><span class="ov-world-art"' +
     (!e && l.catalogue && p.next ? ' data-catalogue-art="' + esc(catalogueKey(p.next)) + '" data-art-layout="cover"' : "") + ">" + (e ? cover(e, size) : "") + "</span>" +
-    '<span class="ov-world-words"><b>' + esc(l.name) + "</b><span>" + count(p.completed) + " of " + count(p.total) + " watched" + (p.averageRating == null ? "" : ' <span class="collection-rating">★ ' + p.averageRating.toFixed(1) + "</span>") + "</span></span>" +
+    '<span class="ov-world-words"><b>' + esc(l.name) + "</b><span>" + num(p.completed) + " of " + num(p.total) + " watched" + (p.averageRating == null ? "" : ' <span class="collection-rating">★ ' + p.averageRating.toFixed(1) + "</span>") + "</span></span>" +
     '<progress class="collection-progress" max="' + p.total + '" value="' + p.completed + '" aria-label="' + p.percent + '% watched"></progress></button>';
 }
 const tallyOf = (s, attr, one) => {
-  const say = (n, text, filter, cls = "") => '<button type="button" class="ov-count' + cls + '" ' + attr + '="' + filter + '">' + count(n) + " " + text + "</button>";
+  const say = (n, text, filter, cls = "") => '<button type="button" class="ov-count' + cls + '" ' + attr + '="' + filter + '">' + num(n) + " " + text + "</button>";
   const parts = [s.completed && say(s.completed, (s.completed === 1 ? one : one + "s") + " finished", "completed", " done")].filter(Boolean);
   if (s.inProgress) parts.push(say(s.inProgress, (parts.length ? "" : (s.inProgress === 1 ? one : one + "s") + " ") + "on the go", "in-progress"));
   if (s.notStarted) parts.push(say(s.notStarted, (parts.length ? "" : (s.notStarted === 1 ? one : one + "s") + " ") + "still to start", "not-started"));

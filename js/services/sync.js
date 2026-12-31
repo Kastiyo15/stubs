@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { toast } from "../components/toast.js";
 
 import { sig } from "../core/merge.js";
@@ -132,7 +133,6 @@ function schedule(delay = 1800) {
 const RETRY = 15000, RETRY_MAX = 300000, POLL = 60000;
 let retry = 0;
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const count = (n, one, many) => n + " " + (n === 1 ? one : many);
 // Saving these forms replaces a whole entry or list, so nothing may change underneath.
 const editing = () => !!editor.draft || !!editor.episodeDraft || !!document.querySelector("#tools")?.open || (ui.view === "settings" && !!viewState.settingsDirty);
 async function syncLibrary(provider) {
@@ -178,7 +178,7 @@ async function syncNow() {
 }
 // What an account library should say, and whether that needs attention.
 function libraryStatus() {
-  const n = waiting(), left = n ? " " + count(n, "change", "changes") + " waiting." : "";
+  const n = waiting(), left = n ? " " + plural(n, "change", "changes") + " waiting." : "";
   const { live, signedIn } = accountStatus();
   if (syncing) return { text: "Syncing with your account…", show: true };
   if (!signedIn) return { text: "Sign in again to sync." + left, show: true, alert: true };
@@ -192,7 +192,7 @@ function footText() {
   if(storeWriteStatus(false)) return storeWriteStatus(false);
   if (activeLibrary) {
     const n = readConflicts().length;
-    return libraryStatus().text + (n ? " " + count(n, "title needs", "titles need") + " your choice." : "");
+    return libraryStatus().text + (n ? " " + plural(n, "title needs", "titles need") + " your choice." : "");
   }
   if (!syncOn()) return "Saved on this device only.";
   if (syncing) return "Syncing with " + activeProvider().label + "…";

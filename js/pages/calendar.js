@@ -2,7 +2,7 @@ import { renderFilters } from "../components/filters.js";
 import { stars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate, today } from "../core/format.js";
+import { fmtDate, plural, today } from "../core/format.js";
 import { ui } from "../core/state.js";
 import { okDate } from "../core/validation.js";
 import { openSheet } from "../features/review-editor.js";
@@ -55,8 +55,7 @@ function renderCal(items) {
     '</h2><div class="eprow" style="margin:0"><button type="button" class="btn sm" data-act="cal-today">Today</button><button type="button" class="btn sm" data-act="cal-next" aria-label="Next month">›</button></div></div>';
   h +=
     '<p class="hint" style="margin:0 0 10px">' +
-    n +
-    (n === 1 ? " viewing" : " viewings") +
+    plural(n, "viewing") +
     " this month</p>";
   h +=
     '<div class="calgrid">' +
@@ -82,7 +81,7 @@ function renderCal(items) {
       d +
       " " +
       MONTHS[M - 1] +
-      (l.length ? ", " + l.length + (l.length === 1 ? " viewing" : " viewings") : "") +
+      (l.length ? ", " + plural(l.length, "viewing") : "") +
       '"><span>' +
       d +
       "</span>" +

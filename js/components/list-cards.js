@@ -1,5 +1,6 @@
 // The cards on the Lists page: franchises to continue, the person's own lists,
 // and ready-made lists to add.
+import { plural } from "../core/format.js";
 import { IMG } from "../core/constants.js";
 import { esc } from "../core/dom.js";
 import { catalogueKey } from "../core/franchise-catalogue.js";
@@ -11,7 +12,7 @@ const svg = (path) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' +
 const FUNNEL = svg('<path d="M4 5h16l-6.5 7.5v6l-3 1.5v-7.5z"/>'), LINES = svg('<path d="M7 6h13M7 12h13M7 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
   PLUS = svg('<path d="M12 5v14M5 12h14"/>'), PIN = '<span class="smart-pin" title="Pinned" aria-label="Pinned">' + svg('<path d="m9 3 9 9-3 1-2 5-3-3-6 6 6-6-3-3 5-2z"/>') + "</span>";
 const picture = (path, size) => '<img alt="" loading="lazy" decoding="async" src="' + IMG + size + esc(path) + '">';
-const titles = (n) => n + (n === 1 ? " title" : " titles");
+const titles = (n) => plural(n, "title");
 const stars = (n) => (n == null ? "" : '<span class="collection-rating" aria-label="Average rating ' + n.toFixed(1) + ' out of 5">★ ' + n.toFixed(1) + "</span>");
 
 // Four posters can't sit evenly either side of the front one, so three are used.

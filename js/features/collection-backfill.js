@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { $ } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { ui, viewState } from "../core/state.js";
@@ -73,7 +74,7 @@ export async function checkCollections(button, { refresh = () => {} } = {}) {
       shouldStop: () => job.stop || !note.isConnected || (overview ? !overviewActive() : ui.view !== "settings"),
       onProgress: ({ attempted, failed }) => {
         if (!job.stop) {
-          job.message = "Checking collection metadata · " + attempted + (attempted === 1 ? " request" : " requests") + (failed ? " · " + failed + " unavailable" : "") + "…";
+          job.message = "Checking collection metadata · " + plural(attempted, "request") + (failed ? " · " + failed + " unavailable" : "") + "…";
           paintCollectionScanControls();
           // Reveal cached results progressively without repainting on every API response.
           if (overviewActive() && attempted % 8 === 0) refresh();
@@ -82,7 +83,7 @@ export async function checkCollections(button, { refresh = () => {} } = {}) {
     });
     lastMessage = result.errorLimit ? "Paused after repeated TMDB errors. Try again later. "
       : result.stopped ? "Stopped. " : result.capped ? "Run limit reached. Check again to continue. "
-      : result.failed ? result.failed + (result.failed === 1 ? " request unavailable. " : " requests unavailable. ") + "Try again later. " : "";
+      : result.failed ? plural(result.failed, "request unavailable. ", "requests unavailable. ") + "Try again later. " : "";
   } catch {
     lastMessage = "Collection check interrupted. Try again. ";
   } finally {

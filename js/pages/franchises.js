@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { watchOrderDescription } from "../core/franchise-watch-order.js";
 import { catalogueKey } from "../core/franchise-catalogue.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
@@ -28,7 +29,7 @@ function franchiseCard({l, progress:p}) {
     '<span class="collection-stat-row"><span>' + esc(label) + '</span>' +
     (p.averageRating != null ? '<span class="collection-rating">★ ' + p.averageRating.toFixed(1) + '</span>' : '') + '</span>' +
     (p.total ? '<progress class="collection-progress' + (p.status==="completed"?" complete":"") + '" max="' + p.total + '" value="' + p.completed + '" aria-label="' + p.percent + '% completed"></progress>' : "") +
-    '<span class="franchise-card-count">' + (l.catalogue ? [p.titles.filter(e=>e.kind==="film").length + " films", ...(p.titles.some(e=>e.kind==="tv") ? [p.titles.filter(e=>e.kind==="tv").length + " TV"] : [])].join(" · ") : p.titles.length + (p.titles.length === 1 ? " title" : " titles")) + (p.upcoming ? " · " + p.upcoming + " upcoming" : "") +
+    '<span class="franchise-card-count">' + (l.catalogue ? [p.titles.filter(e=>e.kind==="film").length + " films", ...(p.titles.some(e=>e.kind==="tv") ? [p.titles.filter(e=>e.kind==="tv").length + " TV"] : [])].join(" · ") : plural(p.titles.length, "title")) + (p.upcoming ? " · " + p.upcoming + " upcoming" : "") +
     (p.total ? '<b>' + p.percent + '%</b>' : '') + '</span>' +
     (p.next ? '<span class="franchise-card-next" title="' + esc("Up next in "+watchOrderDescription[p.orderMode]+": "+p.next.title) + '">Up next: ' + esc(p.next.title) + '</span>' : "") +
     '</span></button>' + (l.catalogue ? '' : smartQaBtn(l)) + '</article>';

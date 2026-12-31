@@ -7,7 +7,7 @@ import { sBody, showSheet, saveTrail, openEntryWithCollectionReturn } from "../c
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate, uid } from "../core/format.js";
+import { fmtDate, plural, uid } from "../core/format.js";
 import { raw } from "../core/library.js";
 import { collectionId, collectionIndex } from "../core/collection-model.js";
 import { collectionAdditions, collectionFilmFilters, collectionFilmSorts, collectionTitleRecord, filterCollectionFilms } from "../core/collection-detail-model.js";
@@ -27,7 +27,6 @@ const bookmark = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d=
 const live = state => editor.sheetKind === "collection" && editor.collection === state;
 const current = state => collectionDetail(state.id, raw(), undefined, state.ref);
 const nameOf = c => c.name || "Collection " + c.id;
-const plural = n => n === 1 ? "film" : "films";
 
 function poster(part, size = "w342") {
   const path = safeImg(part.po);
@@ -69,7 +68,7 @@ function header(c) {
   const po = safeImg(c.po) || (c.parts || []).map(p => safeImg(p.po)).find(Boolean);
   const years = (c.parts || []).filter(p => p.year && p.release !== "upcoming").map(p => p.year);
   const span = years.length ? (Math.min(...years) === Math.max(...years) ? String(years[0]) : Math.min(...years) + "–" + Math.max(...years)) : "";
-  const meta = c.parts ? [span, c.parts.length + " " + plural(c.parts.length)].filter(Boolean).join(" · ") : "Film collection";
+  const meta = c.parts ? [span, plural(c.parts.length, "film")].filter(Boolean).join(" · ") : "Film collection";
   return '<div class="hero tall collection-hero' + (art ? "" : " noimg") + '"' +
     (art ? ' style="--img:url(\'' + IMG + 'w780' + esc(art) + '\')"' : "") + '>' +
     (trail.length ? '<button class="btn sm go-back" data-new="back">‹ Back</button>' : "") +
@@ -83,7 +82,7 @@ function stats(c) {
     '<div><span>Avg. rating</span><strong class="collection-panel-rating">' + (c.averageRating == null ? '—' : '★ ' + c.averageRating.toFixed(1)) + '</strong></div>' +
     '<div><span>Completion</span><strong class="' + (c.status === "completed" ? "complete" : "") + '">' + (c.total ? c.percent + '%' : '—') + '</strong></div></div>' +
     (c.total ? '<progress class="collection-progress' + (c.status === "completed" ? ' complete' : '') + '" max="' + c.total + '" value="' + c.watched + '" aria-label="' + c.percent + '% of released films watched"></progress>' : '') +
-    '<p class="collection-panel-release">' + (c.total ? (c.remaining ? c.remaining + " " + plural(c.remaining) + " left to watch" : "All released films watched") : "No confirmed releases") +
+    '<p class="collection-panel-release">' + (c.total ? (c.remaining ? plural(c.remaining, "film") + " left to watch" : "All released films watched") : "No confirmed releases") +
     (releaseNote.length ? " · " + releaseNote.join(" · ") : "") + '</p></section>';
 }
 function filters(state, count) {
@@ -113,7 +112,7 @@ function actionHtml(state, c) {
   if (c.parts && c.parts.length < 2) return "";
   const hasAddable = !!c.parts && c.addable.length > 0;
   const label = c.parts
-    ? hasAddable ? "Add " + c.addable.length + " " + plural(c.addable.length) + " to watchlist"
+    ? hasAddable ? "Add " + plural(c.addable.length, "film") + " to watchlist"
       : c.remaining ? "Remaining films already watchlisted" : "No released films to add"
     : "Collection details not loaded";
   return '<div class="collection-panel-feedback" role="status">' + (state.message ? '<span>' + esc(state.message) + '</span>' : '') +
@@ -238,7 +237,7 @@ function addFilms(state, singleId = null, metadata = {}) {
   const parts = collectionAdditions(c, rows, singleId);
   if (!parts.length) { toast("Already watched or on your watchlist."); refreshCollectionPanel({ force: true }); return false; }
   const records = parts.map(p => collectionTitleRecord(p, { id: uid(), added: Date.now(), metadata: singleId == null ? {} : metadata }));
-  const label = records.length + " " + plural(records.length) + " added to watchlist";
+  const label = plural(records.length, "film") + " added to watchlist";
   if (!transaction(() => records.forEach(e => saveEntry(e, true)), label)) {
     toast("Couldn’t save to this browser. No films were added.");
     return false;

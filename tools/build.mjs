@@ -28,9 +28,15 @@ await emit("js/vendor/supabase.js", supabase.outputFiles[0].text);
 await mkdir("generated", { recursive: true });
 const banner = "Generated. Edit js/ or css/ and run npm run build.";
 const shared = { absWorkingDir: process.cwd(), bundle: true, write: false, minify: true };
-const script = await build({ ...shared, entryPoints: ["js/app.js"], format: "iife", target: "es2022", banner: { js: "// " + banner } });
+const script = await build({ ...shared, entryPoints: ["js/app.js"], format: "iife", target: "es2022", define: { BUILT: "true" }, banner: { js: "// " + banner } });
+// Two parts the first screen doesn't need. js/core/parts.js loads them when they are wanted.
+const part = async (file, globalName, note) => (await build({ ...shared, entryPoints: [file], format: "iife", globalName, target: "es2022", legalComments: "none",
+  banner: { js: "// " + banner + "\n" + note } })).outputFiles[0].text;
+const mapNotice = (await readFile("js/data/world-map.js", "utf8")).match(/^\/\*[^]*?\*\//)[0];
 const styles = await build({ ...shared, entryPoints: ["css/app.css"], external: ["../assets/*"], banner: { css: "/* " + banner + " */" } });
-const outputs = { "generated/app.js": script.outputFiles[0].text, "generated/app.css": styles.outputFiles[0].text };
+const outputs = { "generated/app.js": script.outputFiles[0].text, "generated/app.css": styles.outputFiles[0].text,
+  "generated/account.js": await part("js/vendor/supabase.js", "stubsAccount", "// Supabase browser SDK. See THIRD-PARTY-NOTICES.md."),
+  "generated/map.js": await part("js/data/world-map.js", "stubsMap", mapNotice) };
 
 let page = await readFile("index.html", "utf8");
 const files = ["index.html", "manifest.webmanifest", "app.json"];

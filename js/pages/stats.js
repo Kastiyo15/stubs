@@ -12,7 +12,7 @@ import { longestStreak } from "../stats/charts.js";
 import { statOverview } from "../stats/overview.js";
 import { bindPeople, faceObserver, statPeople } from "../stats/people.js";
 import { bindCompare, statRatings } from "../stats/ratings.js";
-import { statTaste } from "../stats/taste.js";
+import { fillMap, statTaste } from "../stats/taste.js";
 import { loadLengths, openShowsWith, statTV } from "../stats/television.js";
 import { summaryHash } from "../core/routes.js";
 import { renderSummary } from "../stats/year-review.js";
@@ -57,6 +57,7 @@ function bindAdvanced(el, ctx) {
   if (!map) return;
   const readout = $("#map-readout"),
     defaultText = readout.textContent;
+  void fillMap(map).then((drawn) => { if (!drawn) readout.textContent = "The map couldn’t load. Check your connection and open Taste again."; });
   map.onpointerover = (ev) => {
     readout.textContent = ev.target.querySelector?.("title")?.textContent || defaultText;
   };

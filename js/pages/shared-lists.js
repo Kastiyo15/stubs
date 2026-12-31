@@ -1,5 +1,6 @@
 // Watchlists that several friends edit. They live in the account, not in anyone's
 // library, so each page reads them afresh and nothing is kept in the browser.
+import { plural } from "../core/format.js";
 import { confirmPanel } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
 import { actionButton, failed as pageFailed, hero, moreMenu, settle, startPage, waitCard } from "../components/page-hero.js";
@@ -14,7 +15,7 @@ import { groupAct, groupItem, readGroup, readGroups, readPeople, saveGroup } fro
 import { statNote } from "../stats/charts.js";
 
 const PAGE = 60;
-const titles = (n) => n + (n === 1 ? " title" : " titles");
+const titles = (n) => plural(n, "title");
 const button = actionButton("group");
 // Tells the Friends page to read everything again.
 let refresh = () => {};

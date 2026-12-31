@@ -1,5 +1,6 @@
 // Likes and comments on reviews. The buttons start empty and appear once the account
 // says the review can be liked, so older projects and lost connections show nothing.
+import { plural } from "../core/format.js";
 import { popup, tool } from "../components/dialog.js";
 import { avatar, reviewText, starsHtml, titleRow } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
@@ -30,7 +31,7 @@ function fill(slot) {
   const m = marks.get(slot.dataset.review);
   slot.hidden = !m;
   if (!m) return void (slot.innerHTML = slot.drawn = "");
-  const html = (m.mine ? (m.likes ? '<small class="dmeta">' + m.likes + (m.likes === 1 ? " like" : " likes") + "</small>" : "")
+  const html = (m.mine ? (m.likes ? '<small class="dmeta">' + plural(m.likes, "like") + "</small>" : "")
     : '<button type="button" class="btn sm" data-talk="like" aria-pressed="' + m.liked + '">' + HEART + (m.liked ? "Liked" : "Like") + whole(m.likes) + "</button>") +
     (m.comments === null && !m.mine ? "" : '<button type="button" class="btn sm" data-talk="open">' + BUBBLE + (m.comments === null ? "Comments off" : "Comments" + whole(m.comments)) + "</button>");
   if (slot.drawn !== html) slot.innerHTML = slot.drawn = html;

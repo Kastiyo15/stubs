@@ -10,7 +10,7 @@ import { avatar, copyButton, listBody, opener, posterItems } from "../components
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate, uid } from "../core/format.js";
+import { fmtDate, plural, uid } from "../core/format.js";
 import { goFriends } from "../core/navigation.js";
 import { libraryRows, newestFirst, raw } from "../core/library.js";
 import { scrollPage } from "../core/page-scroll.js";
@@ -141,7 +141,7 @@ function html() {
   return pageTabs([["activity", "Activity"], ["people", "People", people.friends.length], ["watchlists", "Watchlists", groups.joined.length], ["challenges", "Challenges", races.joined.length]], tab, "ftab", "Friends") + (pageNote ? hint(esc(pageNote)) : "") + (body[tab] || activityHtml)();
 }
 // Goes under the page's name.
-export const friendsSummary = () => (!people ? "Find people and see what they share with you" : people.friends.length + (people.friends.length === 1 ? " friend" : " friends") + (waiting ? " · " + waiting + (waitingCards().length ? " waiting for you" : " new") : ""));
+export const friendsSummary = () => (!people ? "Find people and see what they share with you" : plural(people.friends.length, "friend") + (waiting ? " · " + waiting + (waitingCards().length ? " waiting for you" : " new") : ""));
 function paintResults() {
   const box = $("#friend-results"), next = resultsHtml();
   if (box && box.innerHTML !== next) box.innerHTML = next;
@@ -522,7 +522,7 @@ async function showList(person, list, name = "Profile") {
   const v = await fetchFor(box, back, "Shared list", () => viewPerson(person), () => showList(person, list, name), pick);
   if (!v) return;
   const l = pick(v);
-  box.innerHTML = hero({ back: [back[0], v.name], title: l.name || "Untitled list", sub: "By " + esc(v.name) + " · " + l.count + (l.count === 1 ? " title" : " titles"), acts: v.connection !== "self" && l.count ? copyButton(l) : "" }) + '<div class="profile-view">' + listBody(l, { open: true, more: true }) + "</div>";
+  box.innerHTML = hero({ back: [back[0], v.name], title: l.name || "Untitled list", sub: "By " + esc(v.name) + " · " + plural(l.count, "title"), acts: v.connection !== "self" && l.count ? copyButton(l) : "" }) + '<div class="profile-view">' + listBody(l, { open: true, more: true }) + "</div>";
   settle(box);
   box.onclick = (ev) => {
     const copy = ev.target.closest("[data-copy]"), b = ev.target.closest("[data-more]");

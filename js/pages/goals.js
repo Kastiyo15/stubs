@@ -4,14 +4,13 @@ import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { GENRES, MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { today } from "../core/format.js";
+import { plural, today } from "../core/format.js";
 import { availableFranchises } from "../core/franchise-library.js";
 import { periodName } from "../core/goals.js";
 import { deleteGoal, goalDetail, goalViews, readGoals, saveGoal } from "../services/goals.js";
 import { statNote } from "../stats/charts.js";
 import { aside, cap, h2, inWords, part, perMark, say, tab, words } from "../stats/kit.js";
 
-const num = (n) => n.toLocaleString("en-GB"), plural = (n, one, many = one + "s") => num(n) + " " + (n === 1 ? one : many);
 const good = (t) => '<span class="goal-ok">' + t + "</span>", late = (t) => '<span class="goal-late">' + t + "</span>";
 function paceHtml(v) {
   if (v.state === "missing") return "This franchise isn’t in your library any more.";

@@ -1,11 +1,11 @@
 // Small pieces shared by the Stats tabs: wording, sections, lists and labels.
 // Everything here takes plain values and returns markup, so it is easy to test.
+import { num, plural } from "../core/format.js";
 import { IMG } from "../core/constants.js";
 import { esc } from "../core/dom.js";
 import { safeImg } from "../core/validation.js";
 
-export const num = (n) => n.toLocaleString("en-GB");
-export const plural = (n, one, many = one + "s") => num(n) + " " + (n === 1 ? one : many);
+export { num, plural };
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 export const inWords = (n) => WORDS[n] ?? num(n);
 export const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);

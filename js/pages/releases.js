@@ -3,7 +3,7 @@
 import { block } from "../components/page-hero.js";
 import { IMG, MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate, today } from "../core/format.js";
+import { fmtDate, plural, today } from "../core/format.js";
 import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.js";
 import { regionCode } from "../core/region.js";
 import { followed, groupEvents, plusDays, releaseEvents } from "../core/releases.js";
@@ -63,7 +63,7 @@ export function renderReleases(entering = false) {
     [["all", "All"], ["film", "Films"], ["tv", "TV"]].map(([v, l]) => chip("kind", v, l, page.kind === v)).join("") + "</span></div>" +
     (!titles.length ? '<div class="empty"><h2>Nothing to follow yet</h2><p>Add films and shows to your watchlist, or mark a show as Watching, and their release dates appear here.</p></div>'
       : mode === "month" ? monthHtml(events) : listHtml(events) || '<p class="hint">' + (checking() ? "Looking for dates…" : "Nothing dated yet. New dates appear here as they’re announced.") + "</p>") +
-    (undated.length ? '<details class="release-undated"><summary>' + undated.length + (undated.length === 1 ? " film" : " films") + ' with no date yet</summary><p class="plinks">' + undated.map((e) => '<button type="button" class="plink" data-detail="' + esc(e.id) + '">' + esc(e.title) + "</button>").join("") + "</p></details>" : "") +
+    (undated.length ? '<details class="release-undated"><summary>' + plural(undated.length, "film") + ' with no date yet</summary><p class="plinks">' + undated.map((e) => '<button type="button" class="plink" data-detail="' + esc(e.id) + '">' + esc(e.title) + "</button>").join("") + "</p></details>" : "") +
     '<p class="note release-status" role="status">' + statusHtml(titles) + "</p>";
   if (name) el.querySelector("[" + name.name + '="' + name.value + '"]:not([disabled])')?.focus({ preventScroll: true });
   if (entering && canLookUp() && navigator.onLine !== false && titles.some((t) => needsCheck(t))) void refresh(false);

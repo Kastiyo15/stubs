@@ -18,6 +18,12 @@ export function viewportGeometry(fixed, visual, maxZoom = 1.02) {
   };
 }
 
+// The installed app's page is exactly one screen tall, so an iPhone can only show a
+// low box by sliding the whole page up behind the keyboard. Panels don't slide with
+// it: they stay where they are on the glass. Following the slide as well pushed
+// them down by the same distance, behind the keyboard.
+export const onGlass = (visual) => ({ height: visual.height, scale: visual.scale ?? 1, offsetTop: 0 });
+
 // Keep the unoccluded height through blur, but reset after orientation changes.
 // Browser toolbar changes alone are not evidence of a keyboard.
 export function keyboardState(previous, { height, layoutHeight, width, editing }) {
@@ -93,16 +99,24 @@ export function initMobileViewport() {
     if (root.style.getPropertyValue(key) !== value) root.style.setProperty(key, value);
   };
 
-  function keepFieldVisible(field, geometry) {
+  // Slides the page back once the box is clear of the keyboard, so taps land where
+  // things are drawn. A few tries for each box, never a tug of war with a finger.
+  let slides = 0;
+  function undoSlide() {
+    if (slides >= 8 || !(window.scrollY || window.scrollX || vv?.offsetTop > 1)) return;
+    slides++;
+    window.scrollTo(0, 0);
+  }
+  function keepFieldVisible(field, geometry, offset) {
     const scroll = field.closest(".sbody, #tools:modal, .tb-panel:modal") ||
       (root.classList.contains("mobile-app-shell") ? field.closest("#app > .main") : null);
     if (!scroll) return;
     const area = scroll.getBoundingClientRect(), rect = field.getBoundingClientRect();
     const header = scroll.matches("#tools") ? scroll.querySelector("header") : null;
-    const top = Math.max(area.top + (header?.offsetHeight || 0), vv?.offsetTop || 0) + 10;
+    const top = Math.max(area.top + (header?.offsetHeight || 0), offset) + 10;
     // A pinned row of buttons covers the end of the panel.
     const foot = [...scroll.querySelectorAll(".tb-panel-foot, .act-row")].find((x) => x.offsetHeight);
-    const bottom = Math.min(area.bottom, (vv?.offsetTop || 0) + geometry.height) - (foot?.offsetHeight || 0) - 10;
+    const bottom = Math.min(area.bottom, offset + geometry.height) - (foot?.offsetHeight || 0) - 10;
     if (bottom <= top) return;
     // Results open under a search box in a panel, so leave them room.
     if (!scroll.matches("#app > .main") && field.matches('[type="search"], #l-q') && bottom - rect.bottom < RESULTS) {
@@ -131,7 +145,8 @@ export function initMobileViewport() {
     const fixed = probe.getBoundingClientRect();
     const active = document.activeElement, installed = root.classList.contains("mobile-app-shell");
     const editing = (touch.matches || navigator.maxTouchPoints > 0) && textEntry(active);
-    const geometry = viewportGeometry(fixed, vv || { height: window.innerHeight }, editing ? TYPING_ZOOM : undefined);
+    const visual = vv || { height: window.innerHeight };
+    const geometry = viewportGeometry(fixed, installed ? onGlass(visual) : visual, editing ? TYPING_ZOOM : undefined);
     const navHeight = nav.offsetHeight;
     if (navHeight > 0) set("--mobile-nav-height", navHeight + "px");
     if (!geometry) {
@@ -164,7 +179,9 @@ export function initMobileViewport() {
       set("--mobile-viewport-height", geometry.height + "px");
     }
     root.classList.toggle("mobile-keyboard-open", keyboard.open);
-    if (keyboard.open && textEntry(active)) keepFieldVisible(active, geometry);
+    if (!keyboard.open || !textEntry(active)) return;
+    keepFieldVisible(active, geometry, installed ? 0 : vv?.offsetTop || 0);
+    if (installed) undoSlide();
   }
   function schedule() {
     if (!mobile.matches && !enabled) return;
@@ -188,7 +205,7 @@ export function initMobileViewport() {
   window.addEventListener("orientationchange", settle, { passive: true });
   window.addEventListener("pageshow", settle);
   document.addEventListener("visibilitychange", settle);
-  document.addEventListener("focusin", settle);
+  document.addEventListener("focusin", () => { slides = 0; settle(); });
   document.addEventListener("focusout", settle);
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(schedule).observe(nav);
   const observer = new MutationObserver(settle);

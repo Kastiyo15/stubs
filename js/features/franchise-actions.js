@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
@@ -23,7 +24,7 @@ export function chooseFranchiseForCollection(collection) {
     if (r.added && !transaction(() => saveList(r.list,true), "Added collection to franchise")) return;
     tool.close();
     render();
-    toast("Added " + r.added + (r.added === 1 ? " film" : " films") + (r.skipped ? " · " + r.skipped + " already included" : "") +
+    toast("Added " + plural(r.added, "film") + (r.skipped ? " · " + r.skipped + " already included" : "") +
       (r.full ? " · 500-title limit reached" : "") + ".");
   };
   $("#new-from-collection").onclick = () => newList(items, {franchise:true});

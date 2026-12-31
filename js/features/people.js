@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { trail } from "../components/dialog.js";
 import { gotoFacet } from "../components/filters.js";
 import { filmographyControls, filmographyResults, insightsMarkup } from "../components/person-filmography.js";
@@ -71,7 +72,7 @@ function openPerson(name, field, restore, opts = {}) {
     (ratedCount ? '<p class="person-rating-note">Based on ' + ratedCount + (ratedCount === 1 ? ' rated title' : ' rated titles') + '</p>' : '') +
     (best ? '<div class="person-best"><span class="person-best-label">Your highest-rated title</span>' + watchedRow(best, ctx) + '</div>' : '') +
     '<div class="person-insights" id="person-insights"></div></section><section class="person-section"><header class="person-section-head"><h3>Watched</h3><span>' +
-    titles.length + (titles.length === 1 ? " title" : " titles") + '</span></header><div id="person-watched">' +
+    plural(titles.length, "title") + '</span></header><div id="person-watched">' +
     '</div><div id="person-watched-more"></div></section>' +
     '<section class="person-section person-filmography" aria-labelledby="person-filmography-heading"><header class="person-section-head">' +
     '<h3 id="person-filmography-heading" tabindex="-1">Filmography</h3><span>' + (field === "cast" ? "Acting credits" : "Director & creator credits") + '</span></header>' +

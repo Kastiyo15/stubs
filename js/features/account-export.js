@@ -1,4 +1,5 @@
 // Downloads everything stored in the signed-in account as one Stubs backup.
+import { plural } from "../core/format.js";
 import { popup } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { esc } from "../core/dom.js";
@@ -9,7 +10,6 @@ import { syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
 import { backupFile, download } from "./import-export.js";
 
-const plural = (n, one, many) => n.toLocaleString() + " " + (n === 1 ? one : many);
 let running = false;
 // `next` adds a button to carry on with whatever offered the download.
 export async function exportAccount(next) {

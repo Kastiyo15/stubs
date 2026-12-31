@@ -18,7 +18,7 @@ import { fmtDate, uid } from "../core/format.js";
 import { copyName } from "../core/smart-list-model.js";
 import { smartEdit, smartLists } from "../features/smart-lists.js";
 import { revealListType } from "../pages/lists.js";
-import { render } from "../core/navigation.js";
+import { render, renderSoon } from "../core/navigation.js";
 import { isFav, setFav } from "../features/favourites.js";
 import { addToList, newList, openList } from "../features/list-editor.js";
 import { openSheet } from "../features/review-editor.js";
@@ -221,6 +221,8 @@ function closeQM(refocus) {
   if (refocus && document.contains(b)) b.focus({ preventScroll: true });
 }
 
+// Long enough for the menu to close and the message to show before the page redraws.
+const SHOW_FIRST = 40;
 function refocusQA(id) {
   setTimeout(() => {
     const b = [...document.querySelectorAll('.qa[data-qa="' + CSS.escape(id) + '"]')]
@@ -343,21 +345,15 @@ function qAction(a, t) {
   if (a === "fav" && e && !e.wl) {
     const on = !isFav(e);
     closeQM(false);
-    if (setFav(e, on)) {
-      render();
-      markCard(id,"fav",on);
-      toast(on ? "Added to favourites." : "Removed from favourites.");
-    }
-    return refocusQA(id);
+    if (!setFav(e, on)) return refocusQA(id);
+    toast(on ? "Added to favourites." : "Removed from favourites.");
+    return renderSoon(() => { markCard(id, "fav", on); refocusQA(id); }, SHOW_FIRST);
   }
   if (a === "like" && e && !e.wl) {
     closeQM(false);
-    if (saveEntry(Object.assign({}, e, { liked: !e.liked }))) {
-      render();
-      markCard(id,"liked",!e.liked);
-      toast(e.liked ? "Removed the like." : "Marked as liked.");
-    }
-    return refocusQA(id);
+    if (!saveEntry(Object.assign({}, e, { liked: !e.liked }))) return refocusQA(id);
+    toast(e.liked ? "Removed the like." : "Marked as liked.");
+    return renderSoon(() => { markCard(id, "liked", !e.liked); refocusQA(id); }, SHOW_FIRST);
   }
   if (a === "list-add") {
     const target=handpickedLists().find(x=>x.id===t.dataset.l), r = addToList(t.dataset.l, item),

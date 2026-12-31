@@ -3,7 +3,7 @@ import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { LIMITS } from "../core/account-limits.js";
 import { $, esc } from "../core/dom.js";
-import { fmtDate } from "../core/format.js";
+import { fmtDate, num, plural } from "../core/format.js";
 import { fileKind, readExport, readOne, stageExport, wantedFile } from "../core/letterboxd-export.js";
 import { raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
@@ -16,7 +16,6 @@ import { canLookUp } from "../services/film-access.js";
 import { repairImported } from "./import-repair.js";
 
 const SHOWN = 300;
-const num = (n) => n.toLocaleString("en-GB"), plural = (n, one, many = one + "s") => num(n) + " " + (n === 1 ? one : many);
 const failed = (message) => popup("Import failed", statNote(esc(message)));
 
 export async function importLetterboxdZip(file) {

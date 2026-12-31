@@ -1,3 +1,4 @@
+import { plural } from "../core/format.js";
 import { readPreferenceRaw } from "../core/preference-store.js";
 import { pageIndicator } from "./finishing.js";
 import { background, observeArtwork } from "./handoff.js";
@@ -75,8 +76,7 @@ function cardPage(items, watch = false) {
       "–" +
       Math.min(start + size, total) +
       " of " +
-      total +
-      (total === 1 ? " entry" : " entries")
+      plural(total, "entry", "entries")
     : "";
   control("size").value = size;
   const nav = control("pages");

@@ -26,11 +26,11 @@ import { toast } from "../components/toast.js";
 import { IMG, PROMPTS } from "../core/constants.js";
 import { creditsFor, needsCast, updateCast } from "../core/credits.js";
 import { $, bump, esc } from "../core/dom.js";
-import { fmtDate } from "../core/format.js";
+import { fmtDate, plural } from "../core/format.js";
 import { entryById, libraryDomains, norm, raw } from "../core/library.js";
 import { seenCheck } from "../core/title-identity.js";
 import { handpickedLists } from "../core/lists.js";
-import { render } from "../core/navigation.js";
+import { render, renderSoon } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
 import { STATUS } from "../core/validation.js";
 import { hideEpisodes, hideStories, synopsis } from "../core/spoilers.js";
@@ -116,7 +116,7 @@ function tvBlock(e) {
 }
 
 function detailMeta(e) {
-  return [e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : e.ns ? " · " + e.ns + (e.ns === 1 ? " season" : " seasons") : "") : "Film",
+  return [e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : e.ns ? " · " + plural(e.ns, "season") : "") : "Film",
     e.year || "", e.runtime ? e.runtime + " min" : ""].filter(Boolean).join(" · ");
 }
 // photos: the cast from TMDB, once it has loaded.
@@ -241,8 +241,8 @@ function openDetail(id, opts) {
     recommendationMarkup(ctx) +
     '<div class="dfolds">' +
     (scores ? fold("d-scores", "Detailed ratings", dimensions.filter((k) => e.scores[k]).map((k) => k + " " + e.scores[k]).join(", "), scores) : "") +
-    (refl.length ? fold("d-reflections", "Reflections", refl.length + (refl.length === 1 ? " answer" : " answers"), refl.join("")) : "") +
-    (hist.length > 1 || (!e.watched && hist.length) ? fold("d-history", "Viewing history", hist.length + (hist.length === 1 ? " viewing" : " viewings"), historyMarkup(e, hist)) : "") +
+    (refl.length ? fold("d-reflections", "Reflections", plural(refl.length, "answer"), refl.join("")) : "") +
+    (hist.length > 1 || (!e.watched && hist.length) ? fold("d-history", "Viewing history", plural(hist.length, "viewing"), historyMarkup(e, hist)) : "") +
     fold("detail-friends", "Friends", "", "", { hidden: true }) +
     fold("detail-about", "About", aboutNote(e), aboutMarkup(e), { hidden: !aboutMarkup(e) }) +
     (e.tmdb && canLookUp()
@@ -464,18 +464,18 @@ function handleDetails(t, a) {
     if (!e || e.wl) return;
     const on = !isFav(e);
     if (!setFav(e, on)) return;
-    render();
-    toast(on ? "Added to favourites." : "Removed from favourites.");
     Object.assign(editor.detail, entryById(e.id));
-    return paintMarks(editor.detail, a, on);
+    paintMarks(editor.detail, a, on);
+    toast(on ? "Added to favourites." : "Removed from favourites.");
+    return renderSoon();
   }
   if (a === "d-like") {
     const e = entryById(t.dataset.id);
     if (!e || e.wl || !saveEntry({ ...e, liked: !e.liked })) return;
-    render();
-    toast(e.liked ? "Removed the like." : "Marked as liked.");
     Object.assign(editor.detail, entryById(e.id));
-    return paintMarks(editor.detail, a, !e.liked);
+    paintMarks(editor.detail, a, !e.liked);
+    toast(e.liked ? "Removed the like." : "Marked as liked.");
+    return renderSoon();
   }
   if (a === "d-edit") {
     return openEntryWithCollectionReturn(() => openSheet(t.dataset.id));

@@ -1,6 +1,7 @@
 // Copies the open device library into the signed-in account. The device library
 // is only ever read. A job is saved in this browser before anything is sent, so
 // closing the page, losing the connection or a failed request can be resumed.
+import { plural } from "../core/format.js";
 import { addMissing, newTombstones } from "../core/library-copy.js";
 import { wireText, wire } from "../core/wire.js";
 import { identical } from "../core/account-merge.js";
@@ -158,7 +159,7 @@ export async function runJob(provider, library, job, { onProgress = () => {}, ke
   for (const c of collections) {
     const live = new Map(end.data[c].map((r) => [String(r.id), wireText(r)]));
     const wrong = job.records[c].filter((r) => live.get(String(r.id)) !== wireText(r)).length;
-    if (wrong) throw new CopyError("verify", wrong + (wrong === 1 ? " item doesn’t" : " items don’t") + " match after copying. Your device library is unchanged. Resume to try again.");
+    if (wrong) throw new CopyError("verify", plural(wrong, "item doesn’t", "items don’t") + " match after copying. Your device library is unchanged. Resume to try again.");
   }
   if (!keepGoing()) return { stopped: true };
   await writeLocalCopy(library, addMissing(local, end.data, mine).data);
