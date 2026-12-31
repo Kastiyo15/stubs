@@ -135,3 +135,33 @@ test("Every class in the tabs is styled, and old Stats styles are gone", async (
   assert.match(css, /\.sx-bars/);
   assert.doesNotMatch(old, /stat-kpi|comparison-|rank-line/);
 });
+
+test("Saved goals render in Stats and on Home, including future and past goals", async () => {
+  const { goalsHtml, homeGoals } = await import("../js/pages/goals.js");
+  const { today } = await import("../js/core/format.js");
+  const year = Number(today().slice(0, 4));
+  const goal = (id, of) => ({ id, count: "film", target: 100, span: "year", of, made: 1 });
+  const { appState } = await import("../js/core/state.js");
+  const previous = map.get("stubs:goals"), previousStore = appState.store;
+  const create = document.createElement;
+  try {
+    appState.store = { entries: [], lists: [], tomb: {} };
+    map.set("stubs:goals", JSON.stringify([]));
+    assert.match(goalsHtml(), /No goals yet/);
+    map.set("stubs:goals", JSON.stringify([goal("current", String(year)), goal("future", String(year + 1)), goal("past", String(year - 1))]));
+    const html = goalsHtml();
+    assert.match(html, /Your goal for/);
+    assert.match(html, /of 100/);
+    assert.match(html, /Past goals/);
+    assert.match(html, /#\/friends\/challenges/);
+    document.createElement = () => ({});
+    assert.match(homeGoals().innerHTML, /of 100/);
+    map.set("stubs:goals", JSON.stringify([goal("future", String(year + 1))]));
+    assert.match(goalsHtml(), /Starts/);
+    assert.equal(homeGoals(), null);
+  } finally {
+    if (previous === undefined) map.delete("stubs:goals"); else map.set("stubs:goals", previous);
+    appState.store = previousStore;
+    document.createElement = create;
+  }
+});

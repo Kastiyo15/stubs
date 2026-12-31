@@ -4,7 +4,7 @@ import { popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { GENRES, MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
-import { plural, today } from "../core/format.js";
+import { num, plural, today } from "../core/format.js";
 import { availableFranchises } from "../core/franchise-library.js";
 import { periodName } from "../core/goals.js";
 import { deleteGoal, goalDetail, goalViews, readGoals, saveGoal } from "../services/goals.js";
