@@ -1,4 +1,3 @@
-import { imgOf } from "../components/artwork.js";
 import { esc } from "../core/dom.js";
 import { avgOf } from "../core/library.js";
 import { viewState } from "../core/state.js";
@@ -92,23 +91,6 @@ function statMetrics(rows) {
   );
 }
 
-function statFeature(label, e, sub) {
-  const art = imgOf(e);
-  return (
-    '<button class="stat-feature" data-detail="' +
-    esc(e.id) +
-    '"' +
-    (art ? ' style="--art:url(' + esc(art) + ')"' : "") +
-    "><span>" +
-    label +
-    "</span><b>" +
-    esc(e.title) +
-    "</b><small>" +
-    esc(sub) +
-    "</small></button>"
-  );
-}
-
 function statBars(values, labels, fx) {
   return (
     '<div class="stat-scroll"><div style="min-width:' +
@@ -167,7 +149,6 @@ export {
   fxPerson,
   longestStreak,
   statBars,
-  statFeature,
   statGrid,
   statMean,
   statMetrics,

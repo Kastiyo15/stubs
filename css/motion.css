@@ -465,8 +465,7 @@ html:is([data-motion="reduced"], [data-motion="off"])
     .poster-choice img,
     .qa,
     #stats .era:hover img,
-    #stats .person-line:hover .face,
-    #stats .stat-feature:hover
+    #stats .person-line:hover .face
   ) {
   transform: none !important;
 }

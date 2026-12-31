@@ -3,6 +3,7 @@ import { RM } from "../core/motion.js";
 import { countTo, numericLabel, tween, visible } from "../core/feedback.js";
 
 const history = new Map();
+const GROUPS = ".stat-kpi,.panel,.ov-lead";
 const ranked = ".rank-line,.person-line";
 const bars = ".bar > i,.split > i,.col > i,.era > i";
 let observer, tip, anchor, activeSection, nativeTitle;
@@ -46,7 +47,7 @@ export function afterStats(root, section, positions) {
   const cache = history.get(section) || new Map();
   history.set(section, cache);
   const tasks = new Map();
-  const groups = [...root.querySelectorAll(".stat-kpi,.panel")];
+  const groups = [...root.querySelectorAll(GROUPS)];
   const current = new IntersectionObserver(
     (entries) => {
       if (observer !== current) return;
@@ -77,7 +78,7 @@ export function afterStats(root, section, positions) {
     cache.set(key, values);
     const owned = (selector) =>
       [...group.querySelectorAll(selector)].filter(
-        (node) => node.closest(".stat-kpi,.panel") === group,
+        (node) => node.closest(GROUPS) === group,
       );
     function change(node, id, value, fn) {
       if (values.has(id) && values.get(id) === value) return;
@@ -94,7 +95,7 @@ export function afterStats(root, section, positions) {
         change(target, id, n, (from) => countTo(node, from ?? 0, "--stats-time", "--stats-ease"));
     }
 
-    counter(group.querySelector(":scope > b"), "count", group);
+    counter(group.querySelector(":scope > b,.ov-num"), "count", group);
     const ring = owned(".stat-ring")[0];
     if (ring) {
       counter(ring.querySelector("b"), "ring-count", ring);

@@ -22,8 +22,6 @@
   font-size: 14px;
 }
 .stat-kpis,
-.stat-features,
-.stat-notes,
 .stat-grid {
   display: grid;
   gap: 14px;
@@ -89,96 +87,6 @@
 #stats .panel h3 {
   font: var(--panel-head);
   margin: 0 0 15px;
-}
-.stat-features,
-.stat-notes {
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-}
-.stat-feature {
-  min-height: clamp(160px, 13cqi, 220px);
-  border-radius: var(--r-lg);
-  padding: 17px;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  align-items: start;
-  gap: 6px;
-  text-align: left;
-  border: 1px solid var(--line);
-  background:
-    linear-gradient(0deg, #10091dfc 2%, #11091dbc 35%, #10091d12 96%),
-    var(--art, linear-gradient(125deg, #694795, #31225b)) center 30% / cover;
-  color: white;
-  overflow-wrap: anywhere;
-}
-.stat-feature:hover {
-  border-color: var(--accent);
-}
-.stat-feature span {
-  margin-bottom: auto;
-  padding: 5px 10px;
-  border-radius: var(--r-xs);
-  background: #0f0823df;
-  font: 600 13px var(--body);
-}
-.stat-feature b {
-  font: 800 clamp(18px, 1.65cqi, 26px) / 1.1 var(--display);
-  margin-top: 25px;
-}
-.stat-feature small {
-  font-size: 14px;
-  color: #e1d9fc;
-}
-#stats .hscroll {
-  gap: 14px;
-  scrollbar-width: none;
-  counter-reset: rank;
-}
-#stats .hscroll .card {
-  flex-basis: clamp(139px, 11.4cqi, 192px);
-  counter-increment: rank;
-}
-#stats .hscroll .cimg {
-  width: 100%;
-}
-#stats .best .cimg::before {
-  content: counter(rank);
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  border: 1px solid #ffc65999;
-  border-radius: var(--r-sm);
-  color: #ffd57e;
-  background: #180d25ed;
-  font: 800 15px var(--display);
-  padding: 4px 9px;
-}
-#stats .best .cbody {
-  width: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-#stats .best .meta {
-  margin-top: auto;
-}
-#stats .best .title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.stat-notes .panel {
-  line-height: 1.5;
-  color: var(--mute);
-  font-size: 14px;
-}
-.stat-notes b {
-  display: block;
-  color: var(--ink);
-  font-size: 16px;
-  margin-bottom: 5px;
 }
 .stat-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -525,13 +433,6 @@
   }
   .stat-kpi {
     padding: 12px;
-  }
-  .stat-features,
-  .stat-notes {
-    grid-template-columns: 1fr;
-  }
-  .stat-feature {
-    min-height: 135px;
   }
 }
 @container stats (max-width:580px) {

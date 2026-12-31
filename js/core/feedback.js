@@ -20,9 +20,12 @@ export function retire(node, frames, time, delay) {
 }
 
 // Read both regular numeric labels and the combined hours/minutes KPI.
+// Whole numbers written with commas, like 1,361.
+const GROUPED = /^\d{1,3}(,\d{3})+$/;
 export function numericLabel(label) {
   const runtime = label.match(/^(\d+)h (\d+)m$/);
   if (runtime) return +runtime[1] * 60 + +runtime[2];
+  if (GROUPED.test(label)) return +label.replaceAll(",", "");
   const match = label.match(/^(\d+(?:\.(\d+))?)(% match|%| ★|d| days?| titles?)?$/);
   return match ? +match[1] : NaN;
 }
@@ -50,7 +53,7 @@ export function countTo(node, from, time = "--chart-time", ease = "--ease-out") 
     const rounded = Math.round(n);
     const value = runtime
       ? Math.floor(rounded / 60) + "h " + (rounded % 60) + "m"
-      : n.toFixed(match[2]?.length || 0) + (match[3] || "");
+      : GROUPED.test(label) ? rounded.toLocaleString("en-GB") : n.toFixed(match[2]?.length || 0) + (match[3] || "");
     if (node.textContent !== value) node.textContent = value;
     requestAnimationFrame(frame);
   }

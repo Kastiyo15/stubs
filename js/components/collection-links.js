@@ -37,14 +37,3 @@ export function collectionContinuationSection(collections, id, heading = "Contin
     '<button type="button" class="plink" data-collections-view="in-progress">View all</button></div>' +
     '<div class="collection-resume-strip">' + collections.map(continuationCard).join("") + '</div></section>';
 }
-export function collectionStatsSection(s) {
-  if (!s.tracked) return "";
-  const metric = (label, n, filter) => '<button type="button" class="collection-stat-metric" data-collections-view="' + filter + '"><strong>' + n + '</strong><span>' + label + '</span></button>';
-  return '<section class="panel collection-stat-panel" id="stat-collections"><div class="collection-resume-heading"><h2>Collections</h2><button type="button" class="plink" data-collections-view="all">View all</button></div>' +
-    '<div class="collection-stat-metrics">' + metric("Completed", s.completed, "completed") + metric("In progress", s.inProgress, "in-progress") + metric("Not started", s.notStarted, "not-started") + '</div>' +
-    (s.pending ? '<p class="dmeta">' + s.pending + ' ' + (s.pending === 1 ? "collection has" : "collections have") + ' unconfirmed release details.</p>' : '') +
-    (s.best.length ? '<h3>Highest rated collections</h3><div class="collection-stat-best">' + s.best.map(c =>
-      '<button type="button" class="collection-stat-rank" data-open-collection="' + c.id + '">' + picture(c.po ? c : c.parts.find(p => p.po)) +
-      '<span><strong>' + esc(c.name) + '</strong><small>' + esc(collectionProgressText(c)) + '</small></span><b class="collection-rating">★ ' + c.averageRating.toFixed(1) + '</b>' + arrow + '</button>'
-    ).join("") + '</div>' : '') + '</section>';
-}

@@ -4,12 +4,9 @@ import { franchiseStatistics } from "../features/franchise-integrations.js";
 import { beforeStats, afterStats } from "../stats/motion.js";
 import { goalsHtml } from "./goals.js";
 import { gotoFacet } from "../components/filters.js";
-import { diaryArt } from "../components/pagination.js";
 import { $ } from "../core/dom.js";
 import { uniq, watchedRows } from "../core/library.js";
 import { ui, viewState } from "../core/state.js";
-import { bindShelves } from "./home.js";
-import { observeScores } from "../services/scores.js";
 import { openDayLog, statActivity } from "../stats/activity.js";
 import { longestStreak } from "../stats/charts.js";
 import { statOverview } from "../stats/overview.js";
@@ -158,14 +155,6 @@ function renderStats(entering = false) {
     el.querySelector('[data-stat="' + statSection + '"]').focus({
       preventScroll: true,
     });
-  if (statSection === "Overview") {
-    bindShelves(el);
-    if (diaryArt) {
-      diaryArt.disconnect();
-      el.querySelectorAll("[data-art]").forEach((n) => diaryArt.observe(n));
-    }
-    observeScores();
-  }
   if (statSection === "Ratings") bindCompare(rated);
   bindAdvanced(el, ctx);
   afterStats(el, statSection, positions);

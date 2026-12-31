@@ -9,6 +9,7 @@ import { nopeSet } from "../core/discovery-feedback.js";
 import { $ } from "../core/dom.js";
 import { continuationKey, franchiseContinuations, franchiseMembership, franchiseStats } from "../core/franchise-integration.js";
 import { raw } from "../core/library.js";
+import { filterFranchises } from "../core/franchise-model.js";
 import { render } from "../core/navigation.js";
 import { editor, ui, viewState } from "../core/state.js";
 import { knownLocation, locationFromResult } from "../core/title-location.js";
@@ -61,6 +62,12 @@ export function refreshTitleFranchises() {
   observeCatalogueArtwork(slot);
 }
 export function franchiseStatistics() { const rows=raw(); return franchiseStatsSection(franchiseStats(trackedFranchises(rows),rows)); }
+// For the Stats overview: the totals, and the franchises in progress with the best rated first.
+export function franchiseOverview() {
+  const rows=raw(), lists=trackedFranchises(rows), score=x=>x.progress.averageRating ?? -1;
+  return {...franchiseStats(lists,rows), rows:filterFranchises(lists,rows,{filter:"in-progress"})
+    .sort((a,b)=>score(b)-score(a) || b.progress.completed-a.progress.completed || a.l.name.localeCompare(b.l.name))};
+}
 export function openLinkedFranchise(id) {
   if (!availableFranchises().some(l=>l.id===id)) return;
   if (tool.open) tool.close();

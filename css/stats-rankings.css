@@ -275,12 +275,10 @@
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #stats .stat-feature,
   #stats .era img,
   #stats .face {
     transition: transform 0.2s var(--ease-out);
   }
-  #stats .stat-feature:hover,
   #stats .era:hover img {
     transform: translateY(-3px);
   }
@@ -364,7 +362,4 @@
   position: sticky;
   top: 0;
   background: var(--surf);
-}
-#stats .stat-notes {
-  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
 }
