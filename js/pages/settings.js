@@ -15,7 +15,7 @@ import { watchedNav } from "./watched.js";
 import { render } from "../core/navigation.js";
 import { appState, syncState, ui, viewState } from "../core/state.js";
 import { activeLibrary } from "../core/library-scope.js";
-import { saveCfg, storeInfo } from "../core/storage.js";
+import { isTmdbKey, saveCfg, storeInfo } from "../core/storage.js";
 import { tmdbCredit } from "../components/tmdb-credit.js";
 import { cloudState } from "../services/cloud-account.js";
 import { castQueue } from "../features/metadata.js";
@@ -89,14 +89,16 @@ async function showRoom(line) {
   if (box && left >= 0) box.innerHTML = line("Room left in this browser", left >= 1 ? "About " + Math.floor(left).toLocaleString("en") + " GB" : Math.floor(left * 1024) + " MB");
 }
 
+// A "key" is hidden like a password but isn't one, so browsers don't offer or fill in logins there.
 function setField(id, label, val, type, ph, note, extra) {
+  const key = type === "key";
   return (
     '<div class="f"><label for="' +
     id +
     '">' +
     label +
     '</label><input type="' +
-    type +
+    (key ? 'text" class="secret" data-1p-ignore data-lpignore="true" data-bwignore="true' : type) +
     '" id="' +
     id +
     '" value="' +
@@ -152,7 +154,7 @@ const keysHtml = () =>
       "c-tmdb",
       "TMDB API key",
       appState.config.tmdb,
-      "password",
+      "key",
       "",
       cloudState().signedIn ? "Optional. Titles, cast and artwork already work while you’re signed in." :
         "Titles, cast and artwork. Free at themoviedb.org." + (cloudState().config ? " Not needed once you sign in to an account." : ""),
@@ -161,7 +163,7 @@ const keysHtml = () =>
       "c-omdb",
       "OMDb API key",
       appState.config.omdb,
-      "password",
+      "key",
       "",
       "IMDb episode ratings. Free at omdbapi.com.",
     ) +
@@ -193,7 +195,7 @@ function settingsHtml() {
       "c-token",
       "GitHub token",
       appState.config.token,
-      "password",
+      "key",
       "github_pat_…",
       "Fine-grained token with Contents read and write, for that repo only.",
     )) +
@@ -300,6 +302,13 @@ function saveSettings() {
     r.setAttribute("aria-invalid", "true");
     r.focus();
     setNote("err", "The repo should look like owner/name.");
+    return;
+  }
+  if (v("#c-tmdb") && !isTmdbKey(v("#c-tmdb"))) {
+    selectSettingsTab("connections");
+    $("#c-tmdb").setAttribute("aria-invalid", "true");
+    $("#c-tmdb").focus();
+    setNote("err", "That isn’t a TMDB key, so nothing was saved. Clear the box, or paste the key from themoviedb.org.");
     return;
   }
   const previous = appState.config;

@@ -25,6 +25,9 @@ select {
   background: var(--bg);
   color: var(--ink);
 }
+.secret {
+  -webkit-text-security: disc;
+}
 textarea {
   min-height: 90px;
   resize: vertical;

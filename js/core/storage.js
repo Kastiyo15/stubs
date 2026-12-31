@@ -279,9 +279,18 @@ function savedEntries() {
   return text === null ? null : parseDiary(text)?.entries ?? null;
 }
 
+// TMDB gives out 32-character keys and long tokens. Browsers used to fill a login
+// password into this box, so anything else is never kept or sent.
+const isTmdbKey = (key) => /^[0-9a-f]{32}$/i.test(key) || /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(key);
+
 function loadCfg() {
   try {
-    return joinConfiguration(splitConfiguration({...BLANKCFG,...JSON.parse(localStorage.getItem(CFG)||"{}")}));
+    const saved = JSON.parse(localStorage.getItem(CFG) || "{}");
+    if (saved.tmdb && !isTmdbKey(String(saved.tmdb).trim())) {
+      saved.tmdb = "";
+      try { localStorage.setItem(CFG, JSON.stringify(saved)); } catch {}
+    }
+    return joinConfiguration(splitConfiguration({ ...BLANKCFG, ...saved }));
   } catch (e) {
     return Object.assign({}, BLANKCFG);
   }
@@ -297,4 +306,4 @@ function saveCfg() {
   }
 }
 
-export { loadCfg, loadStore, openStore, persist, saveCfg, savedEntries, stored, storeInfo };
+export { isTmdbKey, loadCfg, loadStore, openStore, persist, saveCfg, savedEntries, stored, storeInfo };

@@ -134,7 +134,11 @@ function paint() {
       $("#settings").innerHTML = settingsHtml();
       viewState.settingsBuilt = true;
     }
-  } else viewState.settingsBuilt = false;
+  } else {
+    // Login and key boxes left in a hidden page can be filled in by the browser.
+    viewState.settingsBuilt = false;
+    $("#settings").replaceChildren();
+  }
   if (v === "diary") {
     renderFilters();
     renderDiary(switching);
