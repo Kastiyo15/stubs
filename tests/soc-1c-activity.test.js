@@ -129,7 +129,8 @@ test("Nothing works without signing in, and odd requests are refused", async () 
 /* ---------- in the app ---------- */
 globalThis.document = { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}, documentElement: { dataset: {} } };
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-const { profileView, reviewText } = await import("../js/components/profile-view.js");
+const { reviewText } = await import("../js/components/profile-view.js");
+const { profileOverview, reviewsTab, watchlistTab, listLinks, diaryRows, personHead, personTabs, personTabBar, statStrip, togetherTab } = await import("../js/components/profile-page.js");
 const { seenCheck } = await import("../js/core/title-identity.js");
 test("Reviews stay covered until the title has been seen", () => {
   const seen = seenCheck([film("1", "Heat", heat), film("2", "Ronin", { tmdb: 9, wl: true }), { ...film("3", "The Wire", { tmdb: 1438, status: "watching" }), kind: "tv" }, film("4", "No link", {})]);
@@ -143,10 +144,12 @@ test("What friends wrote can't become part of the page", () => {
   const bad = `"'><img src=x onerror=alert(1)>`;
   const t = { title: bad, kind: bad, year: bad, tmdb: 5, po: bad, watched: bad, rating: bad, review: bad, id: bad };
   const v = { name: bad, username: bad, bio: bad, photo: bad, favourites: [t], activity: Array(30).fill(t), watched: bad, rated: 1, watchlist: [t], saved: 9, lists: [{ id: bad, name: bad, desc: bad, count: 9, items: [t] }] };
-  const opts = { open: true, more: true, moreReviews: true, reviews: [t], covered: () => true, listHref: (id) => "#" + id };
-  const html = ["overview", "activity", "reviews", "watchlist", "lists"].map((tab) => profileView(v, { ...opts, tab })).join("");
+  const s = { dated: 40, year: bad, months: Array(12).fill(1), years: [bad, 2024], ratings: Array(10).fill(1), genres: [{ name: bad, n: 2 }], loved: [t] }, c = { name: bad, seen: 1, rated: 9, gap: 0, saved: 1, titles: [t], agree: [t], differ: [t], favourites: [t], watchlist: [t] };
+  const good = { ...t, watched: "2026-05-01", rating: 4, liked: true, again: true }, opts = { open: true, more: true, reviews: [t], covered: () => true, listHref: (id) => "#" + id, c, me: v };
+  const html = profileOverview({ ...v, activity: [good] }, s, opts) + reviewsTab([t], opts) + watchlistTab(v, opts) + listLinks(v.lists, opts.listHref) + diaryRows([good], {}, { open: true, talk: true, person: bad }) + togetherTab(v, c, v, bad) +
+    personHead({ name: bad, face: "", stats: statStrip(v, s, "") }) + personTabBar(personTabs(v, s, true), "profile", bad);
   assert.doesNotMatch(html, /<img(?! alt="")|<[^>]*[^\\\w-]onerror=(?![^"]*")/);
-  assert.equal((html.match(/data-more=/g) || []).length, 3);
+  assert.equal((html.match(/data-more=/g) || []).length, 2);
   assert.deepEqual(JSON.parse(/data-title="([^"]+)"/.exec(html)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")), { kind: "film", tmdb: 5, title: bad, year: "", po: "" });
-  assert.doesNotMatch(profileView({ name: "x", activity: [t], watchlist: [t], saved: 9 }), /data-title|data-more/);
+  assert.doesNotMatch(profileOverview({ name: "x", activity: [good], favourites: [t], watchlist: [t], saved: 9 }, s, { fixed: true }), /data-title|data-more|data-tab|data-thread|<a /);
 });

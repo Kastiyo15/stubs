@@ -13,7 +13,8 @@ const { norm } = await import("../js/core/library.js");
 const { mergeAccount } = await import("../js/core/account-merge.js");
 const { cleanUsername, okUsername, pickable, safePhoto, shareable, suggestUsername, levelOf } = await import("../js/core/profile.js");
 const { profileProblem } = await import("../js/services/profile.js");
-const { profileView } = await import("../js/components/profile-view.js");
+const { profileOverview, reviewsTab, watchlistTab, listLinks, diaryRows, statStrip, personTabBar, personTabs } = await import("../js/components/profile-page.js");
+const pages = (v, s, opts) => [profileOverview(v, s, opts), reviewsTab(opts.reviews ?? v.activity, opts), watchlistTab(v, opts), listLinks(v.lists, opts.listHref), diaryRows(v.activity, {}, opts), statStrip(v, s, null), personTabBar(personTabs(v, s, true), "profile", v.name)].join("");
 const film = (id, title, more) => ({ id, title, kind: "film", year: 1995, u: 1, added: 1, ...more });
 const entries = [
   film("1", "Heat", { tmdb: 949, watched: "2026-05-01", rating: 4.5, review: "REVIEW-SHARED", po: "/heat.jpg", note: "SECRET-NOTE", tags: ["SECRET-TAG"], gp: { theme: "SECRET-REFLECTION" }, scores: { Story: 5 }, imdb: "tt0113277", custom: "SECRET-UNKNOWN" }),
@@ -63,8 +64,9 @@ test("Profile rules match the database's", () => {
 test("Text in a profile can't become code", () => {
   const x = '"><img src=x onerror=alert(1)>', title = { title: x, kind: "film", year: x, po: x, watched: x, rating: x, review: x };
   const v = { name: x, username: x, bio: x, photo: x, favourites: [title], activity: [title], watched: x, rated: x, average: x, reviewed: 1, watchlist: [title], saved: 1, lists: [{ id: x, name: x, desc: x, count: x, items: [title] }] };
-  for (const tab of ["overview", "activity", "reviews", "watchlist", "lists"]) for (const opts of [{}, { fixed: true }, { open: true, more: true, reviews: [title], listHref: (id) => id }]) assert.doesNotMatch(profileView(v, { ...opts, tab }), /<img src=x|" onerror/, tab);
-  for (const odd of [{}, { name: 1, activity: "x", lists: {}, watchlist: null, favourites: 3 }, { activity: [{}], lists: [{}] }]) for (const tab of ["overview", "activity", "reviews", "watchlist", "lists"]) assert.equal(typeof profileView(odd, { tab }), "string");
+  const odd = { months: x, ratings: [x], genres: [x, { name: x, n: 3 }], loved: [title], years: x, dated: x };
+  for (const s of [null, odd]) for (const opts of [{}, { fixed: true }, { open: true, more: true, reviews: [title], listHref: (id) => id }]) assert.doesNotMatch(pages(v, s, opts), /<img src=x|" onerror/);
+  for (const strange of [{}, { name: 1, activity: "x", lists: {}, watchlist: null, favourites: 3 }, { activity: [{}], lists: [{}] }]) for (const s of [null, {}, odd]) assert.equal(typeof pages(strange, s, {}), "string");
 });
 
 test("The privacy page describes profiles", async () => {

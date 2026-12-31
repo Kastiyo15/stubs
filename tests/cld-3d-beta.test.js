@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { cld3b, cld3c, soc1a, soc1b, soc1c, soc2a, soc2b, soc2c, soc2d, soc2e, soc3a, open, sql } from "./support/database.js";
+import { cld3b, cld3c, soc1a, soc1b, soc1c, soc2a, soc2b, soc2c, soc2d, soc2e, soc3a, pro1, open, sql } from "./support/database.js";
 import { cleanError } from "../js/core/clean-error.js";
 import { clearCachedDetails, setImportant } from "../js/core/cached-details.js";
 import { countryName, languageCode, languageName, locationSummary } from "../js/core/title-location.js";
@@ -15,7 +15,7 @@ const failed = (rows) => rows.filter((r) => r.result !== "PASS").map((r) => r.re
 
 /* ---------- live database check ---------- */
 test("The beta check passes and leaves real data exactly as it was", async () => {
- for (const installed of [cld3b, cld3c, soc1a, soc1b, soc1c, soc2a, soc2b, soc2c, soc2d, soc2e, soc3a]) {
+ for (const installed of [cld3b, cld3c, soc1a, soc1b, soc1c, soc2a, soc2b, soc2c, soc2d, soc2e, soc3a, pro1]) {
   const db = await open(installed);
   await db.exec(`delete from auth.users;
     insert into auth.users values ('c3c3c3c3-c3c3-4c3c-83c3-c3c3c3c3c3c3', 'real@example.com');
@@ -23,7 +23,7 @@ test("The beta check passes and leaves real data exactly as it was", async () =>
     insert into stubs_records (user_id, record_id, record_data) values ('c3c3c3c3-c3c3-4c3c-83c3-c3c3c3c3c3c3', 'mine', '{"id":"mine"}')`);
   const all = async () => JSON.stringify(await Promise.all(["auth.users", "stubs_invites", "stubs_records", "stubs_sync_state"].map(async (t) => (await db.query("select * from " + t)).rows)));
   const before = await all(), rows = await run(db);
-  assert.equal(rows.length, installed === soc2e || installed === soc3a ? 19 : installed === soc2d ? 18 : installed === soc2c ? 17 : installed === soc2b ? 16 : installed === soc2a ? 15 : installed === soc1c ? 14 : installed === soc1b ? 13 : installed === soc1a ? 12 : 11);
+  assert.equal(rows.length, installed === soc2e || installed === soc3a || installed === pro1 ? 19 : installed === soc2d ? 18 : installed === soc2c ? 17 : installed === soc2b ? 16 : installed === soc2a ? 15 : installed === soc1c ? 14 : installed === soc1b ? 13 : installed === soc1a ? 12 : 11);
   assert.deepEqual(failed(rows), []);
   assert.equal(await all(), before);
   await db.close();
@@ -65,7 +65,7 @@ test("The beta check notices real mistakes", async () => {
     ["grant execute on function stubs_compare(uuid, integer) to anon", /Only saving, film lookups/],
     ["create policy open_profiles on stubs_profiles for select to authenticated using (true)", /own rows.*sees none/s],
   ]) {
-    const db = await open(soc3a);
+    const db = await open(pro1);
     await db.exec("delete from auth.users;" + mistake);
     assert.match(failed(await run(db)).join("\n"), expected, mistake);
     await db.close();

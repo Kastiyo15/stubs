@@ -1,31 +1,41 @@
 // Your profile and who can see each part of it. "View as" asks the
 // database for the same answer another person would get.
 import { popup, tool } from "../components/dialog.js";
-import { block, hero, pageTabs, showHero, showTab } from "../components/page-hero.js";
-import { avatar, posterItems, posterRow, profileView, reviewCard, watchedUnder } from "../components/profile-view.js";
+import { hero, moreMenu, showHero, showTab } from "../components/page-hero.js";
+import { listLinks, personHead, personTabBar, personTabs, profileOverview, reviewsTab, statStrip, watchlistTab } from "../components/profile-page.js";
+import { avatar } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { today } from "../core/format.js";
-import { all, newestFirst, raw, watchedTitles } from "../core/library.js";
+import { all, libraryRows, newestFirst, raw, watchedTitles, wlAll } from "../core/library.js";
 import { activeLibrary } from "../core/library-scope.js";
 import { handpickedLists } from "../core/lists.js";
 import { shrinkPhoto } from "../core/photo.js";
 import { BIO, LEVELS, PARTS, PER_KIND, STARTING, cleanUsername, favouriteKey, levelOf, okUsername, pickable, shareable, suggestUsername } from "../core/profile.js";
-import { personHash } from "../core/routes.js";
+import { ownStats, pickTitles } from "../core/profile-titles.js";
+import { personHash, routeHash } from "../core/routes.js";
 import { scrollPage } from "../core/page-scroll.js";
 import { ui } from "../core/state.js";
 import { cloudState } from "../services/cloud-account.js";
 import { deleteProfile, previewProfile, readProfile, saveProfile } from "../services/profile.js";
+import { personStats, readPeople } from "../services/friends.js";
 import { syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
+import { freshChoices, mountTitles } from "../features/profile-titles.js";
+import { openThread, reviewActs, showMarks } from "../features/review-talk.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
+import { goFriends } from "../core/navigation.js";
+import { openPerson } from "./friends.js";
 
 // profile: undefined until read, null when there isn't one.
 let profile, owner = "", problem = "", reading = false, painted = "";
-// What the page is showing: overview, activity, reviews or sharing, or how someone else sees it.
-const STEP = 30;
-let tab = "overview", shown = STEP, preview = "", previewed = "";
+// What the page is showing: one of its tabs, the sharing choices, or how someone
+// else sees it. friends: null until read. browse: the open diary or title list.
+const STEP = 60;
+let tab = "profile", shown = STEP, sharing = false, preview = "", previewed = "", friends = null, choices, browse = null, browsed = null;
+const fresh = () => { choices = { diary: freshChoices(), titles: freshChoices() }; };
+fresh();
 const button = (action, label, more = "") => '<button type="button" class="btn' + more + '" data-profile="' + action + '">' + label + "</button>";
 const levels = (id, value, label) => '<select id="' + id + '" aria-label="' + esc(label) + '">' +
   LEVELS.map(([k, name]) => '<option value="' + k + '"' + (k === value ? " selected" : "") + ">" + name + "</option>").join("") + "</select>";
@@ -34,22 +44,9 @@ const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h
 const n = (count, one, many) => count.toLocaleString() + " " + (count === 1 ? one : many);
 const waysIn = () => cloudState().signedIn && activeLibrary;
 
-function favouritesHtml() {
-  const known = new Map(pickable(raw()).map((t) => [t.key, t]));
-  const chosen = profile.favourites.map((f) => known.get(favouriteKey(f))).filter(Boolean);
-  const missing = profile.favourites.length - chosen.length, of = (kind, title) => '<section class="panel"><h2>' + title + "</h2>" + posterRow(chosen.filter((t) => t.kind === kind), true, null, " four") + (chosen.some((t) => t.kind === kind) ? "" : '<p class="hint">None picked yet.</p>') + "</section>";
-  return block("Favourites", (chosen.length ? '<div class="two-panels">' + of("film", "Films") + of("tv", "Shows") + "</div>" : '<p class="hint">Pick up to four films and four shows.</p>') +
-    (missing ? '<p class="note">' + n(missing, "favourite isn’t", "favourites aren’t") + " shown, because the title is private or no longer in your library.</p>" : ""), button("favourites", chosen.length ? "Change" : "Choose favourites", " sm"), "p-fav");
-}
-// A short version of the Sharing tab.
-function sharedHtml() {
-  const name = Object.fromEntries(LEVELS), lists = handpickedLists().filter((l) => levelOf(profile.lists, l.id) !== "me").length;
-  const rows = [...PARTS.map(([key, title]) => [title, name[levelOf(profile.sharing, key)]]), ["Lists", lists ? lists + " shared" : name.me], ["Found by searching", profile.findable ? "Yes" : "No"]];
-  return block("Who can see what", '<dl class="shared-sum panel">' + rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>").join("") + "</dl>", '<button type="button" class="btn sm" data-ptab="sharing">Change</button>');
-}
 function sharingHtml() {
   const lists = handpickedLists(), shared = lists.filter((l) => levelOf(profile.lists, l.id) !== "me").length;
-  return '<section class="panel setsec" aria-labelledby="p-share"><h2 id="p-share">Who can see what</h2><p class="hint">Changes apply at once. Your name, username, photo and bio can be seen by everyone on Stubs.</p>' +
+  return '<section class="panel setsec" aria-label="Who can see what"><p class="hint">Changes apply at once. Your name, username, photo and bio can be seen by everyone on Stubs.</p>' +
     PARTS.map(([key, title, note]) => row(title, note, levels("share-" + key, levelOf(profile.sharing, key), title))).join("") +
     row("Which viewings", profile.shared_from ? "Viewings dated earlier, or with no date, stay private." : "Applies to activity, ratings and reviews.",
       '<div class="profile-dates"><select id="share-when" aria-label="Which viewings"><option value="all">All dates</option><option value="from"' + (profile.shared_from ? " selected" : "") + ">From a date</option></select>" +
@@ -73,31 +70,63 @@ function html() {
 }
 // Everything here comes from this device's library, so it is all of it, private
 // viewings included. What others get is behind "Preview as a friend".
-function page() {
-  const top = (acts, back) => hero({ back, title: profile.display_name, face: avatar({ ...profile, name: profile.display_name }, "huge"), sub: "@" + esc(profile.username), bio: esc(profile.bio), acts });
-  if (preview) return hero({ title: "How others see you", sub: preview === "friend" ? "This is your page for a friend." : "This is your page for anyone else on Stubs.", acts: button("done", "Done", " pri") }) +
-    '<div class="frow" role="group" aria-label="View as"><button type="button" class="chip" data-as="friend" aria-pressed="' + (preview === "friend") + '">A friend</button><button type="button" class="chip" data-as="member" aria-pressed="' + (preview === "member") + '">Anyone else on Stubs</button></div><div id="view-as" aria-live="polite">' + previewed + "</div>";
+let worked = null;
+function ownPage() {
+  const source = libraryRows();
+  if (worked?.source === source && worked.profile === profile) return worked;
   const library = all(), logs = library.filter((e) => e.watched).sort(newestFirst), written = library.filter((e) => e.review.trim()).sort(newestFirst), titles = watchedTitles(library), rated = library.filter((e) => e.rating > 0);
-  const more = (rows) => (rows.length > shown ? button("more", "Show more", " sm profile-more") : "");
+  const known = new Map(pickable(raw()).map((t) => [t.key, t])), favourites = profile.favourites.map((f) => known.get(favouriteKey(f))).filter(Boolean), wishes = wlAll().sort((a, b) => b.added - a.added);
+  const lists = handpickedLists().map((l) => ({ id: l.id, name: l.name, count: l.items.length, items: l.items.slice(0, 3), franchise: l.franchise }));
+  worked = { source, profile, logs, written, titles, missing: profile.favourites.length - favourites.length, s: ownStats(library, titles),
+    v: { username: profile.username, name: profile.display_name, photo: profile.photo, favourites, watched: titles.length, reviewed: written.length, average: rated.length ? rated.reduce((a, e) => a + e.rating, 0) / rated.length : null, activity: logs, watchlist: wishes, saved: wishes.length, lists } };
+  return worked;
+}
+const LOCK = '<span class="pro-lock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Only you</span>';
+const back = (label) => '<button type="button" class="hero-back" data-profile="done"><span aria-hidden="true">‹</span> <span>' + label + "</span></button>";
+const facesHtml = () => '<div class="pro-faces">' + friends.slice(0, 7).map((p) => '<button type="button" class="face-link" data-face="' + esc(p.id) + '" title="' + esc(p.name) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p) + "</button>").join("") + "</div>";
+function page() {
+  if (sharing) return hero({ back: back("Your profile"), title: "Who can see what" }) + '<div class="setpage pro-sharing">' + sharingHtml() + '<section class="panel setsec">' + row("See what others see", "Your page exactly as a friend, or anyone else on Stubs, gets it.", button("view", "Preview")) + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " danger")) + "</section></div>";
+  if (preview) return hero({ back: back("Your profile"), title: "How others see you" }) +
+    '<div class="frow" role="group" aria-label="View as"><button type="button" class="chip" data-as="friend" aria-pressed="' + (preview === "friend") + '">A friend</button><button type="button" class="chip" data-as="member" aria-pressed="' + (preview === "member") + '">Anyone else on Stubs</button></div><div id="view-as" aria-live="polite">' + previewed + "</div>";
+  const { v, s, written, missing } = ownPage(), tabs = personTabs(v, s, false), locked = (k) => (levelOf(profile.sharing, k) === "me" ? LOCK : "");
+  if (!tabs.some(([k]) => k === tab)) tab = "profile";
+  const opts = { open: "own", own: true, reviews: written, under: (a) => reviewActs(null, a.id), listHref: (id) => routeHash("lists", { id, ...(v.lists.find((l) => l.id === id)?.franchise ? { franchise: true } : { custom: true }) }) };
   const body = {
-    overview: () => profileView({ activity: logs, watched: titles.length, reviewed: written.length, average: rated.length ? rated.reduce((a, e) => a + e.rating, 0) / rated.length : null }, { open: "own", reviews: written, side: favouritesHtml() + sharedHtml() }),
-    activity: () => (logs.length ? '<ul class="profile-posters wide">' + posterItems(logs.slice(0, shown), "own", watchedUnder) + "</ul>" + more(logs) : '<p class="hint">Titles you log with a date appear here.</p>'),
-    reviews: () => (written.length ? '<ul class="profile-logs review-cards">' + written.slice(0, shown).map((e) => reviewCard(e, { open: "own" })).join("") + "</ul>" + more(written) : '<p class="hint">Reviews you write appear here.</p>'),
-    sharing: () => '<div class="setpage">' + sharingHtml() + '<section class="panel setsec">' + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " danger")) + "</section></div>",
+    profile: () => profileOverview(v, s, { ...opts, tags: { favourites: locked("favourites"), activity: locked("activity"), reviews: locked("activity") || locked("reviews"), watchlist: locked("watchlist") },
+      change: '<button type="button" class="part-link" data-profile="favourites" aria-label="' + (v.favourites.length ? "Change favourites" : "Choose favourites") + '">' + (v.favourites.length ? "Change" : "Choose") + "</button>",
+      hint: v.favourites.length || missing ? (missing ? '<p class="note">' + n(missing, "favourite isn’t", "favourites aren’t") + " shown, because the title is private or no longer in your library.</p>" : "") : '<p class="hint">Pick up to four films and four shows.</p>',
+      people: friends?.length ? facesHtml() : "", peopleSide: friends?.length ? '<button type="button" class="part-link" data-profile="friends" aria-label="All your friends">' + friends.length + "</button>" : "" }),
+    reviews: () => reviewsTab(written.slice(0, shown), { ...opts, more: written.length > shown }),
+    watchlist: () => watchlistTab({ watchlist: v.watchlist.slice(0, shown), saved: v.saved }, { open: "own", more: true }),
+    lists: () => listLinks(v.lists, opts.listHref),
   };
-  return top(button("edit", "Edit profile", " pri") + button("view", "Preview as a friend") + button("link", "Copy link")) +
-    pageTabs([["overview", "Overview"], ["activity", "Activity", logs.length], ["reviews", "Reviews", written.length], ["sharing", "Sharing"]], tab, "ptab", "Your profile") + body[tab]();
+  return personHead({ name: profile.display_name, face: avatar(v, "huge"), sub: "@" + esc(profile.username) + (friends?.length ? '<span class="pro-since"> · ' + n(friends.length, "friend", "friends") + "</span>" : ""), bio: esc(profile.bio), stats: statStrip(v, s),
+    acts: button("edit", "Edit profile", " sm pri") + button("sharing", "Who can see what", " sm") + moreMenu("More for your profile", button("link", "Copy link", " sm") + button("view", "Preview as a friend", " sm")) }).replace("<header ", '<header data-tab="' + tab + '" ') +
+    personTabBar(tabs, tab, "Your profile") + '<div id="profile-body">' + (body[tab]?.() || "") + "</div>";
+}
+// Whichever of your own viewings or titles the choices on the page ask for.
+async function readOwn(part, filter, skip) {
+  const { logs, titles } = ownPage(), found = pickTitles(part === "diary" ? logs : titles, filter);
+  return { total: found.length, rows: found.slice(skip, skip + 60) };
 }
 function paint() {
   const el = $("#profile"), next = html();
   if (ui.view !== "profile") return;
-  showHero(!!next.startsWith('<header class="hero-head">'));
-  if (next === painted && el.firstChild) return;
-  const focus = el.contains(document.activeElement) ? document.activeElement.id : "", open = $("#share-lists")?.open;
-  el.innerHTML = painted = next;
-  showTab(el);
-  if (open && $("#share-lists")) $("#share-lists").open = true;
-  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+  showHero(next.startsWith("<header "));
+  const same = next === painted && el.firstChild, focus = el.contains(document.activeElement) ? document.activeElement.id : "", open = $("#share-lists")?.open;
+  if (!same) {
+    el.innerHTML = painted = next;
+    browse = null;
+    showTab(el);
+    if (open && $("#share-lists")) $("#share-lists").open = true;
+    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+    void showMarks(el);
+  }
+  const box = $("#profile-body");
+  if (!box || (tab !== "diary" && tab !== "titles")) return;
+  if (!browse) { const part = tab; browse = mountTitles(box, { part, choices: choices[part], stats: () => ownPage().s, read: (f, skip) => readOwn(part, f, skip), opts: () => ({ open: "own", person: "", talk: cloudState().live }) }); }
+  else if (browsed !== libraryRows()) void browse.again();
+  browsed = libraryRows();
 }
 async function load() {
   if (reading) return;
@@ -114,14 +143,16 @@ async function load() {
   } catch (e) { if (profile === undefined) problem = e.message; }
   finally { reading = false; }
   paint();
+  // Only the faces come from here, so the page does without them if it has to.
+  if (profile) readPeople().then((all) => { if (all && id === cloudState().accountId) { friends = all.friends; paint(); } }, () => {});
 }
 export function renderProfile(switching) {
-  if (switching) { tab = "overview"; preview = ""; void load(); } else paint();
+  if (switching) { tab = "profile"; preview = ""; sharing = false; shown = STEP; painted = ""; fresh(); void load(); } else paint();
 }
 // Signing in, signing out or reconnecting.
 export function profileAccountChanged() {
   const { accountId, live } = cloudState();
-  if (owner && accountId !== owner) { profile = undefined; owner = ""; }
+  if (owner && accountId !== owner) { profile = undefined; friends = null; owner = ""; }
   if (ui.view !== "profile") return;
   if (live && waysIn() && profile === undefined) void load(); else paint();
 }
@@ -248,7 +279,11 @@ async function look(as) {
   await Promise.race([syncNow().catch(() => {}), new Promise((done) => setTimeout(done, 4000))]);
   if (preview !== as) return;
   let next;
-  try { const v = await previewProfile(as === "friend"); next = v ? profileView(v, { fixed: true }) : statNote("You don’t have a profile."); }
+  try {
+    // Without the PRO-1 SQL the charts are missing and the rest still shows.
+    const [v, s] = await Promise.all([previewProfile(as === "friend"), personStats(profile.public_id, as !== "friend").catch(() => null)]);
+    next = v ? '<div class="pro-preview">' + personHead({ name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + profileOverview(v, s, { fixed: true }) : statNote("You don’t have a profile.");
+  }
   catch (e) { next = statNote(esc(e.message)); }
   if (preview !== as) return;
   previewed = next;
@@ -281,19 +316,22 @@ async function copyLink(list) {
 export function initProfile() {
   const el = $("#profile");
   el.addEventListener("click", (ev) => {
-    const b = ev.target.closest("[data-profile]"), action = b?.dataset.profile, as = ev.target.closest("[data-as]"), to = ev.target.closest("[data-ptab], [data-tab]");
-    const open = ev.target.closest("[data-title]");
+    const on = (name) => ev.target.closest("[data-" + name + "]"), b = on("profile"), action = b?.dataset.profile, as = on("as"), to = ev.target.closest("button[data-tab]"), open = on("title"), thread = on("thread"), face = on("face");
     if (open) return suggestionInfo(JSON.parse(open.dataset.title), { feedback: false });
+    if (thread) return void openThread(null, thread.dataset.thread);
+    if (face) return openPerson(face.dataset.face);
     if (as) return void look(as.dataset.as);
+    if (on("more")) { shown += STEP; return paint(); }
     if (to) {
-      tab = to.dataset.ptab || to.dataset.tab;
+      tab = to.dataset.tab;
       shown = STEP;
       paint();
-      el.querySelector('.page-tabs [data-ptab="' + tab + '"]')?.focus({ preventScroll: true });
+      el.querySelector('.page-tabs [data-tab="' + tab + '"]')?.focus({ preventScroll: true });
       return to.closest(".page-tabs") ? undefined : scrollPage(0);
     }
+    const leave = (work) => () => { sharing = false; preview = previewed = ""; work(); paint(); scrollPage(0); el.querySelector("h1")?.focus({ preventScroll: true }); };
     if (action === "link") return void copyLink(b.dataset.list || "");
-    ({ create: editPanel, edit: editPanel, favourites: favouritesPanel, view: () => { scrollPage(0); return look("friend"); }, done: () => { preview = previewed = ""; paint(); }, more: () => { shown += STEP; paint(); }, remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
+    ({ create: editPanel, edit: editPanel, favourites: favouritesPanel, sharing: leave(() => { sharing = true; }), view: () => { sharing = false; scrollPage(0); return look("friend"); }, done: leave(() => {}), friends: () => goFriends({ kind: "tab", id: "people" }), remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
   });
   el.addEventListener("change", (ev) => {
     const { id, value, dataset } = ev.target;

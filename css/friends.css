@@ -51,22 +51,17 @@ html[data-hero] .pagehead { display: none; }
 .part-link { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--link); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 :is(#friends, #profile) .panel { padding: 18px; }
 .profile-view > :last-child, .page-part > :last-child { margin-bottom: 0; }
-#person-view > .profile-view, .versus + .profile-view { margin-top: 24px; }
+#person-view > .profile-view { margin-top: 24px; }
 #person-tabs:empty { margin-top: 24px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 0 0 30px; padding: 0; list-style: none; }
 .tiles li { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); }
 .tiles b { display: block; font: 800 28px/1.15 var(--display); }
 .tiles span:not(b span) { color: var(--mute); font-size: 14px; }
 .tiles .star { color: var(--star); font-size: .8em; }
-.two-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-bottom: 30px; }
-.two-panels .panel { margin: 0; }
-.two-panels .panel h2 { font: var(--panel-head); }
 
 /* Posters */
-.profile-posters.wide, .profile-posters.six { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; margin-top: 0; }
-.profile-posters.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.profile-posters.four { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0; }
-:is(.wide, .six).profile-posters li { position: relative; font-size: 15px; font-weight: 600; }
+.profile-posters.wide { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; margin-top: 0; }
+.wide.profile-posters li { position: relative; font-size: 15px; font-weight: 600; }
 .profile-posters small { font-weight: 400; }
 .poster-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 3px 0 0; color: var(--mute); font-size: 13px; font-weight: 400; }
 .poster-note .stars { font-size: 14px; }
@@ -167,15 +162,6 @@ html[data-hero] .pagehead { display: none; }
 #tools .people { grid-template-columns: 1fr; }
 #tools .person { background: var(--bg); }
 
-/* A comparison */
-.versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; margin: 24px 0 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-xl); background: linear-gradient(100deg, var(--surf-2), var(--surf) 50%, #1b3a44); text-align: center; }
-.versus-who { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.versus-who b { min-width: 0; font: 700 21px/1.2 var(--display); overflow-wrap: break-word; }
-.versus-who:first-child { justify-content: flex-end; }
-.versus-who:last-child { flex-direction: row-reverse; justify-content: flex-end; }
-.versus-match { margin: 0; font: 800 52px/1 var(--display); }
-.versus .note { max-width: 24ch; margin: 6px auto 0; }
-
 /* A shared watchlist or challenge */
 #group-add { margin-top: 20px; }
 .picker-found:not(:empty) { margin-top: 10px; }
@@ -196,10 +182,7 @@ html[data-hero] .pagehead { display: none; }
 .race-cols .cloud-advanced { margin-top: 18px; }
 
 /* Your profile */
-.shared-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 32px; margin: 0; }
-.shared-sum > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.shared-sum dd { flex: none; margin: 0; color: var(--link); font-weight: 600; }
-#view-as, #profile > .frow { margin-top: 20px; }
+#profile > .frow { margin: 20px 0; }
 
 /* A review and its comments, beside the page */
 #tools[data-look="side"] .profile-log > :is(img, .noposter) { width: 96px; height: 144px; border-radius: var(--r-sm); }
@@ -229,13 +212,8 @@ html[data-hero] .pagehead { display: none; }
   .avatar.huge { width: 84px; height: 84px; font-size: 34px; }
   .page-tabs { margin: 0 -16px 20px; padding: 0 8px; }
   .page-tabs button { padding: 12px 11px; font-size: 15px; }
-  .page-part, .tiles, .two-panels { margin-bottom: 26px; }
+  .page-part, .tiles { margin-bottom: 26px; }
   .race-cols { grid-template-columns: minmax(0, 1fr); }
-  .versus { gap: 10px; padding: 18px 12px; }
-  .versus-who, .versus-who:last-child { flex-direction: column; justify-content: center; gap: 8px; }
-  .versus-who b { font-size: 16px; }
-  .versus-match { font-size: 40px; }
-  .versus .avatar.big { width: 64px; height: 64px; font-size: 24px; }
 }
 @media (max-width: 700px) {
   .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -244,16 +222,13 @@ html[data-hero] .pagehead { display: none; }
   .review-acts { gap: 6px; }
   .review-acts .btn { gap: 6px; padding: 0 10px; }
   /* Rows that scroll sideways, so the page itself stays short. */
-  .wait-cards:not(.all), .lands, .profile-posters.six { display: flex; margin-inline: -16px; padding: 0 16px 4px; gap: 12px; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 16px; }
-  :is(.wait-cards, .lands, .six)::-webkit-scrollbar { display: none; }
+  .wait-cards:not(.all), .lands { display: flex; margin-inline: -16px; padding: 0 16px 4px; gap: 12px; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 16px; }
+  :is(.wait-cards, .lands)::-webkit-scrollbar { display: none; }
   .wait-cards:not(.all) .wait-card { flex: 0 0 min(78vw, 290px); }
   .wait-cards:not(.all) .wait-card:only-child { flex-basis: 100%; }
   .land { flex: 0 0 min(68vw, 250px); }
-  .profile-posters.six li { flex: 0 0 116px; }
   .profile-posters.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
-  :is(.wide, .six).profile-posters li { font-size: 14px; }
-  .profile-posters.four { gap: 8px; }
+  .wide.profile-posters li { font-size: 14px; }
   .review-cards .profile-log { gap: 14px; padding: 14px; }
   .review-cards .profile-log > :is(img, .noposter) { width: 74px; height: 111px; }
-  :is(#friends, #profile) .two-panels .panel { padding: 14px; }
 }

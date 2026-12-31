@@ -45,6 +45,8 @@ await shell.exec(await sql("migrations/202612280013_soc2e.sql"));
 export const soc2e = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280014_soc3a.sql"));
 export const soc3a = await shell.dumpDataDir("none");
+await shell.exec(await sql("migrations/202612280015_pro1.sql"));
+export const pro1 = await shell.dumpDataDir("none");
 await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];

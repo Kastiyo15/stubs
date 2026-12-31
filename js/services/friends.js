@@ -30,6 +30,11 @@ export async function readFeed(last) {
 }
 export const friendsOnTitle = async (media, title) => (await callActivity("stubs_title_friends", { media, title, known: known() })).map((x) => ({ ...x, person: withPhoto(x.person) }));
 export const morePerson = (person, part, after, list = null) => callActivity("stubs_person_more", { person, part, after, list });
+const callProfile = (name, args) => askAccount((client) => client.rpc(name, args), "PRO-1");
+// Counts for the charts, or null when that person's activity isn't shared.
+export const personStats = (person, member = false) => callProfile("stubs_person_stats", { person, member });
+// { total, rows }: 60 viewings ("diary") or titles ("titles") at a time.
+export const personTitles = (person, part, filter, skip = 0) => callProfile("stubs_person_titles", { person, part, filter, skip });
 // null when there is nobody to compare with. With `skip`, only more titles.
 export const comparePeople = (person, skip = 0) => askAccount((client) => client.rpc("stubs_compare", { person, skip }), "SOC-2A");
 const callRecommend = (name, args) => askAccount((client) => client.rpc(name, args), "SOC-2B");

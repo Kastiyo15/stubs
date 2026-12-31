@@ -4,9 +4,11 @@ import { $, esc } from "../core/dom.js";
 import { updateEdges } from "../events/drag-scroll.js";
 
 export const showHero = (on) => document.documentElement.toggleAttribute("data-hero", on);
-// `title` is plain text; the other parts are HTML that is already escaped.
-export const hero = ({ back, title, sub = "", bio = "", face = "", acts = "" }) => '<header class="hero-head">' +
-  (back ? '<a class="hero-back" href="' + esc(back[0]) + '"><span aria-hidden="true">‹</span> ' + esc(back[1]) + "</a>" : "") +
+export const backLink = (back) => '<a class="hero-back" href="' + esc(back[0]) + '"><span aria-hidden="true">‹</span> <span>' + esc(back[1]) + "</span></a>";
+// `title` is plain text; the other parts are HTML that is already escaped. `back`
+// is where the link goes and its text, or a button as HTML.
+export const hero = ({ back = "", title, sub = "", bio = "", face = "", acts = "" }) => '<header class="hero-head">' +
+  (typeof back === "string" ? back : backLink(back)) +
   '<div class="hero-row">' + face + '<div class="hero-words"><h1 tabindex="-1">' + esc(title) + "</h1>" + (sub ? '<p class="hero-sub">' + sub + "</p>" : "") + (bio ? '<p class="hero-bio">' + bio + "</p>" : "") + "</div>" +
   (acts ? '<div class="hero-acts">' + acts + "</div>" : "") + "</div></header>";
 // Buttons that act on somebody or something: data-KIND names the action, data-KEY says on whom.
@@ -27,6 +29,9 @@ export function showTab(root) {
 }
 export const tiles = (rows) => '<ul class="tiles">' + rows.filter(Boolean).map(([value, label]) => "<li><b>" + value + "</b><span>" + label + "</span></li>").join("") + "</ul>";
 export const block = (title, body, side = "", id = "") => '<section class="page-part"' + (id ? ' aria-labelledby="' + id + '"' : "") + '><div class="part-head"><h2' + (id ? ' id="' + id + '"' : "") + ">" + title + "</h2>" + side + "</div>" + body + "</section>";
+
+// One of several small parts on a busy page: a quiet heading over a thin line.
+export const section = (id, title, body, side = "") => '<section class="pro-sec pro-' + id + '"><div class="pro-head"><h2>' + title + "</h2>" + (side ? '<div class="pro-side">' + side + "</div>" : "") + "</div>" + body + "</section>";
 
 // A small card for something that needs an answer. All of it is HTML.
 export const waitCard = ({ label, face, title, sub, note = "", acts }) => '<li class="wait-card"><p class="wait-label">' + label + '</p><div class="wait-main">' + face + "<div>" + title + (sub ? "<small>" + sub + "</small>" : "") + "</div></div>" +

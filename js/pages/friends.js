@@ -1,22 +1,25 @@
 // The Friends page and every page inside it. What anyone can see is decided by
 // the database; this only shows what it is given.
-import { compareView, matchNote, matchOf } from "../components/compare-view.js";
+import { matchOf } from "../components/compare-view.js";
 import { confirmPanel } from "../components/confirm-panel.js";
 import { tool } from "../components/dialog.js";
-import { actionButton, block, failed, hero, initMenus, moreMenu, pageTabs, settle, showHero, showTab, startPage, waitCard } from "../components/page-hero.js";
-import { ago, avatar, copyButton, feedDays, listBody, opener, posterItems, profileTabs, profileView, reviewCard, starsHtml, watchedUnder } from "../components/profile-view.js";
+import { actionButton, backLink, block, failed, hero, initMenus, moreMenu, pageTabs, settle, showHero, showTab, startPage, waitCard } from "../components/page-hero.js";
+import { listLinks, personHead, personTabBar, personTabs, profileOverview, reviewsTab, statStrip, togetherTab, watchlistTab, youStars } from "../components/profile-page.js";
+import { ago, avatar, copyButton, feedDays, listBody, opener, posterItems, reviewCard, starsHtml } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, uid } from "../core/format.js";
 import { goFriends } from "../core/navigation.js";
-import { raw } from "../core/library.js";
+import { libraryRows, newestFirst, raw } from "../core/library.js";
+import { scrollPage } from "../core/page-scroll.js";
 import { candidateFromItem } from "../core/title-candidates.js";
 import { seenCheck } from "../core/title-identity.js";
 import { ui, viewState } from "../core/state.js";
 import { normList } from "../core/lists.js";
 import { friendHash, personHash } from "../core/routes.js";
 import { okDate, safeImg } from "../core/validation.js";
+import { freshChoices, mountTitles } from "../features/profile-titles.js";
 import { openRecommendTo } from "../features/recommend.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
 import { forgetMarks, initReviewTalk, newsCard, onReviewSeen, openThread, reviewActs, showMarks } from "../features/review-talk.js";
@@ -24,7 +27,7 @@ import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
-import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, readChallenges, readFeed, readGroups, readPeople, readRecommendations, readReviewNews, requestCount, viewPerson } from "../services/friends.js";
+import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, personStats, personTitles, readChallenges, readFeed, readGroups, readPeople, readRecommendations, readReviewNews, requestCount, viewPerson } from "../services/friends.js";
 import { readProfile } from "../services/profile.js";
 import { initChallenges, raceInviteCard, racesHtml, showRace } from "./challenges.js";
 import { groupsHtml, initGroups, inviteCard, showGroup } from "./shared-lists.js";
@@ -176,7 +179,7 @@ function paint() {
   if (onPage()) {
     // Pages fill themselves in, once the account is connected.
     const s = cloudState(), next = gate() || (s.live ? "" : '<p class="hint" role="status">Connecting to your account. Friends need an internet connection.</p>');
-    if (!next) { if (painted !== null) { painted = null; showPage(viewState.friendPage); } }
+    if (!next) { if (painted !== null) { painted = null; showPage(viewState.friendPage); } else redraw?.(); }
     else if (painted !== null && next !== painted) { showHero(false); el.innerHTML = painted = next; showTab(el); }
     return;
   }
@@ -200,7 +203,8 @@ function showPage({ kind, id, list }) {
   const name = people?.friends.find((p) => p.id === id)?.name;
   if (kind === "group") return void showGroup(id, groups.joined.find((l) => l.id === id)?.name);
   if (kind === "race") return void showRace(id, races.joined.find((c) => c.id === id)?.name);
-  void (kind === "compare" ? showCompare(id, name) : kind === "list" ? showList(id, list, name) : showPerson(id, name));
+  redraw = null;
+  void (kind === "compare" ? showPerson(id, name, "together") : kind === "list" ? showList(id, list, name) : showPerson(id, name));
 }
 function setWaiting(n) {
   waiting = Number(n) || 0;
@@ -370,68 +374,101 @@ async function addMore(b, read, draw, full) {
   } catch (e) { toast(e.message); }
   b.disabled = false;
 }
-async function showPerson(id, name = "Profile") {
-  const box = startPage("person-view", name, HOME), v = await fetchFor(box, HOME, name, () => viewPerson(id), () => showPerson(id, name));
+// What the reader's own library says about someone else's titles.
+function mineCheck() {
+  const library = libraryRows(), seen = seenCheck(library), saved = new Set(), rated = new Map();
+  for (const e of library) if (e.tmdb) {
+    const key = e.kind + "#" + e.tmdb, had = rated.get(key);
+    if (e.wl) saved.add(key); else if (e.rating > 0 && (!had || newestFirst(e, had) < 0)) rated.set(key, e);
+  }
+  return (t) => { const key = t.kind + "#" + t.tmdb; return { seen: rated.has(key) || seen(t), rating: rated.get(key)?.rating || 0, saved: saved.has(key) }; };
+}
+const wanted = (t) => ({ title: t.title, kind: t.kind, year: t.year, tmdb: t.tmdb, po: t.po });
+// Draws the open person's page again after the reader's library has changed.
+let redraw = null;
+async function showPerson(id, name = "Profile", tab = "profile") {
+  redraw = null;
+  const counts = personStats(id).then((s) => ({ s }), () => ({ s: null }));
+  const box = startPage("person-view", name, HOME), v = await fetchFor(box, HOME, name, () => viewPerson(id), () => showPerson(id, name, tab));
   if (!v) return;
-  const p = { id, name: v.name }, friend = v.connection === "friends", self = v.connection === "self", choice = v.connection;
-  const last = { activity: v.activity?.at(-1) };
-  let tab = "overview", reviews = null, end = true, match = friend && v.activity ? ['<span id="person-match">…</span>', "taste match with you"] : null;
-  box.innerHTML = hero({ back: HOME, title: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username) + (friend && okDate(v.since) ? " · friends since " + esc(fmtDate(okDate(v.since))) : ""), bio: esc(v.bio || ""),
-    acts: (friend ? button("compare", id, "Compare", v.name, " pri") + button("suggest", id, "Recommend a title", "") : CHOICES[choice]?.(p) || "") +
+  const p = { id, name: v.name }, friend = v.connection === "friends", self = v.connection === "self", compares = friend, choices = { diary: freshChoices(), titles: freshChoices() };
+  let s = null, c = null, cNote = "", me = null, reviews = null, end = true, browse = null;
+  const match = () => (compares && !cNote ? (c ? (matchOf(c) === null ? null : matchOf(c) + "%") : "…") : null);
+  box.innerHTML = personHead({ back: backLink(HOME), name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username) + (friend && okDate(v.since) ? '<span class="pro-since"> · friends since ' + esc(fmtDate(okDate(v.since))) + "</span>" : ""), bio: esc(v.bio || ""),
+    acts: (friend ? button("suggest", id, "Recommend a title", "", " pri") : CHOICES[v.connection]?.(p) || "") +
       (self ? "" : moreMenu("More about " + v.name, (friend ? button("remove", id, "Remove friend", v.name) : "") + button("block", id, "Block", v.name))) }) + '<div id="person-tabs"></div><div id="person-body"></div>';
-  const body = box.querySelector("#person-body"), opts = () => ({ tab, open: true, more: true, covered: self ? null : unseen(), under: friend || self ? (a) => reviewActs(self ? null : id, a.id) : null, listHref: (l) => personHash(id, l), match, reviews, moreReviews: !end });
-  const draw = () => {
-    const shares = v.favourites?.length || v.activity || v.watchlist || v.lists?.length, tabs = profileTabs(v);
-    const next = shares ? profileView(v, opts()) : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.");
-    box.querySelector("#person-tabs").innerHTML = tabs.length > 1 ? pageTabs(tabs, tab, "tab", v.name) : "";
-    showTab(box);
-    if (body.drawn !== next) { body.innerHTML = body.drawn = next; void showMarks(body); }
+  const body = box.querySelector("#person-body"), put = (el, next) => { if (el.drawn !== next) { el.innerHTML = el.drawn = next; return true; } };
+  const talk = friend || self, opts = () => ({ open: true, covered: self ? null : unseen(), under: talk ? (a) => reviewActs(self ? null : id, a.id) : null, listHref: (l) => personHash(id, l) });
+  const pages = {
+    profile: () => profileOverview(v, s, { ...opts(), own: self, c, me, reviews }) + (v.favourites?.length || v.activity || v.watchlist?.length || v.lists?.length ? "" : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.")),
+    reviews: () => reviewsTab(reviews, { ...opts(), more: !end }), lists: () => listLinks(v.lists, opts().listHref),
+    watchlist: () => { const mine = mineCheck(); return watchlistTab(v, { open: true, more: true, under: self ? null : (t) => { const m = mine(t); return '<p class="pro-under">' + (m.seen ? "Seen by you" : m.saved ? "On yours too" : "") + "</p>"; } }); },
+    together: () => togetherTab(v, c, me, cNote),
   };
-  draw();
+  const browsing = () => tab === "diary" || tab === "titles";
+  const draw = () => {
+    if (!box.isConnected) return;
+    const tabs = personTabs(v, s, compares);
+    if (!tabs.some(([k]) => k === tab)) tab = "profile";
+    box.dataset.tab = tab;
+    put(box.querySelector(".pro-stat-slot"), statStrip(v, s, match()));
+    if (put(box.querySelector("#person-tabs"), personTabBar(tabs, tab, v.name))) showTab(box);
+    if (browsing()) return browse?.draw();
+    if (put(body, pages[tab]())) void showMarks(body);
+  };
+  const open = (next) => {
+    tab = next;
+    browse = null;
+    body.drawn = "";
+    if (browsing()) {
+      body.replaceChildren(document.createElement("div"));
+      const part = tab;
+      browse = mountTitles(body.firstChild, { part, choices: choices[part], unseen: !self, stats: () => s, read: (filter, skip) => personTitles(id, part, filter, skip), opts: () => {
+        const mine = self ? null : mineCheck();
+        return { open: true, person: id, talk, mine: mine && ((t) => { const m = mine(t); return m.seen ? youStars(m.rating) : m.saved ? '<span class="pro-you">On your watchlist</span>' : t.tmdb ? '<button type="button" class="pro-add" data-want="' + esc(JSON.stringify(wanted(t))) + '" aria-label="' + esc("Add " + t.title + " to your watchlist") + '">+ Watchlist</button>' : ""; }) };
+      } });
+    }
+    draw();
+  };
+  open(tab);
   settle(box);
+  redraw = draw;
   box.onclick = async (ev) => {
-    const to = ev.target.closest("[data-tab]"), b = ev.target.closest("[data-more]"), part = b?.dataset.more;
-    if (to) {
-      tab = to.dataset.tab;
-      draw();
+    const to = ev.target.closest("[data-tab]"), b = ev.target.closest("[data-more]"), part = b?.dataset.more, want = ev.target.closest("[data-want]");
+    if (to && to !== box) {
+      if (to.dataset.loved) choices.titles = { ...freshChoices(), unseen: true, stars: "4", sort: "rating" };
+      open(to.dataset.tab);
       box.querySelector('#person-tabs [data-tab="' + tab + '"]')?.focus({ preventScroll: true });
+      if (!to.closest(".page-tabs")) scrollPage(0);
+      return;
+    }
+    if (want) {
+      const all = () => [...body.querySelectorAll(".pro-row")], at = all().indexOf(want.closest(".pro-row"));
+      if (addWl(candidateFromItem(JSON.parse(want.dataset.want)))) draw();
+      if (!want.isConnected) all()[at]?.querySelector("button")?.focus({ preventScroll: true });
       return;
     }
     if (!b) return;
+    if (part === "seen") return void addMore(b, (skip) => comparePeople(id, skip), (rows) => posterItems(rows, true), 60);
     // The page keeps what has been read, so changing tab doesn't lose it.
-    const dated = part !== "watchlist", kept = part === "reviews" ? reviews : v[part];
-    await addMore(b, async (skip) => {
-      const from = dated ? last[part] : null, rows = await morePerson(id, part, dated ? { watched: from.watched, id: from.id } : { skip });
-      if (rows?.length) { kept.push(...rows); last[part] = rows.at(-1); }
-      if (part === "reviews") end = !rows || rows.length < 30;
-      return rows;
-    }, (rows) => (part === "reviews" ? rows.map((a) => reviewCard(a, opts())).join("") : posterItems(rows, true, dated ? watchedUnder : null)), dated ? 30 : 60);
-    if (b.isConnected) body.drawn = null;
+    b.disabled = true;
+    try {
+      const from = reviews?.at(-1), rows = await morePerson(id, part, part === "reviews" ? { watched: from.watched, id: from.id } : { skip: v.watchlist.length });
+      const first = part === "reviews" ? reviews.length : v.watchlist.length;
+      if (part === "reviews") { reviews = reviews.concat(rows); end = rows.length < 30; } else { v.watchlist = v.watchlist.concat(rows); if (!rows.length) v.saved = v.watchlist.length; }
+      draw();
+      body.querySelector("ul")?.children[first]?.querySelector("button")?.focus({ preventScroll: true });
+    } catch (e) { toast(e.message); b.disabled = false; }
   };
-  if (v.activity && v.reviewed) morePerson(id, "reviews", null).then((rows) => { reviews = rows; end = rows.length < 30; last.reviews = rows.at(-1); },
+  void counts.then((found) => { s = found.s; draw(); });
+  if (v.activity && v.reviewed) morePerson(id, "reviews", null).then((rows) => { reviews = rows; end = rows.length < 30; },
     // Before the SOC-3A SQL there is no list of reviews, so use the ones in view.
-    () => { reviews = v.activity.filter((a) => a.review); }).then(() => { if (box.isConnected) draw(); });
-  if (match) comparePeople(id).then((c) => {
-    const n = matchOf(c), at = box.querySelector("#person-match")?.closest("li");
-    match = n === null ? ["–", matchNote(c)] : [n + "%", "taste match with you"];
-    if (at) { at.innerHTML = "<b>" + match[0] + "</b><span>" + match[1] + "</span>"; body.drawn = profileView(v, opts()); }
-  }, () => { match = null; box.querySelector("#person-match")?.closest("li").remove(); });
-}
-async function showCompare(id, name = "your friend") {
-  const back = [personHash(id), name === "your friend" ? "Profile" : name], title = "You and " + name, box = startPage("person-view", title, back);
-  // Photos are a nicety, so the page doesn't wait on their mistakes.
-  const faces = Promise.all([readProfile().catch(() => null), viewPerson(id).catch(() => null)]);
-  const c = await fetchFor(box, back, title, () => comparePeople(id), () => showCompare(id, name));
-  if (!c) return;
-  const [me, them] = await faces;
-  if (!box.isConnected) return;
-  const n = matchOf(c), who = (p, label) => '<div class="versus-who">' + avatar(p, "big") + "<b>" + esc(label) + "</b></div>";
-  box.innerHTML = hero({ back: [back[0], c.name], title: "You and " + c.name }) + '<div class="versus">' + who({ photo: me?.photo, name: me?.display_name || "You" }, "You") + "<div>" + (n === null ? "" : '<p class="versus-match">' + n + "%</p>") + (Number.isFinite(c.seen) ? '<p class="note">' + matchNote(c) + "</p>" : "") + "</div>" + who({ photo: them?.photo, name: c.name }, c.name) + "</div>" + compareView(c);
-  settle(box);
-  box.onclick = (ev) => {
-    const b = ev.target.closest("[data-more]");
-    if (b) void addMore(b, (skip) => comparePeople(id, skip), (rows) => posterItems(rows, true), 60);
-  };
+    () => { reviews = v.activity.filter((a) => a.review); }).then(draw);
+  if (compares) {
+    // Photos are a nicety, so the page doesn't wait on their mistakes.
+    readProfile().then((mine) => { me = mine && { photo: mine.photo, name: mine.display_name }; draw(); }, () => {});
+    comparePeople(id).then((found) => { c = found; if (!found) cNote = NOT_THERE; }, (e) => { cNote = e.message; }).then(draw);
+  }
 }
 async function showList(person, list, name = "Profile") {
   const back = [personHash(person), name], box = startPage("person-view", "Shared list", back), pick = (v) => v.lists?.find((l) => l.id === list);
@@ -508,7 +545,6 @@ export function initFriends(go) {
     if (action === "open") return openPerson(id);
     if (action === "find") return find();
     if (action === "everything" || action === "less") { everything = action === "everything"; return paint(); }
-    if (action === "compare") return goFriends({ kind: "compare", id });
     if (action === "remove" || action === "block" || action === "suggest") {
       const p = { id, name: el.querySelector("h1").textContent };
       return action === "suggest" ? void openRecommendTo(p) : confirmEnding(action, p);
