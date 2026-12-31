@@ -13,6 +13,8 @@ const selectors = [
   "[data-category]",
   "[data-stat]",
   "[data-settings-tab]",
+  ".page-tabs [data-ftab]",
+  ".page-tabs [data-tab]",
   "[data-genre-sort]",
   "[data-mode]",
   "[data-sm]",

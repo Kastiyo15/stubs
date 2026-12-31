@@ -21,11 +21,11 @@
   --panel-head: 700 18px/1.2 var(--display);
   /* What shows where a poster is missing or hasn't loaded. */
   --no-poster: url(../assets/icon-192.png) center / min(36px, 55%) auto no-repeat, linear-gradient(140deg, var(--surf-2), var(--bg));
-  --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 12px;
-  --r-lg: 14px;
-  --r-xl: 20px;
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 5px;
+  --r-xl: 6px;
   --ctl: 44px;
   --ctl-sm: 44px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);

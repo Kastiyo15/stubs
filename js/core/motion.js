@@ -40,11 +40,17 @@ export function changeMotion(select) {
   }
 }
 
+// The build shortens "220ms" to ".22s", so read the unit as well as the number.
+export function milliseconds(time) {
+  const value = parseFloat(time);
+  return /[\d.]s\s*$/i.test(time) ? value * 1000 : value;
+}
+
 export function animate(node, frames, duration = "--menu-time", ease = "--ease-out") {
   if (RM.matches || !node.animate) return;
   const css = getComputedStyle(root);
   const animation = node.animate(frames, {
-    duration: parseFloat(css.getPropertyValue(duration)),
+    duration: milliseconds(css.getPropertyValue(duration)),
     easing: css.getPropertyValue(ease).trim(),
   });
   active.add(animation);

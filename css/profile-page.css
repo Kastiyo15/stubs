@@ -116,7 +116,7 @@ button.pro-note:hover .i { color: var(--ink); }
 /* Charts */
 .pro-bars { display: flex; flex: 1; align-items: flex-end; gap: 3px; height: 72px; min-width: 0; }
 .pro-bars span { display: flex; flex: 1; align-items: flex-end; height: 100%; }
-.pro-bars i { width: 100%; border-radius: 3px 3px 0 0; background: #66578f; }
+.pro-bars i { width: 100%; border-radius: var(--r-xs) var(--r-xs) 0 0; background: #66578f; }
 .pro-bars i.top { background: var(--accent); }
 .pro-hist { display: flex; align-items: flex-end; gap: 8px; }
 .pro-hist > .stars { font-size: 12px; line-height: 1; }

@@ -47,7 +47,7 @@ function fit(c, text, width) {
 }
 function cell(c, img, x, y, w, h) {
   c.save();
-  c.beginPath(); c.roundRect(x, y, w, h, 22); c.clip();
+  c.beginPath(); c.roundRect(x, y, w, h, 8); c.clip();
   if (img) {
     const scale = Math.max(w / img.width, h / img.height), iw = img.width * scale, ih = img.height * scale;
     c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
