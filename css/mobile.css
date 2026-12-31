@@ -929,7 +929,8 @@
   .nav-overflow button:active {background:var(--surf-2)}
   .nav-overflow button[aria-pressed="true"]:active {background:var(--accent)}
   .headact #menu2 {display:none}
+  /* Messages step aside for the open More menu, then come back if there is time left. */
   body:has(.nav-overflow.is-open) :is(.toast, #undo-box, #change-undo) {
-    bottom:min(calc(var(--mobile-viewport-bottom) + var(--mobile-nav-clearance) + 308px),calc(var(--mobile-viewport-height) - 100px));
+    visibility: hidden;
   }
 }
