@@ -7,8 +7,9 @@ import { readPreferenceRaw, writePreferenceRaw } from "../core/preference-store.
 import { recentActivity } from "../core/recent-activity.js";
 import { ui } from "../core/state.js";
 
-// Whether the strip is closed is kept on this device only.
-const CLOSED = "recentclosed", PAGE = 80;
+// The strip starts closed. Whether it is open is kept on this device only. The older
+// "recentclosed" was also written when nobody had touched the strip, so it isn't read.
+const OPEN = "recentopen", PAGE = 80;
 let cache = {};
 function items() {
   const source = libraryRows();
@@ -20,7 +21,7 @@ function items() {
 const narrowed = () => !!(ui.q.trim() || ui.facet || ui.liked || ui.fav || ui.watching || ui.fy !== "all" || ui.fm !== "all" || ui.fr !== "any" || Object.keys(ui.extra).length);
 
 export function drawRecent() {
-  const box = $("#diary-recent"), html = narrowed() ? "" : stripHtml(items(), readPreferenceRaw(CLOSED) !== "1");
+  const box = $("#diary-recent"), html = narrowed() ? "" : stripHtml(items(), readPreferenceRaw(OPEN) === "1");
   box.hidden = !html;
   // Left alone when nothing changed, so it keeps its place and focus.
   if (box.recent === html) return;
@@ -28,7 +29,7 @@ export function drawRecent() {
   box.innerHTML = html;
   const strip = box.firstElementChild;
   if (strip) strip.ontoggle = () => {
-    writePreferenceRaw(CLOSED, strip.open ? "0" : "1");
+    writePreferenceRaw(OPEN, strip.open ? "1" : "0");
     box.recent = "";
   };
 }
