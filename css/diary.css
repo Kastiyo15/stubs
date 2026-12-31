@@ -160,3 +160,23 @@
 }
 
 #list.list .card-location-row { display:none; }
+
+/* Recent activity: the last few things watched, above the first month. */
+.recent { margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); }
+.recent > summary { padding: 0 14px; min-height: 46px; }
+.recent-head { flex: none; font: var(--panel-head); }
+.recent-latest { flex: 1; min-width: 0; overflow: hidden; color: var(--mute); font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.recent[open] .recent-latest { visibility: hidden; }
+.recent-rows { margin: 0; padding: 0; list-style: none; }
+.recent-row { display: flex; align-items: baseline; gap: 12px; width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: 500 15px/1.4 var(--body); text-align: left; }
+.recent-row:hover { background: var(--surf-2); }
+.recent-row:focus-visible { outline-offset: -3px; }
+.recent-date { flex: 0 0 auto; min-width: 50px; color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
+.recent-words { display: flex; flex: 1; flex-wrap: wrap; gap: 0 10px; align-items: baseline; min-width: 0; }
+.recent-words b { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.recent-words .kind { font-size: 14px; }
+.recent-row .stars { flex: none; font-size: 14px; }
+.recent-all { display: block; width: 100%; min-height: 46px; margin: 0; padding: 0 14px; border-top: 1px solid var(--line); text-align: left; }
+@media (min-width: 900px) {
+  .recent-words { flex: 0 1 auto; }
+}

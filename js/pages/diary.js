@@ -18,6 +18,7 @@ import { STATUS } from "../core/validation.js";
 import { favInfo } from "../features/favourites.js";
 import { epProgress } from "../features/progress.js";
 import { makeSearch } from "../features/search.js";
+import { drawRecent } from "../features/recent-activity.js";
 import { renderCal } from "./calendar.js";
 import { episodesOf } from "../services/episodes.js";
 import { observeScores } from "../services/scores.js";
@@ -79,6 +80,7 @@ function drawBody() {
   columns.hidden = ui.layout !== "grid";
   $("#diary-size").hidden = cal;
   drawFilters(list);
+  drawRecent();
   rememberFilters();
   const count =
     Object.keys(ui.extra).length +

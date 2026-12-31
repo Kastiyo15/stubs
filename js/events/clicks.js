@@ -57,6 +57,7 @@ import { customHome, homeNames } from "../pages/home.js";
 import { handleSmartDetail } from "../pages/smart-list-detail.js";
 import { createList, renderLists, selectListTab } from "../pages/lists.js";
 import { openSettings, saveSettings, selectSettingsTab } from "../pages/settings.js";
+import { openTimeline } from "../features/recent-activity.js";
 import { openQuickLog } from "../features/quick-log.js";
 import { openOrder } from "../features/up-next.js";
 import { handleReleases } from "../pages/releases.js";
@@ -122,6 +123,7 @@ function initClicks() {
     if (a === "welcome-open") return openLibrary(true);
     if (a === "privacy") return showPrivacy();
     if (a === "report") return showReport();
+    if (a === "recent-all") return openTimeline();
 
     if (t.dataset.new) return newAction(t);
     if (t.dataset.qa !== undefined) return openQM(t);
