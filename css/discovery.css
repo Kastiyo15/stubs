@@ -884,6 +884,9 @@ body:has(.toast.on) #change-undo {
 #pick-controls .picker-results .disc-suggest-option { min-height: 48px; padding-inline: 6px; }
 #pick-controls .picker-results .disc-suggest-art { width: 32px; height: 42px; }
 #pick-controls .picker-score { display: grid; gap: 4px; }
+/* TV shows have no Film runtime box, so the score takes the row to itself. */
+#pick-controls label[hidden] ~ .picker-score { grid-column: 1 / -1; }
+#pick-controls #pick-hint { margin: 16px 0 20px; }
 #pick-controls .picker-score input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 38px; }
 #pick-controls .picker-score output { color: var(--ink); font-weight: 650; }
 #pick-controls .picker-score-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); }

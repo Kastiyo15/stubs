@@ -84,7 +84,7 @@ function tonight({ choices: restoredChoices } = {}) {
       ${select("recorded","Recorded language",[["","Any language"],...filterOptions("languages",library)])}
       ${select("tag","Watchlist tag",[["","Any tag"],...filterOptions("tags",savedPool)])}
     </div></details>
-    <p class="hint" id="pick-hint">Runtime applies to films. Streaming data uses ${esc(regionCode())}.</p>
+    <p class="hint" id="pick-hint"></p>
     </div><div class="frow"><button class="btn pri" id="pick-one">Find five picks</button><button class="btn" id="pick-clear">Reset filters</button><button class="plink" data-new="services">Set services</button></div><div id="my-pick" aria-live="polite"></div>`);
   $("#tools [data-new=services]").onclick = ev => { ev.stopPropagation(); chooseServices(tonight); };
   const controls = $("#pick-controls"), result = $("#my-pick"), button = $("#pick-one");
@@ -104,7 +104,12 @@ function tonight({ choices: restoredChoices } = {}) {
     controls.querySelectorAll("[data-pick-kind]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pickKind === kind)));
     const time = $("#pick-time");
     if (kind === "tv") time.value = "";
-    time.disabled = kind === "tv";
+    time.disabled = time.closest("label").hidden = kind === "tv";
+  };
+  const updateHint = () => {
+    $("#pick-hint").textContent = $("#pick-tag").value ? "Tags apply to saved watchlist titles only." :
+      $("#pick-time").value && kind === "both" ? "A film runtime limit selects films only." :
+      (kind === "tv" ? "" : "Runtime applies to films. ") + "Streaming data uses " + regionCode() + ".";
   };
   const read = () => ({
     kind,...Object.fromEntries(fields.map(k=>[k,k==="score"?selectedScore(scoreInput.value):$("#pick-"+k).value.trim()])),
@@ -118,8 +123,7 @@ function tonight({ choices: restoredChoices } = {}) {
     result.replaceChildren();
     button.disabled = false;
     button.textContent = "Find five picks";
-    $("#pick-hint").textContent = previous.tag ? "Tags apply to saved watchlist titles only." :
-      previous.time && kind === "both" ? "A film runtime limit selects films only." : "Runtime applies to films. Streaming data uses " + regionCode() + ".";
+    updateHint();
   }
   controls.querySelectorAll("[data-pick-kind]").forEach(b=>b.onclick=()=>{kind=b.dataset.pickKind;updateKind();changed();});
   controls.addEventListener("change", event => {
@@ -183,7 +187,7 @@ function tonight({ choices: restoredChoices } = {}) {
     pickers[id]=bindPicker(input,{initial:previous[id+"Choice"],local,remote:connected?find:null,label:top.length?"Based on your watched titles":"Popular people",onChange:changed});
     if(!previous[id+"Choice"]&&previous[id])input.value=previous[id];
   }
-  updateKind();updateScore();
+  updateKind();updateScore();updateHint();
   scoreInput.addEventListener("input",()=>{updateScore();changed();});
   $("#pick-clear").onclick = () => {
     fields.forEach(k=>{const n=$("#pick-"+k);if(n.tagName==="SELECT")n.selectedIndex=0;else n.value="0";});
