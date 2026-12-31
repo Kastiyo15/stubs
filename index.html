@@ -19,7 +19,7 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- npm run build updates the versions of both generated files. -->
-    <link rel="stylesheet" href="generated/app.css?v=ed7e44ec2fff8e01" />
+    <link rel="stylesheet" href="generated/app.css?v=aa8533e4366d2fc1" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
   </head>
@@ -367,12 +367,11 @@
         <section id="home" hidden></section>
         <section id="lists" hidden>
           <div id="lists-overview">
-          <nav class="list-tabs seg" aria-label="List type">
-            <button type="button" data-list-tab="all" aria-pressed="true">All lists</button>
-            <button type="button" data-list-tab="custom" aria-pressed="false">Custom</button>
-            <button type="button" data-list-tab="smart" aria-pressed="false">Smart</button>
-            <button type="button" data-list-tab="collections" aria-pressed="false">Collections</button>
+          <div class="lists-top"><nav class="list-tabs seg" aria-label="List type">
+            <button type="button" data-list-tab="all" aria-pressed="true">All</button>
+            <button type="button" data-list-tab="lists" aria-pressed="false">Your lists</button>
             <button type="button" data-list-tab="franchises" aria-pressed="false">Franchises</button>
+            <button type="button" data-list-tab="collections" aria-pressed="false">Collections</button>
           </nav>
           <div class="ltools tb" id="ltools">
             <label class="search"
@@ -407,8 +406,8 @@
               <option value="4">Up to 4</option>
               <option value="5">Up to 5</option>
               <option value="6">Up to 6</option>
-            </select></label></div></details>
-          </div>
+            </select></label><button type="button" class="btn sm" data-act="quick-show" id="quick-show" hidden>Show quick lists</button></div></details>
+          </div></div>
           <div id="franchise-filters" class="franchise-overview-filters tb-chips" role="group" aria-label="Franchise status" hidden>
             <button type="button" class="chip" data-franchise-filter="all" aria-pressed="true">All</button>
             <button type="button" class="chip" data-franchise-filter="in-progress" aria-pressed="false">In progress</button>
@@ -416,13 +415,22 @@
             <button type="button" class="chip" data-franchise-filter="not-started" aria-pressed="false">Not started</button>
           </div>
           <p id="franchise-results" class="franchise-results tb-meta" role="status" hidden></p>
-          <section id="smart" aria-labelledby="smart-heading">
-            <h2 id="smart-heading" class="list-heading">Smart Lists</h2>
-            <div id="smart-grid" class="grid"></div>
+          <section id="continue" class="list-part" aria-labelledby="continue-heading" hidden>
+            <div class="list-head"><h2 id="continue-heading">Continue</h2><small>Franchises you’ve started</small><button type="button" class="part-link" data-franchises-view="all">All franchises</button></div>
+            <div id="continue-grid"></div>
           </section>
-          <section id="custom-lists" aria-labelledby="custom-heading">
-            <h2 id="custom-heading" class="list-heading">Custom lists</h2>
+          <section id="your-lists" class="list-part" aria-labelledby="your-lists-heading">
+            <div class="list-head"><h2 id="your-lists-heading">Your lists</h2><small id="your-lists-count"></small>
+              <div class="list-kinds" role="group" aria-label="Kind of list">
+                <button type="button" class="chip" data-list-kind="all" aria-pressed="true">All</button>
+                <button type="button" class="chip" data-list-kind="smart" aria-pressed="false">Smart</button>
+                <button type="button" class="chip" data-list-kind="custom" aria-pressed="false">Custom</button>
+              </div></div>
             <div id="llist" class="grid"></div>
+          </section>
+          <section id="quick-lists" class="list-part" aria-labelledby="quick-heading" hidden>
+            <div class="list-head"><h2 id="quick-heading">Quick lists</h2><small>Add one and it keeps itself up to date</small><button type="button" class="part-link" data-act="quick-hide" aria-label="Hide quick lists">Hide</button></div>
+            <div id="quick-grid"></div>
           </section>
           <section id="franchises" aria-labelledby="franchise-heading" hidden>
             <h2 id="franchise-heading" class="list-heading">Franchises</h2>
@@ -575,6 +583,6 @@
     ><datalist id="dl-directors"></datalist><datalist id="dl-countries"></datalist
     ><datalist id="dl-languages"></datalist>
 
-    <script src="generated/app.js?v=cef89a07c5e73933"></script>
+    <script src="generated/app.js?v=4f0aa8ce66e5c873"></script>
   </body>
 </html>

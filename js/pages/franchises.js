@@ -31,7 +31,7 @@ function franchiseCard({l, progress:p}) {
     '<span class="franchise-card-count">' + (l.catalogue ? [p.titles.filter(e=>e.kind==="film").length + " films", ...(p.titles.some(e=>e.kind==="tv") ? [p.titles.filter(e=>e.kind==="tv").length + " TV"] : [])].join(" · ") : p.titles.length + (p.titles.length === 1 ? " title" : " titles")) + (p.upcoming ? " · " + p.upcoming + " upcoming" : "") +
     (p.total ? '<b>' + p.percent + '%</b>' : '') + '</span>' +
     (p.next ? '<span class="franchise-card-next" title="' + esc("Up next in "+watchOrderDescription[p.orderMode]+": "+p.next.title) + '">Up next: ' + esc(p.next.title) + '</span>' : "") +
-    '</span></button>' + (l.catalogue ? '<button type="button" class="btn sm franchise-follow" data-franchise-follow="' + esc(l.id) + '" aria-pressed="' + !!l.followed + '" aria-label="' + esc((l.followed ? "Unfollow " : "Follow ") + l.name) + '">' + (l.followed ? '✓ Following' : '+ Follow') + '</button>' : smartQaBtn(l)) + '</article>';
+    '</span></button>' + (l.catalogue ? '' : smartQaBtn(l)) + '</article>';
 }
 export function franchiseShelf(rows, { dedicated = false, browseRows = [] } = {}) {
   const grid = $("#franchise-grid"), controls = $("#franchise-filters"), browse = $("#franchise-catalogue");
@@ -43,7 +43,7 @@ export function franchiseShelf(rows, { dedicated = false, browseRows = [] } = {}
   const searching = !!ui.lq.trim() || ui.franchiseFilter !== "all";
   const create = '<button type="button" class="smart-create" data-act="franchise-add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><strong>Create custom franchise</strong></button>';
   grid.innerHTML = rows.length ? rows.map(franchiseCard).join("") + (dedicated && !searching ? create : "")
-    : dedicated && !searching ? '<div class="smart-empty"><div><strong>No franchises tracked yet</strong><p>Follow a franchise below, or log or watchlist one of its titles.</p></div><button type="button" class="btn" data-act="franchise-add">Create custom franchise</button></div>'
+    : dedicated && !searching ? '<div class="smart-empty"><div><strong>No franchises tracked yet</strong><p>Open a franchise below to follow it, or log or watchlist one of its titles.</p></div><button type="button" class="btn" data-act="franchise-add">Create custom franchise</button></div>'
     : '<div class="smart-empty"><div><strong>No matching tracked franchises</strong><p>' + (browseRows.length ? 'Matching catalogue franchises are shown below.' : 'Try another filter or search.') + '</p></div>' +
       (!browseRows.length ? '<button type="button" class="btn" data-act="franchise-clear">Clear filters</button>' : '') + '</div>';
   browse.hidden = !dedicated || !browseRows.length;

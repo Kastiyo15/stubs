@@ -212,7 +212,7 @@ function ruleIcon(r) {
 }
 
 // Cover selection is unique even if an artwork path is shared.
-function listArtwork(rows) {
+function listArtwork(rows, most = 3) {
   const key = keyer(rows), seen = new Set(), paths = new Set(), covers = [];
   for (const e of rows) {
     const path = e.po || e.bd;
@@ -220,11 +220,17 @@ function listArtwork(rows) {
     seen.add(key(e));
     paths.add(path);
     covers.push(e);
-    if (covers.length === 3) break;
+    if (covers.length === most) break;
   }
   if (covers.length === 1 && covers[0].bd)
     return [{ path: covers[0].bd, backdrop: true }];
   return covers.map((e) => ({ path: e.po || e.bd, backdrop: !e.po }));
+}
+
+// How much of a list has been watched, and what its rated titles average.
+function listFacts(rows) {
+  const seen = rows.filter((e) => e.seen), rated = seen.filter((e) => e.rating > 0);
+  return { size: rows.length, watched: seen.length, average: rated.length ? rated.reduce((sum, e) => sum + e.rating, 0) / rated.length : null };
 }
 
 function matchesSearch(l, rows, query) {
@@ -256,4 +262,4 @@ function copyName(name, lists) {
   return candidate;
 }
 
-export { matchingRows, smartIndex, smartTitles, customTitles, filterSmartTitles, ruleParts, ruleSummary, ruleIcon, listArtwork, matchesSearch, compareLists, copyName };
+export { matchingRows, smartIndex, smartTitles, customTitles, filterSmartTitles, ruleParts, ruleSummary, ruleIcon, listArtwork, listFacts, matchesSearch, compareLists, copyName };

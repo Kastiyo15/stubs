@@ -1,0 +1,89 @@
+/* Lists page: franchises to continue, your lists, and quick lists */
+.lists-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
+#lists .lists-top > * { margin: 0; }
+.lists-top .ltools { flex: 1 1 460px; min-width: 0; }
+.list-part { margin-bottom: 30px; }
+.list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; margin-bottom: 6px; }
+.list-head h2 { margin: 0; font: var(--section-head); }
+.list-head > small { color: var(--mute); font-size: 14px; }
+.list-head > :last-child:not(small) { margin-left: auto; }
+.list-kinds { display: flex; gap: 6px; }
+.list-kinds .chip { min-height: 36px; padding-inline: 14px; }
+#continue-grid, #llist, #quick-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(330px, var(--diary-width, 330px))), 1fr)); gap: 14px; }
+
+.continue-card { position: relative; min-width: 0; }
+.continue-card .cmain { position: relative; display: block; width: 100%; height: 168px; overflow: hidden; }
+.continue-art { position: absolute; inset: 0 0 0 32%; background: linear-gradient(140deg, var(--surf), var(--surf-2)); }
+.continue-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.continue-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--surf) 6%, transparent 64%), linear-gradient(90deg, var(--surf) 2%, #1e1535b8 38%, #1e153533); }
+.continue-words { position: relative; display: flex; flex-direction: column; height: 100%; padding: 16px; }
+.continue-words > .title { max-width: 66%; font: var(--panel-head); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.continue-next { margin-top: auto; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.continue-next small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+.continue-progress { display: flex; align-items: center; gap: 12px; margin-top: 8px; font: 600 13px/1.4 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.continue-progress .collection-progress { flex: 1; min-width: 0; background: #55487f; }
+.continue-progress .collection-progress::-webkit-progress-bar { background: #55487f; }
+
+:is(.list-card, .continue-card).card { border: 1px solid var(--line); background: var(--surf); }
+.list-card { position: relative; min-width: 0; }
+.list-card .list-art { position: relative; display: block; width: 100%; height: 236px; aspect-ratio: auto; overflow: hidden; isolation: isolate; background: var(--bg); }
+.list-card .list-art::after { content: none; }
+.fan-glow { position: absolute; inset: -30% -10%; opacity: .55; filter: blur(26px); pointer-events: none; }
+.fan-glow img { width: 100%; height: 100%; object-fit: cover; }
+.fan { position: absolute; inset: 0; }
+.fan-card { position: absolute; top: 50%; left: var(--x, 50%); z-index: var(--z, 3); height: calc(208px * var(--s, 1)); aspect-ratio: 2/3; overflow: hidden; border-radius: var(--r-md); background: var(--no-poster); box-shadow: 0 6px 18px #0e0719b3; transform: translate(-50%, -50%); }
+.fan-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fan-card::after { content: ""; position: absolute; inset: 0; background: rgba(14, 7, 25, var(--dim, 0)); }
+.fan-card:nth-child(2) { --x: 27.5%; --s: .86; --z: 2; --dim: .2; }
+.fan-card:nth-child(3) { --x: 72.5%; --s: .86; --z: 2; --dim: .2; }
+.fan-card:nth-child(4) { --x: 9%; --s: .72; --z: 1; --dim: .42; }
+.fan-card:nth-child(5) { --x: 91%; --s: .72; --z: 1; --dim: .42; }
+.fan-2 .fan-card { --s: .92; --dim: 0; }
+.fan-2 .fan-card:nth-child(1) { --x: 32%; }
+.fan-2 .fan-card:nth-child(2) { --x: 68%; }
+.fan-wide .fan-card { inset: 0; height: auto; aspect-ratio: auto; border-radius: 0; box-shadow: none; transform: none; }
+img.broken:is(.fan-card img, .fan-glow img, .continue-art img, .quick-art img) { opacity: 0; }
+.list-card .smart-pin { z-index: 4; }
+.list-words { display: block; width: 100%; min-width: 0; padding: 14px 16px 16px; }
+.list-name { display: flex; align-items: center; gap: 10px; }
+.list-name .title { flex: 1; min-width: 0; overflow: hidden; font-size: 16px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.list-kind { display: inline-flex; flex: none; align-items: center; gap: 5px; color: var(--film); font-size: 13px; font-weight: 600; }
+.list-kind.smart { color: var(--tv); }
+.list-kind .i { width: 14px; height: 14px; }
+.list-about { display: block; margin-top: 3px; overflow: hidden; color: var(--mute); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.list-facts { display: flex; gap: 16px; margin-top: 10px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.list-facts > span:nth-child(2) { color: var(--link); }
+.list-facts .collection-rating { margin-left: auto; }
+:is(.list-card, .continue-card) .smart-menu { z-index: 5; top: 8px; right: 8px; opacity: 1; transform: none; }
+#llist .smart-create { min-height: 236px; }
+
+.quick-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 12px 12px 14px; border: 1px dashed var(--line-hi); border-radius: var(--r-lg); background: #160d29; }
+.quick-art { display: flex; flex: none; }
+.quick-art img { width: 38px; height: 57px; object-fit: cover; border-radius: var(--r-sm); box-shadow: 0 0 0 2px #160d29; }
+.quick-art img + img { margin-left: -20px; }
+.quick-words { flex: 1; min-width: 0; }
+.quick-words b, .quick-words small { display: block; }
+.quick-words b { font-size: 15px; font-weight: 600; }
+.quick-words small { margin-top: 2px; color: var(--mute); font-size: 13px; }
+.quick-card .btn { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; }
+.quick-card .btn .i { width: 16px; height: 16px; }
+
+@media (hover: hover) {
+  html[data-motion="full"] .fan-card { transition: left var(--card-time) var(--ease-out); }
+  html[data-motion="full"] .list-card:hover :is(.fan-3, .fan-5) .fan-card:nth-child(2) { left: 24%; }
+  html[data-motion="full"] .list-card:hover :is(.fan-3, .fan-5) .fan-card:nth-child(3) { left: 76%; }
+}
+@container (max-width: 640px) {
+  .lists-top { margin-bottom: 14px; }
+  .lists-top > .seg, .lists-top .ltools { flex: 1 1 100%; }
+  .list-part { margin-bottom: 20px; }
+  #continue-grid, #quick-grid { grid-auto-flow: column; grid-auto-columns: min(316px, 88%); grid-template-columns: none; gap: 12px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
+  #continue-grid > *, #quick-grid > * { scroll-snap-align: start; }
+  :is(#continue-grid, #quick-grid):has(> :only-child) { grid-auto-columns: 100%; }
+  #llist { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .list-card .list-art { height: 206px; }
+  .fan-card { height: calc(178px * var(--s, 1)); }
+  .list-head > small { font-size: 13px; }
+  :is(#continue, #quick-lists) .list-head > small { display: none; }
+  .list-kinds .chip { padding-inline: 12px; }
+}

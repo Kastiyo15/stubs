@@ -1,7 +1,6 @@
 import { opts, popup, tool } from "../components/dialog.js";
-import { smartQaBtn } from "../components/quick-actions.js";
 import { IMG } from "../core/constants.js";
-import { smartIndex, smartTitles, ruleSummary, ruleIcon, listArtwork } from "../core/smart-list-model.js";
+import { smartIndex, smartTitles } from "../core/smart-list-model.js";
 import { smartTemplates, ruleFields, activeRules, availableFields, completeRule, buildRule } from "../core/smart-rule-builder.js";
 import { animate } from "../core/motion.js";
 import { revealListType } from "../pages/lists.js";
@@ -23,63 +22,12 @@ function smartRows(rule, index = smartIndex(libraryRows())) {
 }
 
 const icons = {
-  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
   film: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="m3 7 16-4 1 4M3 11h18M8 6l4 5M15 4l4 5"/>',
   tv: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 22h8M8 2l4 4 4-4"/>',
-  tag: '<path d="M3 4h8l10 10-7 7L3 11z"/><circle cx="7.5" cy="8.5" r="1"/>',
-  bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
   filter: '<path d="M4 5h16l-6.5 7.5v6l-3 1.5v-7.5z"/>',
-  pin: '<path d="m9 3 9 9-3 1-2 5-3-3-6 6 6-6-3-3 5-2z"/>',
-  list: '<path d="M7 6h13M7 12h13M7 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
 };
 const icon = (name, cls = "") => '<svg class="i ' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + icons[name] + '</svg>';
-
-function collectionCard(l, rows) {
-  const custom = !l.rule, covers = listArtwork(rows);
-  const summary = custom ? l.desc || (l.ranked ? "Ranked list" : "Handpicked titles") : ruleSummary(l.rule);
-  const kind = custom ? "list" : ruleIcon(l.rule);
-  const artwork = covers.map((a) =>
-    '<span class="smart-cover' + (a.backdrop ? " backdrop" : "") + '"><img alt="" loading="lazy" decoding="async" src="' +
-    IMG + (a.backdrop ? "w780" : "w342") + esc(a.path) + '"></span>'
-  ).join("");
-  return '<article class="card smart-card"><button type="button" class="cmain" data-' + (custom ? "lid" : "smart") + '="' + esc(l.id) + '">' +
-    '<span class="cimg smart-art' + (covers.length === 1 && !covers[0].backdrop ? " single-poster" : "") + '">' +
-    '<span class="smart-art-fallback" aria-hidden="true">' + icon(kind) + '</span>' + artwork +
-    (l.pinned ? '<span class="smart-pin" title="Pinned" aria-label="Pinned">' + icon("pin") + '</span>' : "") + '</span>' +
-    '<span class="smart-body"><span class="smart-title">' + icon(kind, "smart-icon " + kind) + '<span class="title">' +
-    esc(l.name) + '</span></span><span class="smart-rules" title="' + esc(summary) + '">' + esc(summary) +
-    '</span><span class="smart-count">' + rows.length + (rows.length === 1 ? " title" : " titles") +
-    '</span></span></button>' + smartQaBtn(l) + '</article>';
-}
-
-function smartShelf(rows, createTile = false) {
-  const grid = $("#smart-grid");
-  if (!rows.length) {
-    grid.innerHTML = '<div class="smart-empty">' + icon("filter") +
-      '<div><strong>No Smart Lists yet</strong><p>Save a set of rules to create a list that updates as you watch.</p></div>' +
-      '<button type="button" class="btn" data-act="smart-add">Create Smart List</button></div>';
-    return;
-  }
-  grid.innerHTML = rows.map(({ l, matches }) => collectionCard(l, matches)).join("") +
-    (createTile ? '<button type="button" class="smart-create" data-act="smart-add">' +
-      icon("plus") + '<strong>Create Smart List</strong></button>' : "");
-}
-
-function customShelf(rows, createTile = false) {
-  const grid = $("#llist");
-  if (!rows.length) {
-    grid.innerHTML = '<div class="smart-empty">' + icon("list") +
-      '<div><strong>No custom lists yet</strong><p>Handpick titles and track how many you’ve logged.</p></div>' +
-      '<button type="button" class="btn" data-act="new-list">Create a list</button></div>';
-    return;
-  }
-  grid.innerHTML = rows.map(({ l, matches }) => collectionCard(l, matches)).join("") +
-    (createTile ? '<button type="button" class="smart-create" data-act="new-list">' +
-      icon("plus") + '<strong>Create Custom List</strong></button>' : "");
-}
 
 function smartEdit(l) {
   const data = raw(), saved = l?.rule || {}, fields = ruleFields(data, saved);
@@ -266,4 +214,4 @@ function smartEdit(l) {
     };
 }
 
-export { smartEdit, smartLists, smartRows, smartShelf, customShelf };
+export { smartEdit, smartLists, smartRows };

@@ -8,6 +8,7 @@ const ui = {
   fav: false,
   lq: "",
   ltab: "all",
+  lkind: "all",
   lsort: "recent",
   franchiseFilter: "all",
   franchiseSort: "priority",

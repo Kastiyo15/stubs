@@ -72,10 +72,11 @@ function openCollectionDetail(id, custom = false, franchise = false) {
     overviewScroll: pageScrollY(),
     results: [],
   };
-  const tab = franchise ? "franchises" : custom ? "custom" : "smart";
+  const tab = franchise ? "franchises" : "lists";
   if (ui.view !== "lists" || (ui.ltab !== "all" && ui.ltab !== tab) || list.catalogue && !list.tracked && ui.ltab === "all") {
     ui.view = "lists";
     ui.ltab = tab;
+    ui.lkind = "all";
     ui.lq = "";
     $("#lsq").value = "";
   }

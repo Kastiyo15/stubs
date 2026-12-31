@@ -5,7 +5,7 @@ import { skipWelcome } from "../features/welcome.js";
 import { watchedNav } from "../pages/watched.js";
 import { repairImported, reviewUnlinked } from "../features/import-repair.js";
 import { handleFranchiseIntegration } from "../features/franchise-integrations.js";
-import { newFranchise, toggleFranchiseFollow } from "../pages/franchises.js";
+import { newFranchise } from "../pages/franchises.js";
 import { handleCollectionIntegration } from "../features/collection-integrations.js";
 import { handleCollectionPanel } from "../features/collection-panel.js";
 import { handleCollectionOverview, renderCollectionOverview } from "../pages/collections.js";
@@ -55,7 +55,7 @@ import { handleCalendar } from "../pages/calendar.js";
 import { renderDiary } from "../pages/diary.js";
 import { customHome, homeNames } from "../pages/home.js";
 import { handleSmartDetail } from "../pages/smart-list-detail.js";
-import { createList, renderLists, selectListTab } from "../pages/lists.js";
+import { addQuickList, createList, renderLists, selectListKind, selectListTab, showQuickLists } from "../pages/lists.js";
 import { openSettings, saveSettings, selectSettingsTab } from "../pages/settings.js";
 import { openTimeline } from "../features/recent-activity.js";
 import { openQuickLog } from "../features/quick-log.js";
@@ -142,14 +142,13 @@ function initClicks() {
     if (handleCollectionOverview(t, a) !== false) return;
     if (a === "collections-log") return openSheet();
     if (a === "franchise-add") return newFranchise();
-    if (t.dataset.franchiseFollow) {
-      const id = t.dataset.franchiseFollow;
-      if (toggleFranchiseFollow(id)) { renderLists(); document.querySelector('[data-franchise-follow="' + CSS.escape(id) + '"]')?.focus({preventScroll:true}); }
-      return;
-    }
     if (t.dataset.franchiseFilter) { ui.franchiseFilter = t.dataset.franchiseFilter; return renderLists(); }
     if (a === "franchise-clear") { ui.franchiseFilter = "all"; ui.lq = ""; $("#lsq").value = ""; return renderLists(); }
     if (t.dataset.listTab) return selectListTab(t.dataset.listTab);
+    if (t.dataset.listKind) return selectListKind(t.dataset.listKind);
+    if (t.dataset.quickList) return addQuickList(t.dataset.quickList);
+    if (a === "quick-hide" || a === "quick-show") return showQuickLists(a === "quick-show");
+    if (a === "list-create") return createList();
     if (a === "smart-add") return smartEdit();
     if (a === "lists-clear") {
       ui.lq = "";
