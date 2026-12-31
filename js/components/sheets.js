@@ -7,7 +7,6 @@ import { clearDraft } from "../features/drafts.js";
 import { captureCollectionPanel, openCollectionDetail } from "../features/collection-panel.js";
 import { openPerson } from "../features/people.js";
 import { readForm } from "../features/review-editor.js";
-import { relatedObserver } from "../features/similar-titles.js";
 import { openDetail } from "../features/title-details.js";
 
 const XSVG =
@@ -68,7 +67,6 @@ function showSheet(focusSel, keepScroll) {
 
 function closeSheet() {
   editor.rateDrag = false;
-  relatedObserver?.disconnect();
   if (editor.sheetKind === "entry") clearDraft();
   trail.length = 0;
   // iOS taps on action buttons don't always move focus out of the editor.

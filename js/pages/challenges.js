@@ -106,7 +106,7 @@ export async function showRace(id, name = "Challenge") {
         '<ol class="race-people">' + byScore(c.people).map(row).join("") + "</ol>" + (waiting.length ? '<p class="note">Invited: ' + esc(waiting.map((p) => p.name).join(", ")) + "</p>" : "")) +
       block("Your titles that count · " + n, '<p class="note">Only you see these. Friends just see the number.</p>' + (n ? posterRow(c.titles.slice(0, shown), true, watched, " wide") + (n > shown ? '<button type="button" class="btn sm profile-more" data-race="more">Show more</button>' : "") : '<p class="hint">Nothing yet.</p>') +
         '<details class="cloud-advanced"><summary>What counts</summary><p class="note">' + (c.media === "film" ? "A film counts" : c.media === "tv" ? "A show counts" : "A title counts") + " once, by the date you watched it" + (c.media === "film" ? "" : ", and shows count when they’re finished") +
-        ". Private viewings don’t count, or any from before the date you share from." + (c.genre ? " The genre is the one saved with your entry." : "") + "</p></details>") + "</div>";
+        ". Viewings hidden from friends don’t count, or any from before the date you share from." + (c.genre ? " The genre is the one saved with your entry." : "") + "</p></details>") + "</div>";
   };
   if (!(await read())) return;
   paint();

@@ -796,10 +796,25 @@
     padding-inline: 8px;
     white-space: nowrap;
   }
+  .actions.one-line .btn[data-act="d-like"],
   .actions.one-line .btn[data-act="d-fav"] {
     flex: none;
     width: 44px;
     padding: 0;
+  }
+  /* A show also has Episodes, so two buttons use their short names. */
+  .actions.one-line:has([data-act="eps"]) .bar-word {
+    display: none;
+  }
+  .actions.one-line:has([data-act="eps"]) {
+    gap: 6px;
+  }
+  .actions.one-line:has([data-act="eps"]) .btn {
+    padding-inline: 5px;
+  }
+  .actions.one-line:has([data-act="eps"]) .btn[data-act="d-list"] {
+    flex: none;
+    width: 40px;
   }
   @media (max-width: 380px) {
     .actions.one-line {
@@ -807,6 +822,13 @@
     }
     .actions.one-line .btn {
       padding-inline: 5px;
+    }
+    .actions.one-line:has([data-act="eps"]) .btn {
+      padding-inline: 3px;
+      font-size: 14px;
+    }
+    .actions.one-line:has([data-act="eps"]) .btn:is([data-act="d-list"], [data-act="d-fav"], [data-act="d-like"]) {
+      width: 38px;
     }
   }
   @media (max-width: 345px) {

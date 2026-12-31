@@ -55,7 +55,7 @@ function sharingHtml() {
     (lists.length ? '<details class="cloud-advanced" id="share-lists"><summary>Lists · ' + (shared ? shared + " shared" : "none shared") + '</summary><p class="hint">Sharing a list includes its name, description and titles. Smart Lists can’t be shared yet.</p>' +
       lists.map((l, i) => row(esc(l.name), n(l.items.length, "title", "titles"), (levelOf(profile.lists, l.id) === "me" ? "" : '<button type="button" class="btn sm" data-profile="link" data-list="' + esc(l.id) + '" aria-label="' + esc("Copy link: " + l.name) + '">Copy link</button>') +
         levels("share-list-" + i, levelOf(profile.lists, l.id), l.name).replace("<select ", '<select data-list="' + esc(l.id) + '" '))).join("") + "</details>" : "") +
-    '<p class="hint profile-never">Never shared: your email address, notes, guided reflections, tags, detailed scores and any viewing marked private.</p></section>';
+    '<p class="hint profile-never">Never shared: your email address, notes, guided reflections, tags, detailed scores and any viewing hidden from friends.</p></section>';
 }
 function html() {
   const s = cloudState();
@@ -236,7 +236,7 @@ function favouritesPanel() {
   const titles = pickable(raw()), known = new Map(titles.map((t) => [t.key, t]));
   let chosen = profile.favourites.map(favouriteKey).filter((k) => known.has(k));
   popup("Choose favourites", '<div id="pick-now"></div><input type="search" id="pick-find" placeholder="Search your watched titles" aria-label="Search your watched titles"><div id="pick-list" class="profile-picks"></div>' +
-    '<p class="note">Titles need a TMDB link to appear here. Private viewings are left out.</p><p class="note err" id="pick-note" role="alert"></p><div class="cloud-actions"><button type="button" class="btn pri" id="pick-save">Save favourites</button> <button type="button" class="btn" id="pick-cancel">Cancel</button></div>');
+    '<p class="note">Titles need a TMDB link to appear here. Viewings hidden from friends are left out.</p><p class="note err" id="pick-note" role="alert"></p><div class="cloud-actions"><button type="button" class="btn pri" id="pick-save">Save favourites</button> <button type="button" class="btn" id="pick-cancel">Cancel</button></div>');
   const at = (id) => tool.querySelector("#" + id), list = at("pick-list"), note = at("pick-note");
   const of = (kind) => chosen.filter((k) => known.get(k).kind === kind).length;
   const draw = () => {

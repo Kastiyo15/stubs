@@ -126,7 +126,6 @@ async function pickResult(i) {
     paintGenres();
     for (const k in TAGS) paintTags(k);
     paintSeasons();
-    $("#more").open = true;
     note.textContent = "Filled in from TMDB. Check the details before saving.";
   } catch (e) {
     if (editor.draft === d0 && seq === selectionSeq)

@@ -26,14 +26,20 @@
   height: 15px;
 }
 .tg[data-flag="fav"][aria-pressed="true"] .fi,
-.btn[data-act="d-fav"][aria-pressed="true"] .fi {
+:is(.btn[data-act="d-fav"], .btn[data-act="d-like"])[aria-pressed="true"] .fi {
   fill: currentColor;
 }
-.btn[data-act="d-fav"] {
+:is(.btn[data-act="d-fav"], .btn[data-act="d-like"]) {
   padding: 0 12px;
 }
-.btn[data-act="d-fav"][aria-pressed="true"] {
+:is(.btn[data-act="d-fav"], .btn[data-act="d-like"])[aria-pressed="true"] {
   color: var(--fav);
+}
+.btn[data-act="d-like"][aria-pressed="true"] {
+  color: var(--heart);
+}
+.tg .heart-icon {
+  margin-right: 6px;
 }
 .actions .lgrp {
   display: flex;

@@ -3,7 +3,12 @@ import { suggestionPreview } from "../core/suggestion-preview.js";
 import { handleSuggestionDetail, previewActions, recommendationMarkup, suggestionListItem, updateSuggestion } from "./suggestion-details.js";
 import { refreshTitleFranchises } from "./franchise-integrations.js";
 import { refreshTitleCollection } from "./collection-integrations.js";
-import { fillLocation, locationFromResult, locationText } from "../core/title-location.js";
+import { fillLocation, locationFromResult } from "../core/title-location.js";
+import { aboutMarkup, aboutNote, fold, foldBody, forgetFolds, keepFolds, setNote } from "../components/detail-folds.js";
+import { barMarks, markLabel, markPills } from "../components/viewing-marks.js";
+import { isPrivate } from "../core/profile.js";
+import { dimensions } from "../core/review-data.js";
+import { reviewActs } from "./review-talk.js";
 import { reviewActions } from "../components/finishing.js";
 import { accent } from "../components/review-motion.js";
 import { trail } from "../components/dialog.js";
@@ -27,9 +32,9 @@ import { seenCheck } from "../core/title-identity.js";
 import { handpickedLists } from "../core/lists.js";
 import { render } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
-import { STATUS, safeImg } from "../core/validation.js";
+import { STATUS } from "../core/validation.js";
 import { hideEpisodes, hideStories, synopsis } from "../core/spoilers.js";
-import { FAVI, isFav, setFav } from "./favourites.js";
+import { isFav, setFav } from "./favourites.js";
 import { addToList, newList } from "./list-editor.js";
 import { epProgress } from "./progress.js";
 import { openSheet } from "./review-editor.js";
@@ -110,36 +115,42 @@ function tvBlock(e) {
   return h;
 }
 
-function prow(label, vals, field) {
-  return vals && vals.length
-    ? '<div class="dr"><span>' +
-        label +
-        '</span><p class="plinks">' +
-        vals
-          .map(
-            (v) =>
-              '<button type="button" class="plink" data-fx="p:' +
-              field +
-              '" data-fv="' +
-              esc(v) +
-              '">' +
-              esc(v) +
-              "</button>",
-          )
-          .join("") +
-        "</p></div>"
-    : "";
-}
-
 function detailMeta(e) {
   return [e.kind === "tv" ? "TV" + (e.seasons ? " · " + e.seasons : e.ns ? " · " + e.ns + (e.ns === 1 ? " season" : " seasons") : "") : "Film",
     e.year || "", e.runtime ? e.runtime + " min" : ""].filter(Boolean).join(" · ");
 }
-function aboutMarkup(e) {
-  return (e.genres.length ? '<div class="tags" style="margin:0 0 6px">' +
-    e.genres.map(g => '<span class="tag">' + esc(g) + "</span>").join("") + "</div>" : "") +
-    prow(e.kind === "tv" ? "Created by" : "Directed by", e.directors, "directors") +
-    prow("Cast", e.cast.slice(0, 8), "cast");
+// photos: the cast from TMDB, once it has loaded.
+function paintAbout(e, box, photos) {
+  const html = aboutMarkup(e, photos);
+  foldBody(box).innerHTML = html;
+  setNote(box, aboutNote(e));
+  box.hidden = !html;
+}
+// Like and favourite change in place, so nothing else on the panel moves.
+function paintMarks(e, act, on) {
+  const button = $('#sheet [data-act="' + act + '"]');
+  button.setAttribute("aria-pressed", String(on));
+  button.setAttribute("aria-label", markLabel(act, on));
+  button.title = markLabel(act, on);
+  $("#detail-pills").innerHTML = pillsMarkup(e);
+  accent(button, on);
+}
+const pillsMarkup = (e, preview = false) => [
+  e.wl ? "On your watchlist" : "",
+  ...(e.wl ? [] : markPills(e, !preview && isFav(e))),
+  ...contextText(e),
+  e.wl && e.prio ? PRIORITIES[e.prio] + " priority" : "",
+  e.wl && e.upnext ? "Up next" : "",
+].filter(Boolean).map((x) => "<span>" + esc(x) + "</span>").join("");
+
+function historyMarkup(e, hist) {
+  return hist.map((x) =>
+    '<button type="button" class="hrow" data-act="d-hist" data-id="' + esc(x.id) + '"><b>' + esc(fmtDate(x.watched) || "Undated") + "</b>" +
+    (x.rating ? '<span class="stars">' + stars(x.rating) + "</span>" : "") +
+    (x.rewatch ? "<span>↻</span>" : "") +
+    (x.id === e.id ? "<small>shown above</small>" : "") +
+    (x.review ? "<small>" + esc(x.review.slice(0, 90)) + (x.review.length > 90 ? "…" : "") + "</small>" : "") + "</button>").join("") +
+    (hist.length > 1 ? '<button type="button" class="btn sm" id="compare-views">Compare viewings</button>' : "");
 }
 
 function openDetail(id, opts) {
@@ -158,6 +169,7 @@ function openDetail(id, opts) {
   if (!editor.sheetKind) {
     editor.lastFocus = opts.source?.isConnected ? opts.source : document.activeElement;
     trail.length = 0;
+    forgetFolds();
   }
   editor.detail = e;
   editor.suggestion = ctx;
@@ -166,20 +178,8 @@ function openDetail(id, opts) {
     img = p ? " style=\"--img:url('" + IMG + (e.bd ? "w780" : "w500") + p + "')\"" : "";
   const domains = libraryDomains(), kf = domains.key,
     hist = preview || e.wl ? [] : (domains.history.get(kf(e))?.viewings || []);
-  const fv = !preview && !e.wl && isFav(e),
-    pills = [
-      e.wl ? "On your watchlist" : "",
-      e.liked ? "♥ Liked viewing" : "",
-      fv ? "♛ Favourite title" : "",
-      e.rewatch ? "↻ Rewatch" : "",
-      e.priv ? "Private viewing" : "",
-      ...contextText(e),
-      e.wl && e.prio ? PRIORITIES[e.prio] + " priority" : "",
-      e.wl && e.upnext ? "Up next" : "",
-    ].filter(Boolean);
   const text = e.wl ? e.note : e.review,
-    id2 = esc(e.id),
-    loc = locationText(e);
+    id2 = esc(e.id);
   const sec = (label, body) =>
     body
       ? '<section class="dsec">' +
@@ -187,6 +187,7 @@ function openDetail(id, opts) {
         body +
         "</section>"
       : "";
+  const scores = !preview && !e.wl ? scoreBreakdown(e) : "";
   const refl =
     !e.wl && Object.keys(e.gp).length
       ? PROMPTS.filter((q) => e.gp[q[0]])
@@ -198,8 +199,7 @@ function openDetail(id, opts) {
               esc(e.gp[q[0]]) +
               "</p>",
           )
-          .join("")
-      : "";
+      : [];
   let h =
     '<h2 class="dh"><span id="sh-title" class="sr">Details</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
     '<div class="hero tall' +
@@ -213,7 +213,6 @@ function openDetail(id, opts) {
     '</small><span class="public-score" role="status">' +
     (preview && Number(ctx.candidate.va) > 0 ? "TMDB <strong>" + Number(ctx.candidate.va).toFixed(1) + "/10</strong>" : e.tmdb && canLookUp() ? "TMDB …" : "TMDB · Unavailable") +
     "</span></div></div></div></div>" +
-    '<p id="detail-location" class="dmeta"' + (loc ? "" : " hidden") + ">" + esc(loc) + "</p>" +
     (preview || e.wl
       ? ""
       : '<div class="drate">' +
@@ -226,76 +225,37 @@ function openDetail(id, opts) {
           : '<span class="dmeta">Not rated</span>') +
         (e.watched ? '<span class="dmeta">' + esc(fmtDate(e.watched)) + "</span>" : '<span class="dmeta">Watched · No log date</span>') +
         "</div>") +
-    (pills.length
-      ? '<div class="pills">' + pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>"
-      : "") +
+    '<div class="pills" id="detail-pills">' + pillsMarkup(e, preview) + "</div>" +
     (e.kind === "film" && e.tmdb ? '<div class="detail-collection" id="detail-collection" hidden></div>' : "") +
     '<div id="detail-franchises" class="franchise-member-links" hidden></div>' +
     sec("", e.tags.length ? '<div class="frow">' + tagPills(e) + "</div>" : "") +
-    sec("Detailed ratings", !preview && !e.wl ? scoreBreakdown(e) : "") +
     sec("", preview ? "" : tvBlock(e)) +
     sec(
       e.wl ? "Your note" : "Your review",
-      text ? '<p class="drev" id="entry-review">' + esc(text) + "</p>" : "",
+      text ? '<p class="drev" id="entry-review">' + esc(text) + "</p>" + (e.wl || preview || isPrivate(e) ? "" : reviewActs(null, e.id)) : "",
     ) +
     sec(
       "Watchlist note",
       !e.wl && e.note ? '<p class="drev" id="entry-note">' + esc(e.note) + "</p>" : "",
     ) +
-    sec("Reflections", refl) +
-    '<section class="dsec" id="detail-friends" hidden></section>' +
-    (preview ? '<section class="dsec" id="detail-about"' + (aboutMarkup(e) ? "" : " hidden") + '>' + '<span class="lab">About</span><div>' + aboutMarkup(e) + "</div></section>" : sec("About", aboutMarkup(e))) +
     recommendationMarkup(ctx) +
+    '<div class="dfolds">' +
+    (scores ? fold("d-scores", "Detailed ratings", dimensions.filter((k) => e.scores[k]).map((k) => k + " " + e.scores[k]).join(", "), scores) : "") +
+    (refl.length ? fold("d-reflections", "Reflections", refl.length + (refl.length === 1 ? " answer" : " answers"), refl.join("")) : "") +
+    (hist.length > 1 || (!e.watched && hist.length) ? fold("d-history", "Viewing history", hist.length + (hist.length === 1 ? " viewing" : " viewings"), historyMarkup(e, hist)) : "") +
+    fold("detail-friends", "Friends", "", "", { hidden: true }) +
+    fold("detail-about", "About", aboutNote(e), aboutMarkup(e), { hidden: !aboutMarkup(e) }) +
     (e.tmdb && canLookUp()
-      ? '<section class="dsec" id="d-prov">' +
-        (preview || e.wl
-          ? ""
-          : '<button type="button" class="btn sm" data-act="d-prov">Where to watch</button>') +
-        "</section>"
-      : "");
-  if (hist.length > 1 || (!e.watched && hist.length)) {
-    if (hist.length > 1) h += '<button class="btn sm" id="compare-views">Compare viewings</button>';
-    h += sec(
-      "Viewing history (" + hist.length + ")",
-      hist
-        .map(
-          (x) =>
-            '<button type="button" class="hrow" data-act="d-hist" data-id="' +
-            esc(x.id) +
-            '"><b>' +
-            esc(fmtDate(x.watched) || "Undated") +
-            "</b>" +
-            (x.rating ? '<span class="stars">' + stars(x.rating) + "</span>" : "") +
-            (x.rewatch ? "<span>↻</span>" : "") +
-            (x.id === e.id ? "<small>shown above</small>" : "") +
-            (x.review
-              ? "<small>" +
-                esc(x.review.slice(0, 90)) +
-                (x.review.length > 90 ? "…" : "") +
-                "</small>"
-              : "") +
-            "</button>",
-        )
-        .join(""),
-    );
-  }
+      ? fold("d-prov", "Where to watch", "Checking…", "") + fold("d-similar", "Similar titles", "Matched by cast, series and theme", "")
+      : "") +
+    "</div>";
   h += preview ? previewActions() :
     '<div class="actions one-line"><div class="lgrp"><button class="btn" data-act="d-list" data-id="' +
     id2 +
-    '" type="button" aria-label="Add to list" title="Add to list">+ List</button>' +
+    '" type="button" aria-label="Add to list" title="Add to list"><span>+<span class="bar-word"> List</span></span></button>' +
     (e.wl
       ? ""
-      : '<button class="btn" data-act="d-fav" data-id="' +
-        id2 +
-        '" type="button" aria-pressed="' +
-        fv +
-        '" aria-label="' +
-        (fv ? "Remove from favourites" : "Add to favourites") +
-        '" title="' +
-        (fv ? "Remove from favourites" : "Add to favourites") +
-        '">' +
-        FAVI +
-        "</button>") +
+      : barMarks(e, isFav(e))) +
     '</div><div class="grp">' +
     (e.wl
       ? (ctx ? '<button class="btn" data-act="suggestion-watched" type="button">+ Watched</button>' : '') + '<button class="btn" data-act="d-edit" data-id="' +
@@ -308,12 +268,13 @@ function openDetail(id, opts) {
           : "") +
         '<button class="btn" data-act="d-again" data-id="' +
         id2 +
-        '" type="button">' + (e.watched ? "Rewatch" : "Log a viewing") + '</button><button class="btn pri" data-act="d-edit" data-id="' +
+        '" type="button">' + (e.watched ? "Rewatch" : '<span>Log<span class="bar-word"> a viewing</span></span>') + '</button><button class="btn pri" data-act="d-edit" data-id="' +
         id2 +
         '" type="button">Edit</button>') +
     "</div></div>";
   $("#sheet").innerHTML = h;
   showSheet(opts.refocus || null, re);
+  keepFolds(sBody(), e.tmdb ? e.kind + e.tmdb : e.id);
   if ($("#compare-views")) $("#compare-views").onclick = () => compareViews(hist);
   const hero = $("#sheet .hero");
   hero.classList.add("detail-cover");
@@ -332,18 +293,13 @@ function openDetail(id, opts) {
     );
   if (e.tmdb && canLookUp()) {
     hero.insertAdjacentHTML("afterend", '<div id="detail-extra"></div>');
-    $("#sheet .actions").before(
-      Object.assign(document.createElement("div"), { id: "detail-tail" }),
-    );
-    sBody().append($("#detail-tail"));
   }
   reviewActions($("#entry-review"), e.wl ? "note" : "review");
   reviewActions($("#entry-note"), "note");
   if (re) sBody().scrollTop = keep;
   if (opts.refocus) {
     const focus = $(opts.refocus);
-    if (focus?.dataset.act === "d-fav") accent(focus, fv);
-    else bump(focus);
+    bump(focus);
   }
   refreshTitleCollection();
   refreshTitleFranchises();
@@ -367,7 +323,7 @@ function trailerLink(d) {
 
 async function enhanceDetail(e) {
   const box = $("#detail-extra"),
-    tail = $("#detail-tail"),
+    about = $("#detail-about"),
     score = $("#sheet .public-score");
   const ctx = editor.suggestion, preview = !!ctx?.preview;
   const initialOverview = preview ? synopsis(ctx.candidate.ov, storyCovered(e)) : "";
@@ -387,17 +343,12 @@ async function enhanceDetail(e) {
       else if (e.po) hero.querySelector(".hero-t").insertAdjacentHTML("afterbegin", '<img class="detail-poster" alt="" src="' + IMG + "w185" + e.po + '">');
       hero.querySelector(".hero-t b").textContent = e.title;
       hero.querySelector(".hero-m").textContent = detailMeta(e);
-      const about = $("#detail-about");
-      about.querySelector("div").innerHTML = aboutMarkup(e);
-      about.hidden = !aboutMarkup(e);
     }
     refreshTitleCollection();
     refreshTitleFranchises();
     const locMeta = locationFromResult(d);
     const locEntry = { ...e };
     fillLocation(locEntry, locMeta);
-    const locLine = $("#detail-location");
-    if (locLine) { locLine.textContent = locationText(locEntry); locLine.hidden = !locLine.textContent; }
     if (!preview && live()) {
       const current = appState.store.entries.find((x) => x.id === e.id);
       if (current && Number(current.u || 0) === e.u) {
@@ -430,34 +381,12 @@ async function enhanceDetail(e) {
       0,
       12,
     );
-    if (cast.length) {
-      const section = document.createElement("section");
-      section.className = "dsec";
-      section.innerHTML =
-        '<span class="lab">Cast</span><div class="caststrip">' +
-        cast
-          .map(
-            (x) =>
-              '<button data-fx="p:cast" data-fv="' +
-              esc(x.name) +
-              '">' +
-              (safeImg(x.profile_path)
-                ? '<img alt="" loading="lazy" src="' + IMG + "w185" + x.profile_path + '">'
-                : '<span class="face">' + esc(x.name.slice(0, 1)) + "</span>") +
-              "<b>" +
-              esc(x.name) +
-              "</b><small>" +
-              esc(x.character || "") +
-              "</small></button>",
-          )
-          .join("") +
-        "</div>";
-      tail.before(section);
-    }
-    queueRelated(e, d, tail);
+    paintAbout(locEntry, about, cast);
+    queueRelated(e, d, $("#d-similar"));
     if (box.dataset.restore) sBody().scrollTop = +box.dataset.restore;
   } catch {
     if (!live()) return;
+    $("#d-similar").hidden = true;
     box.innerHTML =
       initialOverview + statNote("Title information unavailable.") +
       (preview ? "" : '<button class="btn sm" data-new="art">Change artwork</button>');
@@ -537,7 +466,16 @@ function handleDetails(t, a) {
     if (!setFav(e, on)) return;
     render();
     toast(on ? "Added to favourites." : "Removed from favourites.");
-    return openDetail(e.id, { refocus: '[data-act="d-fav"]' });
+    Object.assign(editor.detail, entryById(e.id));
+    return paintMarks(editor.detail, a, on);
+  }
+  if (a === "d-like") {
+    const e = entryById(t.dataset.id);
+    if (!e || e.wl || !saveEntry({ ...e, liked: !e.liked })) return;
+    render();
+    toast(e.liked ? "Removed the like." : "Marked as liked.");
+    Object.assign(editor.detail, entryById(e.id));
+    return paintMarks(editor.detail, a, !e.liked);
   }
   if (a === "d-edit") {
     return openEntryWithCollectionReturn(() => openSheet(t.dataset.id));

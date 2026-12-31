@@ -105,13 +105,13 @@ export function paint(canvas, facts, images, { square, posters, titles }) {
 
 export function openShareImage(of) {
   const facts = shareFacts(raw(), episodesOf, of), some = facts.best.length > 0;
-  if (!facts.count) return toast("Everything in " + facts.name + " is marked private.");
+  if (!facts.count) return toast("Everything in " + facts.name + " is hidden from friends.");
   const chip = (key, value, label) => '<button type="button" class="chip" data-img="' + key + '" data-v="' + value + '">' + label + "</button>";
   popup("Share image", '<div class="share-image"><div class="share-stage"><canvas id="share-canvas" role="img"></canvas></div><div>' +
     '<p class="lab" id="share-shape">Shape</p><div class="frow" role="group" aria-labelledby="share-shape">' + chip("square", "", "Portrait") + chip("square", "1", "Square") + "</div>" +
     (some ? '<p class="lab" id="share-show">Show</p><div class="frow" role="group" aria-labelledby="share-show">' + chip("posters", "*", "Posters") + chip("titles", "*", "Titles") + "</div>" : "") +
     '<div class="frow share-acts"><button type="button" class="btn pri" id="share-send" hidden>Share</button><button type="button" class="btn" id="share-save">Save image</button></div><p class="note" id="share-note" role="status"></p>' +
-    '<p class="note">Made on this device, and nothing is uploaded. It never includes reviews, who you were with, or viewings marked private' + (facts.hidden ? " (" + facts.hidden + " left out)" : "") + ".</p></div></div>");
+    '<p class="note">Made on this device, and nothing is uploaded. It never includes reviews, who you were with, or viewings hidden from friends' + (facts.hidden ? " (" + facts.hidden + " left out)" : "") + ".</p></div></div>");
   const canvas = $("#share-canvas"), note = $("#share-note"), send = $("#share-send"), save = $("#share-save");
   let file = null, turn = 0;
   const showing = (mine) => canvas.isConnected && tool.open && mine === turn;

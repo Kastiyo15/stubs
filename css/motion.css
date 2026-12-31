@@ -539,7 +539,7 @@ html[data-motion="full"]
 html[data-motion="full"] .disc-feature > img.art-ready {
   animation: art-reveal var(--handoff-time) ease-in-out;
 }
-html[data-motion="full"] :is(#d-prov > :not(.loading), .tile-score.score-ready) {
+html[data-motion="full"] :is(#d-prov .dfold-body > :not(.loading), .tile-score.score-ready) {
   animation: handoff-copy var(--page-time) var(--ease-out);
 }
 @keyframes art-shimmer {

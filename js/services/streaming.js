@@ -1,3 +1,4 @@
+import { foldBody, setNote, watchNote } from "../components/detail-folds.js";
 import { regionCode } from "../core/region.js";
 import { popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
@@ -39,12 +40,9 @@ function provHtml(d) {
     a.length ? '<div class="dr"><span>' + l + "</span><p>" + esc(a.join(", ")) + "</p></div>" : "";
   const body = row("Stream", d.flatrate) + row("Free", d.free) + row("Rent", d.rent) + row("Buy", d.buy);
   return (
-    '<span class="lab">Where to watch (' +
-    esc(d.rg) +
-    ")</span>" +
     (body ||
       '<p class="hint">No streaming, rental or purchase options listed for ' + esc(d.rg) + ".</p>") +
-    '<p class="hint">Data from JustWatch via TMDB.' +
+    '<p class="hint">For ' + esc(d.rg) + '. Data from JustWatch via TMDB.' +
     (d.link
       ? ' <a href="' + esc(d.link) + '" target="_blank" rel="noopener noreferrer">More options</a>'
       : "") +
@@ -55,17 +53,18 @@ function provHtml(d) {
 async function showProviders(e) {
   const box = $("#d-prov");
   if (!box) return;
-  box.innerHTML = '<span class="lab">Where to watch</span><p class="hint loading">Checking…</p>';
+  const body = foldBody(box), live = () => box.isConnected && editor.sheetKind === "detail" && editor.detail === e;
+  setNote(box, "Checking…");
+  body.innerHTML = '<p class="hint loading">Checking…</p>';
   try {
     const d = await loadProviders(e.kind, e.tmdb);
-    if (!box.isConnected || editor.sheetKind !== "detail" || editor.detail !== e) return;
-    box.innerHTML = provHtml(d);
+    if (!live()) return;
+    setNote(box, watchNote(d));
+    body.innerHTML = provHtml(d);
   } catch (err) {
-    if (box.isConnected && editor.sheetKind === "detail" && editor.detail === e)
-      box.innerHTML =
-        '<span class="lab">Where to watch</span><p class="hint err">' +
-        esc((err && err.message) || "Couldn’t load.") +
-        "</p>";
+    if (!live()) return;
+    setNote(box, "Couldn’t check");
+    body.innerHTML = '<p class="hint err">' + esc((err && err.message) || "Couldn’t load.") + '</p><button type="button" class="btn sm" data-act="d-prov">Try again</button>';
   }
 }
 

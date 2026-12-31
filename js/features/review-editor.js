@@ -12,9 +12,10 @@ import { activeLibrary } from "../core/library-scope.js";
 import { seasonIds } from "../core/season-data.js";
 import { appState, editor } from "../core/state.js";
 import { STATUS, okDate } from "../core/validation.js";
-import { FAVI, isFav, setFav } from "./favourites.js";
+import { isFav, setFav } from "./favourites.js";
 import { autoFill } from "./metadata.js";
 import { fmtSeasons, parseSeasons } from "./progress.js";
+import { flagButtons, hideSwitch } from "../components/viewing-marks.js";
 import { contextFields, planFields, wireContext, wirePlan } from "../components/context-fields.js";
 import { contextOf, planOf } from "../core/viewing-context.js";
 import { reviewFields, wireTags } from "./review-fields.js";
@@ -173,17 +174,6 @@ function openSheet(id, opts) {
       .sort()
       .map((v) => '<option value="' + esc(v) + '">')
       .join("");
-  const hasMore =
-    !!(found || opts.fromWl) &&
-    !!(
-      editor.draft.genres.length ||
-      editor.draft.cast.length ||
-      editor.draft.directors.length ||
-      editor.draft.countries.length ||
-      editor.draft.languages.length ||
-      editor.draft.runtime ||
-      editor.draft.seasons
-    );
   const heading = wl
     ? found
       ? "Edit watchlist item"
@@ -230,14 +220,11 @@ function openSheet(id, opts) {
         '"></div></div><div class="f"><label for="f-log-mode">Save to</label><select id="f-log-mode"><option value="diary"' +
         (editor.draft.watched ? " selected" : "") + '>Diary + Watched</option><option value="watched"' +
         (!editor.draft.watched ? " selected" : "") + '>Watched only (no date)</option></select><p class="hint" id="f-log-hint"></p></div>' +
+        (activeLibrary || editor.draft.priv ? hideSwitch(!!editor.draft.priv) : "") +
         '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5">' +
         starRow +
         '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
-        '<div class="f"><div class="toggles"><button class="tg" data-flag="liked" type="button" aria-pressed="false"><span class="heart-icon" aria-hidden="true">♥</span> Like viewing</button><button class="tg" data-flag="rewatch" type="button" aria-pressed="false">↻ Rewatch</button><button class="tg" data-flag="fav" type="button" aria-pressed="false">' +
-        FAVI +
-        " Favourite title</button>" +
-        (activeLibrary || editor.draft.priv ? '<button class="tg" data-flag="priv" type="button" aria-pressed="false" title="Never shown on your profile, whatever its settings">Private viewing</button>' : "") +
-        "</div></div>" +
+        flagButtons() +
         '<div class="f" id="f-status-w"><span class="lab">Status</span><div class="toggles">' +
         Object.keys(STATUS)
           .map(
@@ -268,9 +255,7 @@ function openSheet(id, opts) {
         "</p></details>"
       : "") +
     gpHtml +
-    '<details class="more" id="more"' +
-    (hasMore ? " open" : "") +
-    "><summary>More details</summary>" +
+    '<details class="more" id="more"><summary>More details</summary>' +
     '<div class="f" id="f-seasons-w"><span class="lab">Seasons watched</span><div class="chips" id="s-chips"></div><p class="hint" id="season-note" hidden></p></div>' +
     '<div class="f" id="f-run-w"><label for="f-run">Runtime (minutes)</label><input type="number" id="f-run" inputmode="numeric" min="1" max="1000" value="' +
     (editor.draft.runtime || "") +
@@ -313,6 +298,8 @@ function openSheet(id, opts) {
     });
     update();
   }
+  const hide = $("#f-priv");
+  if (hide) hide.onchange = () => { editor.draft.priv = hide.checked; };
   paintKind();
   paintRate();
   paintGenres();

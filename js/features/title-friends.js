@@ -1,5 +1,6 @@
 // What friends thought of the title that is open. Their reviews stay covered
 // until you have seen it yourself.
+import { foldBody, friendsNote, setNote } from "../components/detail-folds.js";
 import { avatar, reviewText } from "../components/profile-view.js";
 import { stars } from "../components/ratings.js";
 import { $, esc } from "../core/dom.js";
@@ -29,14 +30,16 @@ function row(x, covered) {
 function paint(box, e, { rows, sent }) {
   const covered = !seenCheck(raw())(e), kind = (t) => (t.kind === "tv" ? "tv" : "film");
   // Shown once the account says friends can see the review.
-  const own = !sent ? "" : raw().filter((x) => !x.wl && x.tmdb === e.tmdb && kind(x) === kind(e) && x.review?.trim() && !isPrivate(x)).slice(0, 20)
+  // The review on show has its likes and comments right under it.
+  const own = !sent ? "" : raw().filter((x) => x.id !== e.id && !x.wl && x.tmdb === e.tmdb && kind(x) === kind(e) && x.review?.trim() && !isPrivate(x)).slice(0, 20)
     .map((x) => '<div class="own-review"><small class="dmeta">On your review' + (x.watched ? " · " + esc(fmtDate(x.watched)) : "") + "</small>" + reviewActs(null, x.id) + "</div>").join("");
-  const next = rows.length || sent ? '<span class="lab">Friends</span>' + (rows.length ? '<ul class="title-friends">' + rows.map((x) => row(x, covered)).join("") + "</ul>" : "") + own +
+  const next = rows.length || sent ? (rows.length ? '<ul class="title-friends">' + rows.map((x) => row(x, covered)).join("") + "</ul>" : "") + own +
     (sent ? '<div class="person-acts"><button type="button" class="btn sm" id="title-recommend">Recommend to a friend</button><button type="button" class="btn sm" id="title-group">Add to a shared watchlist</button></div>' : "") : "";
   // Compared with what was drawn, so an opened review stays open.
-  if (box.drawn !== next) box.innerHTML = box.drawn = next;
+  if (box.drawn !== next) foldBody(box).innerHTML = box.drawn = next;
+  setNote(box, friendsNote(rows));
   box.hidden = !next;
-  void showMarks(box);
+  void showMarks(sent ? box.closest(".sbody") : box);
 }
 // Quiet when it can't load: the title itself doesn't depend on it.
 export async function showTitleFriends(e) {

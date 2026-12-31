@@ -17,15 +17,15 @@ export function showPrivacy() {
     ]) +
     part("If you create a profile", [
       "Everyone signed in to Stubs can see your name, username, photo and bio. You choose who sees your favourites, activity, ratings, reviews, watchlist and each list.",
-      "Your email address, notes, guided reflections, tags, detailed scores and anything marked private are never shared.",
+      "Your email address, notes, guided reflections, tags, detailed scores and any viewing hidden from friends are never shared.",
       "Photos are made small on your device first, which also removes details such as where they were taken.",
       "Friends are people you have both agreed to. A request on its own shows nothing extra. If you block someone, neither of you can find or see the other.",
-      "Sharing your activity shows titles, dates, stars, which ones you liked or rewatched, and charts made from them: ratings, viewings a month and most watched genres. Private viewings are left out of all of it.",
+      "Sharing your activity shows titles, dates, stars, which ones you liked or rewatched, and charts made from them: ratings, viewings a month and most watched genres. Viewings hidden from friends are left out of all of it.",
       "Friends see what you share on the Friends page, on your profile, and beside a title they open that you have also logged. They can also compare their library with what you share, including titles and ratings you have in common.",
       "A link to your profile or a list only opens for people who are signed in and allowed to see it. Anyone else is told it isn’t available.",
       "Who your friends are, and who you have blocked, is stored with your account and isn’t shown to other people.",
       "A title you recommend is stored with your note until either of you leaves or you stop being friends. Your friend sees both, and you aren’t told whether they add or dismiss it.",
-      "Everyone in a challenge can see who is taking part and how many titles in each person’s diary count, but not which ones. This applies even if your profile shares nothing. Private viewings never count. Leaving stops it at once.",
+      "Everyone in a challenge can see who is taking part and how many titles in each person’s diary count, but not which ones. This applies even if your profile shares nothing. Viewings hidden from friends never count. Leaving stops it at once.",
       "Friends who can see a review can like it and comment. Everyone who can do that sees who liked it and what was said, with names and photos, even if they aren’t friends with each other. You can delete your own comments, and any comment on your reviews. Comments and likes go when you stop being friends with the review’s author, and when either of you removes your profile or account.",
       "Everyone on a shared watchlist can see its titles, who is on it and who added what. When you leave, your titles stay without your name. If the owner deletes the list, their profile or their account, it goes for everyone.",
       "Changes apply at once. Remove your profile at any time, and your library stays as it is.",

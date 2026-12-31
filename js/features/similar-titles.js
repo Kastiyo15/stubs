@@ -1,6 +1,7 @@
-import { sBody, saveTrail } from "../components/sheets.js";
+import { saveTrail } from "../components/sheets.js";
+import { foldBody, setNote } from "../components/detail-folds.js";
 import { IMG } from "../core/constants.js";
-import { $, esc } from "../core/dom.js";
+import { esc } from "../core/dom.js";
 import { raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
 import { editor } from "../core/state.js";
@@ -149,21 +150,23 @@ async function relatedTitles(e, d, live) {
   return rows;
 }
 
-async function paintRelated(e, d, tail) {
-  const live = () => tail.isConnected && editor.sheetKind === "detail" && editor.detail?.id === e.id;
+async function paintRelated(e, d, box) {
+  const live = () => box.isConnected && editor.sheetKind === "detail" && editor.detail?.id === e.id;
   if (!live()) return;
-  tail.innerHTML =
-    '<section class="dsec"><span class="lab">Similar titles</span><small class="hint loading">Checking cast and theme matches…</small></section>';
+  const body = foldBody(box);
+  if (!body.firstChild) body.innerHTML = '<small class="hint loading">Checking cast and theme matches…</small>';
   const allRows = await relatedTitles(e, d, live);
   if (!live()) return;
   const candidates = freshSuggestions(allRows.map(x => ({ ...fromResult(x, e.kind), reason: x.reason })), { allowLibrary: true });
   const similar = candidates.slice(0, 10);
   if (!similar.length) {
-    tail.replaceChildren();
+    setNote(box, "No close matches found");
+    body.innerHTML = '<p class="hint">Nothing shares enough of its cast, series or themes.</p>';
     return;
   }
-  tail.innerHTML =
-    '<section class="dsec"><span class="lab">Similar titles</span><div class="caststrip related">' +
+  setNote(box, similar.slice(0, 3).map((x) => x.title).join(", "));
+  body.innerHTML =
+    '<div class="caststrip related">' +
     similar
       .map(
         (x, i) =>
@@ -180,38 +183,29 @@ async function paintRelated(e, d, tail) {
           "</small></button>",
       )
       .join("") +
-    "</div></section>";
-  tail.onclick = (ev) => {
+    "</div>";
+  body.onclick = (ev) => {
     const b = ev.target.closest("[data-related]");
     if (!b) return;
     const x = similar[+b.dataset.related], known = libraryMatch(x, raw());
     if (known) { saveTrail(); return openDetail(known.id); }
-    suggestionInfo(x, { redraw: () => { render(); paintRelated(e, d, tail); } });
+    suggestionInfo(x, { redraw: () => { render(); paintRelated(e, d, box); } });
   };
 }
 
-let relatedObserver;
-
-function queueRelated(e, d, tail) {
-  relatedObserver?.disconnect();
-  const start = () => paintRelated(e, d, tail).catch(() => tail.replaceChildren());
-  if (!("IntersectionObserver" in window) || relatedCache.has(scorePath(e))) return start();
-  tail.style.minHeight = "1px";
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!tail.isConnected) {
-        observer.disconnect();
-        return;
-      }
-      if (entries.some((item) => item.isIntersecting)) {
-        observer.disconnect();
-        start();
-      }
-    },
-    { root: sBody(), rootMargin: "0px 0px 420px 0px" },
-  );
-  relatedObserver = observer;
-  observer.observe(tail);
+// Matching takes about ten lookups, so it waits until the section is opened.
+function queueRelated(e, d, box) {
+  let begun = false;
+  const start = () => {
+    if (begun || !(box.open || relatedCache.has(scorePath(e)))) return;
+    begun = true;
+    paintRelated(e, d, box).catch(() => {
+      begun = false;
+      foldBody(box).innerHTML = '<p class="hint">Couldn’t load these. Close this section and open it to try again.</p>';
+    });
+  };
+  box.addEventListener("toggle", start);
+  start();
 }
 
-export { queueRelated, relatedObserver };
+export { queueRelated };
