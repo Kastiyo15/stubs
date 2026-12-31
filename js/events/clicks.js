@@ -1,3 +1,4 @@
+import { repairCompletedSeasons } from "../features/completed-season-repair-panel.js";
 import { openLibrary, showAccount } from "../pages/cloud-account.js";
 import { showPrivacy } from "../features/privacy.js";
 import { showReport } from "../features/report.js";
@@ -182,6 +183,7 @@ function initClicks() {
       editor.draft.showCast = !editor.draft.showCast;
       return paintTags("cast");
     }
+    if (a === "repair-completed-seasons") return repairCompletedSeasons();
     if (a === "enrich-all") return enrichAll();
     if (a === "repair-import") return repairImported();
     if (a === "review-import") return reviewUnlinked(id => {

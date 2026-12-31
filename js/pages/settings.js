@@ -245,6 +245,7 @@ function settingsHtml() {
     '<div class="setrow"><div><b>Export diary</b><p class="note">Download a backup of your diary and lists (JSON).</p></div><button class="btn" data-act="export" type="button">Export</button></div>' +
     '<div class="setrow"><div><b>Import from file</b><p class="note">Preview a Stubs backup, a Letterboxd export ZIP or one of its files, or Netflix viewing history before importing.</p></div><button class="btn" data-act="pick" type="button">Import</button><input type="file" id="imp" accept=".json,.csv,.zip,application/json,text/csv,application/zip" hidden></div>' +
     '</section><section class="panel setsec" aria-labelledby="s-maintenance"><h2 id="s-maintenance">Library maintenance</h2><div class="setrow"><div><b>Library manager</b><p class="note">Bulk edit, review duplicates and check missing details.</p></div><button class="btn" data-new="manage">Manage</button></div>' +
+    '<div class="setrow"><div><b>Complete existing TV seasons</b><p class="note">Review and tick missing seasons for TV shows already marked Completed.</p></div><button class="btn" data-act="repair-completed-seasons" type="button">Review</button></div>' +
     '<div class="setrow"><div><b>Tags</b><p class="note">See every tag, and rename, merge, recolour or delete them everywhere.</p></div><button class="btn" data-new="tags">Manage tags</button></div>' +
     '<div class="setrow"><div><b>Full cast for People stats</b><p class="note" id="cast-note" role="status">Check ' +
     castQueue().length +
