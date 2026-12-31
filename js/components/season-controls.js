@@ -56,7 +56,7 @@ const row = (e, n) => {
   const r = okRating(e.sr?.[n]);
   return '<div class="season-rate-row" data-season-row="' + n + '"><span class="season-rate-label">Season ' + n + '</span><div class="season-rate" data-season-rate="' + n +
     '" role="slider" tabindex="0" aria-label="Season ' + n + ' rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="' + r + '" aria-valuetext="' + valueText(r) + '">' +
-    Array.from({ length: 5 }, (_, i) => '<span class="season-star" style="--fill:' + fill(r, i) + '" aria-hidden="true">★<i>★</i></span>').join("") +
+    Array.from({ length: 5 }, (_, i) => '<span class="season-star" style="--fill:' + fill(r, i) + '" aria-hidden="true"></span>').join("") +
     '</div><span class="season-rate-value" aria-hidden="true">' + (r || "–") + '</span><button class="season-rate-clear" type="button" data-season-clear="' + n + '" aria-label="Clear season ' + n + ' rating"' + (r ? "" : " disabled") + '>×</button>' +
     (e.srev?.[n] ? '<p class="season-review">' + esc(e.srev[n]) + '</p>' : "") + '</div>';
 };

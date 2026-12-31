@@ -64,3 +64,15 @@ test("The review editor places seasons immediately after status, and the detail 
   assert.match(html, /data-s="4"[^>]+aria-pressed="true"/);
   assert.match(html, /data-s="5"[^>]+aria-pressed="false"/);
 });
+
+test("Half-star fills use one fixed silhouette, not two offset glyphs", async () => {
+  const html = seasonRatingsHtml(tv({ ns: 1, seasons: "S1", sr: {1: 4.5} }), [1]);
+  assert.equal((html.match(/class="season-star"/g) || []).length, 5);
+  assert.equal((html.match(/--fill:100%/g) || []).length, 4);
+  assert.equal((html.match(/--fill:50%/g) || []).length, 1);
+  assert.doesNotMatch(html, /★|<i>/);
+  const css = await readFile(new URL("../css/details.css", import.meta.url), "utf8");
+  const rule = css.match(/\.season-star \{[^}]*\}/)[0];
+  assert.match(rule, /clip-path: polygon/);
+  assert.match(rule, /linear-gradient\(to right/);
+});
