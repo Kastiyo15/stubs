@@ -673,7 +673,7 @@ html[data-motion="full"] #rate .st.tracking {
   scale: 0.97;
   transition-duration: var(--press-time);
 }
-#s-chips [data-s]::after {
+.season-chips [data-s]::after {
   content: "";
   display: inline-block;
   width: 9px;
@@ -686,16 +686,16 @@ html[data-motion="full"] #rate .st.tracking {
   clip-path: inset(0 100% 0 0);
   opacity: 0;
 }
-#s-chips [data-s][aria-pressed="true"]::after {
+.season-chips [data-s][aria-pressed="true"]::after {
   clip-path: inset(0);
   opacity: 1;
 }
-html[data-motion="full"] #s-chips [data-s]::after {
+html[data-motion="full"] .season-chips [data-s]::after {
   transition:
     clip-path var(--menu-time) var(--ease),
     opacity var(--hover-time);
 }
-html[data-motion="full"] #s-chips [data-s] {
+html[data-motion="full"] .season-chips [data-s] {
   transition:
     background-color var(--release-time),
     color var(--release-time),

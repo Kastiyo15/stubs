@@ -843,3 +843,62 @@ button.eh.wd {
 .hide-viewing {
   border-block: 1px dashed var(--line);
 }
+
+/* One quick season-rating row; the five equal cells also give half-star taps. */
+.season-ratings:empty { display: none; }
+.season-ratings > .lab {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 12px 0 4px;
+}
+.season-rate-row {
+  display: grid;
+  grid-template-columns: minmax(58px, 1fr) minmax(100px, 160px) 2.2em 32px;
+  gap: 4px;
+  align-items: center;
+  min-height: 40px;
+}
+.season-rate-label { font-size: 14px; color: var(--mute); }
+.season-rate {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  border-radius: var(--r-sm);
+}
+.season-rate:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.season-star {
+  position: relative;
+  color: var(--line-hi);
+  font-size: clamp(18px, 5vw, 25px);
+  line-height: 1.2;
+  text-align: center;
+  width: 1em;
+  justify-self: center;
+}
+.season-star i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  overflow: hidden;
+  color: var(--star);
+  font-style: normal;
+  text-align: left;
+}
+.season-rate-value { font-size: 13px; color: var(--mute); text-align: right; font-variant-numeric: tabular-nums; }
+.season-rate-clear {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font: 400 22px/1 var(--body);
+  border-radius: var(--r-sm);
+}
+.season-rate-clear:disabled { opacity: 0; cursor: default; }
+.season-rate-other summary { color: var(--mute); font-size: 13px; cursor: pointer; padding: 9px 0; }
+.season-review { grid-column: 1 / -1; font-size: 13px; color: var(--mute); margin: 0 0 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.season-chips .c:disabled { opacity: .45; cursor: not-allowed; }

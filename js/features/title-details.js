@@ -1,3 +1,7 @@
+import { ask } from "../components/confirm-panel.js";
+import { futureSeason, seasonNumbers, seasonRatingPatch, seasonRatingsHtml, seasonTogglePatch, tvStatusPatch, wireSeasonRatings } from "../components/season-controls.js";
+import { datedInSeason } from "../core/episode-dates.js";
+import { seasonInfo } from "../core/season-data.js";
 import { contextText, PRIORITIES } from "../core/viewing-context.js";
 import { suggestionPreview } from "../core/suggestion-preview.js";
 import { handleSuggestionDetail, previewActions, recommendationMarkup, suggestionListItem, updateSuggestion } from "./suggestion-details.js";
@@ -36,7 +40,7 @@ import { STATUS } from "../core/validation.js";
 import { hideEpisodes, hideStories, synopsis } from "../core/spoilers.js";
 import { isFav, setFav } from "./favourites.js";
 import { addToList, newList } from "./list-editor.js";
-import { epProgress } from "./progress.js";
+import { epProgress, parseSeasons } from "./progress.js";
 import { openSheet } from "./review-editor.js";
 import { compareViews, scoreBreakdown, tagPills } from "./review-fields.js";
 import { queueRelated } from "./similar-titles.js";
@@ -44,13 +48,13 @@ import { episodesOf, hasEpisodes } from "../services/episodes.js";
 import { scorePath, showPublicScore } from "../services/scores.js";
 import { regionCode, showProviders } from "../services/streaming.js";
 import { mediaDetails } from "../services/tmdb.js";
-import { saveEntry } from "../services/writes.js";
+import { saveEntry, saveProgress } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
 import { showTitleFriends } from "./title-friends.js";
 import { canLookUp } from "../services/film-access.js";
 
 /* ---------- detail view ---------- */
-function tvBlock(e) {
+function tvBlock(e, otherOpen = false) {
   if (e.kind !== "tv" || e.wl) return "";
   const id2 = esc(e.id);
   let h =
@@ -70,7 +74,10 @@ function tvBlock(e) {
       )
       .join("") +
     "</div></div>";
-  const data = episodesOf(e);
+  const data = episodesOf(e), ids = seasonNumbers(e, data), sel = parseSeasons(e.seasons);
+  h += '<div class="f"><span class="lab">Seasons watched</span>' + (ids.length
+    ? '<div class="chips season-chips" id="detail-season-chips">' + ids.map(n => '<button type="button" class="c" data-act="d-season" data-id="' + id2 + '" data-s="' + n + '" aria-label="Season ' + n + ' watched" aria-pressed="' + sel.has(n) + '"' + (!sel.has(n) && futureSeason(data, n) ? ' disabled title="Not aired yet"' : "") + '>S' + n + '</button>').join("") + '</div>'
+    : '<p class="hint">Season count unavailable. Add seasons in Edit.</p>') + '</div>';
   if (data) {
     const pr = epProgress(e, data);
     if (pr.t)
@@ -96,22 +103,7 @@ function tvBlock(e) {
         "</p></div>";
   } else if (hasEpisodes(e))
     h += '<p class="dmeta">Open Episodes to load the episode list and track progress.</p>';
-  const ks = [...new Set(Object.keys(e.sr).concat(Object.keys(e.srev)))].sort((a, b) => a - b);
-  if (ks.length)
-    h +=
-      '<div style="margin:8px 0">' +
-      ks
-        .map(
-          (k) =>
-            '<div class="dr"><span>Season ' +
-            k +
-            "</span><p>" +
-            (e.sr[k] ? '<span class="stars">' + stars(e.sr[k]) + "</span> " : "") +
-            esc(e.srev[k] || "") +
-            "</p></div>",
-        )
-        .join("") +
-      "</div>";
+  h += '<div class="season-ratings" id="detail-season-ratings">' + seasonRatingsHtml(e, ids, otherOpen, data) + '</div>';
   return h;
 }
 
@@ -229,7 +221,7 @@ function openDetail(id, opts) {
     (e.kind === "film" && e.tmdb ? '<div class="detail-collection" id="detail-collection" hidden></div>' : "") +
     '<div id="detail-franchises" class="franchise-member-links" hidden></div>' +
     sec("", e.tags.length ? '<div class="frow">' + tagPills(e) + "</div>" : "") +
-    sec("", preview ? "" : tvBlock(e)) +
+    sec("", preview || e.kind !== "tv" || e.wl ? "" : '<div id="detail-tv">' + tvBlock(e) + "</div>") +
     sec(
       e.wl ? "Your note" : "Your review",
       text ? '<p class="drev" id="entry-review">' + esc(text) + "</p>" + (e.wl || preview || isPrivate(e) ? "" : reviewActs(null, e.id)) : "",
@@ -274,6 +266,7 @@ function openDetail(id, opts) {
     "</div></div>";
   $("#sheet").innerHTML = h;
   showSheet(opts.refocus || null, re);
+  wireDetailRatings(e.id);
   keepFolds(sBody(), e.tmdb ? e.kind + e.tmdb : e.id);
   if ($("#compare-views")) $("#compare-views").onclick = () => compareViews(hist);
   const hero = $("#sheet .hero");
@@ -355,10 +348,13 @@ async function enhanceDetail(e) {
         const next = norm(current);
         const locationChanged = fillLocation(next, locMeta);
         const castChanged = needsCast(e) && updateCast(next, creditsFor(d, e.kind === "tv"));
-        if ((locationChanged || castChanged) && saveEntry(next)) {
+        const beforeSeasons = JSON.stringify([next.ns, next.availableSeasons]);
+        const seasonsChanged = e.kind === "tv" && seasonInfo(next, d) && beforeSeasons !== JSON.stringify([next.ns, next.availableSeasons]);
+        if ((locationChanged || castChanged || seasonsChanged) && saveEntry(next)) {
           Object.assign(e, next, {
             u: appState.store.entries.find((x) => x.id === e.id).u,
           });
+          if (seasonsChanged && !e.wl) paintDetailTv();
           render();
         }
       }
@@ -392,6 +388,77 @@ async function enhanceDetail(e) {
       (preview ? "" : '<button class="btn sm" data-new="art">Change artwork</button>');
     showPublicScore(e, score);
   }
+}
+
+// Rating a whole season saves only its progress-domain rating. Keep the panel
+// in place so several seasons can be rated consecutively without losing focus.
+function wireDetailRatings(id) {
+  wireSeasonRatings($("#detail-season-ratings"), (n, value) => {
+    const e = entryById(id), patch = e && seasonRatingPatch(e, n, value);
+    if (!patch || editor.sheetKind !== "detail" || editor.detail?.id !== id || !saveProgress(id, patch, e.u)) return false;
+    Object.assign(editor.detail, entryById(id));
+    renderSoon();
+    return true;
+  });
+}
+function paintDetailTv(refocus = "") {
+  const e = editor.detail, box = $("#detail-tv");
+  if (!e || !box) return;
+  const open = !!box.querySelector(".season-rate-other")?.open;
+  const active = document.activeElement;
+  if (!refocus && active && box.contains(active)) {
+    if (active.dataset.seasonRate) refocus = '[data-season-rate="' + active.dataset.seasonRate + '"]';
+    else if (active.dataset.s) refocus = '[data-act="d-season"][data-s="' + active.dataset.s + '"]';
+    else if (active.dataset.v) refocus = '[data-act="d-status"][data-v="' + active.dataset.v + '"]';
+  }
+  box.innerHTML = tvBlock(e, open);
+  wireDetailRatings(e.id);
+  const meta = $("#sheet .hero-m");
+  if (meta) meta.textContent = detailMeta(e);
+  if (refocus) box.querySelector(refocus)?.focus({ preventScroll: true });
+}
+let statusRequest = 0;
+async function changeDetailStatus(t) {
+  const id = t.dataset.id, status = t.dataset.v, request = ++statusRequest;
+  let e = entryById(id);
+  if (!e || e.wl || e.kind !== "tv" || !Object.hasOwn(STATUS, status)) return;
+  let basis = e, metadata = false;
+  // A previously unlinked/missing season count may arrive after the user taps.
+  // Only look it up when necessary, and never overwrite a more recent action.
+  if (status === "completed" && !e.ns && !e.availableSeasons?.length && !episodesOf(e)?.seasons?.length && e.tmdb && canLookUp()) {
+    t.disabled = true;
+    try {
+      const d = await mediaDetails(scorePath(e));
+      if (request !== statusRequest || editor.sheetKind !== "detail" || editor.detail?.id !== id) return;
+      const latest = entryById(id);
+      if (!latest || latest.wl || latest.kind !== "tv" || latest.tmdb !== e.tmdb) return;
+      e = latest;
+      basis = { ...e };
+      metadata = seasonInfo(basis, d);
+    } catch {} finally { t.disabled = false; }
+  }
+  if (request !== statusRequest || editor.sheetKind !== "detail" || editor.detail?.id !== id) return;
+  const patch = tvStatusPatch(basis, status, episodesOf(basis));
+  if (!patch) return;
+  if (!(metadata ? saveEntry({ ...basis, ...patch }) : saveProgress(id, patch, e.u))) return;
+  Object.assign(editor.detail, entryById(id));
+  paintDetailTv('[data-act="d-status"][data-v="' + status + '"]');
+  renderSoon();
+  if (status === "completed" && !seasonNumbers(editor.detail, episodesOf(editor.detail)).length) toast("Completed. Add the season count in Edit to mark seasons watched.");
+}
+async function changeDetailSeason(t) {
+  const id = t.dataset.id, n = +t.dataset.s;
+  const e = entryById(id);
+  if (!e || e.wl || e.kind !== "tv" || !seasonNumbers(e, episodesOf(e)).includes(n)) return;
+  if (parseSeasons(e.seasons).has(n) && datedInSeason(e, n)) {
+    if (!(await ask("Mark season " + n + " unwatched?", "This removes its episode viewing dates. Season ratings and reviews are kept.", "Mark unwatched"))) return;
+    if (entryById(id)?.u !== e.u || editor.sheetKind !== "detail" || editor.detail?.id !== id) { toast("This show changed. Please try again."); return; }
+  }
+  const patch = seasonTogglePatch(e, n, episodesOf(e));
+  if (!patch || !saveProgress(id, patch, e.u)) return;
+  Object.assign(editor.detail, entryById(id));
+  paintDetailTv('[data-act="d-season"][data-s="' + n + '"]');
+  renderSoon();
 }
 
 function handleDetails(t, a) {
@@ -438,23 +505,8 @@ function handleDetails(t, a) {
     closeSheet();
     return newList(it,{franchise:a === "d-franchise-new"});
   }
-  if (a === "d-status") {
-    const e = entryById(t.dataset.id);
-    if (!e || !STATUS[t.dataset.v]) return;
-    if (
-      !saveEntry(
-        Object.assign({}, e, {
-          status: t.dataset.v,
-          ongoing: t.dataset.v === "watching",
-        }),
-      )
-    )
-      return;
-    render();
-    return openDetail(e.id, {
-      refocus: '[data-act="d-status"][data-v="' + t.dataset.v + '"]',
-    });
-  }
+  if (a === "d-status") return changeDetailStatus(t);
+  if (a === "d-season") return changeDetailSeason(t);
   if (a === "d-hist") {
     if (t.dataset.id !== editor.detail.id) saveTrail();
     return openDetail(t.dataset.id);
@@ -493,4 +545,4 @@ function handleDetails(t, a) {
   return false;
 }
 
-export { handleDetails, openDetail };
+export { handleDetails, openDetail, tvBlock };

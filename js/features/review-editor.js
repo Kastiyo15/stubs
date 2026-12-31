@@ -1,4 +1,6 @@
+import { seasonTogglePatch } from "../components/season-controls.js";
 import { ask } from "../components/confirm-panel.js";
+import { clearSeasonDates, datedInSeason } from "../core/episode-dates.js";
 import { fieldVisible, accent, saving, markCard } from "../components/review-motion.js";
 import { stars } from "../components/ratings.js";
 import { closeEntryOrReturn, openEntryWithCollectionReturn, showNotice, showSheet } from "../components/sheets.js";
@@ -20,10 +22,10 @@ import { flagButtons, hideSwitch } from "../components/viewing-marks.js";
 import { contextFields, planFields, wireContext, wirePlan } from "../components/context-fields.js";
 import { contextOf, planOf } from "../core/viewing-context.js";
 import { reviewFields, wireTags } from "./review-fields.js";
-import { clearSeasonDates } from "../core/episode-dates.js";
 import { completeDraftSeasons, paintSeasons, refreshSeasons } from "./seasons.js";
 import { doSearch, pickResult } from "./title-search.js";
 import { offerUndo } from "./undo.js";
+import { episodesOf } from "../services/episodes.js";
 import { removeEntry, saveEntry } from "../services/writes.js";
 
 function paintHero() {
@@ -203,6 +205,7 @@ function openSheet(id, opts) {
           "</textarea></div>",
       ).join("") +
       "</details>";
+  const seasonFields = '<div class="f" id="f-seasons-w"><span class="lab">Seasons watched</span><div class="chips season-chips" id="s-chips"></div><p class="hint" id="season-note" hidden></p>' + (wl ? "" : '<div class="season-ratings" id="editor-season-ratings"></div>') + "</div>";
   let h =
     '<h2><span id="sh-title">' +
     heading +
@@ -238,7 +241,7 @@ function openSheet(id, opts) {
               "</button>",
           )
           .join("") +
-        "</div></div>") +
+        "</div></div>" + seasonFields) +
     '<div class="f"><label for="f-rev">' +
     (wl ? "Note" : "Review") +
     '</label><textarea id="f-rev" rows="3" placeholder="' +
@@ -258,7 +261,7 @@ function openSheet(id, opts) {
       : "") +
     gpHtml +
     '<details class="more" id="more"><summary>More details</summary>' +
-    '<div class="f" id="f-seasons-w"><span class="lab">Seasons watched</span><div class="chips" id="s-chips"></div><p class="hint" id="season-note" hidden></p></div>' +
+    (wl ? seasonFields : "") +
     '<div class="f" id="f-run-w"><label for="f-run">Runtime (minutes)</label><input type="number" id="f-run" inputmode="numeric" min="1" max="1000" value="' +
     (editor.draft.runtime || "") +
     '"></div>' +
@@ -709,20 +712,31 @@ function handleEditor(t, a) {
     return accent(t, editor.draft[t.dataset.flag]);
   }
   if (t.dataset.s) {
-    const n = +t.dataset.s;
-    if (editor.draft.sel.has(n)) {
-      resumeIncomplete(editor.draft);
-      paintStatus();
-      editor.draft.sel.delete(n);
-      delete editor.draft.sn[String(n)];
-      clearSeasonDates(editor.draft, n);
-    } else {
-      editor.draft.sel.add(n);
-      delete editor.draft.eps[String(n)];
-      delete editor.draft.sn[String(n)];
-    }
-    paintSeasons();
-    return accent(t, editor.draft.sel.has(n));
+    const n = +t.dataset.s, draft = editor.draft;
+    const toggle = () => {
+      if (editor.draft !== draft) return;
+      if (!draft.wl) {
+        const was = draft.sel.has(n), patch = seasonTogglePatch(draft, n, episodesOf(draft));
+        if (!patch) return;
+        if (was) resumeIncomplete(draft);
+        Object.assign(draft, patch);
+        draft.sel = parseSeasons(patch.seasons);
+        paintStatus();
+      } else if (draft.sel.has(n)) {
+        draft.sel.delete(n);
+        delete draft.sn[String(n)];
+        clearSeasonDates(draft, n);
+      } else {
+        draft.sel.add(n);
+        delete draft.eps[String(n)];
+        delete draft.sn[String(n)];
+      }
+      paintSeasons();
+      return accent(t, draft.sel.has(n));
+    };
+    if (!draft.wl && draft.sel.has(n) && datedInSeason(draft, n))
+      return ask("Mark season " + n + " unwatched?", "This removes its episode viewing dates when you save. Season ratings and reviews are kept.", "Mark unwatched").then(ok => { if (ok && draft.sel.has(n)) toggle(); });
+    return toggle();
   }
   if (t.dataset.sMore) {
     editor.draft.manualCount = $("#s-chips").querySelectorAll("[data-s]").length + 1;

@@ -1,3 +1,4 @@
+import { futureSeason, seasonRatingPatch, seasonRatingsHtml, wireSeasonRatings } from "../components/season-controls.js";
 import { $ } from "../core/dom.js";
 import { countedSeasons, seasonIds, seasonInfo } from "../core/season-data.js";
 import { appState, editor } from "../core/state.js";
@@ -61,6 +62,7 @@ function paintSeasons() {
         Math.max(1, editor.draft.manualCount || 0, ...seasonIds([...editor.draft.sel])),
       )
     : known;
+  const data = episodesOf(editor.draft);
   let h = ids
     .map(
       (i) =>
@@ -68,7 +70,7 @@ function paintSeasons() {
         i +
         '" aria-pressed="' +
         editor.draft.sel.has(i) +
-        '">S' +
+        '"' + (!editor.draft.wl && !editor.draft.sel.has(i) && futureSeason(data, i) ? ' disabled title="Not aired yet"' : "") + ' >S' +
         i +
         "</button>",
     )
@@ -83,10 +85,24 @@ function paintSeasons() {
     chips.every((b, i) => Number(b.dataset.s) === ids[i]) &&
     !!box.querySelector("[data-s-more]") === (manual && ids.length < 60)
   ) {
-    chips.forEach((b) =>
-      b.setAttribute("aria-pressed", String(editor.draft.sel.has(+b.dataset.s))),
-    );
+    chips.forEach((b) => {
+      const selected = editor.draft.sel.has(+b.dataset.s);
+      b.setAttribute("aria-pressed", String(selected));
+      b.disabled = !editor.draft.wl && !selected && futureSeason(data, +b.dataset.s);
+      b.title = b.disabled ? "Not aired yet" : "";
+    });
   } else box.innerHTML = h;
+  const ratings = $("#editor-season-ratings");
+  if (ratings) {
+    const open = !!ratings.querySelector(".season-rate-other")?.open;
+    ratings.innerHTML = seasonRatingsHtml(editor.draft, ids, open, data);
+    wireSeasonRatings(ratings, (n, value) => {
+      const patch = seasonRatingPatch(editor.draft, n, value);
+      if (!patch) return false;
+      Object.assign(editor.draft, patch);
+      return true;
+    });
+  }
   const note = $("#season-note"),
     extra = [...editor.draft.sel].filter((n) => !ids.includes(n));
   note.hidden = !extra.length;
