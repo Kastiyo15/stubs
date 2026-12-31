@@ -15,7 +15,7 @@ const { inDays, perMark, placeLabels, roomAbove, signed, starWords } = await imp
 const { activitySeries, biggestPeriod, favouriteDay } = await import("../js/stats/activity.js");
 const { comfortZone, kinder } = await import("../js/stats/ratings.js");
 const { decadeHeadline, genreHeadline, languageHeadline, lovedGenres } = await import("../js/stats/taste.js");
-const { directorSpots, neverMiss } = await import("../js/stats/people.js");
+const { directorSpots, neverMiss, titleBars } = await import("../js/stats/people.js");
 const { bestSeasons, biggestShift, loggedHeadline } = await import("../js/stats/television.js");
 const { flowHeadline, hours } = await import("../js/stats/watchlist.js");
 const { goalRange, goalRate, goalTrail } = await import("../js/core/goals.js");
@@ -90,10 +90,18 @@ test("Large libraries draw one mark for several titles", () => {
 test("Directors in the chart are kept apart", () => {
   const people = Array.from({ length: 8 }, (_, i) => ({ name: "D" + i, n: 3 + (i % 3), r: 3, sum: 15 }));
   const { placed, ticks } = directorSpots(people);
-  for (const p of placed) for (const q of placed) if (p !== q) assert.ok(Math.abs(p.x - q.x) >= (100 * 270) / 1180 || Math.abs(p.y - q.y) >= 10.9);
+  for (const p of placed) for (const q of placed) if (p !== q) assert.ok(Math.abs(p.x - q.x) >= (100 * 205) / 860 || Math.abs(p.y - q.y) >= 13);
   assert.equal(ticks[0][0], 3);
+  const top = placed.filter((p) => p.x === placed[0].x);
+  assert.ok(top.every((p) => p.y <= 8 + 16.1), "nobody sits far from their rating");
   assert.equal(neverMiss([{ name: "A", r: 3, sum: 15 }, { name: "B", r: 3, sum: 15 }]), "These two never miss.");
   assert.equal(neverMiss([{ name: "A", r: 3, sum: 9 }]), "A comes out on top.");
+});
+test("Each title gets one bar, best first, up to forty", () => {
+  const html = titleBars([film("a", { rating: 2 }), film("b", { rating: 5 }), film("c", { rating: 0 })], 15);
+  assert.match(html, /--of:15/);
+  assert.deepEqual(html.match(/--r:[\d.]+|none/g), ["--r:1.00", "--r:0.40", "none"]);
+  assert.equal((titleBars(Array.from({ length: 90 }, (_, i) => film("x" + i)), 90).match(/<i/g) || []).length, 40);
 });
 test("TV works out the biggest change and the best seasons", () => {
   const e = film("t", { kind: "tv" });
