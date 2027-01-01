@@ -9,7 +9,7 @@ globalThis.document = { documentElement: { dataset: {} }, querySelector: () => n
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 const { RANKS, SOURCES } = await import("../js/data/ranks.js");
 const { costOf, gained, levelFor, workOutXp } = await import("../js/core/levels.js");
-const { levelStrip } = await import("../js/components/level-ring.js");
+const { levelHead } = await import("../js/components/level-ring.js");
 const { levelPage: draw, levelUp, xpMessage } = await import("../js/components/picture-part.js");
 const levelPage = (xp, at) => draw(xp, at, "2027-01", "Only you can see your level.");
 const { wonMessage } = await import("../js/components/badges.js");
@@ -77,11 +77,11 @@ test("A change says what it gave once, and undoing a removal doesn't repeat a le
   assert.deepEqual([gained(xp(500), xp(560)).ranked, gained(xp(100), xp(240)).ranked], [true, false]);
 });
 
-test("The strip, page, message and window say the same, at the start and at the top", () => {
+test("The profile, page, message and window say the same, at the start and at the top", () => {
   for (const rows of [[], many(3, () => film({ rating: 4 })), many(1500, (i) => film({ watched: "20" + (10 + i % 15) + "-02-1" + i % 10, rating: 4, review: "r" }))]) {
-    const xp = workOutXp(rows), at = levelFor(xp.total), all = [levelStrip(at), levelPage(xp, at), xpMessage({ xp: 110, at }, true), levelUp({ xp: 110, at, ranked: true }, "x")];
+    const xp = workOutXp(rows), at = levelFor(xp.total), top = levelHead(at, ""), all = [top.face, top.line, levelPage(xp, at), xpMessage({ xp: 110, at }, true), levelUp({ xp: 110, at, ranked: true }, "x")];
     for (const html of all) { assert.doesNotMatch(html, /NaN|undefined|Infinity|null/); assert.equal((html.match(/<(?:b|span|div|button|p|small)\b/g) || []).length, (html.match(/<\/(?:b|span|div|button|p|small)>/g) || []).length); }
-    for (const html of [all[0], all[1], all[3]]) assert.match(html, new RegExp("Level " + at.level.toLocaleString()));
+    for (const html of [all[1], all[2], all[4]]) assert.match(html, new RegExp("Level " + at.level.toLocaleString()));
   }
   assert.match(levelPage(workOutXp([film()]), levelFor(100)), /<dd>3<\/dd>/);
   assert.match(xpMessage({ xp: 110, at: levelFor(0) }, false), /^<div class="lvl-won">.*\+110 XP.*100 XP to level 2/);

@@ -4,11 +4,10 @@ import { toast } from "../components/toast.js";
 import { LIMITS } from "../core/account-limits.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, num, plural } from "../core/format.js";
-import { fileKind, readExport, readOne, stageExport, wantedFile } from "../core/letterboxd-export.js";
 import { raw } from "../core/library.js";
 import { render } from "../core/navigation.js";
+import { letterboxdPart } from "../core/parts.js";
 import { appState, viewState } from "../core/state.js";
-import { unzip } from "../core/unzip.js";
 import { saveEntry, saveList, transaction } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
 import { stars } from "../components/ratings.js";
@@ -18,19 +17,28 @@ import { repairImported } from "./import-repair.js";
 const SHOWN = 300;
 const failed = (message) => popup("Import failed", statNote(esc(message)));
 
+// What reads the files comes when it is first needed. -> false when it can't be had.
+let part = null;
+async function ready() {
+  try { part ||= await letterboxdPart(); }
+  catch { failed("Stubs couldn’t load what it needs to read the file. Check your connection and try again."); }
+  return !!part;
+}
 export async function importLetterboxdZip(file) {
   popup("Reading export", '<p role="status">Reading your Letterboxd export…</p>');
+  if (!(await ready())) return;
   let files;
-  try { files = await unzip(await file.arrayBuffer(), wantedFile); }
+  try { files = await part.unzip(await file.arrayBuffer(), part.wantedFile); }
   catch (error) { return failed(error.message); }
   if (!files.size) return failed("This ZIP doesn’t look like a Letterboxd export. Export your data from Letterboxd’s settings and choose the ZIP it gives you.");
-  review(readExport(files));
+  review(part.readExport(files));
 }
 // One file on its own. -> false when it isn't from Letterboxd.
-export function importLetterboxdFile(text) {
-  const kind = fileKind(text);
+export async function importLetterboxdFile(text) {
+  if (!(await ready())) return true;
+  const kind = part.fileKind(text);
   if (!kind) return false;
-  if (kind.startsWith("ask")) ask(text, kind); else review(readOne(text, kind));
+  if (kind.startsWith("ask")) ask(text, kind); else review(part.readOne(text, kind));
   return true;
 }
 // Letterboxd gives several files the same columns, so only the person knows which this is.
@@ -39,14 +47,14 @@ function ask(text, kind) {
     : [["ratings", "My ratings", "From ratings.csv. Its dates are when you rated each film, so films are added without a viewing date."], ["diary", "Viewings with ratings", "Each date is the day you watched the film."]];
   popup("What is this file?", statNote("Letterboxd uses the same columns for different files. Choose what this one holds. Nothing is imported yet.") +
     '<div class="lb-choices">' + choices.map(([k, label, note]) => '<button type="button" class="tool-row" data-lb="' + k + '"><span>' + label + "<small>" + note + "</small></span></button>").join("") + "</div>");
-  for (const b of tool.querySelectorAll("[data-lb]")) b.onclick = () => review({ ...readOne(text, b.dataset.lb), likesOnly: b.dataset.lb === "likes" });
+  for (const b of tool.querySelectorAll("[data-lb]")) b.onclick = () => review({ ...part.readOne(text, b.dataset.lb), likesOnly: b.dataset.lb === "likes" });
 }
 
 const detail = (e) => [e.wl ? "" : e.watched ? fmtDate(e.watched) : "No date", e.year || "", e.rating && stars(e.rating), e.rewatch && "Rewatch", e.liked && "Liked", e.review && "Review", e.tags.length && plural(e.tags.length, "tag")].filter(Boolean).join(" · ");
 const FILLED = { review: "review", rating: "rating", liked: "like", tags: "tags" };
 
 function review(x) {
-  const s = stageExport(x, raw(), appState.store.lists), before = JSON.stringify(appState.store);
+  const s = part.stageExport(x, raw(), appState.store.lists), before = JSON.stringify(appState.store);
   // [id, title, note, rows [{ id, title, sub }], on by default]
   const row = (e) => ({ id: e.id, title: e.title, sub: detail(e) });
   const groups = [

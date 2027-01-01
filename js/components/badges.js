@@ -10,10 +10,10 @@ export const ticket = (b, off) => '<span class="bdg' + (off ? " bdg-off" : "") +
 const named = (b, off) => ticket(b, off) + '<b class="bdg-name">' + esc(b.name) + "</b>";
 const bar = (share) => '<span class="bdg-bar"><i style="width:' + Math.round(share * 100) + '%"></i></span>';
 const row = (items) => '<ul class="bdg-row">' + items.map(([b, under, off]) => "<li>" + named(b, off) + (under ? "<small>" + under + "</small>" : "") + (off ? bar(b.share) : "") + "</li>").join("") + "</ul>";
-// The part of a profile. earned and picks can be someone else's, already made plain.
+// The part of a profile, small beside everything else there. earned and picks can be someone else's, already made plain.
 export function badgePart(earned, picks) {
   const shown = shownBadges(earned, picks);
-  return shown.length ? row(shown.map((b) => [b, b.date ? fmtDate(b.date) : ""])) : '<p class="hint">Watch 10 films or finish 5 shows to earn your first.</p>';
+  return shown.length ? '<ul class="bdg-row bdg-few">' + shown.map((b) => "<li" + (b.date ? ' title="' + fmtDate(b.date) + '"' : "") + ">" + named(b) + "</li>").join("") + "</ul>" : '<p class="hint">Watch 10 films or finish 5 shows to earn your first.</p>';
 }
 // Shown once, until it is answered.
 export const shareOffer = (what) => '<div class="bdg-offer"><p>Friends can’t see your ' + what + ' yet.</p><button type="button" class="btn sm" data-profile="' + what + '-share">Share with friends</button><button type="button" class="btn sm" data-profile="' + what + '-keep">Not now</button></div>';

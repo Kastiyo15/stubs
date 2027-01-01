@@ -489,9 +489,9 @@ async function showPerson(id, name = "Profile", tab = "profile") {
   let year = null, told = new Map();
   const shared = () => racesWith({ id, name: v.name, first: firstName(v) }, races, raceNote);
   const match = () => (compares && !cNote ? (c ? (matchOf(c) === null ? null : matchOf(c) + "%") : "…") : null);
-  box.innerHTML = personHead({ back: backLink(HOME), name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username) + (friend && okDate(v.since) ? '<span class="pro-since"> · friends since ' + esc(fmtDate(okDate(v.since))) + "</span>" : ""), bio: esc(v.bio || ""),
+  box.innerHTML = personHead({ back: backLink(HOME), name: v.name, ...theirLevel(v, avatar(v, "huge")), sub: "@" + esc(v.username) + (friend && okDate(v.since) ? '<span class="pro-since"> · friends since ' + esc(fmtDate(okDate(v.since))) + "</span>" : ""), bio: esc(v.bio || ""),
     acts: (friend ? button("suggest", id, "Recommend a title", "", " pri") : CHOICES[v.connection]?.(p) || "") +
-      (self ? "" : moreMenu("More about " + v.name, (friend ? button("remove", id, "Remove friend", v.name) : "") + button("block", id, "Block", v.name))) }) + theirLevel(v) + '<div id="person-tabs"></div><div id="person-body"></div>';
+      (self ? "" : moreMenu("More about " + v.name, (friend ? button("remove", id, "Remove friend", v.name) : "") + button("block", id, "Block", v.name))) }) + '<div id="person-tabs"></div><div id="person-body"></div>';
   const body = box.querySelector("#person-body"), put = (el, next) => { if (el.drawn !== next) { el.innerHTML = el.drawn = next; return true; } };
   const talk = friend || self, opts = () => ({ open: true, covered: self ? null : unseen(), under: talk ? (a) => reviewActs(self ? null : id, a.id) : null, listHref: (l) => personHash(id, l) });
   const pages = {

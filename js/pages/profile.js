@@ -28,7 +28,7 @@ import { personInsights, personStats, readPeople } from "../services/friends.js"
 import { syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
 import { levelPages, libraryBadges, libraryXp } from "../features/badges.js";
-import { levelStrip } from "../components/level-ring.js";
+import { levelHead } from "../components/level-ring.js";
 import { theirLevel } from "../components/their-level.js";
 import { hideLevels, levelFor, monthNow } from "../core/levels.js";
 import { shareBadges } from "../features/shared-badges.js";
@@ -147,9 +147,10 @@ function page() {
     watchlist: () => watchlistTab({ watchlist: v.watchlist.slice(0, shown), saved: v.saved }, { open: "own", more: true }),
     lists: () => listLinks(v.lists, opts.listHref),
   };
-  return personHead({ name: profile.display_name, face: avatar(v, "huge"), sub: "@" + esc(profile.username) + (friends?.length ? '<span class="pro-since"> · ' + plural(friends.length, "friend", "friends") + "</span>" : ""), bio: esc(profile.bio), stats: statStrip(v, s),
+  const face = avatar(v, "huge");
+  return personHead({ name: profile.display_name, ...(hideLevels() ? { face } : levelHead(levelFor(libraryXp().total), face)), sub: "@" + esc(profile.username) + (friends?.length ? '<span class="pro-since"> · ' + plural(friends.length, "friend", "friends") + "</span>" : ""), bio: esc(profile.bio), stats: statStrip(v, s),
     acts: button("edit", "Edit profile", " sm pri") + button("sharing", "Who can see what", " sm") + moreMenu("More for your profile", button("link", "Copy link", " sm") + button("view", "Preview as a friend", " sm")) }).replace("<header ", '<header data-tab="' + tab + '" ') +
-    (hideLevels() ? "" : levelStrip(levelFor(libraryXp().total))) + personTabBar(tabs, tab, "Your profile") + '<div id="profile-body">' + (body[tab]?.() || "") + "</div>";
+    personTabBar(tabs, tab, "Your profile") + '<div id="profile-body">' + (body[tab]?.() || "") + "</div>";
 }
 // Whichever of your own viewings or titles the choices on the page ask for.
 async function readOwn(part, filter, skip) {
@@ -384,7 +385,7 @@ async function look(as) {
     // Without the PRO-1 SQL the charts are missing and the rest still shows.
     const [v, s, x] = await Promise.all([previewProfile(as === "friend"), personStats(profile.public_id, as !== "friend").catch(() => null), personInsights(profile.public_id, null, as !== "friend").catch(() => null)]);
     if (v?.badges) v.badges = plainBadges(v.badges);
-    next = v ? '<div class="pro-preview">' + personHead({ name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + theirLevel(v) + profileOverview(v, s, { fixed: true }) + (x ? '<h2 class="ps-title">Your Stats tab</h2>' + statsPage(x, { name: firstName(v), fixed: true }) : "") : statNote("You don’t have a profile.");
+    next = v ? '<div class="pro-preview">' + personHead({ name: v.name, ...theirLevel(v, avatar(v, "huge")), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + profileOverview(v, s, { fixed: true }) + (x ? '<h2 class="ps-title">Your Stats tab</h2>' + statsPage(x, { name: firstName(v), fixed: true }) : "") : statNote("You don’t have a profile.");
   }
   catch (e) { next = statNote(esc(e.message)); }
   if (preview !== as) return;

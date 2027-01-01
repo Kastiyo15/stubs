@@ -99,7 +99,7 @@ async function doImport(file) {
         const us = rows.some((r) => /^\d{1,2}[\/.-](1[3-9]|[23]\d)[\/.-]/.test(r[1]));
         return previewImport({ ...netflix(rows, us), rows, us });
       }
-      if (!importLetterboxdFile(text)) throw Error();
+      if (!(await importLetterboxdFile(text))) throw Error();
       return;
     }
     const j = JSON.parse(text);

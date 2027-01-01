@@ -18,6 +18,10 @@
 .bdg-row { max-width: 920px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 12px; margin: 0; padding: 0; list-style: none; }
 .bdg-row li { min-width: 0; margin: 0; }
 .bdg-row small { display: block; margin-top: 3px; color: var(--mute); font-size: 13px; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
+/* On a profile: three to a row in a narrow column, and one short row on a phone. */
+.bdg-few { max-width: 340px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; }
+.bdg-few .bdg { max-width: 78px; margin: auto; }
+.bdg-few .bdg-name { margin-top: 7px; color: var(--soft); font-size: 13px; font-weight: 500; }
 
 /* The page with all of them */
 .bdg-page { padding-top: 24px; }
@@ -41,7 +45,7 @@
 .bdg-choose:has([aria-pressed="true"]) button[aria-pressed="true"] { border-color: var(--ink); opacity: 1; }
 .bdg-choose:has([aria-pressed="true"]) button:hover { opacity: 1; }
 .bdg-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 14px; }
-.bdg-offer p { flex: 1 1 200px; margin: 0; color: var(--soft); font-size: 14px; }
+.bdg-offer p { flex: 1 1 100%; margin: 0; color: var(--soft); font-size: 14px; }
 
 /* "New badge", after logging something */
 .bdg-won { position: fixed; z-index: 61; right: 28px; bottom: calc(28px + var(--stubs-safe-bottom)); max-width: min(420px, calc(100vw - 24px)); opacity: 0; visibility: hidden; transform: translateY(16px);
@@ -56,8 +60,9 @@ body:has(.sheet.on, dialog:modal) .bdg-won { visibility: hidden; }
 
 @media (max-width: 899px) {
   .bdg-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .bdg-few { max-width: none; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+  .bdg-few .bdg-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bdg-page .bdg-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px; }
-  .pro-cols .pro-badges { order: 1; }
   .bdg-strips li { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .bdg-strips li > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .bdg-strips p { margin: 0; text-align: right; }

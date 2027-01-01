@@ -34,20 +34,20 @@ test("Like and favourite show on the button before the page is redrawn", async (
   assert.match(await read("js/components/sheets.js"), /function closeSheet\(\) \{\n  doNow\(\)/);
 });
 
-test("The first script leaves out the account, map and badge picture parts", async () => {
+test("The first script leaves out the parts that can wait", async () => {
   const app = await read("generated/app.js"), page = await read("index.html"), shell = await read("generated/shell.js"), sw = await read("sw.js");
   assert.ok((await stat(at("generated/app.js"))).size < 950000);
   assert.doesNotMatch(app, /GoTrueClient|import\(/);
   assert.match(await read("generated/account.js"), /^var stubsAccount=/m);
   assert.match(await read("generated/map.js"), /Bostock[^]*^var stubsMap=/m);
   const bundles = new RegExp(/BUNDLES = \/(.+)\/g;/.exec(sw)[1], "g"), named = page.match(bundles);
-  assert.equal(named.length, 5);
+  assert.equal(named.length, 6);
   for (const file of named) assert.ok(shell.includes('"' + file + '"'), file);
-  for (const name of ["account", "map", "badges"]) assert.match(page, new RegExp("data-" + name + '="generated/' + name + "\\.js\\?v="));
+  for (const name of ["account", "map", "badges", "letterboxd"]) assert.match(page, new RegExp("data-" + name + '="generated/' + name + "\\.js\\?v="));
 });
 
 test("A part is asked for again after it fails", async () => {
-  const code = (await read("js/core/parts.js")).replace("export const accountPart", "return () => script('map', 'fixMap'); const accountPart").replace("export const mapPart", "const mapPart").replace("export const picturesPart", "const picturesPart").replaceAll(/\bimport\(/g, "void (");
+  const code = (await read("js/core/parts.js")).replace("export const accountPart", "return () => script('map', 'fixMap'); const accountPart").replace("export const mapPart", "const mapPart").replace("export const picturesPart", "const picturesPart").replace("export const letterboxdPart", "const letterboxdPart").replaceAll(/\bimport\(/g, "void (");
   const made = [], document = { currentScript: { dataset: { map: "generated/map.js?v=1" } }, createElement: () => ({ remove() {} }), head: { append: (n) => made.push(n) } };
   const load = new Function("document", code)(document);
   const first = load();

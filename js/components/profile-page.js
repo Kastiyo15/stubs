@@ -20,9 +20,9 @@ export const firstName = (v) => text(v.name).trim().split(/\s+/)[0] || text(v.us
 const to = (tab, label, about, more = "") => '<button type="button" class="part-link" data-tab="' + tab + '"' + more + (about ? ' aria-label="' + esc(about) + '"' : "") + ">" + label + "</button>";
 
 /* ---------- the top ---------- */
-// back: HTML. stats: [value, label] pairs, as HTML.
-export const personHead = ({ back = "", name, face, sub = "", bio = "", acts = "", stats = "" }) => '<header class="hero-head pro-top">' + back + '<div class="pro-who">' + face +
-  '<div class="pro-words"><div class="pro-name"><h1 tabindex="-1">' + esc(name) + "</h1>" + (acts ? '<div class="pro-acts">' + acts + "</div>" : "") + "</div>" + (sub ? '<p class="hero-sub">' + sub + "</p>" : "") + (bio ? '<p class="hero-bio">' + bio + "</p>" : "") + '</div><div class="pro-stat-slot">' + stats + "</div>" + "</div></header>";
+// Everything but the name is HTML. line: their level.
+export const personHead = ({ back = "", name, face, sub = "", bio = "", line = "", acts = "", stats = "" }) => '<header class="hero-head pro-top">' + back + '<div class="pro-who">' + face +
+  '<div class="pro-words"><div class="pro-name"><h1 tabindex="-1">' + esc(name) + "</h1>" + (acts ? '<div class="pro-acts">' + acts + "</div>" : "") + "</div>" + (sub ? '<p class="hero-sub">' + sub + "</p>" : "") + (bio ? '<p class="hero-bio">' + bio + "</p>" : "") + line + '</div><div class="pro-stat-slot">' + stats + "</div>" + "</div></header>";
 export function statStrip(v, s, match) {
   const all = [Number.isFinite(v.watched) && [number(v.watched), v.watched === 1 ? "title" : "titles"], s && [number(plain(s.months).reduce((a, n) => a + whole(n), 0)), "this year"],
     Number.isFinite(v.average) && [v.average.toFixed(1) + '<span class="stars" aria-hidden="true"> ★</span>', "average"], match && [match, "match"]].filter(Boolean);
@@ -99,14 +99,16 @@ export function profileOverview(v, s, opts = {}) {
   const lists = rows(v.lists).length ? section("lists", "Lists", listLinks(rows(v.lists).slice(0, 3), fixed ? null : opts.listHref), all("lists", rows(v.lists).length, "All lists")) : "";
   const recent = log.slice(0, 8), loved = rows(s?.loved);
   const main = (favs || opts.hint ? section("favourites", "Favourites", (favs && '<div class="pro-favs">' + favs + "</div>") + (opts.hint || ""), tag("favourites") + (opts.change || "")) : "") +
-    (opts.badges || (rows(v.badges).length ? section("badges", "Badges", badgePart(rows(v.badges), plain(v.badge_picks)), fixed ? count(v.badges.length) : to("badges", "All " + number(v.badges.length), "All badges")) : "")) +
     (recent.length ? section("recent", "Recently watched", posters(recent, open, marks, " eight"), tag("activity") + go("diary", "All", "All of the diary")) : "") +
     (loved.length ? section("loved", "Loved by " + who + ", not seen by you", posters(loved, open, marks, " eight"), go("titles", "All", "All titles you haven’t seen", ' data-loved="1"')) : "") +
     (reviews.length ? section("reviews", "Latest reviews", reviewCards(reviews, { ...opts, open }, " plain"), tag("reviews") + (v.reviewed > reviews.length ? all("reviews", v.reviewed, "All " + number(v.reviewed) + " reviews", "All " + number(v.reviewed)) : "")) : "");
   const diary = log.length ? section("diary", "Diary", shortDiary(log.slice(0, 14), open), s ? all("diary", whole(s.dated), "All " + number(s.dated) + " diary entries") : go("diary", "All", "All of the diary")) : "";
-  const side = (own || fixed ? "" : togetherPart(v, c, me)) + ratingsPart(s) + genresPart(s) + (main ? watchlist + lists : "") + (opts.people ? section("people", "Friends", opts.people, opts.peopleSide || "") : "");
+  const badges = opts.badges || (rows(v.badges).length ? section("badges", "Badges", badgePart(rows(v.badges), plain(v.badge_picks)), fixed ? count(v.badges.length) : to("badges", "All " + number(v.badges.length), "All badges")) : "");
+  const middle = diary + ratingsPart(s) + genresPart(s), side = (own || fixed ? "" : togetherPart(v, c, me)) + (main ? watchlist + lists : "") + (opts.people ? section("people", "Friends", opts.people, opts.peopleSide || "") : "");
   const first = main || watchlist + lists;
-  return '<div class="pro-cols' + (diary ? "" : " two") + (side ? "" : " one") + '"><div>' + (first || (shares ? '<p class="hint">Nothing with a date yet.</p>' : "")) + "</div>" + (diary ? "<div>" + diary + "</div>" : "") + (side ? "<div>" + side + "</div>" : "") + "</div>";
+  // Badges on their own are the page. Otherwise they start the last column, and on a smaller screen the one beside the favourites.
+  const medals = first ? badges : "", part = (name, html) => (html ? '<div class="' + name + '">' + html + "</div>" : "");
+  return '<div class="pro-cols' + (middle && (side || medals) ? "" : middle || side || medals ? " two" : " one") + '"><div>' + (first || badges || (shares ? '<p class="hint">Nothing with a date yet.</p>' : "")) + "</div>" + part("pro-medals", medals) + part("pro-middle", middle) + part("pro-last", side) + "</div>";
 }
 
 /* ---------- Diary, and Films and TV ---------- */

@@ -177,10 +177,12 @@ test("The SQL keeps profiles that already exist as they were", async () => {
 });
 
 test("A friend's level is drawn only when it is shared and levels aren't hidden", () => {
-  assert.match(theirLevel({ xp: { total: 57350 } }), /^<div class="lvl-strip">.*Level 75.*Director.*57,350 XP<\/small><\/div>$/);
-  for (const v of [{}, { xp: null }, { xp: { total: "9<b>" } }, { xp: { total: -5 } }, { xp: { total: NaN } }]) assert.equal(theirLevel(v), "");
+  const shown = theirLevel({ xp: { total: 57350 } }, "FACE");
+  assert.match(shown.line, /^<p class="lvl-line">.*Level 75.*Director.*57,350 XP<\/small><\/p>$/);
+  assert.match(shown.face, /^<span class="lvl-face" style="--p:\d+"><svg.*FACE<svg class="lvl-globe"/);
+  for (const v of [{}, { xp: null }, { xp: { total: "9<b>" } }, { xp: { total: -5 } }, { xp: { total: NaN } }]) assert.deepEqual(theirLevel(v, "FACE"), { face: "FACE" });
   disk.set("stubs:hidelevels", "1");
-  assert.equal(theirLevel({ xp: { total: 5 } }), "");
+  assert.deepEqual(theirLevel({ xp: { total: 5 } }, "FACE"), { face: "FACE" });
   disk.clear();
 });
 

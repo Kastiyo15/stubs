@@ -6,13 +6,18 @@
 .lvl-arc .on { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: var(--p) 100; }
 .lvl-ring[style="--p:0"] .on { stroke: none; }
 
-/* On your profile, between your name and the tabs */
-.lvl-strip { display: flex; align-items: center; gap: 16px; margin: 20px 0 10px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
-.lvl-strip strong { display: block; font: 800 21px/1.15 var(--display); }
-.lvl-strip small { display: block; margin-top: 3px; color: var(--soft); font-size: 15px; }
-.lvl-strip .lvl-end { margin: 0 0 0 22px; padding-left: 22px; border-left: 1px solid var(--line-hi); }
-.lvl-go { width: 20px; margin-left: 6px; fill: none; stroke: var(--mute); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.lvl-strip:hover .lvl-go { stroke: var(--ink); }
+/* At the top of a profile: the picture in its ring, and the line under the name */
+.lvl-face { position: relative; display: grid; flex: none; place-items: center; width: 124px; height: 124px; }
+.lvl-face[data-profile] { cursor: pointer; }
+.lvl-face .lvl-arc circle { stroke-width: 4; }
+.lvl-face[style="--p:0"] .on { stroke: none; }
+.pro-top .lvl-face .avatar.huge { width: 104px; height: 104px; }
+.lvl-face .lvl-globe { position: absolute; right: -4px; bottom: -4px; width: 50px; border-radius: 50%; box-shadow: 0 0 0 4px var(--bg); }
+.lvl-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; margin: 8px 0 0; padding: 2px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+.lvl-line b { font: 800 18px/1.2 var(--display); }
+.lvl-line span { color: var(--accent); font-size: 15px; font-weight: 600; }
+.lvl-line small { padding-left: 10px; border-left: 1px solid var(--line-hi); color: var(--soft); font-size: 14px; }
+button.lvl-line:hover small { color: var(--ink); text-decoration: underline; }
 
 /* The page behind it */
 .lvl-lead { display: flex; align-items: center; gap: clamp(28px, 5vw, 72px); padding: 36px 0 6px; }
@@ -117,9 +122,16 @@ html[data-motion="full"] .lvl-up[open] .lvl-rays { animation: lvl-shine 1s ease-
   .lvl-tix { grid-template-columns: minmax(0, 620px); }
 }
 @media (max-width: 899px) {
-  .lvl-strip { width: 100%; }
-  .lvl-strip .lvl-end { margin-left: auto; padding-left: 0; border: 0; text-align: right; }
-  .lvl-strip .lvl-go { display: none; }
+  .lvl-face { grid-area: face; align-self: center; width: 92px; height: 92px; }
+  .pro-top .lvl-face .avatar.huge { grid-area: auto; align-self: center; width: 76px; height: 76px; }
+  .lvl-face .lvl-globe { width: 38px; box-shadow: 0 0 0 3px var(--bg); }
+  .lvl-line { grid-area: level; align-self: start; margin: 2px 0 0; padding: 4px 0; }
+  .lvl-line b { font-size: 16px; }
+  .lvl-line span { font-size: 14px; }
+  .lvl-line small { flex-basis: 100%; margin-top: 2px; padding: 0; border: 0; font-size: 13px; }
+  /* On the other tabs the top is only a name. */
+  :is(#person-view:not([data-tab="profile"]) > .pro-top, .pro-top[data-tab]:not([data-tab="profile"])) :is(.lvl-line, .lvl-arc, .lvl-globe) { display: none; }
+  :is(#person-view:not([data-tab="profile"]) > .pro-top, .pro-top[data-tab]:not([data-tab="profile"])) .lvl-face, :is(#person-view:not([data-tab="profile"]) > .pro-top, .pro-top[data-tab]:not([data-tab="profile"])) .lvl-face .avatar.huge { width: 40px; height: 40px; }
   .lvl-lead { flex-direction: column; gap: 24px; padding-top: 28px; text-align: center; }
   .lvl-lead > div { width: 100%; }
   .lvl-lead dl { justify-content: center; gap: 14px 30px; margin-top: 22px; }

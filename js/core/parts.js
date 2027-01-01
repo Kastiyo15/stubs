@@ -19,3 +19,4 @@ function script(name, holder) {
 export const accountPart = () => (typeof BUILT === "undefined" ? import("../vendor/supabase.js") : script("account", "stubsAccount"));
 export const mapPart = () => (typeof BUILT === "undefined" ? import("../data/world-map.js") : script("map", "stubsMap"));
 export const picturesPart = () => (typeof BUILT === "undefined" ? import("../components/picture-part.js") : script("badges", "stubsBadges"));
+export const letterboxdPart = () => (typeof BUILT === "undefined" ? import("../features/letterboxd-part.js") : script("letterboxd", "stubsLetterboxd"));
