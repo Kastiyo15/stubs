@@ -92,6 +92,9 @@ function rowOf(e) {
   return row;
 }
 
+// Checked rows for entries other than the saved ones, such as those before a change.
+const rowsOf = (entries) => entries.map(rowOf);
+
 // The shared rows themselves: quickest, and strictly for reading.
 let shared = { refs: [], revs: [], rows: [] };
 function libraryRows() {
@@ -206,4 +209,4 @@ function uniq(list, mode = "rated", identityPool = list) {
   });
 }
 
-export { entryById, libraryRows, savedRows, watchedRows, libraryDomains, all, diaryEntries, watchedTitles, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };
+export { entryById, libraryRows, rowsOf, savedRows, watchedRows, libraryDomains, all, diaryEntries, watchedTitles, avgOf, isCompleted, keyer, latestRated, newestFirst, norm, raw, tally, titleGroups, titleKey, uniq, wlAll };

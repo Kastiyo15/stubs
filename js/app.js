@@ -22,6 +22,7 @@ import { initGestures } from "./events/gestures.js";
 import { initInputs } from "./events/inputs.js";
 import { initKeyboard } from "./events/keyboard.js";
 import { initDrafts, pendingDrafts } from "./features/drafts.js";
+import { badgesAfter, initBadges } from "./features/badges.js";
 import { initReport } from "./features/report.js";
 import { initSearch } from "./features/search.js";
 import { keepCopy, snapshot } from "./services/backups.js";
@@ -29,7 +30,7 @@ import { dropSyncBaselines, splitSyncBaseline } from "./services/sync-baseline.j
 import { askToKeep, storeNotice } from "./features/store-notice.js";
 import { offerUndo } from "./features/undo.js";
 import { initFriends } from "./pages/friends.js";
-import { initProfile } from "./pages/profile.js";
+import { hasBadgePage, initProfile, openBadges } from "./pages/profile.js";
 import { paintFoot } from "./pages/settings.js";
 import { accountAccess, cloudState, filmSession } from "./services/cloud-account.js";
 import { connectAccount } from "./services/storage-providers.js";
@@ -80,7 +81,8 @@ function start(library) {
   connectSync(render, paintFoot);
   connectAccount(accountAccess, cloudState);
   connectFilmAccess(cloudState, filmSession);
-  initWrites(offerUndo);
+  initWrites(offerUndo, badgesAfter);
+  initBadges(openBadges, hasBadgePage);
   initPagination();
   initFilters();
   initMotion();

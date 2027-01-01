@@ -8,9 +8,11 @@ import { markDirty, schedule } from "./sync.js";
 
 // Each edit has the same failure policy for titles and lists. Deferred edits
 // belong to a transaction, which persists or rolls back the whole batch.
-let offerUndo;
-function initWrites(onUndo) {
+// onSaved gets the entries as they were before each change.
+let offerUndo, saved = () => {};
+function initWrites(onUndo, onSaved = () => {}) {
   offerUndo = onUndo;
+  saved = onSaved;
 }
 
 function saveRecord(collection, record, defer, repairBase) {
@@ -20,6 +22,7 @@ function saveRecord(collection, record, defer, repairBase) {
   const index = records.findIndex((item) => item.id === id);
   const previous = records[index];
   const removedAt = tomb[id];
+  const before = !defer && collection === "entries" ? records.slice() : null;
   const parts=collection==="entries" ? splitEntryDomains(record) : null;
   const content=parts ? joinEntryDomains({...parts,extra:{...(previous?splitEntryDomains(previous).extra:{}),...parts.extra}}) : record;
   const next = { ...content, u: Math.max(Date.now(), (Number(previous?.u) || 0) + 1, (Number(removedAt) || 0) + 1) };
@@ -42,6 +45,7 @@ function saveRecord(collection, record, defer, repairBase) {
   }
   markDirty();
   schedule();
+  if (before) saved(before);
   return true;
 }
 
@@ -93,6 +97,7 @@ function transaction(write, label) {
   }
   markDirty();
   schedule();
+  saved(snap.entries);
   return true;
 }
 
