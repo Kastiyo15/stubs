@@ -2,7 +2,7 @@ import { PREFIX } from "./library-scope.js";
 // User preferences are separate from diary, API credentials, caches, drafts
 // and session filters. Keep the existing storage keys so upgrading is inert.
 const rawKeys=new Set(["layout","wlayout","seenlayout","sort","wsort","seensort","lsort","collectionSort","franchiseSort",
-  "gridColumns","watchColumns","watchedColumns","listDetailColumns","listColumns","motion","spoil","spoilstory","calendarmode"]);
+  "gridColumns","watchColumns","watchedColumns","listDetailColumns","listColumns","motion","spoil","spoilstory","hidelevels","calendarmode"]);
 const jsonKeys=new Set(["discoverPreferences","discoverKind","sections","hiddenCollections","followedFranchises",
   "smartLayout","customLayout","franchiseLayout","watchedPageSize","discoveryFeedback","nope","goals"]);
 const rawPattern=/^(pageSize|watchSize):(grid|list|poster)$/;

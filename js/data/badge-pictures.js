@@ -1,6 +1,8 @@
 // The pictures on badges. Each is drawn in a 120 by 96 box, lit from the top left.
 // They go in the page once, and every ticket points at them. Large, so the build
 // makes this its own script.
+import { scene } from "./level-scene.js";
+
 const star = (x, y, r, f = "#fff6c8") => `<path fill="${f}" d="M${x} ${y - r}L${x + r * .28} ${y - r * .28}L${x + r} ${y}L${x + r * .28} ${y + r * .28}L${x} ${y + r}L${x - r * .28} ${y + r * .28}L${x - r} ${y}L${x - r * .28} ${y - r * .28}Z"/>`;
 const DRAW = {
   reel: () => `<path d="M84 69q10 11 36 7v10q-34 6-50-9z" fill="#171033"/><path d="M90 78l4 1M99 81h5M109 80l5-1" stroke="#cfc5ff" stroke-width="3"/><circle cx="62" cy="52" r="34" fill="#150d31" opacity=".55"/><circle cx="59" cy="48" r="34" fill="url(#bdg-steel)"/><circle cx="59" cy="48" r="29" fill="#7770a8"/><circle cx="59" cy="48" r="28" fill="url(#bdg-steel)"/>${[0,72,144,216,288].map(a=>`<g transform="rotate(${a} 59 48)"><circle cx="59" cy="31" r="8" fill="#241a4d"/><path d="M52 34a8 8 0 0 0 14 0a8 8 0 0 1-14 0" fill="#fff" opacity=".6"/></g>`).join('')}<circle cx="59" cy="48" r="5.5" fill="#241a4d"/>`,
@@ -37,4 +39,5 @@ const DRAW = {
   medal: () => `<path d="M34 2h24l10 40H52zM86 2H62L52 42h16z" fill="#12210f" opacity=".4" transform="translate(3 3)"/><path d="M34 2h24l12 40H52z" fill="#d44a3c"/><path d="M42 2h8l12 40h-6z" fill="#fffaf0"/><path d="M86 2H62L50 42h18z" fill="#2f5aa8"/><path d="M78 2h-8L58 42h6z" fill="#fffaf0"/><circle cx="63" cy="64" r="28" fill="#12210f" opacity=".45"/><circle cx="60" cy="61" r="28" fill="url(#bdg-m-gold)"/><circle cx="60" cy="61" r="22" fill="#a8721c"/><circle cx="60" cy="60" r="21" fill="#e0a02c"/><path d="M60 44l5 11l12 1l-9 8l3 12l-11-7l-11 7l3-12l-9-8l12-1z" fill="#7d4c08" transform="translate(1.5 2)"/><path d="M60 44l5 11l12 1l-9 8l3 12l-11-7l-11 7l3-12l-9-8l12-1z" fill="#fff6d2"/>`,
   cactus: () => `<circle cx="76" cy="46" r="27" fill="#ffe09a"/><circle cx="76" cy="46" r="20" fill="#fff6d2"/><path d="M-30 62h34l6-22h22l7 22h26l8-13h22l6 13h60v60H-30z" fill="#a8432a"/><path d="M-30 74q60-14 100-5t90-3v60H-30z" fill="#5f1f1c"/><path d="M50 86V26M50 62H36a8 8 0 0 1-8-8v-9M50 54h13a8 8 0 0 0 8-8V35" fill="none" stroke="#12331f" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 2)"/><path d="M50 86V26M50 62H36a8 8 0 0 1-8-8v-9M50 54h13a8 8 0 0 0 8-8V35" fill="none" stroke="#2f8f57" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M47 84V26M26 54v-9M69 45V35" fill="none" stroke="#8fe0a4" stroke-width="3" stroke-linecap="round"/><path d="M84 84l8-9l12 1l6 9z" fill="#8a3a2a"/>`,
 };
-export const pictures = () => Object.entries(DRAW).map(([k, draw]) => '<g id="bdg-p-' + k + '">' + draw() + "</g>").join("");
+// The defs every ticket and every rank draws from.
+export const pictures = () => scene() + Object.entries(DRAW).map(([k, draw]) => '<g id="bdg-p-' + k + '">' + draw() + "</g>").join("");

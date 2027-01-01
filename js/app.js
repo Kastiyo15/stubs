@@ -31,7 +31,7 @@ import { dropSyncBaselines, splitSyncBaseline } from "./services/sync-baseline.j
 import { askToKeep, storeNotice } from "./features/store-notice.js";
 import { offerUndo } from "./features/undo.js";
 import { initFriends } from "./pages/friends.js";
-import { hasBadgePage, initProfile, openBadges } from "./pages/profile.js";
+import { hasBadgePage, initProfile, openBadges, openLevel } from "./pages/profile.js";
 import { paintFoot } from "./pages/settings.js";
 import { accountAccess, cloudState, filmSession } from "./services/cloud-account.js";
 import { connectAccount } from "./services/storage-providers.js";
@@ -83,7 +83,7 @@ function start(library) {
   connectAccount(accountAccess, cloudState);
   connectFilmAccess(cloudState, filmSession);
   initWrites(offerUndo, badgesAfter);
-  initBadges(openBadges, hasBadgePage);
+  initBadges({ badges: openBadges, level: openLevel }, hasBadgePage);
   initPagination();
   initFilters();
   initMotion();

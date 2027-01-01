@@ -8,6 +8,7 @@ import { widgetSettingsHtml } from "../myspace/stubs.js";
 import { pageScrollY, scrollPage } from "../core/page-scroll.js";
 import { collectionScanBusy, collectionScanNote } from "../features/collection-backfill.js";
 import { hideEpisodes, hideStories } from "../core/spoilers.js";
+import { hideLevels } from "../core/levels.js";
 import { pageTabs, showTab } from "../components/page-hero.js";
 import { motionField } from "../core/motion.js";
 import { diaryNav, watchNav } from "../components/pagination.js";
@@ -233,7 +234,9 @@ function settingsHtml() {
     '</section><section class="panel setsec" aria-labelledby="s-spoil"><h2 id="s-spoil">Spoilers</h2><p class="hint">These apply on every device you’re signed in on.</p>' +
     spoilerSwitch("spoil", "Hide episodes I haven’t watched", "Covers their names and ratings everywhere, including the calendar.", hideEpisodes()) +
     spoilerSwitch("spoilstory", "Cover descriptions of titles I haven’t finished", "Descriptions open when you ask for them.", hideStories()) +
-    '<p class="note">Friends’ reviews of titles you haven’t seen are always covered.</p></section><section class="panel setsec"><h2>Streaming preferences</h2><div class="setrow"><div><b>Services</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div></section></div>' +
+    '<p class="note">Friends’ reviews of titles you haven’t seen are always covered.</p></section><section class="panel setsec" aria-labelledby="s-levels"><h2 id="s-levels">Levels and XP</h2>' +
+    spoilerSwitch("hidelevels", "Hide levels and XP", "Takes your level off your profile and stops the messages about it, on every device you’re signed in on. Badges stay.", hideLevels()) +
+    '</section><section class="panel setsec"><h2>Streaming preferences</h2><div class="setrow"><div><b>Services</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div></section></div>' +
     panel("integrations",widgetSettingsHtml()+recoverySettingsHtml()) +
     '<div data-settings-panel="data"'+(settingsTab==="data"?"":" hidden")+'>' +
     '<section class="panel setsec" aria-labelledby="s-data"><h2 id="s-data">Import, export and recovery</h2>' +

@@ -42,10 +42,12 @@ export function badgesPage(all, tools = "") {
     (done.length ? doneRow(done) : "") +
     (rest.length ? "<section><h2>Still to earn</h2>" + row(rest.map((b) => [b, esc(b.say) + "<br>" + b.progress, true])) + "</section>" : "") + "</div>";
 }
-// The message after logging. `open`: pressing it goes to the page.
-export function wonMessage(list, open) {
+// The name of one badge, or how many.
+export const wonTitle = (list) => (list.length === 1 ? "New badge: " + badgeName(list[0]) : num(list.length) + " new badges");
+// The message after logging. `open`: pressing it goes to the page. xp: what the change gave.
+export function wonMessage(list, open, xp = 0) {
   const [first] = list, names = list.slice(0, 2).map(badgeName), left = list.length - names.length;
-  const title = list.length === 1 ? "New badge: " + badgeName(first) : num(list.length) + " new badges", note = list.length === 1 ? first.say || "" : names.join(left ? ", " : " and ") + (left ? " and " + num(left) + " more" : "");
+  const title = wonTitle(list), about = list.length === 1 ? first.say || "" : names.join(left ? ", " : " and ") + (left ? " and " + num(left) + " more" : ""), note = [about, xp && "+" + num(xp) + " XP"].filter(Boolean).join(" · ");
   const body = '<span aria-hidden="true">' + ticket(first) + "</span><span><strong>" + esc(title) + "</strong>" + (note ? "<small>" + esc(note) + "</small>" : "") + "</span>";
   return open ? '<button type="button">' + body + "</button>" : "<div>" + body + "</div>";
 }

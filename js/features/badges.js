@@ -1,8 +1,11 @@
-// The badges of the open library, and the message when something just logged earns one.
+// The badges and XP of the open library, and the one message after logging something: a
+// new level comes first, then a new badge, then plain XP.
 import { badgeArt } from "../components/badge-art.js";
-import { wonMessage } from "../components/badges.js";
+import { wonMessage, wonTitle } from "../components/badges.js";
+import { levelUp, xpMessage } from "../components/levels.js";
 import { newBadges, workOutBadges } from "../core/badges.js";
 import { $ } from "../core/dom.js";
+import { gained, hideLevels, workOutXp } from "../core/levels.js";
 import { filterFranchises } from "../core/franchise-model.js";
 import { trackedFranchises } from "../core/franchise-library.js";
 import { picturesPart } from "../core/parts.js";
@@ -18,18 +21,26 @@ function badgesFor(rows) {
 }
 export const libraryBadges = () => badgesFor(libraryRows());
 
+let counted = { rows: null, value: null };
+export function libraryXp() {
+  const rows = libraryRows();
+  if (counted.rows !== rows) counted = { rows, value: workOutXp(rows) };
+  return counted.value;
+}
+
 // Tickets already on the page show their picture as soon as it is here.
 function addPictures() {
   return picturesPart().then((part) => $("#bdg-art defs").insertAdjacentHTML("beforeend", part.pictures()), () => addEventListener("online", addPictures, { once: true }));
 }
-let earlier = null, timer = 0, hide = 0, openPage = () => null;
-// open() goes to the page with every badge. canOpen() says whether there is one.
-export function initBadges(open, canOpen) {
+let earlier = null, timer = 0, hide = 0, peak = 0, openPage = () => false;
+// pages: { badges(), level() }, which open those pages. canOpen() says whether they exist.
+export function initBadges(pages, canOpen) {
   document.body.insertAdjacentHTML("beforeend", badgeArt());
   void addPictures();
-  openPage = () => (canOpen() ? open : null);
+  openPage = canOpen;
   const box = $("#badge-won");
-  box.onclick = (ev) => { if (ev.target.closest("button")) { close(); open(); } };
+  box.onclick = (ev) => { const b = ev.target.closest("button"); if (b) { close(); pages[b.dataset.to || "badges"](); } };
+  $("#level-up").onclick = (ev) => { if (ev.target.closest("button")) $("#level-up").close(); };
 }
 function close() {
   clearTimeout(hide);
@@ -47,15 +58,22 @@ function look() {
   if (document.querySelector(".sheet.on, dialog:modal")) { timer = setTimeout(look, 600); return; }
   const before = earlier;
   earlier = null;
-  const won = newBadges(badgesFor(rowsOf(before)), libraryBadges());
-  if (won.length) show(won);
+  const rows = rowsOf(before), won = newBadges(badgesFor(rows), libraryBadges()), more = hideLevels() ? null : gained(workOutXp(rows), libraryXp(), peak);
+  if (more) peak = Math.max(peak, more.at.level);
+  if (more?.up) {
+    const window = $("#level-up");
+    close();
+    window.innerHTML = levelUp(more, won.length ? wonTitle(won) : "");
+    window.showModal();
+  } else if (won.length) show(wonMessage(won, openPage(), more?.xp));
+  else if (more) show(xpMessage(more, openPage()), 4000);
 }
-function show(won) {
+function show(html, time = SHOWN) {
   const box = $("#badge-won");
-  box.innerHTML = wonMessage(won, !!openPage());
+  box.innerHTML = html;
   // Drawn once before it slides in, so the glint has somewhere to start.
   void box.offsetWidth;
   box.classList.add("on");
   clearTimeout(hide);
-  hide = setTimeout(close, SHOWN);
+  hide = setTimeout(close, time);
 }
