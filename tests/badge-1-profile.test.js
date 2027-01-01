@@ -128,6 +128,20 @@ test("Saving tells the badges what the library was before, and a failed save doe
   assert.deepEqual(calls, [[], ["a"], ["a", "b"]]);
 });
 
+test("Every badge has its own picture, and its metal improves as it climbs", async () => {
+  const { badgeArt, drawTicket, lookOf } = await import("../js/components/badge-art.js"), { metalOf } = await import("../js/core/badges.js"), { GENRES } = await import("../js/core/constants.js");
+  const art = badgeArt() + (await import("../js/data/badge-pictures.js")).pictures(), { families, ones } = workOutBadges([film({ genres: GENRES, runtime: 90, watched: "2024-01-01" })]);
+  const all = [...families.flatMap((f) => f.levels.map((x) => ({ id: x.id, family: f.id }))), ...ones, { id: "franchise-x" }, ...GENRES.map((g) => ({ id: "genre-" + g }))];
+  const plain = lookOf({ id: "nothing like this" }).picture, have = new Set([...art.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  for (const b of all) {
+    if (b.id !== "triple") assert.notEqual(lookOf(b).picture, plain, b.id);
+    for (const [, id] of (art + drawTicket(b, "25", 2, metalOf(b))).matchAll(/(?:href="|url\()#([^")]+)/g)) assert.ok(have.has(id), b.id + " needs " + id);
+  }
+  assert.equal(new Set(GENRES.map((g) => lookOf({ id: "genre-" + g }).picture)).size, GENRES.length);
+  assert.deepEqual(families.map((f) => f.levels.map((x) => metalOf({ id: x.id, family: f.id })[0]).join("")), ["ccsggh", "ccsgh", "csgh", "csgh", "csgh", "csg", "csg"]);
+  assert.deepEqual([metalOf({ id: "films-7", family: "films" }), metalOf({ id: "x", family: "constructor" }), lookOf({ id: "constructor" }).picture], ["copper", "gold", plain]);
+});
+
 test("Badge class names belong to badges alone", async () => {
   for (const file of await readdir(new URL("../css/", import.meta.url)))
     if (file !== "badges.css") assert.doesNotMatch(await readFile(new URL("../css/" + file, import.meta.url), "utf8"), /\.bdg/, file);

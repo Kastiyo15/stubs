@@ -1,4 +1,4 @@
-// The two large parts of the app that the first screen doesn't need. The build
+// The large parts of the app that the first screen doesn't need. The build
 // makes each one its own script, and index.html names their current versions.
 // They are plain scripts because browsers block module imports in a page opened from disk.
 const page = typeof document === "undefined" ? null : document.currentScript, loading = {};
@@ -18,3 +18,4 @@ function script(name, holder) {
 // BUILT is set by tools/build.mjs. Tests use the files themselves.
 export const accountPart = () => (typeof BUILT === "undefined" ? import("../vendor/supabase.js") : script("account", "stubsAccount"));
 export const mapPart = () => (typeof BUILT === "undefined" ? import("../data/world-map.js") : script("map", "stubsMap"));
+export const picturesPart = () => (typeof BUILT === "undefined" ? import("../data/badge-pictures.js") : script("badges", "stubsBadges"));

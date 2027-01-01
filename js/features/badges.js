@@ -1,9 +1,11 @@
 // The badges of the open library, and the message when something just logged earns one.
+import { badgeArt } from "../components/badge-art.js";
 import { wonMessage } from "../components/badges.js";
 import { newBadges, workOutBadges } from "../core/badges.js";
 import { $ } from "../core/dom.js";
 import { filterFranchises } from "../core/franchise-model.js";
 import { trackedFranchises } from "../core/franchise-library.js";
+import { picturesPart } from "../core/parts.js";
 import { libraryRows, rowsOf } from "../core/library.js";
 import { episodesOf } from "../services/episodes.js";
 
@@ -16,9 +18,15 @@ function badgesFor(rows) {
 }
 export const libraryBadges = () => badgesFor(libraryRows());
 
+// Tickets already on the page show their picture as soon as it is here.
+function addPictures() {
+  return picturesPart().then((part) => $("#bdg-art defs").insertAdjacentHTML("beforeend", part.pictures()), () => addEventListener("online", addPictures, { once: true }));
+}
 let earlier = null, timer = 0, hide = 0, openPage = () => null;
 // open() goes to the page with every badge. canOpen() says whether there is one.
 export function initBadges(open, canOpen) {
+  document.body.insertAdjacentHTML("beforeend", badgeArt());
+  void addPictures();
   openPage = () => (canOpen() ? open : null);
   const box = $("#badge-won");
   box.onclick = (ev) => { if (ev.target.closest("button")) { close(); open(); } };
@@ -45,6 +53,8 @@ function look() {
 function show(won) {
   const box = $("#badge-won");
   box.innerHTML = wonMessage(won, !!openPage());
+  // Drawn once before it slides in, so the glint has somewhere to start.
+  void box.offsetWidth;
   box.classList.add("on");
   clearTimeout(hide);
   hide = setTimeout(close, SHOWN);

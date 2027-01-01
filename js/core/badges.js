@@ -10,6 +10,7 @@ import { okDate } from "./validation.js";
 import { allEpisodeTime, dayEvents, episodeViewings } from "./viewing-log.js";
 
 const DAY = 864e5, PER_GENRE = 25, DECADES = 8, PER_DIRECTOR = 10, IN_A_DAY = 3, LONG = 180, AGAIN = 5, NEXT = 3;
+const STEPS = { films: [10, 50, 100, 250, 500, 1000], shows: [5, 10, 25, 50, 100], episodes: [100, 500, 1000, 2500], hours: [100, 250, 500, 1000], streak: [3, 7, 14, 30], reviews: [10, 50, 100], countries: [10, 25, 50] };
 const firstOf = (dates) => dates.filter(Boolean).sort()[0] || "";
 const firstSeen = (group) => firstOf(group.map((e) => e.watched));
 const firstDone = (group) => firstOf(group.filter(isCompleted).map((e) => e.watched));
@@ -65,14 +66,14 @@ export function workOutBadges(rows, lists = () => null, franchises = []) {
   const shows = groups.filter((g) => g[0].kind === "tv" && g.some(isCompleted));
   const minutes = timed.reduce((n, [, m]) => n + m, 0);
   const families = [
-    counted("films", "Films watched", "film", [10, 50, 100, 250, 500, 1000], films.map(firstSeen), "Films"),
-    counted("shows", "Shows finished", "tv", [5, 10, 25, 50, 100], shows.map(firstDone), "Shows finished"),
-    counted("episodes", "Episodes watched", "tv", [100, 500, 1000, 2500], [...firstEpisodes, ...Array(episodeTotal.undated).fill("")], "Episodes"),
-    family("hours", "Hours of film", "film", [100, 250, 500, 1000], Math.floor(minutes / 60), "Hours of film", (n) => passedOn(timed, n * 60)),
-    family("streak", "Viewing streak", "film", [3, 7, 14, 30], streak.length, "Day streak", (n) => streak[n - 1]),
+    counted("films", "Films watched", "film", STEPS.films, films.map(firstSeen), "Films"),
+    counted("shows", "Shows finished", "tv", STEPS.shows, shows.map(firstDone), "Shows finished"),
+    counted("episodes", "Episodes watched", "tv", STEPS.episodes, [...firstEpisodes, ...Array(episodeTotal.undated).fill("")], "Episodes"),
+    family("hours", "Hours of film", "film", STEPS.hours, Math.floor(minutes / 60), "Hours of film", (n) => passedOn(timed, n * 60)),
+    family("streak", "Viewing streak", "film", STEPS.streak, streak.length, "Day streak", (n) => streak[n - 1]),
     // A review has no day of its own, and may be written long after watching.
-    family("reviews", "Reviews written", "gold", [10, 50, 100], written, "Reviews", () => ""),
-    counted("countries", "Countries", "gold", [10, 25, 50], [...countries.values()].map(firstOf), "Countries"),
+    family("reviews", "Reviews written", "gold", STEPS.reviews, written, "Reviews", () => ""),
+    counted("countries", "Countries", "gold", STEPS.countries, [...countries.values()].map(firstOf), "Countries"),
   ];
 
   const ones = [], add = (id, n, name, look, say, have, of, date, unit) => ones.push({ id, n, name, look, say, earned: have >= of, date: have >= of ? date : "", share: have / of, progress: unit || num(have) + " of " + num(of) });
@@ -111,6 +112,12 @@ export function workOutBadges(rows, lists = () => null, franchises = []) {
 const asBadge = (f, x) => ({ id: x.id, family: f.id, n: num(x.n), name: f.label, look: f.look, date: x.date });
 // Every badge earned, levels included.
 export const earnedBadges = ({ families, ones }) => [...families.flatMap((f) => f.levels.filter((x) => x.earned).map((x) => asBadge(f, x))), ...ones.filter((b) => b.earned)];
+// The metal round a badge: a milestone's gets better as it climbs, and the rest are gold.
+const CLIMB = { 3: ["copper", "silver", "gold"], 4: ["copper", "silver", "gold", "holo"], 5: ["copper", "copper", "silver", "gold", "holo"], 6: ["copper", "copper", "silver", "gold", "gold", "holo"] };
+export function metalOf(b) {
+  const steps = b.family && Object.hasOwn(STEPS, b.family) ? STEPS[b.family] : null;
+  return steps ? CLIMB[steps.length][steps.indexOf(Number(b.id.slice(b.family.length + 1)))] || "copper" : "gold";
+}
 const newest = (a, b) => b.date.localeCompare(a.date);
 // What a choice of badges remembers: a milestone stands for its highest level.
 export const pickKey = (b) => b.family || b.id;
