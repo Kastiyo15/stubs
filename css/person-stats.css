@@ -17,6 +17,7 @@
 .ps-rank li:first-child strong { font: 800 21px/1.15 var(--display); }
 .ps-stats .ps-short .sx-bars { height: clamp(190px, 17cqi, 270px); }
 .ps-stats .ps-years .sx-bars { height: clamp(230px, 20cqi, 340px); }
+.ps-own { margin: 20px 0 0; }
 .ps-title { margin: 44px 0 0; font: var(--section-head); }
 @container stats (max-width: 840px) {
   .ps-stats .sx-part.ps-lead { grid-template-columns: minmax(0, 1fr); }

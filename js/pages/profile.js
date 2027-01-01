@@ -51,6 +51,28 @@ const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h
 // Sharing badges needs the BADGE-2 SQL, and the rest of the page doesn't.
 const parts = () => PARTS.filter(([key]) => key !== "badges" || canShareBadges());
 const OFFERED = "badgeOffer", STATS_OFFERED = "statsOffer";
+// Your Stats tab is the one friends get, asked for in the same way, so it can't show
+// more or less than theirs. By year; null is all time.
+let year = null, told = new Map();
+const statsShared = () => levelOf(profile.sharing, "stats") !== "me";
+function ownStatsTab() {
+  if (!statsShared()) return empty("Your stats are private", "Friends don’t have a Stats tab for you yet. Share it, and you’ll see here exactly what they see.", button("stats-share", "Share with friends", " pri"));
+  const x = told.get(year);
+  if (!x || x.waiting) return '<p class="hint" role="status">Loading stats…</p>';
+  if (x.error) return statNote(esc(x.error)) + button("stats-again", "Try again", " sm");
+  return '<p class="hint ps-own">' + (levelOf(profile.sharing, "stats") === "everyone" ? "This is what everyone on Stubs sees." : "This is what your friends see.") + " Private viewings aren’t counted, so your own Stats page can show more.</p>" + statsPage(x, { name: firstName({ name: profile.display_name, username: profile.username }), year });
+}
+async function readStats(byHand) {
+  const which = year, into = told;
+  into.set(which, { waiting: true });
+  let x;
+  try { x = (await personInsights(profile.public_id, which)) || { error: "Your stats couldn’t be loaded." }; } catch (e) { x = { error: e.message }; }
+  into.set(which, x);
+  if (into !== told) return;
+  paint();
+  // The menu is redrawn with the page, so someone using the keyboard keeps their place.
+  if (byHand && which === year) $("#ps-year")?.focus({ preventScroll: true });
+}
 const waysIn = () => cloudState().signedIn && activeLibrary;
 
 function sharingHtml() {
@@ -98,7 +120,7 @@ function page() {
   if (badges) return hero({ back: back("Your profile"), title: "Badges" }) + badgesPage(ownPage().badges, canShareBadges() && earnedBadges(ownPage().badges).length ? button("badges-pick", "Choose the six on your profile") : "");
   if (preview) return hero({ back: back("Your profile"), title: "How others see you" }) +
     '<div class="frow" role="group" aria-label="View as"><button type="button" class="chip" data-as="friend" aria-pressed="' + (preview === "friend") + '">A friend</button><button type="button" class="chip" data-as="member" aria-pressed="' + (preview === "member") + '">Anyone else on Stubs</button></div><div id="view-as" aria-live="polite">' + previewed + "</div>";
-  const { v, s, written, missing } = ownPage(), tabs = personTabs(v, s, false), locked = (k) => (levelOf(profile.sharing, k) === "me" ? LOCK : "");
+  const { v, s, written, missing } = ownPage(), tabs = personTabs({ ...v, stats: canShareBadges() }, s, false), locked = (k) => (levelOf(profile.sharing, k) === "me" ? LOCK : "");
   if (!tabs.some(([k]) => k === tab)) tab = "profile";
   const opts = { open: "own", own: true, reviews: written, under: (a) => reviewActs(null, a.id), listHref: (id) => routeHash("lists", { id, ...(v.lists.find((l) => l.id === id)?.franchise ? { franchise: true } : { custom: true }) }) };
   const own = earnedBadges(ownPage().badges), count = own.length;
@@ -111,6 +133,7 @@ function page() {
       hint: v.favourites.length || missing ? (missing ? '<p class="note">' + plural(missing, "favourite isn’t", "favourites aren’t") + " shown, because the title is private or no longer in your library.</p>" : "") : '<p class="hint">Pick up to four films and four shows.</p>',
       badges: section("badges", "Badges", badgePart(own, profile.badge_picks) + (offer ? shareOffer("badges") : v.watched && unasked("stats", STATS_OFFERED) ? shareOffer("stats") : ""), (canShareBadges() ? locked("badges") : LOCK) + '<button type="button" class="part-link" data-profile="badges" aria-label="All badges">All' + (count ? " " + count : "") + "</button>"),
       people: friends?.length ? facesHtml() : "", peopleSide: friends?.length ? '<button type="button" class="part-link" data-profile="friends" aria-label="All your friends">' + friends.length + "</button>" : "" }),
+    stats: ownStatsTab,
     reviews: () => reviewsTab(written.slice(0, shown), { ...opts, more: written.length > shown }),
     watchlist: () => watchlistTab({ watchlist: v.watchlist.slice(0, shown), saved: v.saved }, { open: "own", more: true }),
     lists: () => listLinks(v.lists, opts.listHref),
@@ -138,6 +161,7 @@ function paint() {
     void showMarks(el);
   }
   const box = $("#profile-body");
+  if (box && tab === "stats" && statsShared() && !told.has(year)) void readStats();
   if (!box || (tab !== "diary" && tab !== "titles")) return;
   if (!browse) { const part = tab; browse = mountTitles(box, { part, choices: choices[part], stats: () => ownPage().s, read: (f, skip) => readOwn(part, f, skip), opts: () => ({ open: "own", person: "", talk: cloudState().live }) }); }
   else if (browsed !== libraryRows()) void browse.again();
@@ -162,7 +186,7 @@ async function load() {
   if (profile) readPeople().then((all) => { if (all && id === cloudState().accountId) { friends = all.friends; paint(); } }, () => {});
 }
 export function renderProfile(switching) {
-  if (switching) { tab = "profile"; preview = ""; sharing = badges = false; shown = STEP; painted = ""; fresh(); void load(); } else paint();
+  if (switching) { tab = "profile"; year = null; told = new Map(); preview = ""; sharing = badges = false; shown = STEP; painted = ""; fresh(); void load(); } else paint();
 }
 // The message about a new badge leads here.
 export const hasBadgePage = () => !!(waysIn() && profile !== null);
@@ -179,7 +203,7 @@ export function openBadges() {
 // Signing in, signing out or reconnecting.
 export function profileAccountChanged() {
   const { accountId, live } = cloudState();
-  if (owner && accountId !== owner) { profile = undefined; friends = null; owner = ""; }
+  if (owner && accountId !== owner) { profile = undefined; friends = null; owner = ""; year = null; told = new Map(); }
   if (ui.view !== "profile") return;
   if (live && waysIn() && profile === undefined) void load(); else paint();
 }
@@ -200,6 +224,7 @@ async function choose(changes) {
     toast("Saved.");
     if (changes.sharing?.badges) writePreference(OFFERED, true);
     if (changes.sharing?.stats) writePreference(STATS_OFFERED, true);
+    if (changes.sharing || "shared_from" in changes) told = new Map();
     if (changes.sharing || changes.lists || "shared_from" in changes) void shareBadges(true);
   }
   catch (e) { toast(e.message); }
@@ -389,6 +414,8 @@ export function initProfile() {
     if (on("more")) { shown += STEP; return paint(); }
     if (to) {
       tab = to.dataset.tab;
+      // Opening the tab asks again, as something may have been logged since.
+      if (tab === "stats") told = new Map();
       shown = STEP;
       paint();
       el.querySelector('.page-tabs [data-tab="' + tab + '"]')?.focus({ preventScroll: true });
@@ -397,10 +424,11 @@ export function initProfile() {
     const leave = (work) => () => { sharing = badges = false; preview = previewed = ""; work(); paint(); scrollPage(0); el.querySelector("h1")?.focus({ preventScroll: true }); };
     if (action === "link") return void copyLink(b.dataset.list || "");
     ({ create: editPanel, edit: editPanel, favourites: favouritesPanel, sharing: leave(() => { sharing = true; }), badges: openBadges, "badges-pick": badgesPanel, "badges-share": () => choose({ sharing: { badges: "friends" } }), "badges-keep": () => { writePreference(OFFERED, true); paint(); },
-      "stats-share": () => choose({ sharing: { stats: "friends" } }), "stats-keep": () => { writePreference(STATS_OFFERED, true); paint(); }, view: () => { sharing = badges = false; scrollPage(0); return look("friend"); }, done: leave(() => {}), friends: () => goFriends({ kind: "tab", id: "people" }), remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
+      "stats-share": () => choose({ sharing: { stats: "friends" } }), "stats-again": () => { told = new Map(); paint(); }, "stats-keep": () => { writePreference(STATS_OFFERED, true); paint(); }, view: () => { sharing = badges = false; scrollPage(0); return look("friend"); }, done: leave(() => {}), friends: () => goFriends({ kind: "tab", id: "people" }), remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
   });
   el.addEventListener("change", (ev) => {
     const { id, value, dataset } = ev.target;
+    if (id === "ps-year") { year = Number(value) || null; if (!told.has(year)) void readStats(true); paint(); return void $("#ps-year")?.focus({ preventScroll: true }); }
     if (dataset.list) return void choose({ lists: { [dataset.list]: value } });
     if (id === "share-find") return void choose({ findable: ev.target.checked });
     if (id === "share-when") return void choose({ shared_from: value === "from" ? today() : null });

@@ -129,6 +129,7 @@ test("The page reads well and escapes what it is given", () => {
   assert.doesNotMatch(statsPage(total, { name: "Alex", fixed: true }), /<select/);
   const keys = (v, friend) => personTabs(v, null, friend, 2).map(([k]) => k);
   assert.deepEqual([keys({ name: "A", stats: true }, true), keys({ name: "A" }, true), keys({ name: "A" }, false)], [["profile", "stats", "challenges", "together"], ["profile", "challenges", "together"], ["profile"]]);
+  assert.deepEqual(keys({ name: "A", stats: true }, false), ["profile", "stats"], "your own page has Stats without the friends' tabs");
 });
 
 test("The Challenges tab shows only what the two of them share", () => {
