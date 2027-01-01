@@ -5,10 +5,14 @@ import { confirmPanel } from "../components/confirm-panel.js";
 import { tool } from "../components/dialog.js";
 import { bothHtml, faceStrip, feedHtml, feedRows, feedTools, friendRows, lovedHtml, mineHtml } from "../components/friend-feed.js";
 import { actionButton, backLink, failed, hero, initMenus, moreMenu, pageTabs, section, settle, showHero, showTab, startPage, waitCard } from "../components/page-hero.js";
+import { theirLevel } from "../components/their-level.js";
 import { statsPage } from "../components/friend-stats.js";
 import { settleStrips } from "../stats/kit.js";
 import { theirBadges } from "../components/badges.js";
 import { plainBadges } from "../core/badges.js";
+import { hideLevels, levelFor, monthNow, sharedXp } from "../core/levels.js";
+import { levelOf } from "../core/profile.js";
+import { levelPages, libraryXp } from "../features/badges.js";
 import { firstName, listLinks, personHead, personTabBar, personTabs, profileOverview, reviewsTab, statStrip, togetherTab, watchlistTab } from "../components/profile-page.js";
 import { avatar, copyButton, listBody, opener, posterItems } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
@@ -32,7 +36,7 @@ import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
-import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, personInsights, personStats, personTitles, needsPageSql, readChallenges, readFeed, readGlance, readGroups, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
+import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, personInsights, personStats, personTitles, needsPageSql, readChallenges, readFeed, readGlance, readGroups, readLevels, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
 import { readProfile } from "../services/profile.js";
 import { initChallenges, raceInviteCard, racesHtml, racesWith, showRace } from "./challenges.js";
 import { groupsHtml, initGroups, inviteCard, showGroup } from "./shared-lists.js";
@@ -58,6 +62,8 @@ let groups = noGroups, groupNote = "";
 let races = noGroups, raceNote = "";
 // me: the reader's own photo and name, for the pairs of stars.
 let me = { name: "You" };
+// table: friends' XP this month, { month, rows, mine: the choices it was read with } or { error }.
+let table = null, tableTurn = 0, monthOpen = false;
 // A few things that need an answer show until asked for all of them.
 const FEW = 3;
 let everything = false;
@@ -113,6 +119,28 @@ function peopleHtml() {
     (sent.length ? section("sent", "Waiting for an answer", listOf(sent, "sent")) : "") +
     (blocked.length ? '<details class="cloud-advanced panel" id="friend-blocked"><summary>Blocked · ' + blocked.length + "</summary>" + blocked.map((b) => '<div class="setrow"><div><b>' + esc(b.name || "Someone who removed their profile") + "</b>" + (b.username ? '<p class="note">@' + esc(b.username) + "</p>" : "") + "</div>" + button("unblock", b.id, "Unblock", b.name || "") + "</div>").join("") + "</details>" : "") + "</div></div>";
 }
+function monthHtml() {
+  const draw = levelPages(paint), loading = '<p class="hint" role="status">Loading this month…</p>';
+  if (table?.error) return hint(esc(table.error)) + '<button type="button" class="btn sm" data-friend="retry-month">Try again</button>';
+  if (!table || !draw) return loading;
+  // Your own row is what friends get, so everyone sees the same table.
+  const { month, rows, mine } = table, shares = levelOf(mine?.sharing, "level") !== "me", own = libraryXp(), all = { total: own.total, gained: own.months[month] || 0 }, you = shares ? sharedXp(libraryRows(), mine.shared_from) : all;
+  const list = [...rows.map((r) => ({ id: esc(r.id), face: avatar(personOf(r.id, r.name)), name: esc(r.name), gained: r.gained, total: r.total })), { me: true, face: avatar(me), gained: you.gained, total: you.total }]
+    .sort((a, b) => b.gained - a.gained || b.total - a.total || !!b.me - !!a.me).map((r) => ({ ...r, level: levelFor(r.total).level }));
+  return draw.monthTable(list, month, (rows.length ? "Only friends who share their level are here." : "No friends share their level yet.") + (!shares ? " Friends can’t see you here until you share yours, under “Who can see what” on your profile." : you.total < all.total ? " Viewings you’ve hidden from friends aren’t counted." : ""));
+}
+async function loadMonth() {
+  const id = cloudState().accountId, turn = ++tableTurn, month = monthNow();
+  let next;
+  try {
+    const [rows, mine] = await Promise.all([readLevels(month), readProfile()]);
+    if (mine) me = { photo: mine.photo, name: mine.display_name };
+    next = { month, mine, rows: rows.filter((r) => Number.isSafeInteger(r.total) && Number.isSafeInteger(r.gained)) };
+  } catch (e) { next = { error: e.message }; }
+  if (turn !== tableTurn || id !== cloudState().accountId) return;
+  table = next;
+  paint();
+}
 function activityHtml() {
   const { friends } = people, invites = waitingHtml(), both = glance?.both || [], loved = glance?.loved || [];
   if (!friends.length && !groups.joined.length && !races.joined.length) return (invites ? '<div class="fr-alone">' + invites + "</div>" : "") + empty("Watch along with friends", "See what they’re watching, compare your taste, and keep watchlists and challenges together.", '<button type="button" class="btn pri" data-friend="find">Find people</button>');
@@ -139,10 +167,10 @@ function html() {
   if (problem) return empty("Friends couldn’t be loaded", esc(problem), '<button type="button" class="btn pri" data-friend="retry">Try again</button>');
   if (people === undefined) return '<p class="hint" role="status">Loading your friends…</p>';
   if (!people) return empty("Create a profile first", "Friends need a name to find and recognise you by. You choose what they can see.", '<button type="button" class="btn pri" id="friends-profile" data-friend="profile">Go to Profile</button>');
-  const body = { people: peopleHtml, activity: activityHtml,
+  const body = { people: peopleHtml, activity: activityHtml, ...(hideLevels() ? {} : { month: monthHtml }),
     watchlists: () => '<div class="fr-tab">' + invitesHtml(groups.invited.map(inviteCard)) + section("groups", "Shared watchlists", groupsPart(groups.joined), '<button type="button" class="btn sm pri" data-group="new">New shared watchlist</button>') + "</div>",
     challenges: () => '<div class="fr-tab">' + invitesHtml(races.invited.map(raceInviteCard)) + section("races", "Challenges", racesPart(races.joined), '<button type="button" class="btn sm pri" data-race="new">New challenge</button>') + "</div>" };
-  return pageTabs([["activity", "Activity"], ["people", "People", people.friends.length], ["watchlists", "Watchlists", groups.joined.length], ["challenges", "Challenges", races.joined.length]], tab, "ftab", "Friends") + (pageNote ? hint(esc(pageNote)) : "") + (body[tab] || activityHtml)();
+  return pageTabs([["activity", "Activity"], ["people", "People", people.friends.length], ...(hideLevels() ? [] : [["month", "This month"]]), ["watchlists", "Watchlists", groups.joined.length], ["challenges", "Challenges", races.joined.length]], body[tab] ? tab : "activity", "ftab", "Friends") + (pageNote ? hint(esc(pageNote)) : "") + (body[tab] || activityHtml)();
 }
 // Goes under the page's name.
 export const friendsSummary = () => (!people ? "Find people and see what they share with you" : plural(people.friends.length, "friend") + (waiting ? " · " + waiting + (waitingCards().length ? " waiting for you" : " new") : ""));
@@ -235,6 +263,10 @@ function paint() {
   }
   showHero(false);
   $("#count").textContent = friendsSummary();
+  const onMonth = viewState.friendPage?.id === "month" && !!people && !hideLevels();
+  // Opening the tab asks again, and keeps showing what it had.
+  if (onMonth && !monthOpen) void loadMonth();
+  monthOpen = onMonth;
   const next = html();
   if (next !== painted || !el.firstChild) {
     const had = el.contains(document.activeElement) ? document.activeElement : null, open = $("#friend-blocked")?.open;
@@ -299,6 +331,7 @@ export function renderFriends(switching) {
   if (!switching && key === drawn) return paint();
   drawn = key;
   painted = "";
+  monthOpen = false;
   $("#friends").replaceChildren();
   // Moving between tabs shows what is already here; coming back checks for more.
   if (onPage() || (!switching && was?.startsWith("#/friends") && people !== undefined && page && !/[0-9a-f]{8}-/.test(was))) return paint();
@@ -317,7 +350,7 @@ async function check() {
 export function friendsAccountChanged() {
   const { accountId, live } = cloudState();
   if (owner !== accountId) {
-    people = feed = undefined; feedNote = recNote = ""; recs = []; everything = false; groups = noGroups; groupNote = ""; races = noGroups; raceNote = ""; pick = noPick(); glance = null; pageNote = ""; me = { name: "You" }; told.clear(); forgetMarks(); found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
+    people = feed = undefined; feedNote = recNote = ""; recs = []; everything = false; groups = noGroups; groupNote = ""; races = noGroups; raceNote = ""; pick = noPick(); glance = null; table = null; pageNote = ""; me = { name: "You" }; told.clear(); forgetMarks(); found = null; words = searchNote = problem = ""; owner = accountId; checked = 0;
     searchTurn++;
     forgetPeople();
     forgetTitleFriends();
@@ -458,11 +491,11 @@ async function showPerson(id, name = "Profile", tab = "profile") {
   const match = () => (compares && !cNote ? (c ? (matchOf(c) === null ? null : matchOf(c) + "%") : "…") : null);
   box.innerHTML = personHead({ back: backLink(HOME), name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username) + (friend && okDate(v.since) ? '<span class="pro-since"> · friends since ' + esc(fmtDate(okDate(v.since))) + "</span>" : ""), bio: esc(v.bio || ""),
     acts: (friend ? button("suggest", id, "Recommend a title", "", " pri") : CHOICES[v.connection]?.(p) || "") +
-      (self ? "" : moreMenu("More about " + v.name, (friend ? button("remove", id, "Remove friend", v.name) : "") + button("block", id, "Block", v.name))) }) + '<div id="person-tabs"></div><div id="person-body"></div>';
+      (self ? "" : moreMenu("More about " + v.name, (friend ? button("remove", id, "Remove friend", v.name) : "") + button("block", id, "Block", v.name))) }) + theirLevel(v) + '<div id="person-tabs"></div><div id="person-body"></div>';
   const body = box.querySelector("#person-body"), put = (el, next) => { if (el.drawn !== next) { el.innerHTML = el.drawn = next; return true; } };
   const talk = friend || self, opts = () => ({ open: true, covered: self ? null : unseen(), under: talk ? (a) => reviewActs(self ? null : id, a.id) : null, listHref: (l) => personHash(id, l) });
   const pages = {
-    profile: () => profileOverview(v, s, { ...opts(), own: self, c, me, reviews }) + (v.favourites?.length || v.activity || v.watchlist?.length || v.lists?.length || v.badges?.length || v.stats ? "" : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.")),
+    profile: () => profileOverview(v, s, { ...opts(), own: self, c, me, reviews }) + (v.favourites?.length || v.activity || v.watchlist?.length || v.lists?.length || v.badges?.length || v.stats || v.xp ? "" : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.")),
     reviews: () => reviewsTab(reviews, { ...opts(), more: !end }), lists: () => listLinks(v.lists, opts().listHref),
     watchlist: () => { const mine = mineCheck(); return watchlistTab(v, { open: true, more: true, under: self ? null : (t) => { const m = mine(t); return '<p class="pro-under">' + (m.seen ? "Seen by you" : m.saved ? "On yours too" : "") + "</p>"; } }); },
     badges: () => theirBadges(v.badges),
@@ -625,6 +658,7 @@ export function initFriends(go) {
     if (!b) return;
     if (action === "profile") return go("v-profile");
     if (action === "retry") { people = undefined; return void load(); }
+    if (action === "retry-month") { table = null; paint(); return void loadMonth(); }
     if (action === "retry-feed") { feedNote = ""; paintFeed(); return void loadFeed(); }
     if (action === "open") return openPerson(id);
     if (action === "find") return find();

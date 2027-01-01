@@ -7,7 +7,7 @@ const personId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const personHash = (person, list = "") => "#/friends/" + person + (list ? "/" + encodeURIComponent(list) : "");
 // Pages inside Friends: a tab, a person, one of their lists, a comparison, a
 // shared watchlist or a challenge.
-const friendTabs = ["people","activity","watchlists","challenges"];
+const friendTabs = ["people","month","activity","watchlists","challenges"];
 const friendPages = {compare:"compare",group:"watchlists",race:"challenges"};
 export function friendHash(page) {
   if (!page) return "#/friends";

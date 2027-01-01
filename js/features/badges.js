@@ -2,9 +2,8 @@
 // new level comes first, then a new badge, then plain XP.
 import { badgeArt } from "../components/badge-art.js";
 import { wonMessage, wonTitle } from "../components/badges.js";
-import { levelUp, xpMessage } from "../components/levels.js";
 import { newBadges, workOutBadges } from "../core/badges.js";
-import { $ } from "../core/dom.js";
+import { $, esc } from "../core/dom.js";
 import { gained, hideLevels, workOutXp } from "../core/levels.js";
 import { filterFranchises } from "../core/franchise-model.js";
 import { trackedFranchises } from "../core/franchise-library.js";
@@ -29,17 +28,23 @@ export function libraryXp() {
 }
 
 // Tickets already on the page show their picture as soon as it is here.
+let pages = null;
 function addPictures() {
-  return picturesPart().then((part) => $("#bdg-art defs").insertAdjacentHTML("beforeend", part.pictures()), () => addEventListener("online", addPictures, { once: true }));
+  return picturesPart().then((part) => { pages = part; $("#bdg-art defs").insertAdjacentHTML("beforeend", part.pictures()); }, () => addEventListener("online", addPictures, { once: true }));
+}
+// The pages about levels, or null and a call to again() once they are here.
+export function levelPages(again) {
+  if (!pages) picturesPart().then(again, () => {});
+  return pages;
 }
 let earlier = null, timer = 0, hide = 0, peak = 0, openPage = () => false;
-// pages: { badges(), level() }, which open those pages. canOpen() says whether they exist.
-export function initBadges(pages, canOpen) {
+// goTo: { badges(), level() }, which open those pages. canOpen() says whether they exist.
+export function initBadges(goTo, canOpen) {
   document.body.insertAdjacentHTML("beforeend", badgeArt());
   void addPictures();
   openPage = canOpen;
   const box = $("#badge-won");
-  box.onclick = (ev) => { const b = ev.target.closest("button"); if (b) { close(); pages[b.dataset.to || "badges"](); } };
+  box.onclick = (ev) => { const b = ev.target.closest("button"); if (b) { close(); goTo[b.dataset.to || "badges"](); } };
   $("#level-up").onclick = (ev) => { if (ev.target.closest("button")) $("#level-up").close(); };
 }
 function close() {
@@ -60,13 +65,13 @@ function look() {
   earlier = null;
   const rows = rowsOf(before), won = newBadges(badgesFor(rows), libraryBadges()), more = hideLevels() ? null : gained(workOutXp(rows), libraryXp(), peak);
   if (more) peak = Math.max(peak, more.at.level);
-  if (more?.up) {
+  if (more?.up && pages) {
     const window = $("#level-up");
     close();
-    window.innerHTML = levelUp(more, won.length ? wonTitle(won) : "");
+    window.innerHTML = pages.levelUp(more, won.length ? esc(wonTitle(won)) : "");
     window.showModal();
   } else if (won.length) show(wonMessage(won, openPage(), more?.xp));
-  else if (more) show(xpMessage(more, openPage()), 4000);
+  else if (more && pages) show(pages.xpMessage(more, openPage()), 4000);
 }
 function show(html, time = SHOWN) {
   const box = $("#badge-won");

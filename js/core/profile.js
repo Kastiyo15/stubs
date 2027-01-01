@@ -10,8 +10,9 @@ export const PARTS = [
   ["watchlist", "Watchlist", "Titles only. Your notes stay private."],
   ["badges", "Badges", "The ones you’ve earned, with their dates. Viewings hidden from friends never count."],
   ["stats", "Stats", "Totals, actors, directors, decades and countries. No titles or exact dates."],
+  ["level", "Level", "Your level, rank and XP, and a place in your friends’ monthly table. Viewings hidden from friends never count."],
 ];
-export const STARTING = { favourites: "friends", activity: "friends", reviews: "friends", watchlist: "me", badges: "me", stats: "me" };
+export const STARTING = { favourites: "friends", activity: "friends", reviews: "friends", watchlist: "me", badges: "me", stats: "me", level: "me" };
 export const PER_KIND = 4, BIO = 300, PHOTO = 60000;
 // Anything missing or unknown is private, as it is in the database.
 export const levelOf = (choices, key) => (LEVELS.some(([k]) => k === choices?.[key]) ? choices[key] : "me");

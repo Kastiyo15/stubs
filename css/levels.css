@@ -1,4 +1,4 @@
-/* Levels and XP (js/components/levels.js). Every class starts lvl-. */
+/* Levels and XP (js/components/level-ring.js and level-pages.js). Every class starts lvl-. */
 .lvl-globe { display: block; width: 86%; height: auto; }
 .lvl-ring { position: relative; display: grid; place-items: center; flex: none; width: 84px; aspect-ratio: 1; }
 .lvl-arc { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -40,6 +40,21 @@
 .lvl-ranks .off b { color: var(--mute); }
 .lvl-ranks .now svg { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
 .lvl-ranks .now b { color: var(--accent); }
+/* This month's missions, as tickets with a stub */
+.lvl-tix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lvl-tix li { --hole: radial-gradient(circle at calc(100% - 84px) 0, #0000 8px, #000 8.5px), radial-gradient(circle at calc(100% - 84px) 100%, #0000 8px, #000 8.5px);
+  display: grid; grid-template-columns: 72px minmax(0, 1fr) 84px; align-items: center; gap: 14px; min-height: 116px; padding-left: 14px; border-radius: 3px; background: #2a1b4d; -webkit-mask: var(--hole); -webkit-mask-composite: source-in; mask: var(--hole); mask-composite: intersect; }
+.lvl-pic { display: block; width: 100%; height: auto; }
+.lvl-tix div { padding: 12px 0; }
+.lvl-tix div b { display: block; font-size: 16px; line-height: 1.25; text-wrap: balance; }
+.lvl-bar { display: block; height: 6px; margin-top: 10px; overflow: hidden; border-radius: 99px; background: #ffffff1f; }
+.lvl-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.lvl-tix small { display: block; margin-top: 5px; color: var(--soft); font-size: 14px; }
+.lvl-tix p { align-self: stretch; display: grid; place-content: center; justify-items: center; margin: 0; border-left: 2px dashed #ffffff38; color: var(--soft); font-size: 14px; line-height: 1.2; }
+.lvl-tix p b { color: var(--ink); font: 800 24px/1.1 var(--display); }
+.lvl-tix .done p { border-left-color: #1b123066; background: var(--accent); color: #1b1230; }
+.lvl-tix .done p b { color: inherit; }
+.lvl-tick { display: block; width: 20px; margin-bottom: 2px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .lvl-split { display: flex; gap: 3px; height: 18px; margin-bottom: 24px; overflow: hidden; border-radius: 99px; }
 .lvl-split i { min-width: 4px; }
 .lvl-from { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 40px; }
@@ -56,7 +71,21 @@
 .lvl-c4 { background: #e57ba6; }
 .lvl-c5 { background: #7fa8f5; }
 .lvl-c6 { background: #d9d0ea; }
+.lvl-c7 { background: #ef8f6b; }
 .lvl-note { max-width: 680px; margin: 30px 0 0; color: var(--mute); font-size: 14px; }
+
+/* Friends, "This month" */
+.lvl-page .lvl-month { margin-top: 28px; }
+.lvl-board { display: grid; gap: 22px; max-width: 820px; }
+.lvl-board li { display: grid; grid-template-columns: 230px minmax(0, 1fr) 84px; align-items: center; gap: 18px; }
+.lvl-board li > :first-child { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.lvl-board li > :first-child > span:last-child { min-width: 0; }
+.lvl-board b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.lvl-board button:hover b { text-decoration: underline; }
+.lvl-board small { display: block; color: var(--mute); font-size: 14px; }
+.lvl-len i { display: block; height: 10px; border-radius: 99px; background: #5b4a9c; }
+.lvl-board .me .lvl-len i { background: var(--accent); }
+.lvl-board strong { font: 800 24px/1 var(--display); text-align: right; }
 
 /* "+110 XP", in the place of the "New badge" message */
 #badge-won > .lvl-won { gap: 14px; width: auto; padding: 8px 26px 8px 8px; border: 0; border-radius: 99px; background: #f4f0ff; color: #1a1130; }
@@ -83,7 +112,10 @@ html[data-motion="full"] .lvl-up[open] .lvl-rays { animation: lvl-shine 1s ease-
 @keyframes lvl-pop { from { scale: 0.5; opacity: 0; } }
 @keyframes lvl-shine { from { scale: 0.3; opacity: 0; } }
 
-@media (max-width: 1250px) { .lvl-ranks { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 1250px) {
+  .lvl-ranks { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lvl-tix { grid-template-columns: minmax(0, 620px); }
+}
 @media (max-width: 899px) {
   .lvl-strip { width: 100%; }
   .lvl-strip .lvl-end { margin-left: auto; padding-left: 0; border: 0; text-align: right; }
@@ -93,6 +125,9 @@ html[data-motion="full"] .lvl-up[open] .lvl-rays { animation: lvl-shine 1s ease-
   .lvl-lead dl { justify-content: center; gap: 14px 30px; margin-top: 22px; }
   .lvl-page section { margin-top: 48px; }
   .lvl-ranks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lvl-tix li { grid-template-columns: 62px minmax(0, 1fr) 84px; gap: 12px; }
+  .lvl-board li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; }
+  .lvl-len { grid-row: 2; grid-column: 1 / -1; }
   .lvl-from { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
 
   #badge-won > .lvl-won { margin-left: auto; }

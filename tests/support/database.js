@@ -53,6 +53,8 @@ await shell.exec(await sql("migrations/202612280017_badge2.sql"));
 export const badge2 = await shell.dumpDataDir("none");
 await shell.exec(await sql("migrations/202612280018_stat4.sql"));
 export const stat4 = await shell.dumpDataDir("none");
+await shell.exec(await sql("migrations/202612280019_xp3.sql"));
+export const xp3 = await shell.dumpDataDir("none");
 await shell.close();
 // An open engine keeps the test process alive.
 const opened = [];

@@ -41,6 +41,8 @@ const callProfile = (name, args) => askAccount((client) => client.rpc(name, args
 export const personStats = (person, member = false) => callProfile("stubs_person_stats", { person, member });
 // Totals for the Stats page, for all time or one year. Null when they aren't shared.
 export const personInsights = (person, year = null, member = false) => askAccount((client) => client.rpc("stubs_person_insights", { person, in_year: year, member }), "STAT-4");
+// Friends who share their level: [{ id, name, total, gained }], where gained is XP in that month.
+export const readLevels = (month) => askAccount((client) => client.rpc("stubs_friends_levels", { in_month: month }), "XP-3");
 // { total, rows }: 60 viewings ("diary") or titles ("titles") at a time.
 export const personTitles = (person, part, filter, skip = 0) => callProfile("stubs_person_titles", { person, part, filter, skip });
 // null when there is nobody to compare with. With `skip`, only more titles.

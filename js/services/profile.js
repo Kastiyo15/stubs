@@ -2,12 +2,12 @@
 // so nothing here is kept in the browser.
 import { accountAccess } from "./cloud-account.js";
 
-const COLUMNS = "public_id,username,display_name,bio,photo,favourites,sharing,lists,shared_from,findable", BADGES = ",badges,badge_picks";
+const COLUMNS = "public_id,username,display_name,bio,photo,favourites,sharing,lists,shared_from,findable", BADGES = ",badges,badge_picks", LEVEL = ",xp";
 const PROBLEMS = {
   stubs_username_taken: "That username is taken. Try another.",
   stubs_username_invalid: "Usernames use 3 to 20 letters, numbers or underscores.",
   stubs_badges_invalid: "Those badges couldn’t be saved. Try again.",
-  stubs_sharing_invalid: "That choice needs one more step in Supabase: run the STAT-4 SQL file.",
+  stubs_sharing_invalid: "That choice needs one more step in Supabase: run the STAT-4 and XP-3 SQL files.",
   stubs_name_invalid: "Enter a name of up to 50 characters.",
   stubs_bio_invalid: "Keep the bio to 300 characters.",
   stubs_photo_invalid: "That photo couldn’t be used. Try another.",
@@ -44,7 +44,7 @@ const PROBLEMS = {
 export function profileProblem(error, status, batch = "SOC-1A") {
   const known = Object.keys(PROBLEMS).find((k) => error?.message?.includes(k));
   if (known) return PROBLEMS[known];
-  if (["PGRST202", "42703", "42883"].includes(error?.code)) return /^(PRO|STAT)-/.test(batch) ? "This needs one more step in Supabase: run the " + batch + " SQL file." : (batch === "SOC-1A" ? "Profiles" : "Friends") + " aren’t installed on this project yet. Run the " + batch + " SQL file.";
+  if (["PGRST202", "42703", "42883"].includes(error?.code)) return /^(PRO|STAT|XP)-/.test(batch) ? "This needs one more step in Supabase: run the " + batch + " SQL file." : (batch === "SOC-1A" ? "Profiles" : "Friends") + " aren’t installed on this project yet. Run the " + batch + " SQL file.";
   if (status === 401 || error?.code === "PGRST301" || error?.code === "42501") return "Your sign-in has expired. Sign in again.";
   if (!status) return "Couldn’t reach your account. Check your connection.";
   return "Your account couldn’t complete that. Try again.";
@@ -58,28 +58,37 @@ export async function askAccount(work, batch) {
   return reply.data;
 }
 // Whether this project has the BADGE-2 SQL. Without it everything else still works.
-let badgesReady = true;
+let badgesReady = true, levelReady = true;
 export const canShareBadges = () => badgesReady;
+// The same for the XP-3 SQL.
+export const canShareLevel = () => badgesReady && levelReady;
+const older = (reply) => reply.error?.code === "42703";
 // null when this account has no profile.
 export async function readProfile() {
   const row = await askAccount(async (client, id) => {
     const read = (columns) => client.from("stubs_profiles").select(columns).eq("user_id", id).maybeSingle();
-    const reply = await read(COLUMNS + BADGES);
-    badgesReady = reply.error?.code !== "42703";
+    let reply = await read(COLUMNS + BADGES + LEVEL);
+    levelReady = badgesReady = !older(reply);
+    if (levelReady) return reply;
+    reply = await read(COLUMNS + BADGES);
+    badgesReady = !older(reply);
     return badgesReady ? reply : read(COLUMNS);
   });
   return row?.username ? row : null;
 }
-// Only what sharing badges depends on, without the photo. null without a profile or the SQL.
+// Only what sharing badges and a level depends on, without the photo. null without a profile or the SQL.
 export async function readBadgeChoices() {
   const row = await askAccount(async (client, id) => {
-    const reply = await client.from("stubs_profiles").select("username,sharing,lists,shared_from,badges").eq("user_id", id).maybeSingle();
-    return reply.error?.code === "42703" ? { data: null } : reply;
+    const read = (columns) => client.from("stubs_profiles").select(columns).eq("user_id", id).maybeSingle(), some = "username,sharing,lists,shared_from,badges";
+    let reply = await read(some + LEVEL);
+    if (older(reply)) reply = await read(some);
+    return older(reply) ? { data: null } : reply;
   });
   return row?.username ? row : null;
 }
 // False when the choices changed since they were read.
 export const saveBadges = (earned, { sharing, shared_from, lists }) => askAccount((client) => client.rpc("stubs_save_badges", { earned, choices: { level: sharing.badges, from: shared_from, lists } }));
+export const saveLevel = (earned, { sharing, shared_from }) => askAccount((client) => client.rpc("stubs_save_level", { earned, choices: { level: sharing.level, from: shared_from } }));
 export const saveProfile = (changes) => askAccount((client) => client.rpc("stubs_save_profile", { changes }));
 export const deleteProfile = () => askAccount((client) => client.rpc("stubs_delete_profile"));
 export const previewProfile = (friend) => askAccount((client) => client.rpc("stubs_preview_profile", { friend }));

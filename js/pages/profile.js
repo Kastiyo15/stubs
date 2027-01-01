@@ -23,13 +23,14 @@ import { personHash, routeHash } from "../core/routes.js";
 import { scrollPage } from "../core/page-scroll.js";
 import { ui } from "../core/state.js";
 import { cloudState } from "../services/cloud-account.js";
-import { canShareBadges, deleteProfile, previewProfile, readProfile, saveProfile } from "../services/profile.js";
+import { canShareBadges, canShareLevel, deleteProfile, previewProfile, readProfile, saveProfile } from "../services/profile.js";
 import { personInsights, personStats, readPeople } from "../services/friends.js";
 import { syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
-import { libraryBadges, libraryXp } from "../features/badges.js";
-import { levelPage, levelStrip } from "../components/levels.js";
-import { hideLevels, levelFor } from "../core/levels.js";
+import { levelPages, libraryBadges, libraryXp } from "../features/badges.js";
+import { levelStrip } from "../components/level-ring.js";
+import { theirLevel } from "../components/their-level.js";
+import { hideLevels, levelFor, monthNow } from "../core/levels.js";
 import { shareBadges } from "../features/shared-badges.js";
 import { freshChoices, mountTitles } from "../features/profile-titles.js";
 import { openThread, reviewActs, showMarks } from "../features/review-talk.js";
@@ -50,9 +51,14 @@ const levels = (id, value, label) => '<select id="' + id + '" aria-label="' + es
   LEVELS.map(([k, name]) => '<option value="' + k + '"' + (k === value ? " selected" : "") + ">" + name + "</option>").join("") + "</select>";
 const row = (title, note, control) => '<div class="setrow"><div><b>' + title + "</b>" + (note ? '<p class="note">' + note + "</p>" : "") + "</div>" + control + "</div>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
-// Sharing badges needs the BADGE-2 SQL, and the rest of the page doesn't.
-const parts = () => PARTS.filter(([key]) => key !== "badges" || canShareBadges());
-const OFFERED = "badgeOffer", STATS_OFFERED = "statsOffer";
+// Sharing badges needs the BADGE-2 SQL and a level the XP-3 SQL. The rest of the page doesn't.
+const parts = () => PARTS.filter(([key]) => (key !== "badges" || canShareBadges()) && (key !== "level" || canShareLevel()));
+const OFFERED = "badgeOffer", STATS_OFFERED = "statsOffer", LEVEL_OFFERED = "levelOffer";
+const SEEN = { me: "Only you can see your level.", friends: "Friends can see your level", everyone: "Everyone on Stubs can see your level" };
+function levelHtml() {
+  const draw = levelPages(paint), xp = libraryXp(), who = levelOf(profile.sharing, "level");
+  return draw ? draw.levelPage(xp, levelFor(xp.total), monthNow(), SEEN[who] + (who === "me" ? "" : ", worked out without anything you’ve hidden from friends.")) : statNote("This page needs a connection the first time you open it.");
+}
 // Your Stats tab is the one friends get, asked for in the same way, so it can't show
 // more or less than theirs. By year; null is all time.
 let year = null, told = new Map();
@@ -81,7 +87,7 @@ function sharingHtml() {
   const lists = handpickedLists(), shared = lists.filter((l) => levelOf(profile.lists, l.id) !== "me").length;
   return '<section class="panel setsec" aria-label="Who can see what"><p class="hint">Changes apply at once. Your name, username, photo and bio can be seen by everyone on Stubs.</p>' +
     parts().map(([key, title, note]) => row(title, note, levels("share-" + key, levelOf(profile.sharing, key), title))).join("") +
-    row("Which viewings", profile.shared_from ? "Viewings dated earlier, or with no date, stay private." : canShareBadges() ? "Applies to activity, ratings, reviews, badges and stats." : "Applies to activity, ratings and reviews.",
+    row("Which viewings", profile.shared_from ? "Viewings dated earlier, or with no date, stay private." : canShareBadges() ? "Applies to activity, ratings, reviews, badges, stats and your level." : "Applies to activity, ratings and reviews.",
       '<div class="profile-dates"><select id="share-when" aria-label="Which viewings"><option value="all">All dates</option><option value="from"' + (profile.shared_from ? " selected" : "") + ">From a date</option></select>" +
       (profile.shared_from ? '<input type="date" id="share-from" aria-label="Share viewings from" value="' + esc(profile.shared_from) + '">' : "") + "</div>") +
     '<label class="switch"><span>Let people find me by searching</span><input type="checkbox" id="share-find"' + (profile.findable ? " checked" : "") + "></label>" +
@@ -120,7 +126,7 @@ const facesHtml = () => '<div class="pro-faces">' + friends.slice(0, 7).map((p) 
 function page() {
   if (sharing) return hero({ back: back("Your profile"), title: "Who can see what" }) + '<div class="setpage pro-sharing">' + sharingHtml() + '<section class="panel setsec">' + row("See what others see", "Your page exactly as a friend, or anyone else on Stubs, gets it.", button("view", "Preview")) + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " dng")) + "</section></div>";
   if (badges) return hero({ back: back("Your profile"), title: "Badges" }) + badgesPage(ownPage().badges, canShareBadges() && earnedBadges(ownPage().badges).length ? button("badges-pick", "Choose the six on your profile") : "");
-  if (level && !hideLevels()) return hero({ back: back("Your profile"), title: "Your level" }) + levelPage(libraryXp(), levelFor(libraryXp().total));
+  if (level && !hideLevels()) return hero({ back: back("Your profile"), title: "Your level" }) + levelHtml();
   if (preview) return hero({ back: back("Your profile"), title: "How others see you" }) +
     '<div class="frow" role="group" aria-label="View as"><button type="button" class="chip" data-as="friend" aria-pressed="' + (preview === "friend") + '">A friend</button><button type="button" class="chip" data-as="member" aria-pressed="' + (preview === "member") + '">Anyone else on Stubs</button></div><div id="view-as" aria-live="polite">' + previewed + "</div>";
   const { v, s, written, missing } = ownPage(), tabs = personTabs({ ...v, stats: canShareBadges() }, s, false), locked = (k) => (levelOf(profile.sharing, k) === "me" ? LOCK : "");
@@ -134,7 +140,7 @@ function page() {
     profile: () => profileOverview(v, s, { ...opts, tags: { favourites: locked("favourites"), activity: locked("activity"), reviews: locked("activity") || locked("reviews"), watchlist: locked("watchlist") },
       change: '<button type="button" class="part-link" data-profile="favourites" aria-label="' + (v.favourites.length ? "Change favourites" : "Choose favourites") + '">' + (v.favourites.length ? "Change" : "Choose") + "</button>",
       hint: v.favourites.length || missing ? (missing ? '<p class="note">' + plural(missing, "favourite isn’t", "favourites aren’t") + " shown, because the title is private or no longer in your library.</p>" : "") : '<p class="hint">Pick up to four films and four shows.</p>',
-      badges: section("badges", "Badges", badgePart(own, profile.badge_picks) + (offer ? shareOffer("badges") : v.watched && unasked("stats", STATS_OFFERED) ? shareOffer("stats") : ""), (canShareBadges() ? locked("badges") : LOCK) + '<button type="button" class="part-link" data-profile="badges" aria-label="All badges">All' + (count ? " " + count : "") + "</button>"),
+      badges: section("badges", "Badges", badgePart(own, profile.badge_picks) + (offer ? shareOffer("badges") : v.watched && unasked("stats", STATS_OFFERED) ? shareOffer("stats") : v.watched && canShareLevel() && !hideLevels() && unasked("level", LEVEL_OFFERED) ? shareOffer("level") : ""), (canShareBadges() ? locked("badges") : LOCK) + '<button type="button" class="part-link" data-profile="badges" aria-label="All badges">All' + (count ? " " + count : "") + "</button>"),
       people: friends?.length ? facesHtml() : "", peopleSide: friends?.length ? '<button type="button" class="part-link" data-profile="friends" aria-label="All your friends">' + friends.length + "</button>" : "" }),
     stats: ownStatsTab,
     reviews: () => reviewsTab(written.slice(0, shown), { ...opts, more: written.length > shown }),
@@ -229,6 +235,7 @@ async function choose(changes) {
     toast("Saved.");
     if (changes.sharing?.badges) writePreference(OFFERED, true);
     if (changes.sharing?.stats) writePreference(STATS_OFFERED, true);
+    if (changes.sharing?.level) writePreference(LEVEL_OFFERED, true);
     if (changes.sharing || "shared_from" in changes) told = new Map();
     if (changes.sharing || changes.lists || "shared_from" in changes) void shareBadges(true);
   }
@@ -276,11 +283,11 @@ function editPanel() {
       at("pf-user").setCustomValidity("Use 3 to 20 letters, numbers or underscores.");
       return at("pf-user").reportValidity();
     }
-    // Anything left out is private, so this also works before the STAT-4 SQL is run.
+    // Anything left out is private, so this also works before the STAT-4 or XP-3 SQL is run.
     const changes = { username, name: at("pf-name").value.trim(), bio: at("pf-bio").value.trim(), photo };
     if (creating) {
       changes.sharing = Object.fromEntries(parts().map(([key]) => [key, at("pf-" + key).value]));
-      if (changes.sharing.stats === "me") delete changes.sharing.stats;
+      for (const key of ["stats", "level"]) if (changes.sharing[key] === "me") delete changes.sharing[key];
       changes.shared_from = form.querySelector('[name="pf-when"]:checked').value === "from" ? today() : null;
     }
     const submit = form.querySelector("[type=submit]");
@@ -377,7 +384,7 @@ async function look(as) {
     // Without the PRO-1 SQL the charts are missing and the rest still shows.
     const [v, s, x] = await Promise.all([previewProfile(as === "friend"), personStats(profile.public_id, as !== "friend").catch(() => null), personInsights(profile.public_id, null, as !== "friend").catch(() => null)]);
     if (v?.badges) v.badges = plainBadges(v.badges);
-    next = v ? '<div class="pro-preview">' + personHead({ name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + profileOverview(v, s, { fixed: true }) + (x ? '<h2 class="ps-title">Your Stats tab</h2>' + statsPage(x, { name: firstName(v), fixed: true }) : "") : statNote("You don’t have a profile.");
+    next = v ? '<div class="pro-preview">' + personHead({ name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + theirLevel(v) + profileOverview(v, s, { fixed: true }) + (x ? '<h2 class="ps-title">Your Stats tab</h2>' + statsPage(x, { name: firstName(v), fixed: true }) : "") : statNote("You don’t have a profile.");
   }
   catch (e) { next = statNote(esc(e.message)); }
   if (preview !== as) return;
@@ -429,7 +436,7 @@ export function initProfile() {
     const leave = (work) => () => { sharing = badges = level = false; preview = previewed = ""; work(); paint(); scrollPage(0); el.querySelector("h1")?.focus({ preventScroll: true }); };
     if (action === "link") return void copyLink(b.dataset.list || "");
     ({ create: editPanel, edit: editPanel, favourites: favouritesPanel, sharing: leave(() => { sharing = true; }), badges: openBadges, level: openLevel, "badges-pick": badgesPanel, "badges-share": () => choose({ sharing: { badges: "friends" } }), "badges-keep": () => { writePreference(OFFERED, true); paint(); },
-      "stats-share": () => choose({ sharing: { stats: "friends" } }), "stats-again": () => { told = new Map(); paint(); }, "stats-keep": () => { writePreference(STATS_OFFERED, true); paint(); }, view: () => { sharing = badges = level = false; scrollPage(0); return look("friend"); }, done: leave(() => {}), friends: () => goFriends({ kind: "tab", id: "people" }), remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
+      "stats-share": () => choose({ sharing: { stats: "friends" } }), "level-share": () => choose({ sharing: { level: "friends" } }), "level-keep": () => { writePreference(LEVEL_OFFERED, true); paint(); }, "stats-again": () => { told = new Map(); paint(); }, "stats-keep": () => { writePreference(STATS_OFFERED, true); paint(); }, view: () => { sharing = badges = level = false; scrollPage(0); return look("friend"); }, done: leave(() => {}), friends: () => goFriends({ kind: "tab", id: "people" }), remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
   });
   el.addEventListener("change", (ev) => {
     const { id, value, dataset } = ev.target;

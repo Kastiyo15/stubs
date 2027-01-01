@@ -7,8 +7,11 @@ const disk = new Map();
 globalThis.localStorage = { get length() { return disk.size; }, key: (i) => [...disk.keys()][i] ?? null, getItem: (k) => disk.get(k) ?? null, setItem: (k, v) => void disk.set(k, String(v)), removeItem: (k) => void disk.delete(k) };
 globalThis.document = { documentElement: { dataset: {} }, querySelector: () => null, addEventListener() {} };
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-const { RANKS, SOURCES, costOf, gained, levelFor, workOutXp } = await import("../js/core/levels.js");
-const { levelPage, levelStrip, levelUp, xpMessage } = await import("../js/components/levels.js");
+const { RANKS, SOURCES } = await import("../js/data/ranks.js");
+const { costOf, gained, levelFor, workOutXp } = await import("../js/core/levels.js");
+const { levelStrip } = await import("../js/components/level-ring.js");
+const { levelPage: draw, levelUp, xpMessage } = await import("../js/components/picture-part.js");
+const levelPage = (xp, at) => draw(xp, at, "2027-01", "Only you can see your level.");
 const { wonMessage } = await import("../js/components/badges.js");
 const { metalOf, earnedBadges, workOutBadges } = await import("../js/core/badges.js");
 const { norm } = await import("../js/core/library.js");
@@ -76,13 +79,13 @@ test("A change says what it gave once, and undoing a removal doesn't repeat a le
 
 test("The strip, page, message and window say the same, at the start and at the top", () => {
   for (const rows of [[], many(3, () => film({ rating: 4 })), many(1500, (i) => film({ watched: "20" + (10 + i % 15) + "-02-1" + i % 10, rating: 4, review: "r" }))]) {
-    const xp = workOutXp(rows), at = levelFor(xp.total), all = [levelStrip(at), levelPage(xp, at), xpMessage({ xp: 110, at }, true), levelUp({ xp: 110, at, ranked: true }, "<b>")];
+    const xp = workOutXp(rows), at = levelFor(xp.total), all = [levelStrip(at), levelPage(xp, at), xpMessage({ xp: 110, at }, true), levelUp({ xp: 110, at, ranked: true }, "x")];
     for (const html of all) { assert.doesNotMatch(html, /NaN|undefined|Infinity|null/); assert.equal((html.match(/<(?:b|span|div|button|p|small)\b/g) || []).length, (html.match(/<\/(?:b|span|div|button|p|small)>/g) || []).length); }
     for (const html of [all[0], all[1], all[3]]) assert.match(html, new RegExp("Level " + at.level.toLocaleString()));
   }
   assert.match(levelPage(workOutXp([film()]), levelFor(100)), /<dd>3<\/dd>/);
   assert.match(xpMessage({ xp: 110, at: levelFor(0) }, false), /^<div class="lvl-won">.*\+110 XP.*100 XP to level 2/);
-  assert.match(levelUp({ xp: 1, at: levelFor(0) }, "<i>"), /&lt;i>|&lt;i&gt;/);
+  assert.match(levelUp({ xp: 1, at: levelFor(0) }, "New badge"), /<p>New badge<\/p>/);
   const badge = { id: "long", n: "3h+", name: "Long haul", look: "gold", say: "A long film", date: "" };
   assert.match(wonMessage([badge], true, 360), /A long film · \+360 XP/);
   assert.doesNotMatch(wonMessage([badge], true), /XP/);

@@ -235,7 +235,7 @@ function settingsHtml() {
     spoilerSwitch("spoil", "Hide episodes I haven’t watched", "Covers their names and ratings everywhere, including the calendar.", hideEpisodes()) +
     spoilerSwitch("spoilstory", "Cover descriptions of titles I haven’t finished", "Descriptions open when you ask for them.", hideStories()) +
     '<p class="note">Friends’ reviews of titles you haven’t seen are always covered.</p></section><section class="panel setsec" aria-labelledby="s-levels"><h2 id="s-levels">Levels and XP</h2>' +
-    spoilerSwitch("hidelevels", "Hide levels and XP", "Takes your level off your profile and stops the messages about it, on every device you’re signed in on. Badges stay.", hideLevels()) +
+    spoilerSwitch("hidelevels", "Hide levels and XP", "Takes levels off profiles and the Friends page and stops the messages, on every device you’re signed in on. Badges stay. Who can see your own level is a separate choice on your profile.", hideLevels()) +
     '</section><section class="panel setsec"><h2>Streaming preferences</h2><div class="setrow"><div><b>Services</b><p class="note">For Discover and Watch Tonight. Uses your saved streaming region.</p></div><button class="btn sm" data-new="services">Choose services</button></div></section></div>' +
     panel("integrations",widgetSettingsHtml()+recoverySettingsHtml()) +
     '<div data-settings-panel="data"'+(settingsTab==="data"?"":" hidden")+'>' +

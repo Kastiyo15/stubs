@@ -37,7 +37,7 @@ const styles = await build({ ...shared, entryPoints: ["css/app.css"], external: 
 const outputs = { "generated/app.js": script.outputFiles[0].text, "generated/app.css": styles.outputFiles[0].text,
   "generated/account.js": await part("js/vendor/supabase.js", "stubsAccount", "// Supabase browser SDK. See THIRD-PARTY-NOTICES.md."),
   "generated/map.js": await part("js/data/world-map.js", "stubsMap", mapNotice),
-  "generated/badges.js": await part("js/data/badge-pictures.js", "stubsBadges", "// The pictures on badges.") };
+  "generated/badges.js": await part("js/components/picture-part.js", "stubsBadges", "// The pictures on badges, and the pages about levels.") };
 
 let page = await readFile("index.html", "utf8");
 const files = ["index.html", "manifest.webmanifest", "app.json"];

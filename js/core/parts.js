@@ -18,4 +18,4 @@ function script(name, holder) {
 // BUILT is set by tools/build.mjs. Tests use the files themselves.
 export const accountPart = () => (typeof BUILT === "undefined" ? import("../vendor/supabase.js") : script("account", "stubsAccount"));
 export const mapPart = () => (typeof BUILT === "undefined" ? import("../data/world-map.js") : script("map", "stubsMap"));
-export const picturesPart = () => (typeof BUILT === "undefined" ? import("../data/badge-pictures.js") : script("badges", "stubsBadges"));
+export const picturesPart = () => (typeof BUILT === "undefined" ? import("../components/picture-part.js") : script("badges", "stubsBadges"));

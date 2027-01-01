@@ -2,24 +2,23 @@
 // nothing is saved and removing an entry takes its XP away. Takes plain rows.
 // Episode lists and franchises are left out on purpose: lists are kept by each
 // device and franchises can be made by hand, and the level must be the same everywhere.
-import { earnedBadges, metalOf, workOutBadges } from "./badges.js";
+import { earnedBadges, metalOf, shareableRows, workOutBadges } from "./badges.js";
+import { RANKS, SOURCES } from "../data/ranks.js";
 import { today } from "./format.js";
 import { isCompleted, titleGroups } from "./library.js";
+import { allMissions } from "./missions.js";
 import { readPreferenceRaw } from "./preference-store.js";
 import { allEpisodeTime, episodeViewings } from "./viewing-log.js";
 
 const METAL = { copper: 100, silver: 250, gold: 500, holo: 1000 }, ONE_OFF = 250;
-// What earns XP: [name, XP for each].
-export const SOURCES = { films: ["New films", 100], episodes: ["Episodes", 20], shows: ["Shows finished", 100], badges: ["Badges"], ratings: ["Ratings", 10], rewatches: ["Film rewatches", 50], reviews: ["Reviews", 30] };
-// [first level, name, the badge picture in its globe]
-export const RANKS = [[1, "Extra", "popcorn"], [5, "Walk-on", "three"], [10, "Supporting role", "laugh"], [20, "Co-star", "camera"], [35, "Lead", "mic"], [50, "Headliner", "medal"], [75, "Director", "chair"], [100, "Legend", "crown"], [150, "Hall of Fame", "temple"]];
 // Each level takes a little more than the last, up to 1,000 XP. There is no top level.
 export const costOf = (level) => Math.min(1000, 100 + 25 * (level - 1));
 
 export const hideLevels = () => readPreferenceRaw("hidelevels") === "1";
 const days = (list) => [...new Set(list.map((e) => e.watched).filter(Boolean))].sort();
 
-// rows: every entry. -> { total, from: { source: XP }, months: { "2026-12": XP } }.
+// rows: every entry. -> { total, from: { source: XP }, months: { "2026-12": XP },
+// missions: this month's, done: ids of every finished one }.
 // Ratings and reviews have no day of their own, so they count on the day of the viewing.
 export function workOutXp(rows) {
   const from = Object.fromEntries(Object.keys(SOURCES).map((k) => [k, 0])), months = {};
@@ -44,9 +43,16 @@ export function workOutXp(rows) {
   for (const x of firsts) add("episodes", x.watched);
   for (let n = allEpisodeTime(seen, episodes).watched - firsts.length; n > 0; n--) add("episodes", "");
   for (const b of earnedBadges(workOutBadges(rows))) add("badges", b.date, b.family ? METAL[metalOf(b)] : ONE_OFF);
-  return { total, from, months };
+  const missions = allMissions(seen, episodes), finished = missions.flat().filter((m) => m.have >= m.of);
+  for (const m of finished) add("missions", m.date);
+  return { total, from, months, missions: missions.at(-1) || [], done: finished.map((m) => m.key) };
 }
-export const thisMonth = (xp) => xp.months[today().slice(0, 7)] || 0;
+export const monthNow = () => today().slice(0, 7);
+// What friends may know: no titles, no days. rows: everything, private entries included.
+export function sharedXp(rows, from) {
+  const xp = workOutXp(shareableRows(rows, from || "")), month = monthNow();
+  return { total: xp.total, month, gained: xp.months[month] || 0 };
+}
 
 // Where a total of XP stands. next is null once the last rank is reached.
 export function levelFor(total) {
@@ -59,5 +65,5 @@ export function levelFor(total) {
 // level already reached, so undoing a removal doesn't celebrate the same level twice.
 export function gained(before, now, peak = 0) {
   const xp = now.total - before.total, at = levelFor(now.total), old = levelFor(before.total);
-  return xp > 0 ? { xp, at, up: at.level > Math.max(old.level, peak), ranked: at.rank > old.rank } : null;
+  return xp > 0 ? { xp, at, up: at.level > Math.max(old.level, peak), ranked: at.rank > old.rank, mission: now.missions?.find((m) => m.have >= m.of && !before.done.includes(m.key))?.id || "" } : null;
 }
