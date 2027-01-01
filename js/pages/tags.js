@@ -1,7 +1,7 @@
 // The Tags page, opened from Settings: every tag, how often it is used, and changing
 // one everywhere at once.
 import { num, plural } from "../core/format.js";
-import { popup, tool } from "../components/dialog.js";
+import { CANCEL, popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { $, esc } from "../core/dom.js";
 import { libraryRows, raw } from "../core/library.js";
@@ -55,7 +55,7 @@ function openForm(names) {
   if (!tags.length) return;
   popup(many ? "Merge tags" : "Edit tag", (many ? "<p>" + esc(listed(tags.map((t) => t.name))) + " become one tag.</p>" : "") +
     '<form id="tag-form"><div class="f"><label for="tag-name">' + (many ? "Name to keep" : "Name") + '</label><input id="tag-name" type="text" maxlength="' + TAG_LENGTH + '" value="' + esc(tags[0].name) + '" autocomplete="off"><p class="note" id="tag-note" role="status"></p></div>' + swatches(tags[0].color) +
-    '<div class="act-row">' + (many ? "" : '<button type="button" class="btn dng away" id="tag-delete">Delete tag</button>') + '<button type="submit" class="btn pri">Review changes</button></div></form>');
+    '<div class="act-row">' + (many ? "" : '<button type="button" class="btn dng away" id="tag-delete">Delete tag</button>') + '' + CANCEL + '<button type="submit" class="btn pri">Review changes</button></div></form>');
   const input = $("#tag-name"), note = $("#tag-note"), others = all.map((t) => t.name);
   const target = () => existingTag(cleanTag(input.value), others, names);
   const joins = () => { const to = target(); return !names.includes(to) && others.includes(to) ? to : ""; };

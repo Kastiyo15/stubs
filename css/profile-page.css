@@ -67,7 +67,8 @@ html .pro-acts .more-menu > .btn { min-height: var(--ctl-sm); padding-block: 0; 
 .marks .stars { font-size: 12px; }
 .marks .i { width: 13px; height: 13px; color: var(--mute); }
 .marks .mark-liked { fill: var(--heart); stroke: var(--heart); }
-.pro-posters .marks { display: flex; height: 18px; margin-top: 5px; overflow: hidden; }
+.pro-posters .marks { display: flex; margin-top: 5px; }
+.pro-posters .marks .stars { letter-spacing: 0; white-space: nowrap; }
 .note > .marks .stars { font-size: 14px; }
 .note > .marks .i { width: 14px; height: 14px; }
 
@@ -194,14 +195,24 @@ button.pro-note:hover .i { color: var(--ink); }
   .pro-top .pro-who { flex-wrap: wrap; }
   .pro-row, .loose .pro-row { gap: 12px; }
 }
-@media (min-width: 900px) and (max-width: 1320px) {
-  .pro-posters.eight { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .pro-posters.eight li:nth-child(n + 7) { display: none; }
+/* Fewer posters where the column is narrow, so five stars always fit under one. */
+@media (min-width: 900px) {
+  .pro-sec:has(> .eight) { container-type: inline-size; }
+  @container (max-width: 619px) {
+    .pro-posters.eight { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .pro-posters.eight li:nth-child(n + 7) { display: none; }
+  }
+  @container (max-width: 439px) {
+    .pro-posters.eight { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .pro-posters.eight li:nth-child(n + 6) { display: none; }
+  }
+  @container (max-width: 365px) {
+    .pro-posters.eight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .pro-posters.eight li:nth-child(n + 5) { display: none; }
+  }
 }
 @media (min-width: 900px) and (max-width: 1150px) {
   .pro-cols, .pro-cols.two { grid-template-columns: minmax(0, 1fr) 280px; column-gap: 28px; }
-  .pro-posters.eight { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .pro-posters.eight li:nth-child(n + 6) { display: none; }
   .pro-favs { flex-direction: column; gap: 14px; }
   .pro-favs > div:only-child { flex-basis: auto; }
 }
@@ -237,7 +248,6 @@ button.pro-note:hover .i { color: var(--ink); }
   .pro-versus .pro-stats { flex: 1 0 100%; margin: 0; }
   .pro-favs { flex-direction: column; gap: 14px; }
   .pro-favs .pro-posters { gap: 8px; }
-  .pro-posters .marks .stars { letter-spacing: 0; }
   /* The other tabs keep only who it is, so the page starts sooner. */
   :is(#person-view:not([data-tab="profile"]) > .pro-top, .pro-top[data-tab]:not([data-tab="profile"])) :is(.pro-stat-slot, .pro-acts, .hero-sub, .hero-bio) { display: none; }
   :is(#person-view:not([data-tab="profile"]) > .pro-top, .pro-top[data-tab]:not([data-tab="profile"])) .avatar.huge { align-self: center; width: 40px; height: 40px; font-size: 18px; }

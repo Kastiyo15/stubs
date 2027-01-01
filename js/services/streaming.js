@@ -1,6 +1,6 @@
 import { foldBody, setNote, watchNote } from "../components/detail-folds.js";
 import { regionCode } from "../core/region.js";
-import { popup, tool } from "../components/dialog.js";
+import { CANCEL, popup, tool } from "../components/dialog.js";
 import { $, esc } from "../core/dom.js";
 import { cleanName } from "../core/format.js";
 import { readPref, writePref } from "../core/preferences.js";
@@ -105,7 +105,7 @@ async function chooseServices(onSaved) {
             "</label>",
         )
         .join("") +
-      '</div><div class="act-row"><button class="btn pri" id="store-services">Save services</button></div>';
+      '</div><div class="act-row">' + CANCEL + '<button class="btn pri" id="store-services">Save services</button></div>';
     $("#store-services").onclick = () => {
       if (
         writePref(

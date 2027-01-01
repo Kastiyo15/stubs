@@ -1,6 +1,6 @@
 // "Up next": the part of the watchlist that has an order.
 import { plural } from "../core/format.js";
-import { popup, thumb, tool } from "../components/dialog.js";
+import { CANCEL, popup, thumb, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -47,7 +47,7 @@ export function setPriority(id, value) {
 export function openOrder() {
   let ids = queueOf(raw()).map((e) => e.id);
   const from = new Set(ids);
-  popup("Up next", '<ol class="order-list" id="order-list"></ol><div class="f"><label for="order-find">Add from your watchlist</label><input type="search" id="order-find" autocomplete="off" placeholder="Search your watchlist"></div><div id="order-found"></div><p class="note err" id="order-error" role="alert"></p><div class="act-row"><button type="button" class="btn pri" id="order-save">Save order</button></div>');
+  popup("Up next", '<ol class="order-list" id="order-list"></ol><div class="f"><label for="order-find">Add from your watchlist</label><input type="search" id="order-find" autocomplete="off" placeholder="Search your watchlist"></div><div id="order-found"></div><p class="note err" id="order-error" role="alert"></p><div class="act-row">' + CANCEL + '<button type="button" class="btn pri" id="order-save">Save order</button></div>');
   const box = tool.querySelector("#order-list"), find = tool.querySelector("#order-find"), found = tool.querySelector("#order-found");
   const move = (i, by, label, icon, off) => '<button type="button" class="btn sm" data-order-move="' + by + '" data-at="' + i + '" aria-label="' + label + '"' + (off ? " disabled" : "") + ">" + icon + "</button>";
   const draw = () => {

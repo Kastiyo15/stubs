@@ -10,6 +10,9 @@ import { statNote } from "../stats/charts.js";
 const tool = $("#tools"),
   trail = [];
 
+// Goes before the main button of a window that saves something.
+const CANCEL = '<button type="button" class="btn" data-cancel>Cancel</button>';
+
 // look "side" sits against the right edge, beside the page, where there is room.
 function popup(title, body, look = "") {
   tool.dataset.look = look;
@@ -81,6 +84,7 @@ function browseRows(label, rows, extra = "") {
 }
 
 function initDialog() {
+  tool.addEventListener("click", (ev) => { if (ev.target.closest("[data-cancel]")) tool.close(); });
   tool.addEventListener("close", () => {
     const clear = () => {
       if (!tool.open) tool.replaceChildren();
@@ -91,4 +95,4 @@ function initDialog() {
   });
 }
 
-export { browseRows, initDialog, option, opts, popup, thumb, titleRows, tool, trail };
+export { CANCEL, browseRows, initDialog, option, opts, popup, thumb, titleRows, tool, trail };

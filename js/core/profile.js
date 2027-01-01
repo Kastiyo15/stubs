@@ -4,7 +4,7 @@ import { okRating, safeImg } from "./validation.js";
 
 export const LEVELS = [["me", "Only me"], ["friends", "Friends"], ["everyone", "Everyone on Stubs"]];
 export const PARTS = [
-  ["favourites", "Favourite films and shows", "The ones you pick for your profile."],
+  ["favourites", "Top picks", "The films and shows you choose for your profile."],
   ["activity", "Watched titles, ratings and activity", "Titles, dates, stars, likes, rewatches and your most watched genres."],
   ["reviews", "Reviews", "Only shown to people who can also see your activity."],
   ["watchlist", "Watchlist", "Titles only. Your notes stay private."],

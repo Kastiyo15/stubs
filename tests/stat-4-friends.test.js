@@ -137,7 +137,7 @@ test("The Challenges tab shows only what the two of them share", () => {
   const alex = person("a", "Alex Morgan"), races = { joined: [race("Ours", "2999-01-01", [alex]), race("Theirs", "2999-01-01", [person("b", "Bo")]), race("Asked", "2999-01-01", [{ ...alex, role: "invited", done: null }]), race("Old", "2024-02-01", [alex])],
     invited: [{ ...race("New", "2999-01-01", []), person: alex }, { ...race("FromBo", "2999-01-01", []), person: person("b", "Bo") }] };
   const { count, html } = racesWith({ id: "a", name: "Alex Morgan", first: "Alex" }, races);
-  assert.equal(count, 3);
+  assert.equal(count, 2, "finished ones aren't counted");
   for (const words of ["Ours", "Asked", "New", "Finished", "New challenge with Alex", "Alex hasn’t joined Asked yet.", 'data-person="a"']) assert.ok(html.includes(words), words);
   assert.doesNotMatch(html, /Theirs|FromBo/);
   const none = racesWith({ id: "x", name: "<b>", first: "<b>" }, races);

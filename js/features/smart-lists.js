@@ -1,5 +1,5 @@
 import { ask } from "../components/confirm-panel.js";
-import { opts, popup, tool } from "../components/dialog.js";
+import { CANCEL, opts, popup, tool } from "../components/dialog.js";
 import { IMG } from "../core/constants.js";
 import { smartIndex, smartTitles } from "../core/smart-list-model.js";
 import { smartTemplates, ruleFields, activeRules, availableFields, completeRule, buildRule } from "../core/smart-rule-builder.js";
@@ -52,7 +52,7 @@ function smartEdit(l) {
     '<div id="smart-preview-art"></div></section>' +
     '<div class="act-row">' +
     (l ? '<button type="button" class="btn dng away" id="smart-delete">Delete list</button>' : "") +
-    '<button type="submit" id="smart-save" class="btn pri">' + (l ? "Save changes" : "Create Smart List") + '</button></div></form>',
+    '' + CANCEL + '<button type="submit" id="smart-save" class="btn pri">' + (l ? "Save changes" : "Create Smart List") + '</button></div></form>',
   );
   const editor = $(".smart-builder"), box = $("#smart-rule-rows"), add = $("#smart-add-rule"),
     save = $("#smart-save"), preview = $("#smart-preview-art");

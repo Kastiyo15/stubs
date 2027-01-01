@@ -18,7 +18,7 @@ const s = { dated: 1, months: Array(12).fill(0), ratings: [0, 0, 0, 0, 0, 0, 0, 
 const columns = (v, counts, opts) => profileOverview({ name: "Ann", ...v }, counts, opts).split(/<div class="pro-(?=medals|middle|last)/).map((part, i) => [i ? part.split('"')[0] : "main", ...[...part.matchAll(/<h2[^>]*>([^<]+)/g)].map((m) => m[1])]);
 
 test("Badges come first in the last column, and charts go under the diary", () => {
-  assert.deepEqual(columns({ activity: [t], favourites: [t], badges: [badge], watchlist: [t], saved: 1 }, s), [["main", "Favourites", "Recently watched"], ["medals", "Badges"], ["middle", "Diary", "Ratings", "Most watched"], ["last", "Watchlist"]]);
+  assert.deepEqual(columns({ activity: [t], favourites: [t], badges: [badge], watchlist: [t], saved: 1 }, s), [["main", "Top picks", "Recently watched"], ["medals", "Badges"], ["middle", "Diary", "Ratings", "Most watched"], ["last", "Watchlist"]]);
 });
 
 test("Columns with nothing in them aren't left empty", () => {

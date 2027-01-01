@@ -35,6 +35,12 @@ export function levelPage(xp, at, month, seen) {
     '<ul class="lvl-from">' + [...from, ...Object.keys(SOURCES).map((k, i) => [k, i]).filter(([k]) => !xp.from[k])].map(([k, i]) => '<li><i class="lvl-c' + i + '"></i><span>' + SOURCES[k][0] + "</span><b>" + num(xp.from[k]) + "</b><small>" + (SOURCES[k][1] ? SOURCES[k][1] + " XP each" : "100 to 1,000 XP each") + "</small></li>").join("") + "</ul>" +
     '<p class="lvl-note">Everything in your library counts, including what you logged before levels arrived. Franchise badges and goals don’t give XP. ' + seen + " You can hide levels in Settings.</p>" + '</section></div>';
 }
+// On Home: where you stand and this month's missions. open: pressing it goes to your level.
+export function homeLevel(xp, at, month, open) {
+  const box = (cls, body) => (open ? '<a href="#/profile/level" class="' + cls + '">' + body + "</a>" : '<div class="' + cls + '">' + body + "</div>");
+  return '<div class="home-head"><h2>' + monthName(month) + "’s missions</h2></div>" + box("lvl-home panel", '<span class="lvl-now">' + ring(at) + "<span><b>Level " + num(at.level) + "</b><small>" + RANKS[at.rank][1] + "</small><small>" + toGo(at) + "</small></span></span>" +
+    '<span class="lvl-todo" role="list">' + xp.missions.map((m) => { const done = m.have >= m.of; return '<span role="listitem"' + (done ? ' class="done"' : "") + "><b>" + MISSIONS[m.id][0] + '</b><span class="lvl-bar"><i style="width:' + Math.round(m.have / m.of * 100) + '%"></i></span><small>' + (done ? tick + "Done" : m.have + " of " + m.of) + "</small></span>"; }).join("") + "</span>");
+}
 // open: pressing the message goes to the page.
 export function xpMessage({ xp, at, mission: done }, open) {
   const body = ring(at) + "<span><strong>+" + num(xp) + " XP</strong><small>" + (done ? "Mission done: " + MISSIONS[done][0] : toGo(at)) + "</small></span>";

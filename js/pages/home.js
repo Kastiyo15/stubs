@@ -4,7 +4,7 @@ import { continuationSection } from "../features/collection-integrations.js";
 import { updateEdges } from "../events/drag-scroll.js";
 import { rememberHomeRow, rememberHomeRows, restoreHomeRows } from "../components/home-scroll.js";
 import { imgOf } from "../components/artwork.js";
-import { popup, titleRows, tool } from "../components/dialog.js";
+import { CANCEL, popup, titleRows, tool } from "../components/dialog.js";
 import { qaBtn } from "../components/quick-actions.js";
 import { diaryArt } from "../components/pagination.js";
 import { personalStars } from "../components/ratings.js";
@@ -12,7 +12,7 @@ import { IMG, MONTHS } from "../core/constants.js";
 import { $, RM, esc } from "../core/dom.js";
 import { parseDate, plural, today } from "../core/format.js";
 import { libraryDomains, savedRows, uniq, watchedRows } from "../core/library.js";
-import { viewState } from "../core/state.js";
+import { ui, viewState } from "../core/state.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { readPref, writePref } from "../core/preferences.js";
 import { nextAction } from "../features/continue-watching.js";
@@ -21,6 +21,7 @@ import { epProgress } from "../features/progress.js";
 import { scopedKey } from "../core/library-scope.js";
 import { paintRecsCached } from "../features/recommendations.js";
 import { homeGoals } from "./goals.js";
+import { homeLevel } from "../features/badges.js";
 import { watchingNow } from "../core/watching.js";
 import { episodesOf } from "../services/episodes.js";
 import { observeScores, tileScore } from "../services/scores.js";
@@ -273,6 +274,7 @@ function finishHome(el) {
 
 const homeNames = {
   resume: "Continue",
+  level: "Level and missions",
   goals: "Goals",
   recent: "Recently logged",
   favourites: "Favourites",
@@ -287,8 +289,8 @@ function homeConfig() {
     order = [...new Set([...(saved.order || []), ...Object.keys(homeNames)])].filter((k) =>
       Object.hasOwn(homeNames, k),
     );
-  // A saved order from before goals existed gets them in their usual place.
-  if (saved.order && !saved.order.includes("goals")) order.splice(order.indexOf("resume") + 1, 0, ...order.splice(order.indexOf("goals"), 1));
+  // A saved order from before these existed gets them in their usual place.
+  for (const k of ["goals", "level"]) if (saved.order && !saved.order.includes(k)) order.splice(order.indexOf("resume") + 1, 0, ...order.splice(order.indexOf(k), 1));
   // Recommendations live on Discover, so they start hidden here until switched on.
   return { order, off: saved.off || ["recs"] };
 }
@@ -327,7 +329,7 @@ function customHome() {
               "</label></div>",
           )
           .join("") +
-        '<p class="hint">Empty sections are hidden.</p><div class="act-row"><button id="save-home" class="btn pri">Save layout</button></div>',
+        '<p class="hint">Empty sections are hidden.</p><div class="act-row">' + CANCEL + '<button id="save-home" class="btn pri">Save layout</button></div>',
     );
     tool.querySelectorAll("[data-section]").forEach(
       (n) =>
@@ -493,6 +495,7 @@ function arrangeHome(el, list) {
       .sort((a, b) => b.watched.localeCompare(a.watched));
   const nodes = {
     resume: [],
+    level: [c.off.includes("level") ? null : homeLevel(() => ui.view === "home" && renderHome())],
     goals: [c.off.includes("goals") ? null : homeGoals()],
     recent: [el.querySelector(".recent")?.parentElement],
     favourites: [el.querySelector(".favourites")?.parentElement],
@@ -542,7 +545,7 @@ function arrangeHome(el, list) {
       for (const n of nodes[k])
         if (n) {
           const head = n.querySelector(".home-head > h2, .collection-resume-heading > h2");
-          if (head && k !== "memories")
+          if (head && k !== "memories" && k !== "level")
             head.insertAdjacentHTML(
               "afterend",
               '<button class="plink home-all" data-all="' + k + '">View all</button>',

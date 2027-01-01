@@ -4,7 +4,7 @@ import { badgeArt } from "../components/badge-art.js";
 import { wonMessage, wonTitle } from "../components/badges.js";
 import { newBadges, workOutBadges } from "../core/badges.js";
 import { $, esc } from "../core/dom.js";
-import { gained, hideLevels, workOutXp } from "../core/levels.js";
+import { gained, hideLevels, levelFor, monthNow, workOutXp } from "../core/levels.js";
 import { filterFranchises } from "../core/franchise-model.js";
 import { trackedFranchises } from "../core/franchise-library.js";
 import { picturesPart } from "../core/parts.js";
@@ -36,6 +36,15 @@ function addPictures() {
 export function levelPages(again) {
   if (!pages) picturesPart().then(again, () => {});
   return pages;
+}
+// The part of Home about your level, or null without it. again() runs once it can be drawn.
+export function homeLevel(again) {
+  const draw = hideLevels() ? null : levelPages(again);
+  if (!draw) return null;
+  const xp = libraryXp(), node = document.createElement("section");
+  node.className = "home-section";
+  node.innerHTML = draw.homeLevel(xp, levelFor(xp.total), monthNow(), openPage());
+  return node;
 }
 let earlier = null, timer = 0, hide = 0, peak = 0, openPage = () => false;
 // goTo: { badges(), level() }, which open those pages. canOpen() says whether they exist.

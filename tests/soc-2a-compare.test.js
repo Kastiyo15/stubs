@@ -88,7 +88,7 @@ test("The window explains what it can and can't compare", () => {
   const html = compareView({ name: bad, seen: 61, rated: 1, gap: 0, titles: [t], agree: [t], differ: [t], favourites: [t], watchlist: [t], saved: 1 });
   assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /data-more="seen"/);
-  assert.match(compareView({ name: "Max" }), /doesn’t share their activity, favourites or watchlist with you, so those aren’t/);
+  assert.match(compareView({ name: "Max" }), /doesn’t share their activity, top picks or watchlist with you, so those aren’t/);
   assert.match(compareView({ name: "Max", seen: 0, titles: [], favourites: [] }), /any of the same titles yet.*doesn’t share their watchlist with you, so that isn’t/);
 });
 

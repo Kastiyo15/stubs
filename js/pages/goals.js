@@ -1,6 +1,6 @@
 // The Goals tab in Stats, and the goals on Home.
 import { ask } from "../components/confirm-panel.js";
-import { popup, tool } from "../components/dialog.js";
+import { CANCEL, popup, tool } from "../components/dialog.js";
 import { toast } from "../components/toast.js";
 import { GENRES, MONTHS } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
@@ -90,7 +90,7 @@ function openGoal(goal, changed) {
     '<div class="two" id="goal-amount">' + field("target", "How many", '<input type="number" id="goal-target" min="1" max="99999" step="1" inputmode="numeric" value="' + (goal?.target || 50) + '">') + field("genre", "Genre", select("genre", [["", "Any genre"], ...GENRES.map((g) => [g, g])], goal?.genre)) + "</div>" +
     field("when", "When", select("when", periods(now, kept), first)) + field("franchise", "Franchise", select("franchise", lists, goal?.franchise)) +
     '<label class="switch" id="goal-for-again"><span>Count rewatches</span><input type="checkbox" id="goal-again"' + (goal?.again ? " checked" : "") + '></label><p class="note" id="goal-say"></p><p class="note err" id="goal-error" role="alert"></p>' +
-    '<div class="act-row">' + (goal ? '<button type="button" class="btn dng away" id="goal-delete">Delete</button>' : "") + '<button type="submit" class="btn pri">' + (goal ? "Save" : "Set goal") + "</button></div></form>");
+    '<div class="act-row">' + (goal ? '<button type="button" class="btn dng away" id="goal-delete">Delete</button>' : "") + '' + CANCEL + '<button type="submit" class="btn pri">' + (goal ? "Save" : "Set goal") + "</button></div></form>");
   const get = (k) => tool.querySelector("#goal-" + k), says = { film: "", tv: "A show counts when it’s finished.", episode: "Only episodes with a date count.", hour: "Adds up every film and dated episode, rewatches included.", franchise: "Counts everything that’s out, with no end date." };
   const fit = () => {
     const count = get("count").value, franchise = count === "franchise";

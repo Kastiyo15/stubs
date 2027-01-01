@@ -1,5 +1,5 @@
 import { plural } from "./format.js";
-import { friendHash, parseRoute, routeHash, summaryHash } from "./routes.js";
+import { friendHash, parseRoute, profileHash, routeHash, summaryHash } from "./routes.js";
 import { closeMore, updateMore } from "../components/mobile-navigation.js";
 import { toast } from "../components/toast.js";
 import { pageScrollY, scrollPage } from "./page-scroll.js";
@@ -71,6 +71,7 @@ function paint() {
     $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");
   }
   if (ui.view !== "friends") { viewState.friendPage = null; $("#friends-find").hidden = true; }
+  if (ui.view !== "profile") viewState.profilePage = "";
   if (ui.view !== "stats") viewState.summary = null;
   if (ui.view !== "friends" && ui.view !== "profile" && !viewState.summary) showHero(false);
   const switching = previous !== ui.view;
@@ -105,7 +106,7 @@ function paint() {
     v === "settings"
       ? "Preferences, connections and your data"
       : v === "friends" ? friendsSummary()
-      : v === "profile" ? "Your name, favourites and who can see what"
+      : v === "profile" ? "Your name, top picks and who can see what"
       : v === "discover"
         ? "Films and TV tailored to your diary"
         : v === "watched"
@@ -176,7 +177,7 @@ function paint() {
 }
 
 let lastView = null, routing = false, committedHash = "";
-const currentHash = () => ui.view === "friends" ? friendHash(viewState.friendPage) : ui.view === "stats" ? summaryHash(viewState.summary) : routeHash(ui.view,viewState.smartDetail);
+const currentHash = () => ui.view === "friends" ? friendHash(viewState.friendPage) : ui.view === "profile" ? profileHash(viewState.profilePage) : ui.view === "stats" ? summaryHash(viewState.summary) : routeHash(ui.view,viewState.smartDetail);
 // Where each page inside Friends was scrolled to, for going back to it.
 const friendScroll = new Map();
 function recordRoute() {
@@ -235,6 +236,7 @@ function applyLocation(initial = false) {
     else if (!initial) ui.view = appState.config.home ? "home" : "diary";
     if (viewState.smartDetail) viewState.smartDetail = null;
     viewState.summary = route?.summary || null;
+    viewState.profilePage = route?.profile || "";
     viewState.friendPage = route?.page || (route?.person ? {kind:route.list ? "list" : "person", id:route.person, list:route.list} : null);
     if (route?.id) {
       const open = ({smart:openSmartDetail,custom:openCustomDetail,franchise:openFranchiseDetail})[route.type];
@@ -256,6 +258,16 @@ function goFriends(page = null) {
   rememberScroll();
   ui.view = "friends";
   viewState.friendPage = page;
+  render();
+  scrollPage(0);
+}
+// The same for a tab or page inside your own profile.
+function goProfile(page = "") {
+  if (editor.sheetKind) closeSheet();
+  if ($("#tools").open) $("#tools").close();
+  rememberScroll();
+  ui.view = "profile";
+  viewState.profilePage = page;
   render();
   scrollPage(0);
 }
@@ -305,6 +317,7 @@ function handleNavigation(t, a) {
       if (NAV[t.id] === ui.view) {
         if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
         if (ui.view === "friends" && viewState.friendPage) return goFriends();
+        if (ui.view === "profile" && viewState.profilePage) return goProfile();
         if (ui.view === "stats" && viewState.summary) location.hash = summaryHash(null);
         return;
       }
@@ -318,4 +331,4 @@ function handleNavigation(t, a) {
   return false;
 }
 
-export { goFriends, handleNavigation, initNavigation, render, renderSoon };
+export { goFriends, goProfile, handleNavigation, initNavigation, render, renderSoon };

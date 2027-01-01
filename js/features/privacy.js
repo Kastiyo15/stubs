@@ -16,11 +16,13 @@ export function showPrivacy() {
       "If you were invited, your email address is also on the invitation list.",
     ]) +
     part("If you create a profile", [
-      "Everyone signed in to Stubs can see your name, username, photo and bio. You choose who sees your favourites, activity, ratings, reviews, watchlist and each list.",
+      "Everyone signed in to Stubs can see your name, username, photo and bio. You choose who sees your top picks, activity, ratings, reviews, watchlist, badges, stats, level and each list. For a new profile, all of these start as Friends except your watchlist and lists, which start as Only me. You can change them before you create it, and at any time after.",
       "Your email address, notes, guided reflections, tags, detailed scores and any viewing hidden from friends are never shared.",
       "Photos are made small on your device first, which also removes details such as where they were taken.",
       "Friends are people you have both agreed to. A request on its own shows nothing extra. If you block someone, neither of you can find or see the other.",
       "Sharing your activity shows titles, dates, stars, which ones you liked or rewatched, and charts made from them: ratings, viewings a month and most watched genres. Viewings hidden from friends are left out of all of it.",
+      "Sharing badges shows which ones you’ve earned and when. Some name a genre, a director or a franchise. Sharing stats shows totals such as hours, films, episodes and your longest streak, by year and for all time, with your busiest month and most watched actors, directors, decades and countries, but no titles or exact dates.",
+      "Sharing your level shows your level, rank and XP, and puts you in your friends’ monthly XP table. While badges or your level are shared, a copy worked out on your device is kept with your profile. It is removed when you choose Only me. Viewings hidden from friends never count towards badges, stats or levels that others see.",
       "Friends see what you share on the Friends page, on your profile, and beside a title they open that you have also logged. They can also compare their library with what you share, including titles and ratings you have in common.",
       "A link to your profile or a list only opens for people who are signed in and allowed to see it. Anyone else is told it isn’t available.",
       "Who your friends are, and who you have blocked, is stored with your account and isn’t shown to other people.",

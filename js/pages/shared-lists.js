@@ -2,7 +2,7 @@
 // library, so each page reads them afresh and nothing is kept in the browser.
 import { plural } from "../core/format.js";
 import { confirmPanel } from "../components/confirm-panel.js";
-import { popup, tool } from "../components/dialog.js";
+import { CANCEL, popup, tool } from "../components/dialog.js";
 import { actionButton, failed as pageFailed, hero, moreMenu, settle, startPage, waitCard } from "../components/page-hero.js";
 import { avatar, covers, posterItems } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
@@ -48,7 +48,7 @@ export async function change(b, work) {
   catch (e) { toast(e.message); if (b?.isConnected) b.disabled = false; return false; }
 }
 export function nameForm(title, value, label, save) {
-  popup(title, '<form id="group-form"><div class="f"><label for="group-name">Name</label><input type="text" id="group-name" required maxlength="80" placeholder="e.g. Friday films" value="' + esc(value) + '"></div><p class="note err" id="group-error" role="alert"></p><div class="act-row"><button type="submit" class="btn pri">' + label + "</button></div></form>");
+  popup(title, '<form id="group-form"><div class="f"><label for="group-name">Name</label><input type="text" id="group-name" required maxlength="80" placeholder="e.g. Friday films" value="' + esc(value) + '"></div><p class="note err" id="group-error" role="alert"></p><div class="act-row">' + CANCEL + '<button type="submit" class="btn pri">' + label + "</button></div></form>");
   const form = tool.querySelector("form"), input = tool.querySelector("#group-name"), submit = form.querySelector("[type=submit]");
   input.focus();
   form.onsubmit = async (ev) => {

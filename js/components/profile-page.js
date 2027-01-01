@@ -29,9 +29,10 @@ export function statStrip(v, s, match) {
   return all.length ? '<ul class="pro-stats">' + all.map(([value, label]) => "<li><b>" + value + "</b> <span>" + label + "</span></li>").join("") + "</ul>" : "";
 }
 // Only what this person shares gets a tab. `friend` adds the comparison.
+// own: your page, where badges is a number and that tab is always there.
 // races: how many challenges the reader shares with them.
-export const personTabs = (v, s, friend, races = 0) => [["profile", "Profile"], Array.isArray(v.activity) && ["diary", "Diary", s ? s.dated : undefined], Array.isArray(v.activity) && ["titles", "Films and TV", v.watched], v.stats === true && ["stats", "Stats"],
-  Array.isArray(v.activity) && v.reviewed > 0 && ["reviews", "Reviews", v.reviewed], rows(v.badges).length > 0 && ["badges", "Badges", rows(v.badges).length], Array.isArray(v.watchlist) && ["watchlist", "Watchlist", v.saved], rows(v.lists).length > 0 && ["lists", "Lists", rows(v.lists).length],
+export const personTabs = (v, s, friend, races = 0) => [["profile", "Profile"], Array.isArray(v.activity) && ["diary", "Diary", s ? s.dated : undefined], Array.isArray(v.activity) && ["titles", "Films and TV", v.watched], v.stats === true && ["stats", v.own ? "Shared stats" : "Stats"],
+  Array.isArray(v.activity) && v.reviewed > 0 && ["reviews", "Reviews", v.reviewed], (v.own || rows(v.badges).length > 0) && ["badges", "Badges", v.own ? v.badges : rows(v.badges).length], Array.isArray(v.watchlist) && ["watchlist", "Watchlist", v.saved], rows(v.lists).length > 0 && ["lists", "Lists", rows(v.lists).length],
   friend && ["challenges", "Challenges", races], friend && ["together", "You and " + esc(firstName(v))]].filter(Boolean);
 export const personTabBar = (tabs, on, name) => (tabs.length > 1 ? pageTabs(tabs, on, "tab", name) : "");
 
@@ -87,7 +88,7 @@ export const listLinks = (list, href) => '<ul class="pro-lists">' + rows(list).m
 /* ---------- the Profile tab ---------- */
 // opts: open; fixed (nothing to press); own; c (the comparison), me; reviews,
 // covered(title), under(review); listHref(id); tags { part: HTML }; change (HTML
-// beside Favourites); badges (HTML); hint (HTML when there are no favourites); people (HTML), peopleSide.
+// beside Top picks); badges (HTML); hint (HTML when there are no favourites); people (HTML), peopleSide.
 export function profileOverview(v, s, opts = {}) {
   const { open = false, fixed, own, c, me } = opts, who = esc(firstName(v)), tag = (k) => opts.tags?.[k] || "", go = (...a) => (fixed ? "" : to(...a));
   const log = dated(v.activity), shares = Array.isArray(v.activity), reviews = (rows(opts.reviews).length ? rows(opts.reviews) : log.filter((t) => text(t.review))).slice(0, 2);
@@ -98,7 +99,7 @@ export function profileOverview(v, s, opts = {}) {
   const watchlist = saved.length ? section("watchlist", "Watchlist", posters(saved.slice(0, 5), open, null, " five") + (n && both[0] ? '<p class="pro-under">' + (n === 1 ? "<b>" + esc(text(both[0].title)) + "</b> is" : "<b>" + number(n) + " titles</b> are") + " on yours too</p>" : ""), tag("watchlist") + all("watchlist", whole(v.saved) || saved.length, "Whole watchlist")) : "";
   const lists = rows(v.lists).length ? section("lists", "Lists", listLinks(rows(v.lists).slice(0, 3), fixed ? null : opts.listHref), all("lists", rows(v.lists).length, "All lists")) : "";
   const recent = log.slice(0, 8), loved = rows(s?.loved);
-  const main = (favs || opts.hint ? section("favourites", "Favourites", (favs && '<div class="pro-favs">' + favs + "</div>") + (opts.hint || ""), tag("favourites") + (opts.change || "")) : "") +
+  const main = (favs || opts.hint ? section("favourites", "Top picks", (favs && '<div class="pro-favs">' + favs + "</div>") + (opts.hint || ""), tag("favourites") + (opts.change || "")) : "") +
     (recent.length ? section("recent", "Recently watched", posters(recent, open, marks, " eight"), tag("activity") + go("diary", "All", "All of the diary")) : "") +
     (loved.length ? section("loved", "Loved by " + who + ", not seen by you", posters(loved, open, marks, " eight"), go("titles", "All", "All titles you haven’t seen", ' data-loved="1"')) : "") +
     (reviews.length ? section("reviews", "Latest reviews", reviewCards(reviews, { ...opts, open }, " plain"), tag("reviews") + (v.reviewed > reviews.length ? all("reviews", v.reviewed, "All " + number(v.reviewed) + " reviews", "All " + number(v.reviewed)) : "")) : "");

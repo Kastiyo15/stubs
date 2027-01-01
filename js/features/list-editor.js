@@ -9,7 +9,7 @@ import { locationFromResult } from "../core/title-location.js";
 import { plural, yearOf } from "../core/format.js";
 import { openFranchiseDetail } from "../pages/smart-list-detail.js";
 import { reflow } from "../core/reflow.js";
-import { popup, tool } from "../components/dialog.js";
+import { CANCEL, popup, tool } from "../components/dialog.js";
 import { stars } from "../components/ratings.js";
 import { toast } from "../components/toast.js";
 import { STATUS } from "../core/validation.js";
@@ -83,7 +83,7 @@ function newList(item, { franchise = false, name = "" } = {}) {
     picker.html +
     '<input type="search" id="custom-title-search" aria-label="Search titles" autocomplete="off" placeholder="' + (franchise ? "Search library or TMDB" : "Search diary or watchlist") + '">' +
     '<div id="custom-title-results"></div><p class="hint custom-add-hint">' + (franchise ? "Edit the franchise anytime to change the watch order or add more titles." : "Add more titles anytime through Edit list.") + '</p></section>' +
-    '<div class="act-row"><button type="submit" class="btn pri" id="custom-save">' + (franchise ? "Create Franchise" : "Create Custom List") + '</button></div></form>'
+    '<div class="act-row">' + CANCEL + '<button type="submit" class="btn pri" id="custom-save">' + (franchise ? "Create Franchise" : "Create Custom List") + '</button></div></form>'
   );
   const form = $(".custom-create-builder"), search = $("#custom-title-search");
   $("#custom-name").value = name.slice(0,80);

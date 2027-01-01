@@ -1,7 +1,7 @@
 // Group challenges. The account does the counting from each person's diary, so a new
 // viewing counts once it has synced. Other people's titles never reach this page.
 import { confirmPanel } from "../components/confirm-panel.js";
-import { popup, tool } from "../components/dialog.js";
+import { CANCEL, popup, tool } from "../components/dialog.js";
 import { actionButton, block, failed, hero, moreMenu, section, settle, startPage, waitCard } from "../components/page-hero.js";
 import { avatar, posterRow } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
@@ -43,6 +43,11 @@ export const racesHtml = (joined) => (joined.length ? '<ul class="race-cards">' 
     : byScore(c.people).slice(0, 3).map((p) => '<span class="race-line">' + avatar(p, "small") + bar(p.done, c.goal, (p.me ? "Your" : p.name + "’s") + " progress") + "<small>" + reached(p.done, c.goal) + "</small></span>").join("")) + "</button></li>").join("") + "</ul>"
   : '<p class="hint">Set a goal with friends, such as 10 horror films in October. It counts from each person’s diary.</p>');
 
+// The ones still to start or under way, and a part for the rest.
+const over = (c) => c.last < today();
+export const current = (joined) => joined.filter((c) => !over(c));
+export const finishedHtml = (joined) => { const done = joined.filter(over); return done.length ? section("races", "Finished", racesHtml(done)) : ""; };
+
 /* ---------- windows ---------- */
 const field = (id, label, control) => '<div class="f"><label for="' + id + '">' + label + "</label>" + control + "</div>";
 const select = (id, options) => '<select id="' + id + '">' + options.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + "</option>").join("") + "</select>";
@@ -55,7 +60,7 @@ function newRace(friend = null) {
     '<div class="two">' + field("race-goal", "How many", '<input type="number" id="race-goal" required min="1" max="999" step="1" inputmode="numeric" value="10">') + field("race-who", "Counted", select("race-who", [["", "For each person"], ["1", "All together"]])) + "</div>" +
     '<div class="two">' + field("race-media", "What", select("race-media", [["film", "Films"], ["tv", "Shows"], ["", "Films and shows"]])) + field("race-genre", "Genre", select("race-genre", [["", "Any genre"], ...GENRES.map((g) => [g, g])])) + "</div>" +
     '<div class="two">' + field("race-first", "From", '<input type="date" id="race-first" required value="' + now.slice(0, 8) + '01">') + field("race-last", "To", '<input type="date" id="race-last" required value="' + end + '">') + "</div>" +
-    '<p class="note">Only the name can be changed later, because friends join on these terms. A challenge can start up to a month ago and last up to a year.</p>' + (friend ? '<p class="note">' + esc(friend.name) + " gets an invitation, and is in once they join.</p>" : "") + '<p class="note err" id="race-error" role="alert"></p><div class="act-row"><button type="submit" class="btn pri">Create</button></div></form>');
+    '<p class="note">Only the name can be changed later, because friends join on these terms. A challenge can start up to a month ago and last up to a year.</p>' + (friend ? '<p class="note">' + esc(friend.name) + " gets an invitation, and is in once they join.</p>" : "") + '<p class="note err" id="race-error" role="alert"></p><div class="act-row">' + CANCEL + '<button type="submit" class="btn pri">Create</button></div></form>');
   const form = tool.querySelector("form"), get = (k) => tool.querySelector("#race-" + k), submit = form.querySelector("[type=submit]");
   get("name").focus();
   form.onsubmit = async (ev) => {
@@ -101,12 +106,11 @@ const openRace = (id) => goFriends({ kind: "race", id });
 // The tab on a friend's profile: what the two of you are both in, and a way to start one.
 export function racesWith({ id, name, first }, races, note = "") {
   const ours = races.joined.filter((c) => c.people.some((p) => p.id === id)), asked = races.invited.filter((c) => c.person.id === id);
-  const waiting = ours.filter((c) => c.people.some((p) => p.id === id && p.role === "invited")).map((c) => c.name), now = today();
-  const group = (title, list) => (list.length ? section("races", title, racesHtml(list)) : ""), on = ours.filter((c) => c.last >= now), over = ours.filter((c) => c.last < now);
+  const waiting = ours.filter((c) => c.people.some((p) => p.id === id && p.role === "invited")).map((c) => c.name), on = current(ours);
   const start = '<button type="button" class="btn sm pri" data-race="new" data-person="' + esc(id) + '" data-name="' + esc(name) + '">New challenge with ' + esc(first) + "</button>";
-  return { count: ours.length, html: '<div class="fr-tab" data-from="' + esc(id) + '" data-name="' + esc(name) + '">' + (asked.length ? section("waiting", "Waiting for you", '<ul class="wait-cards">' + asked.map(raceInviteCard).join("") + "</ul>") : "") +
-    section("races", "You and " + esc(first), (note ? '<p class="hint">' + esc(note) + "</p>" : on.length ? racesHtml(on) : '<p class="hint">' + (over.length ? "Nothing on at the moment." : "No challenges together yet.") + " Set a goal, such as 10 horror films in October, and it counts from both your diaries.</p>") +
-      (waiting.length ? '<p class="note">' + esc(first) + " hasn’t joined " + esc(waiting.join(", ")) + " yet.</p>" : ""), start) + group("Finished", over) + "</div>" };
+  return { count: on.length, html: '<div class="fr-tab" data-from="' + esc(id) + '" data-name="' + esc(name) + '">' + (asked.length ? section("waiting", "Waiting for you", '<ul class="wait-cards">' + asked.map(raceInviteCard).join("") + "</ul>") : "") +
+    section("races", "You and " + esc(first), (note ? '<p class="hint">' + esc(note) + "</p>" : on.length ? racesHtml(on) : '<p class="hint">' + (ours.length ? "Nothing on at the moment." : "No challenges together yet.") + " Set a goal, such as 10 horror films in October, and it counts from both your diaries.</p>") +
+      (waiting.length ? '<p class="note">' + esc(first) + " hasn’t joined " + esc(waiting.join(", ")) + " yet.</p>" : ""), start) + finishedHtml(ours) + "</div>" };
 }
 // Where the page of a challenge goes back to: the friend it was opened from, or Friends.
 let cameFrom = null;

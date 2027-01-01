@@ -1,4 +1,4 @@
-import { popup, tool } from "../components/dialog.js";
+import { CANCEL, popup, tool } from "../components/dialog.js";
 import { IMG } from "../core/constants.js";
 import { $ } from "../core/dom.js";
 import { entryById } from "../core/library.js";
@@ -56,7 +56,7 @@ async function artwork(e) {
     strip("bd", "Backdrop", d.backdrops) +
     strip("po", "Poster", d.posters) +
     (!d.backdrops && !d.posters ? statNote("No alternatives available.") : "") +
-    '<p class="hint">Applies to this entry. Existing rewatch entries keep their artwork.</p><div class="act-row"><button class="btn pri" id="art-save">Save artwork</button></div>';
+    '<p class="hint">Applies to this entry. Existing rewatch entries keep their artwork.</p><div class="act-row">' + CANCEL + '<button class="btn pri" id="art-save">Save artwork</button></div>';
   const paint = () => {
     $("#art-preview").style.backgroundImage = pick.bd ? "url(" + IMG + "w780" + pick.bd + ")" : "none";
     $("#art-preview").style.backgroundPosition = "center " + pick.focus + "%";

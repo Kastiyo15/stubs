@@ -38,7 +38,7 @@ import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
 import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, personInsights, personStats, personTitles, needsPageSql, readChallenges, readFeed, readGlance, readGroups, readLevels, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
 import { readProfile } from "../services/profile.js";
-import { initChallenges, raceInviteCard, racesHtml, racesWith, showRace } from "./challenges.js";
+import { current, finishedHtml, initChallenges, raceInviteCard, racesHtml, racesWith, showRace } from "./challenges.js";
 import { groupsHtml, initGroups, inviteCard, showGroup } from "./shared-lists.js";
 import { statNote } from "../stats/charts.js";
 
@@ -149,7 +149,7 @@ function activityHtml() {
     (loved.length ? section("loved", "Loved by friends, not seen by you", lovedHtml(loved, (t) => personOf(t.person))) : "") + "</div><div>" +
     section("friends", "Your friends", friends.length ? friendRows(friends.slice(0, 8), glanceOf()) : hint("No friends yet."), friends.length > 8 ? tabLink("people", "All " + friends.length, "All your friends") : '<span class="pro-count">' + (friends.length || "") + "</span>") +
     section("groups", "Shared watchlists", groupsPart(groups.joined.slice(0, 3)), groups.joined.length > 3 ? tabLink("watchlists", "All " + groups.joined.length, "All shared watchlists") : plus("group", "New shared watchlist")) +
-    section("races", "Challenges", racesPart(races.joined.slice(0, 2)), races.joined.length > 2 ? tabLink("challenges", "All " + races.joined.length, "All challenges") : plus("race", "New challenge")) + "</div></div>";
+    section("races", "Challenges", racesPart(current(races.joined).slice(0, 2)), races.joined.length > Math.min(2, current(races.joined).length) ? tabLink("challenges", "All " + races.joined.length, "All challenges") : plus("race", "New challenge")) + "</div></div>";
 }
 const invitesHtml = (cards) => (cards.length ? section("waiting", "Waiting for you", '<ul class="wait-cards">' + cards.join("") + "</ul>") : "");
 // What to say instead of any page here, or nothing when it can be shown.
@@ -169,8 +169,8 @@ function html() {
   if (!people) return empty("Create a profile first", "Friends need a name to find and recognise you by. You choose what they can see.", '<button type="button" class="btn pri" id="friends-profile" data-friend="profile">Go to Profile</button>');
   const body = { people: peopleHtml, activity: activityHtml, ...(hideLevels() ? {} : { month: monthHtml }),
     watchlists: () => '<div class="fr-tab">' + invitesHtml(groups.invited.map(inviteCard)) + section("groups", "Shared watchlists", groupsPart(groups.joined), '<button type="button" class="btn sm pri" data-group="new">New shared watchlist</button>') + "</div>",
-    challenges: () => '<div class="fr-tab">' + invitesHtml(races.invited.map(raceInviteCard)) + section("races", "Challenges", racesPart(races.joined), '<button type="button" class="btn sm pri" data-race="new">New challenge</button>') + "</div>" };
-  return pageTabs([["activity", "Activity"], ["people", "People", people.friends.length], ...(hideLevels() ? [] : [["month", "This month"]]), ["watchlists", "Watchlists", groups.joined.length], ["challenges", "Challenges", races.joined.length]], body[tab] ? tab : "activity", "ftab", "Friends") + (pageNote ? hint(esc(pageNote)) : "") + (body[tab] || activityHtml)();
+    challenges: () => '<div class="fr-tab">' + invitesHtml(races.invited.map(raceInviteCard)) + section("races", "Challenges", racesPart(current(races.joined)), '<button type="button" class="btn sm pri" data-race="new">New challenge</button>') + (raceNote ? "" : finishedHtml(races.joined)) + "</div>" };
+  return pageTabs([["activity", "Activity"], ["people", "People", people.friends.length], ...(hideLevels() ? [] : [["month", "XP table"]]), ["watchlists", "Watchlists", groups.joined.length], ["challenges", "Challenges", current(races.joined).length]], body[tab] ? tab : "activity", "ftab", "Friends") + (pageNote ? hint(esc(pageNote)) : "") + (body[tab] || activityHtml)();
 }
 // Goes under the page's name.
 export const friendsSummary = () => (!people ? "Find people and see what they share with you" : plural(people.friends.length, "friend") + (waiting ? " · " + waiting + (waitingCards().length ? " waiting for you" : " new") : ""));

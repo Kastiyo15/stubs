@@ -81,6 +81,8 @@ const viewState = {
   smartDetail: null,
   // The page open inside Friends, or null for its overview (see friendHash).
   friendPage: null,
+  // The tab or page open inside Profile, "" for its first one (see profilePages in routes.js).
+  profilePage: "",
   // The year or month in review open inside Stats, or null.
   summary: null,
   lres: [],
