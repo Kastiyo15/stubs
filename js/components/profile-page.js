@@ -29,9 +29,10 @@ export function statStrip(v, s, match) {
   return all.length ? '<ul class="pro-stats">' + all.map(([value, label]) => "<li><b>" + value + "</b> <span>" + label + "</span></li>").join("") + "</ul>" : "";
 }
 // Only what this person shares gets a tab. `friend` adds the comparison.
-export const personTabs = (v, s, friend) => [["profile", "Profile"], Array.isArray(v.activity) && ["diary", "Diary", s ? s.dated : undefined], Array.isArray(v.activity) && ["titles", "Films and TV", v.watched],
+// races: how many challenges the reader shares with them.
+export const personTabs = (v, s, friend, races = 0) => [["profile", "Profile"], Array.isArray(v.activity) && ["diary", "Diary", s ? s.dated : undefined], Array.isArray(v.activity) && ["titles", "Films and TV", v.watched], v.stats === true && ["stats", "Stats"],
   Array.isArray(v.activity) && v.reviewed > 0 && ["reviews", "Reviews", v.reviewed], rows(v.badges).length > 0 && ["badges", "Badges", rows(v.badges).length], Array.isArray(v.watchlist) && ["watchlist", "Watchlist", v.saved], rows(v.lists).length > 0 && ["lists", "Lists", rows(v.lists).length],
-  friend && ["together", "You and " + esc(firstName(v))]].filter(Boolean);
+  friend && ["challenges", "Challenges", races], friend && ["together", "You and " + esc(firstName(v))]].filter(Boolean);
 export const personTabBar = (tabs, on, name) => (tabs.length > 1 ? pageTabs(tabs, on, "tab", name) : "");
 
 /* ---------- small parts ---------- */

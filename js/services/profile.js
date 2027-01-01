@@ -7,6 +7,7 @@ const PROBLEMS = {
   stubs_username_taken: "That username is taken. Try another.",
   stubs_username_invalid: "Usernames use 3 to 20 letters, numbers or underscores.",
   stubs_badges_invalid: "Those badges couldn’t be saved. Try again.",
+  stubs_sharing_invalid: "That choice needs one more step in Supabase: run the STAT-4 SQL file.",
   stubs_name_invalid: "Enter a name of up to 50 characters.",
   stubs_bio_invalid: "Keep the bio to 300 characters.",
   stubs_photo_invalid: "That photo couldn’t be used. Try another.",
@@ -43,7 +44,7 @@ const PROBLEMS = {
 export function profileProblem(error, status, batch = "SOC-1A") {
   const known = Object.keys(PROBLEMS).find((k) => error?.message?.includes(k));
   if (known) return PROBLEMS[known];
-  if (["PGRST202", "42703", "42883"].includes(error?.code)) return batch.startsWith("PRO-") ? "This needs one more step in Supabase: run the " + batch + " SQL file." : (batch === "SOC-1A" ? "Profiles" : "Friends") + " aren’t installed on this project yet. Run the " + batch + " SQL file.";
+  if (["PGRST202", "42703", "42883"].includes(error?.code)) return /^(PRO|STAT)-/.test(batch) ? "This needs one more step in Supabase: run the " + batch + " SQL file." : (batch === "SOC-1A" ? "Profiles" : "Friends") + " aren’t installed on this project yet. Run the " + batch + " SQL file.";
   if (status === 401 || error?.code === "PGRST301" || error?.code === "42501") return "Your sign-in has expired. Sign in again.";
   if (!status) return "Couldn’t reach your account. Check your connection.";
   return "Your account couldn’t complete that. Try again.";

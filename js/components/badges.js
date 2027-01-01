@@ -12,7 +12,7 @@ export function badgePart(earned, picks) {
   return shown.length ? row(shown.map((b) => [b, b.look, b.date ? fmtDate(b.date) : ""])) : '<p class="hint">Watch 10 films or finish 5 shows to earn your first.</p>';
 }
 // Shown once, until it is answered.
-export const badgeOffer = () => '<div class="bdg-offer"><p>Friends can’t see your badges yet.</p><button type="button" class="btn sm" data-profile="badges-share">Share with friends</button><button type="button" class="btn sm" data-profile="badges-keep">Not now</button></div>';
+export const shareOffer = (what) => '<div class="bdg-offer"><p>Friends can’t see your ' + what + ' yet.</p><button type="button" class="btn sm" data-profile="' + what + '-share">Share with friends</button><button type="button" class="btn sm" data-profile="' + what + '-keep">Not now</button></div>';
 // The ones to choose from, as tickets that can be pressed.
 export const badgeChoices = (top, chosen) => '<ul class="bdg-row bdg-choose">' + top.map((b) => '<li><button type="button" data-pick="' + esc(pickKey(b)) + '" aria-pressed="' + chosen.includes(pickKey(b)) + '" aria-label="' + esc(badgeName(b)) + '">' + ticket(b) + "</button></li>").join("") + "</ul>";
 const level = (f, x) => '<span class="bdg-step' + (x.earned ? " bdg-" + f.look : x === f.next ? " bdg-next bdg-" + f.look : "") + '"' + (x === f.next ? ' style="--done:' + Math.round(f.share * 100) + '%"' : "") + (x.date ? ' title="' + fmtDate(x.date) + '"' : "") + "><b>" + num(x.n) + "</b></span>";

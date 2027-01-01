@@ -4,6 +4,7 @@
 import { GENRES } from "./constants.js";
 import { num, plural } from "./format.js";
 import { isCompleted, keyer, titleGroups } from "./library.js";
+import { episodeHistory } from "./episode-dates.js";
 import { levelOf } from "./profile.js";
 import { okDate } from "./validation.js";
 import { allEpisodeTime, dayEvents, episodeViewings } from "./viewing-log.js";
@@ -135,8 +136,16 @@ export const badgeName = (b) => (b.family === "streak" ? b.n + " day streak" : b
 export function shareableRows(rows, from) {
   const open = rows.filter((e) => e.priv !== true && !e.wl && (!from || (e.watched && e.watched >= from)));
   if (!from) return open;
-  return open.map((e) => (e.kind !== "tv" ? e : { ...e, eps: {}, sn: {}, seasons: "",
-    epd: Object.fromEntries(Object.entries(e.epd || {}).map(([ep, days]) => [ep, String(days).split(" ").filter((d) => d >= from).join(" ")]).filter(([, days]) => days)) }));
+  return open.map((e) => {
+    if (e.kind !== "tv") return e;
+    const epd = {}, eps = {};
+    for (const { s, n, date } of episodeHistory(e).reverse()) if (date >= from) {
+      const ep = s + "." + n;
+      if (!epd[ep]) (eps[s] ||= []).push(n);
+      epd[ep] = epd[ep] ? epd[ep] + " " + date : date;
+    }
+    return { ...e, eps, epd, sn: {}, seasons: "" };
+  });
 }
 const WIDTH = { me: 0, friends: 1, everyone: 2 };
 // A franchise someone made is named by its badge, so the list itself must be

@@ -39,6 +39,8 @@ export const morePerson = (person, part, after, list = null) => callActivity("st
 const callProfile = (name, args) => askAccount((client) => client.rpc(name, args), "PRO-1");
 // Counts for the charts, or null when that person's activity isn't shared.
 export const personStats = (person, member = false) => callProfile("stubs_person_stats", { person, member });
+// Totals for the Stats page, for all time or one year. Null when they aren't shared.
+export const personInsights = (person, year = null, member = false) => askAccount((client) => client.rpc("stubs_person_insights", { person, in_year: year, member }), "STAT-4");
 // { total, rows }: 60 viewings ("diary") or titles ("titles") at a time.
 export const personTitles = (person, part, filter, skip = 0) => callProfile("stubs_person_titles", { person, part, filter, skip });
 // null when there is nobody to compare with. With `skip`, only more titles.

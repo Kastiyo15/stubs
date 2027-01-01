@@ -5,6 +5,8 @@ import { confirmPanel } from "../components/confirm-panel.js";
 import { tool } from "../components/dialog.js";
 import { bothHtml, faceStrip, feedHtml, feedRows, feedTools, friendRows, lovedHtml, mineHtml } from "../components/friend-feed.js";
 import { actionButton, backLink, failed, hero, initMenus, moreMenu, pageTabs, section, settle, showHero, showTab, startPage, waitCard } from "../components/page-hero.js";
+import { statsPage } from "../components/friend-stats.js";
+import { settleStrips } from "../stats/kit.js";
 import { theirBadges } from "../components/badges.js";
 import { plainBadges } from "../core/badges.js";
 import { firstName, listLinks, personHead, personTabBar, personTabs, profileOverview, reviewsTab, statStrip, togetherTab, watchlistTab } from "../components/profile-page.js";
@@ -30,9 +32,9 @@ import { forgetTitleFriends } from "../features/title-friends.js";
 import { cloudState } from "../services/cloud-account.js";
 import { addWl } from "../features/metadata.js";
 import { saveList } from "../services/writes.js";
-import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, personStats, personTitles, needsPageSql, readChallenges, readFeed, readGlance, readGroups, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
+import { actOnReview, answerRecommendation, comparePeople, connectWith, findPeople, forgetPeople, morePerson, personInsights, personStats, personTitles, needsPageSql, readChallenges, readFeed, readGlance, readGroups, readPeople, readRecommendations, requestCount, viewPerson } from "../services/friends.js";
 import { readProfile } from "../services/profile.js";
-import { initChallenges, raceInviteCard, racesHtml, showRace } from "./challenges.js";
+import { initChallenges, raceInviteCard, racesHtml, racesWith, showRace } from "./challenges.js";
 import { groupsHtml, initGroups, inviteCard, showGroup } from "./shared-lists.js";
 import { statNote } from "../stats/charts.js";
 
@@ -247,12 +249,16 @@ function paint() {
   paintResults();
   paintFeed();
 }
+// The tab a person's page was left on, for coming back from one of their challenges.
+let left = null, lastKind = "";
 function showPage({ kind, id, list }) {
+  const back = lastKind === "race" && left?.id === id ? left.tab : undefined;
+  lastKind = kind;
   const name = people?.friends.find((p) => p.id === id)?.name;
   if (kind === "group") return void showGroup(id, groups.joined.find((l) => l.id === id)?.name);
   if (kind === "race") return void showRace(id, races.joined.find((c) => c.id === id)?.name);
   redraw = null;
-  void (kind === "compare" ? showPerson(id, name, "together") : kind === "list" ? showList(id, list, name) : showPerson(id, name));
+  void (kind === "compare" ? showPerson(id, name, "together") : kind === "list" ? showList(id, list, name) : showPerson(id, name, back));
 }
 function setWaiting(n) {
   waiting = Number(n) || 0;
@@ -435,6 +441,9 @@ function mineCheck() {
 const wanted = (t) => ({ title: t.title, kind: t.kind, year: t.year, tmdb: t.tmdb, po: t.po });
 // Draws the open person's page again after the reader's library has changed.
 let redraw = null;
+async function readRaces() {
+  try { races = await readChallenges(); raceNote = ""; } catch (e) { raceNote = e.message; }
+}
 async function showPerson(id, name = "Profile", tab = "profile") {
   redraw = null;
   const counts = personStats(id).then((s) => ({ s }), () => ({ s: null }));
@@ -443,6 +452,9 @@ async function showPerson(id, name = "Profile", tab = "profile") {
   if (v.badges) v.badges = plainBadges(v.badges);
   const p = { id, name: v.name }, friend = v.connection === "friends", self = v.connection === "self", compares = friend, choices = { diary: freshChoices(), titles: freshChoices() };
   let s = null, c = null, cNote = "", me = null, reviews = null, end = true, browse = null;
+  // Their Stats, by year; "" is all time. A message stands in for what couldn't be read.
+  let year = null, told = new Map();
+  const shared = () => racesWith({ id, name: v.name, first: firstName(v) }, races, raceNote);
   const match = () => (compares && !cNote ? (c ? (matchOf(c) === null ? null : matchOf(c) + "%") : "…") : null);
   box.innerHTML = personHead({ back: backLink(HOME), name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username) + (friend && okDate(v.since) ? '<span class="pro-since"> · friends since ' + esc(fmtDate(okDate(v.since))) + "</span>" : ""), bio: esc(v.bio || ""),
     acts: (friend ? button("suggest", id, "Recommend a title", "", " pri") : CHOICES[v.connection]?.(p) || "") +
@@ -450,25 +462,36 @@ async function showPerson(id, name = "Profile", tab = "profile") {
   const body = box.querySelector("#person-body"), put = (el, next) => { if (el.drawn !== next) { el.innerHTML = el.drawn = next; return true; } };
   const talk = friend || self, opts = () => ({ open: true, covered: self ? null : unseen(), under: talk ? (a) => reviewActs(self ? null : id, a.id) : null, listHref: (l) => personHash(id, l) });
   const pages = {
-    profile: () => profileOverview(v, s, { ...opts(), own: self, c, me, reviews }) + (v.favourites?.length || v.activity || v.watchlist?.length || v.lists?.length || v.badges?.length ? "" : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.")),
+    profile: () => profileOverview(v, s, { ...opts(), own: self, c, me, reviews }) + (v.favourites?.length || v.activity || v.watchlist?.length || v.lists?.length || v.badges?.length || v.stats ? "" : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.")),
     reviews: () => reviewsTab(reviews, { ...opts(), more: !end }), lists: () => listLinks(v.lists, opts().listHref),
     watchlist: () => { const mine = mineCheck(); return watchlistTab(v, { open: true, more: true, under: self ? null : (t) => { const m = mine(t); return '<p class="pro-under">' + (m.seen ? "Seen by you" : m.saved ? "On yours too" : "") + "</p>"; } }); },
     badges: () => theirBadges(v.badges),
+    challenges: () => shared().html,
+    stats: () => { const x = told.get(year); return !x ? '<p class="hint" role="status">Loading stats…</p>' : x.error ? statNote(esc(x.error)) + '<button type="button" class="btn sm" data-again>Try again</button>' : statsPage(x, { name: firstName(v), year }); },
     together: () => togetherTab(v, c, me, cNote),
   };
   const browsing = () => tab === "diary" || tab === "titles";
   const draw = () => {
     if (!box.isConnected) return;
-    const tabs = personTabs(v, s, compares);
+    const tabs = personTabs(v, s, compares, compares ? shared().count : 0);
     if (!tabs.some(([k]) => k === tab)) tab = "profile";
     box.dataset.tab = tab;
     put(box.querySelector(".pro-stat-slot"), statStrip(v, s, match()));
     if (put(box.querySelector("#person-tabs"), personTabBar(tabs, tab, v.name))) showTab(box);
     if (browsing()) return browse?.draw();
-    if (put(body, pages[tab]())) void showMarks(body);
+    if (put(body, pages[tab]())) { settleStrips(body); void showMarks(body); }
+  };
+  const readStats = async () => {
+    const which = year;
+    if (told.get(which) && !told.get(which).error) return;
+    told.delete(which);
+    draw();
+    try { told.set(which, (await personInsights(id, which)) || { error: NOT_THERE }); } catch (e) { told.set(which, { error: e.message }); }
+    draw();
   };
   const open = (next) => {
     tab = next;
+    left = { id, tab };
     browse = null;
     body.drawn = "";
     if (browsing()) {
@@ -480,9 +503,15 @@ async function showPerson(id, name = "Profile", tab = "profile") {
       } });
     }
     draw();
+    if (tab === "stats") void readStats();
   };
   open(tab);
   settle(box);
+  box.onchange = (ev) => {
+    if (ev.target.id !== "ps-year") return;
+    year = Number(ev.target.value) || null;
+    void readStats().then(() => box.querySelector("#ps-year")?.focus({ preventScroll: true }));
+  };
   redraw = draw;
   box.onclick = async (ev) => {
     const to = ev.target.closest("[data-tab]"), b = ev.target.closest("[data-more]"), part = b?.dataset.more, want = ev.target.closest("[data-want]");
@@ -493,6 +522,7 @@ async function showPerson(id, name = "Profile", tab = "profile") {
       if (!to.closest(".page-tabs")) scrollPage(0);
       return;
     }
+    if (ev.target.closest("[data-again]")) return void readStats();
     if (want) {
       const all = () => [...body.querySelectorAll(".pro-row")], at = all().indexOf(want.closest(".pro-row"));
       if (addWl(candidateFromItem(JSON.parse(want.dataset.want)))) draw();
@@ -516,6 +546,7 @@ async function showPerson(id, name = "Profile", tab = "profile") {
     // Before the SOC-3A SQL there is no list of reviews, so use the ones in view.
     () => { reviews = v.activity.filter((a) => a.review); }).then(draw);
   if (compares) {
+    void readRaces().then(draw);
     // Photos are a nicety, so the page doesn't wait on their mistakes.
     readProfile().then((mine) => { me = mine && { photo: mine.photo, name: mine.display_name }; draw(); }, () => {});
     comparePeople(id).then((found) => { c = found; if (!found) cNote = NOT_THERE; }, (e) => { cNote = e.message; }).then(draw);

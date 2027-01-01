@@ -121,7 +121,11 @@ test("Private viewings, and those before the first shared day, never count", () 
 test("With a first shared day, only episodes dated from then count", () => {
   const show = norm({ id: "s", title: "Show", kind: "tv", tmdb: 1, year: 2020, status: "completed", watched: "2024-03-01", eps: { 1: [1, 2, 3] }, epd: { "1.1": "2023-12-31 2024-02-02", "1.2": "2023-12-31" } });
   const [row] = shareableRows([show], "2024-01-01");
-  assert.deepEqual([row.epd, row.eps, show.epd["1.2"]], [{ "1.1": "2024-02-02" }, {}, "2023-12-31"]);
+  assert.deepEqual([row.epd, row.eps, show.epd["1.2"]], [{ "1.1": "2024-02-02" }, { 1: [1] }, "2023-12-31"]);
+  const long = norm({ ...show, eps: { 1: Array.from({ length: 101 }, (_, i) => i + 1) }, epd: Object.fromEntries(Array.from({ length: 101 }, (_, i) => ["1." + (i + 1), i ? "2024-02-02" : "2023-12-31"])) });
+  assert.ok(ids(sharedBadges(choices({ shared_from: "2024-01-01" }), [long])).includes("episodes-100"));
+  long.epd["1.2"] = "2023-12-31";
+  assert.ok(!ids(sharedBadges(choices({ shared_from: "2024-01-01" }), [{ ...long }])).includes("episodes-100"));
   assert.equal(shareableRows([show], "")[0], show);
 });
 

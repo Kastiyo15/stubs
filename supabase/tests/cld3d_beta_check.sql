@@ -54,7 +54,7 @@ begin
       and (has_function_privilege('anon', p.oid, 'execute')
         or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_save_badges', 'stubs_delete_profile', 'stubs_preview_profile',
           'stubs_find_people', 'stubs_my_people', 'stubs_request_count', 'stubs_view_person', 'stubs_connect',
-          'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more', 'stubs_compare', 'stubs_person_stats', 'stubs_person_titles', 'stubs_friends_activity', 'stubs_friends_glance',
+          'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more', 'stubs_compare', 'stubs_person_stats', 'stubs_person_insights', 'stubs_person_titles', 'stubs_friends_activity', 'stubs_friends_glance',
           'stubs_recommend', 'stubs_recommended_to', 'stubs_my_recommendations', 'stubs_answer_recommendation',
           'stubs_my_group_lists', 'stubs_group_list', 'stubs_group_save', 'stubs_group_act', 'stubs_group_item',
           'stubs_review_marks', 'stubs_review_thread', 'stubs_review_act', 'stubs_review_comment', 'stubs_review_uncomment', 'stubs_review_news', 'stubs_my_remarks',

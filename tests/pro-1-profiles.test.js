@@ -113,7 +113,7 @@ test("Your own page and the account agree on every filter and chart", async () =
 test("A page has tabs and sections only for what is shared", () => {
   const t = film("1", "Heat", { watched: "2026-05-01", rating: 4 }), ids = (v, s, friend) => personTabs(v, s, friend).map(([k]) => k);
   assert.deepEqual(ids({ name: "Ben" }, null, false), ["profile"]);
-  assert.deepEqual(ids({ name: "Ben", activity: [t], watched: 1, reviewed: 0, watchlist: [], lists: [] }, null, true), ["profile", "diary", "titles", "watchlist", "together"]);
+  assert.deepEqual(ids({ name: "Ben", activity: [t], watched: 1, reviewed: 0, watchlist: [], lists: [] }, null, true), ["profile", "diary", "titles", "watchlist", "challenges", "together"]);
   assert.deepEqual(ids({ name: "Ben", activity: [t], reviewed: 2, lists: [{ id: "a" }] }, { dated: 1 }, false), ["profile", "diary", "titles", "reviews", "lists"]);
   const heads = (html) => [...html.matchAll(/<h2>([^<]+)/g)].map((m) => m[1]);
   assert.deepEqual(heads(profileOverview({ name: "Ben Lee", activity: [t], watchlist: [t], saved: 1 }, null)), ["Recently watched", "Diary", "Watchlist"], "before the SQL is run");

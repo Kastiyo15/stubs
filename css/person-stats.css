@@ -1,0 +1,26 @@
+/* The Stats tab on someone else's profile. Its pieces come from stats-tabs.css, which
+   measures the same container as the Stats page. Classes start ps-. */
+.ps-stats { container: stats / inline-size; padding-top: 24px; }
+.ps-stats .sx { gap: clamp(48px, 4.6cqi, 76px); }
+.ps-year { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.ps-year select { font-size: 14px; font-weight: 600; }
+.ps-stats .sx-part.ps-lead { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: end; gap: 34px 60px; }
+.ps-stats .ps-lead .sx-num { font-size: clamp(112px, 12cqi, 200px); }
+.ps-stats .ps-lead .sx-num.ps-long { font-size: clamp(84px, 10cqi, 170px); }
+.ps-stats .ps-lead .ps-unit { font: 800 28px/1.1 var(--display); }
+.ps-lead .sx-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 32px; }
+.ps-rank { display: grid; gap: 2px; }
+.ps-rank li { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(50px, 1.1fr) 44px; align-items: center; gap: 12px; min-height: 42px; font-size: 16px; overflow-wrap: anywhere; }
+.ps-rank li > :first-child { color: var(--mute); font-size: 15px; }
+.ps-rank strong { font-weight: 500; }
+.ps-rank b { font: 800 18px/1 var(--display); text-align: right; }
+.ps-rank li:first-child strong { font: 800 21px/1.15 var(--display); }
+.ps-stats .ps-short .sx-bars { height: clamp(190px, 17cqi, 270px); }
+.ps-stats .ps-years .sx-bars { height: clamp(230px, 20cqi, 340px); }
+.ps-title { margin: 44px 0 0; font: var(--section-head); }
+@container stats (max-width: 840px) {
+  .ps-stats .sx-part.ps-lead { grid-template-columns: minmax(0, 1fr); }
+  .ps-lead .sx-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .ps-rank li { grid-template-columns: 20px minmax(0, 1.5fr) minmax(50px, 1fr) 40px; }
+  .ps-rank li:first-child strong { font-size: 18px; }
+}

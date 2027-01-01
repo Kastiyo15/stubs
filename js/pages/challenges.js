@@ -2,13 +2,14 @@
 // viewing counts once it has synced. Other people's titles never reach this page.
 import { confirmPanel } from "../components/confirm-panel.js";
 import { popup, tool } from "../components/dialog.js";
-import { actionButton, block, failed, hero, moreMenu, settle, startPage, waitCard } from "../components/page-hero.js";
+import { actionButton, block, failed, hero, moreMenu, section, settle, startPage, waitCard } from "../components/page-hero.js";
 import { avatar, posterRow } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { GENRES } from "../core/constants.js";
 import { $, esc } from "../core/dom.js";
 import { fmtDate, plural, today } from "../core/format.js";
 import { goFriends } from "../core/navigation.js";
+import { personHash } from "../core/routes.js";
 import { okDate } from "../core/validation.js";
 import { challengeAct, readChallenge, saveChallenge } from "../services/friends.js";
 import { change, nameForm, openInvites } from "./shared-lists.js";
@@ -45,15 +46,16 @@ export const racesHtml = (joined) => (joined.length ? '<ul class="race-cards">' 
 /* ---------- windows ---------- */
 const field = (id, label, control) => '<div class="f"><label for="' + id + '">' + label + "</label>" + control + "</div>";
 const select = (id, options) => '<select id="' + id + '">' + options.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + "</option>").join("") + "</select>";
-function newRace() {
+// friend: { id, name } of someone to invite as soon as it is made.
+function newRace(friend = null) {
   const now = today(), [y, m] = now.split("-").map(Number), end = y + "-" + String(m).padStart(2, "0") + "-" + String(new Date(y, m, 0).getDate()).padStart(2, "0");
   // The same window keeps its ID, so trying again after a lost reply can't make two.
   const id = crypto.randomUUID();
-  popup("New challenge", '<form id="race-form">' + field("race-name", "Name", '<input type="text" id="race-name" required maxlength="80" placeholder="e.g. October horror">') +
+  popup(friend ? "New challenge with " + friend.name : "New challenge", '<form id="race-form">' + field("race-name", "Name", '<input type="text" id="race-name" required maxlength="80" placeholder="e.g. October horror">') +
     '<div class="two">' + field("race-goal", "How many", '<input type="number" id="race-goal" required min="1" max="999" step="1" inputmode="numeric" value="10">') + field("race-who", "Counted", select("race-who", [["", "For each person"], ["1", "All together"]])) + "</div>" +
     '<div class="two">' + field("race-media", "What", select("race-media", [["film", "Films"], ["tv", "Shows"], ["", "Films and shows"]])) + field("race-genre", "Genre", select("race-genre", [["", "Any genre"], ...GENRES.map((g) => [g, g])])) + "</div>" +
     '<div class="two">' + field("race-first", "From", '<input type="date" id="race-first" required value="' + now.slice(0, 8) + '01">') + field("race-last", "To", '<input type="date" id="race-last" required value="' + end + '">') + "</div>" +
-    '<p class="note">Only the name can be changed later, because friends join on these terms. A challenge can start up to a month ago and last up to a year.</p><p class="note err" id="race-error" role="alert"></p><div class="act-row"><button type="submit" class="btn pri">Create</button></div></form>');
+    '<p class="note">Only the name can be changed later, because friends join on these terms. A challenge can start up to a month ago and last up to a year.</p>' + (friend ? '<p class="note">' + esc(friend.name) + " gets an invitation, and is in once they join.</p>" : "") + '<p class="note err" id="race-error" role="alert"></p><div class="act-row"><button type="submit" class="btn pri">Create</button></div></form>');
   const form = tool.querySelector("form"), get = (k) => tool.querySelector("#race-" + k), submit = form.querySelector("[type=submit]");
   get("name").focus();
   form.onsubmit = async (ev) => {
@@ -64,9 +66,19 @@ function newRace() {
     get("error").textContent = "";
     try {
       await saveChallenge(id, name, { goal: +get("goal").value, together: !!get("who").value, media: get("media").value || null, genre: get("genre").value || null, first: get("first").value, last: get("last").value });
-      toast("Created “" + name + "”.");
+      if (!friend) {
+        toast("Created “" + name + "”.");
+        void refresh();
+        if (form.isConnected) { openRace(id); void openPeople(id); }
+        return;
+      }
+      // It exists now, so a failed invitation is put right from the list of people.
+      let invited = true;
+      try { await challengeAct(id, "invite", friend.id); } catch { invited = false; }
+      toast(invited ? "Created “" + name + "” and invited " + friend.name + "." : "Created “" + name + "”, but " + friend.name + " couldn’t be invited. Try again here.");
       void refresh();
-      if (form.isConnected) { openRace(id); void openPeople(id); }
+      if (!form.isConnected) return;
+      if (invited) tool.close(); else void openPeople(id);
     } catch (e) { submit.disabled = false; if (form.isConnected) get("error").textContent = e.message; }
   };
 }
@@ -86,13 +98,25 @@ function confirmEnd(c) {
   });
 }
 const openRace = (id) => goFriends({ kind: "race", id });
+// The tab on a friend's profile: what the two of you are both in, and a way to start one.
+export function racesWith({ id, name, first }, races, note = "") {
+  const ours = races.joined.filter((c) => c.people.some((p) => p.id === id)), asked = races.invited.filter((c) => c.person.id === id);
+  const waiting = ours.filter((c) => c.people.some((p) => p.id === id && p.role === "invited")).map((c) => c.name), now = today();
+  const group = (title, list) => (list.length ? section("races", title, racesHtml(list)) : ""), on = ours.filter((c) => c.last >= now), over = ours.filter((c) => c.last < now);
+  const start = '<button type="button" class="btn sm pri" data-race="new" data-person="' + esc(id) + '" data-name="' + esc(name) + '">New challenge with ' + esc(first) + "</button>";
+  return { count: ours.length, html: '<div class="fr-tab" data-from="' + esc(id) + '" data-name="' + esc(name) + '">' + (asked.length ? section("waiting", "Waiting for you", '<ul class="wait-cards">' + asked.map(raceInviteCard).join("") + "</ul>") : "") +
+    section("races", "You and " + esc(first), (note ? '<p class="hint">' + esc(note) + "</p>" : on.length ? racesHtml(on) : '<p class="hint">' + (over.length ? "Nothing on at the moment." : "No challenges together yet.") + " Set a goal, such as 10 horror films in October, and it counts from both your diaries.</p>") +
+      (waiting.length ? '<p class="note">' + esc(first) + " hasn’t joined " + esc(waiting.join(", ")) + " yet.</p>" : ""), start) + group("Finished", over) + "</div>" };
+}
+// Where the page of a challenge goes back to: the friend it was opened from, or Friends.
+let cameFrom = null;
 const HOME = ["#/friends", "Friends"];
 export async function showRace(id, name = "Challenge") {
-  const box = startPage("race-view", name, HOME);
+  const home = cameFrom?.race === id ? cameFrom.back : HOME, box = startPage("race-view", name, home);
   let c, shown = PAGE;
   const read = async () => {
     try { c = await readChallenge(id); if (!c) throw new Error("This challenge isn’t available. You may have been removed, or it may have been deleted."); }
-    catch (e) { failed(box, e.message, () => showRace(id, name), hero({ back: HOME, title: name })); return false; }
+    catch (e) { failed(box, e.message, () => showRace(id, name), hero({ back: home, title: name })); return false; }
     return box.isConnected;
   };
   const row = (p, i) => '<li class="panel">' + (c.together ? "" : '<span class="race-place">' + (i + 1) + "</span>") + avatar(p) + '<div class="race-line-main"><div class="race-who">' + (p.me ? "<b>You</b>" : '<button type="button" class="feed-who" data-friend="open" data-person="' + esc(p.id) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '"><b>' + esc(p.name) + "</b></button>") + "<small>" + (c.together ? p.done : reached(p.done, c.goal)) + "</small></div>" +
@@ -101,7 +125,7 @@ export async function showRace(id, name = "Challenge") {
   const paint = () => {
     name = c.name;
     const waiting = c.people.filter((p) => p.role === "invited"), n = c.titles.length;
-    box.innerHTML = hero({ back: HOME, title: c.name, sub: rulesText(c) + " · " + timeLeft(c), acts: (c.mine ? button("people", id, "Invite friends", "", " pri") : "") + moreMenu("More about this challenge", c.mine ? button("rename", id, "Rename") + button("end", id, "Delete challenge") : button("end", id, "Leave challenge")) }) +
+    box.innerHTML = hero({ back: home, title: c.name, sub: rulesText(c) + " · " + timeLeft(c), acts: (c.mine ? button("people", id, "Invite friends", "", " pri") : "") + moreMenu("More about this challenge", c.mine ? button("rename", id, "Rename") + button("end", id, "Delete challenge") : button("end", id, "Leave challenge")) }) +
       '<div class="race-cols">' + block(c.together ? "Together" : "Standings", (c.together ? '<div class="race-total panel"><b>' + reached(c.total, c.goal) + "</b>" + bar(c.total, c.goal, "Shared progress") + "</div>" : "") +
         '<ol class="race-people">' + byScore(c.people).map(row).join("") + "</ol>" + (waiting.length ? '<p class="note">Invited: ' + esc(waiting.map((p) => p.name).join(", ")) + "</p>" : "")) +
       block("Your titles that count · " + n, '<p class="note">Only you see these. Friends just see the number.</p>' + (n ? posterRow(c.titles.slice(0, shown), true, watched, " wide") + (n > shown ? '<button type="button" class="btn sm profile-more" data-race="more">Show more</button>' : "") : '<p class="hint">Nothing yet.</p>') +
@@ -124,7 +148,9 @@ export function initChallenges(reload) {
   refresh = reload;
   $("#friends").addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-race]"), action = b?.dataset.race, id = b?.dataset.id;
-    if (action === "new") return newRace();
+    if (action === "new") return newRace(b.dataset.person ? { id: b.dataset.person, name: b.dataset.name } : null);
+    const from = b?.closest("[data-from]")?.dataset;
+    if (from && id) cameFrom = { race: id, back: [personHash(from.from), from.name] }; else if (action === "open") cameFrom = null;
     if (action === "open") return openRace(id);
     if (action !== "join" && action !== "decline") return;
     if (!(await change(b, () => challengeAct(id, action === "join" ? "join" : "leave")))) return void refresh();
