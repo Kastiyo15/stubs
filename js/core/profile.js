@@ -12,7 +12,9 @@ export const PARTS = [
   ["stats", "Stats", "Totals, actors, directors, decades and countries. No titles or exact dates."],
   ["level", "Level", "Your level, rank and XP, and a place in your friends’ monthly table. Viewings hidden from friends never count."],
 ];
-export const STARTING = { favourites: "friends", activity: "friends", reviews: "friends", watchlist: "me", badges: "me", stats: "me", level: "me" };
+// What the window for a new profile has chosen to begin with. A profile that already
+// exists keeps its own choices: one that was never made still counts as Only me.
+export const STARTING = { favourites: "friends", activity: "friends", reviews: "friends", watchlist: "me", badges: "friends", stats: "friends", level: "friends" };
 export const PER_KIND = 4, BIO = 300, PHOTO = 60000;
 // Anything missing or unknown is private, as it is in the database.
 export const levelOf = (choices, key) => (LEVELS.some(([k]) => k === choices?.[key]) ? choices[key] : "me");

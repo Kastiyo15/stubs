@@ -259,7 +259,7 @@ function editPanel() {
     field("pf-user", "Username", '<input type="text" id="pf-user" required maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="pf-user-n" value="' + esc(p.username) + '">', "3 to 20 letters, numbers or underscores." + (creating ? "" : " Your old username becomes free for someone else.")) +
     field("pf-bio", "Bio", '<textarea id="pf-bio" rows="3" maxlength="' + BIO + '">' + esc(p.bio) + "</textarea>") +
     '<p class="note">Everyone on Stubs can see these.</p>' +
-    (creating ? "<h3>Who can see the rest</h3>" + parts().map(([key, title, note]) => row(title, note, levels("pf-" + key, STARTING[key], title))).join("") +
+    (creating ? "<h3>Who can see the rest</h3>" + parts().map(([key, title, note]) => row(title, note, levels("pf-" + key, key === "stats" && !canShareLevel() ? "me" : STARTING[key], title))).join("") +
       '<fieldset class="profile-when"><legend>Which viewings</legend><label><input type="radio" name="pf-when" value="all" checked> <span>All of them, including ' + plural(ratings, "rating", "ratings") + " and " + plural(reviews, "review", "reviews") + ' you’ve already written</span></label><label><input type="radio" name="pf-when" value="from"> <span>Only viewings dated from today</span></label></fieldset>' +
       '<p class="note">Lists start as Only me. You can change all of this later, and mark any single viewing as private.</p>' : "") +
     '<p class="note err" id="pf-note" role="alert"></p><div class="act-row"><button type="button" class="btn" id="pf-cancel">Cancel</button><button type="submit" class="btn pri">' + (creating ? "Create profile" : "Save") + '</button></div></form>');
@@ -284,11 +284,11 @@ function editPanel() {
       at("pf-user").setCustomValidity("Use 3 to 20 letters, numbers or underscores.");
       return at("pf-user").reportValidity();
     }
-    // Anything left out is private, so this also works before the STAT-4 or XP-3 SQL is run.
+    // Anything left out is private, so this also works before the STAT-4 SQL is run.
     const changes = { username, name: at("pf-name").value.trim(), bio: at("pf-bio").value.trim(), photo };
     if (creating) {
       changes.sharing = Object.fromEntries(parts().map(([key]) => [key, at("pf-" + key).value]));
-      for (const key of ["stats", "level"]) if (changes.sharing[key] === "me") delete changes.sharing[key];
+      if (!canShareLevel() && changes.sharing.stats === "me") delete changes.sharing.stats;
       changes.shared_from = form.querySelector('[name="pf-when"]:checked').value === "from" ? today() : null;
     }
     const submit = form.querySelector("[type=submit]");
@@ -300,7 +300,11 @@ function editPanel() {
       note.textContent = e.message;
       return;
     }
-    if (creating) void shareBadges(true);
+    if (creating) {
+      // They have just chosen, so the page doesn't ask again.
+      if (canShareLevel()) for (const key of [OFFERED, STATS_OFFERED, LEVEL_OFFERED]) writePreference(key, true);
+      void shareBadges(true);
+    }
     if (form.isConnected) tool.close();
     toast(creating ? "Profile created." : "Profile saved.");
     paint();
