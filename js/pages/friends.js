@@ -5,6 +5,8 @@ import { confirmPanel } from "../components/confirm-panel.js";
 import { tool } from "../components/dialog.js";
 import { bothHtml, faceStrip, feedHtml, feedRows, feedTools, friendRows, lovedHtml, mineHtml } from "../components/friend-feed.js";
 import { actionButton, backLink, failed, hero, initMenus, moreMenu, pageTabs, section, settle, showHero, showTab, startPage, waitCard } from "../components/page-hero.js";
+import { theirBadges } from "../components/badges.js";
+import { plainBadges } from "../core/badges.js";
 import { firstName, listLinks, personHead, personTabBar, personTabs, profileOverview, reviewsTab, statStrip, togetherTab, watchlistTab } from "../components/profile-page.js";
 import { avatar, copyButton, listBody, opener, posterItems } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
@@ -438,6 +440,7 @@ async function showPerson(id, name = "Profile", tab = "profile") {
   const counts = personStats(id).then((s) => ({ s }), () => ({ s: null }));
   const box = startPage("person-view", name, HOME), v = await fetchFor(box, HOME, name, () => viewPerson(id), () => showPerson(id, name, tab));
   if (!v) return;
+  if (v.badges) v.badges = plainBadges(v.badges);
   const p = { id, name: v.name }, friend = v.connection === "friends", self = v.connection === "self", compares = friend, choices = { diary: freshChoices(), titles: freshChoices() };
   let s = null, c = null, cNote = "", me = null, reviews = null, end = true, browse = null;
   const match = () => (compares && !cNote ? (c ? (matchOf(c) === null ? null : matchOf(c) + "%") : "…") : null);
@@ -447,9 +450,10 @@ async function showPerson(id, name = "Profile", tab = "profile") {
   const body = box.querySelector("#person-body"), put = (el, next) => { if (el.drawn !== next) { el.innerHTML = el.drawn = next; return true; } };
   const talk = friend || self, opts = () => ({ open: true, covered: self ? null : unseen(), under: talk ? (a) => reviewActs(self ? null : id, a.id) : null, listHref: (l) => personHash(id, l) });
   const pages = {
-    profile: () => profileOverview(v, s, { ...opts(), own: self, c, me, reviews }) + (v.favourites?.length || v.activity || v.watchlist?.length || v.lists?.length ? "" : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.")),
+    profile: () => profileOverview(v, s, { ...opts(), own: self, c, me, reviews }) + (v.favourites?.length || v.activity || v.watchlist?.length || v.lists?.length || v.badges?.length ? "" : statNote(friend ? esc(v.name) + " isn’t sharing anything else with friends." : "You may see more once you’re friends.")),
     reviews: () => reviewsTab(reviews, { ...opts(), more: !end }), lists: () => listLinks(v.lists, opts().listHref),
     watchlist: () => { const mine = mineCheck(); return watchlistTab(v, { open: true, more: true, under: self ? null : (t) => { const m = mine(t); return '<p class="pro-under">' + (m.seen ? "Seen by you" : m.saved ? "On yours too" : "") + "</p>"; } }); },
+    badges: () => theirBadges(v.badges),
     together: () => togetherTab(v, c, me, cNote),
   };
   const browsing = () => tab === "diary" || tab === "titles";

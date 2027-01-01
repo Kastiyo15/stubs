@@ -4,6 +4,8 @@
 import { GENRES } from "./constants.js";
 import { num, plural } from "./format.js";
 import { isCompleted, keyer, titleGroups } from "./library.js";
+import { levelOf } from "./profile.js";
+import { okDate } from "./validation.js";
 import { allEpisodeTime, dayEvents, episodeViewings } from "./viewing-log.js";
 
 const DAY = 864e5, PER_GENRE = 25, DECADES = 8, PER_DIRECTOR = 10, IN_A_DAY = 3, LONG = 180, AGAIN = 5, NEXT = 3;
@@ -109,8 +111,16 @@ const asBadge = (f, x) => ({ id: x.id, family: f.id, n: num(x.n), name: f.label,
 // Every badge earned, levels included.
 export const earnedBadges = ({ families, ones }) => [...families.flatMap((f) => f.levels.filter((x) => x.earned).map((x) => asBadge(f, x))), ...ones.filter((b) => b.earned)];
 const newest = (a, b) => b.date.localeCompare(a.date);
-// For a profile: the newest, with only the highest level of each milestone.
-export const shownBadges = ({ families, ones }, most = 6) => [...families.map((f) => [f, f.levels.filter((x) => x.earned).at(-1)]).filter(([, x]) => x).map(([f, x]) => asBadge(f, x)), ...ones.filter((b) => b.earned)].sort(newest).slice(0, most);
+// What a choice of badges remembers: a milestone stands for its highest level.
+export const pickKey = (b) => b.family || b.id;
+export const PICKS = 6;
+// Only the highest level of each milestone, newest first. Levels come lowest first.
+export const topBadges = (earned) => [...new Map(earned.map((b) => [pickKey(b), b])).values()].sort(newest);
+// For a profile: the chosen ones that are still earned, or else the newest.
+export function shownBadges(earned, picks = []) {
+  const top = topBadges(earned), chosen = picks.map((k) => top.find((b) => pickKey(b) === k)).filter(Boolean);
+  return (chosen.length ? chosen : top).slice(0, PICKS);
+}
 // What `now` has that `before` didn't, again with one badge for each milestone.
 export function newBadges(before, now) {
   const had = new Set(earnedBadges(before).map((b) => b.id));
@@ -118,3 +128,22 @@ export function newBadges(before, now) {
 }
 // "250 films", "14 day streak", "Triple bill".
 export const badgeName = (b) => (b.family === "streak" ? b.n + " day streak" : b.family ? b.n + " " + b.name.toLowerCase() : b.id.startsWith("genre-") ? b.n + " in " + b.name : b.name);
+
+/* ---------- what others may see ---------- */
+// The entries that count towards shared badges. `from`: the first shared day, when
+// one is set. Then a viewing or an episode without a date stays private too.
+export function shareableRows(rows, from) {
+  const open = rows.filter((e) => e.priv !== true && !e.wl && (!from || (e.watched && e.watched >= from)));
+  if (!from) return open;
+  return open.map((e) => (e.kind !== "tv" ? e : { ...e, eps: {}, sn: {}, seasons: "",
+    epd: Object.fromEntries(Object.entries(e.epd || {}).map(([ep, days]) => [ep, String(days).split(" ").filter((d) => d >= from).join(" ")]).filter(([, days]) => days)) }));
+}
+const WIDTH = { me: 0, friends: 1, everyone: 2 };
+// A franchise someone made is named by its badge, so the list itself must be
+// shared at least as widely. The ones that come with Stubs have no such secret.
+export const shareableFranchise = (l, { lists, sharing }) => !!l.catalogue || WIDTH[levelOf(lists, l.id)] >= WIDTH[levelOf(sharing, "badges")];
+const LOOKS = ["film", "tv", "gold", "pink", "pale"];
+const words = (v, most) => (typeof v === "string" ? [...v].slice(0, most).join("") : "");
+// The same few fields whether they are about to be saved or came from someone else.
+export const plainBadges = (list) => (Array.isArray(list) ? list : []).filter((b) => b && typeof b === "object" && b.id && b.n && b.name && LOOKS.includes(b.look))
+  .map((b) => ({ id: words(b.id, 600), family: words(b.family, 20), n: words(b.n, 8), name: words(b.name, 80), look: b.look, say: words(b.say, 160), date: okDate(b.date) || "" })).filter((b) => b.id && b.n && b.name);

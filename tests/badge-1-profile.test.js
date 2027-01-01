@@ -9,6 +9,7 @@ globalThis.document = { documentElement: { dataset: {} }, querySelector: () => n
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 const { norm } = await import("../js/core/library.js");
 const { badgeName, earnedBadges, newBadges, reachedOn, shownBadges, workOutBadges } = await import("../js/core/badges.js");
+const part = (all) => badgePart(earnedBadges(all));
 const { badgePart, badgesPage, wonMessage } = await import("../js/components/badges.js");
 const { franchiseProgress } = await import("../js/core/franchise-model.js");
 const { normList } = await import("../js/core/lists.js");
@@ -23,8 +24,8 @@ const got = (all) => earnedBadges(all).map((b) => b.id);
 
 test("An empty library has no badges and every page still draws", () => {
   const all = workOutBadges([]);
-  assert.deepEqual([got(all), shownBadges(all)], [[], []]);
-  assert.match(badgePart(all), /Watch 10 films/);
+  assert.deepEqual([got(all), shownBadges(earnedBadges(all))], [[], []]);
+  assert.match(part(all), /Watch 10 films/);
   assert.match(badgesPage(all), /<b>0<\/b> earned/);
   assert.doesNotMatch(badgesPage(all), /NaN|undefined|Infinity/);
 });
@@ -85,7 +86,7 @@ test("A franchise needs every released title, and is dated by the last one", () 
 
 test("The profile shows six, newest first, with the highest level of each milestone", () => {
   const all = workOutBadges(many(60, (i) => film({ watched: day(i), year: 1940 + (i % 8) * 10, genres: ["Crime"], directors: ["Ann"], countries: ["C" + i % 10], runtime: 181 })));
-  const shown = shownBadges(all);
+  const shown = shownBadges(earnedBadges(all));
   assert.equal(shown.length, 6);
   assert.deepEqual(shown.map((b) => b.date), shown.map((b) => b.date).sort().reverse());
   assert.equal(shown.filter((b) => b.family === "streak").length, 1);
@@ -109,7 +110,7 @@ test("Only what was just earned is announced, once for each milestone", () => {
 test("Names from a list are escaped", () => {
   const nasty = { id: "franchise-x", n: "All", name: "<img onerror=1>", look: "pale", say: "<i>", earned: true, date: "", share: 1, progress: "" };
   const all = { ...workOutBadges([]), ones: [nasty] };
-  for (const html of [badgePart(all), badgesPage(all), wonMessage([nasty], true)]) assert.doesNotMatch(html, /<img|<i>/);
+  for (const html of [part(all), badgesPage(all), wonMessage([nasty], true)]) assert.doesNotMatch(html, /<img|<i>/);
 });
 
 test("Saving tells the badges what the library was before, and a failed save doesn't", async () => {

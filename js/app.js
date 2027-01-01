@@ -23,6 +23,7 @@ import { initInputs } from "./events/inputs.js";
 import { initKeyboard } from "./events/keyboard.js";
 import { initDrafts, pendingDrafts } from "./features/drafts.js";
 import { badgesAfter, initBadges } from "./features/badges.js";
+import { shareBadges } from "./features/shared-badges.js";
 import { initReport } from "./features/report.js";
 import { initSearch } from "./features/search.js";
 import { keepCopy, snapshot } from "./services/backups.js";
@@ -78,7 +79,7 @@ function start(library) {
   });
 
   // Wire dependencies before registering UI events or running the initial sync.
-  connectSync(render, paintFoot);
+  connectSync(render, paintFoot, () => void shareBadges());
   connectAccount(accountAccess, cloudState);
   connectFilmAccess(cloudState, filmSession);
   initWrites(offerUndo, badgesAfter);

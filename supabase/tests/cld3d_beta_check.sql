@@ -52,7 +52,7 @@ begin
   select string_agg(p.proname, ', ') into bad from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'stubs\_%'
       and (has_function_privilege('anon', p.oid, 'execute')
-        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_delete_profile', 'stubs_preview_profile',
+        or (has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('stubs_push', 'stubs_delete_account', 'stubs_film_ask', 'stubs_save_profile', 'stubs_save_badges', 'stubs_delete_profile', 'stubs_preview_profile',
           'stubs_find_people', 'stubs_my_people', 'stubs_request_count', 'stubs_view_person', 'stubs_connect',
           'stubs_friend_feed', 'stubs_title_friends', 'stubs_person_more', 'stubs_compare', 'stubs_person_stats', 'stubs_person_titles', 'stubs_friends_activity', 'stubs_friends_glance',
           'stubs_recommend', 'stubs_recommended_to', 'stubs_my_recommendations', 'stubs_answer_recommendation',

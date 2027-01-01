@@ -1,13 +1,13 @@
 // Your profile and who can see each part of it. "View as" asks the
 // database for the same answer another person would get.
-import { badgePart, badgesPage } from "../components/badges.js";
+import { badgeChoices, badgeOffer, badgePart, badgesPage } from "../components/badges.js";
 import { popup, tool } from "../components/dialog.js";
 import { hero, moreMenu, section, showHero, showTab } from "../components/page-hero.js";
 import { listLinks, personHead, personTabBar, personTabs, profileOverview, reviewsTab, statStrip, watchlistTab } from "../components/profile-page.js";
 import { avatar } from "../components/profile-view.js";
 import { toast } from "../components/toast.js";
 import { IMG } from "../core/constants.js";
-import { earnedBadges } from "../core/badges.js";
+import { PICKS, earnedBadges, pickKey, plainBadges, topBadges } from "../core/badges.js";
 import { $, esc } from "../core/dom.js";
 import { plural, today } from "../core/format.js";
 import { all, libraryRows, newestFirst, raw, watchedTitles, wlAll } from "../core/library.js";
@@ -15,16 +15,18 @@ import { activeLibrary } from "../core/library-scope.js";
 import { handpickedLists } from "../core/lists.js";
 import { shrinkPhoto } from "../core/photo.js";
 import { BIO, LEVELS, PARTS, PER_KIND, STARTING, cleanUsername, favouriteKey, levelOf, okUsername, pickable, shareable, suggestUsername } from "../core/profile.js";
+import { readPreference, writePreference } from "../core/preference-store.js";
 import { ownStats, pickTitles } from "../core/profile-titles.js";
 import { personHash, routeHash } from "../core/routes.js";
 import { scrollPage } from "../core/page-scroll.js";
 import { ui } from "../core/state.js";
 import { cloudState } from "../services/cloud-account.js";
-import { deleteProfile, previewProfile, readProfile, saveProfile } from "../services/profile.js";
+import { canShareBadges, deleteProfile, previewProfile, readProfile, saveProfile } from "../services/profile.js";
 import { personStats, readPeople } from "../services/friends.js";
 import { syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
 import { libraryBadges } from "../features/badges.js";
+import { shareBadges } from "../features/shared-badges.js";
 import { freshChoices, mountTitles } from "../features/profile-titles.js";
 import { openThread, reviewActs, showMarks } from "../features/review-talk.js";
 import { suggestionInfo } from "../features/suggestion-details.js";
@@ -44,13 +46,16 @@ const levels = (id, value, label) => '<select id="' + id + '" aria-label="' + es
   LEVELS.map(([k, name]) => '<option value="' + k + '"' + (k === value ? " selected" : "") + ">" + name + "</option>").join("") + "</select>";
 const row = (title, note, control) => '<div class="setrow"><div><b>' + title + "</b>" + (note ? '<p class="note">' + note + "</p>" : "") + "</div>" + control + "</div>";
 const empty = (title, note, control) => '<div class="empty"><h2>' + title + "</h2><p>" + note + "</p>" + control + "</div>";
+// Sharing badges needs the BADGE-2 SQL, and the rest of the page doesn't.
+const parts = () => PARTS.filter(([key]) => key !== "badges" || canShareBadges());
+const OFFERED = "badgeOffer";
 const waysIn = () => cloudState().signedIn && activeLibrary;
 
 function sharingHtml() {
   const lists = handpickedLists(), shared = lists.filter((l) => levelOf(profile.lists, l.id) !== "me").length;
   return '<section class="panel setsec" aria-label="Who can see what"><p class="hint">Changes apply at once. Your name, username, photo and bio can be seen by everyone on Stubs.</p>' +
-    PARTS.map(([key, title, note]) => row(title, note, levels("share-" + key, levelOf(profile.sharing, key), title))).join("") +
-    row("Which viewings", profile.shared_from ? "Viewings dated earlier, or with no date, stay private." : "Applies to activity, ratings and reviews.",
+    parts().map(([key, title, note]) => row(title, note, levels("share-" + key, levelOf(profile.sharing, key), title))).join("") +
+    row("Which viewings", profile.shared_from ? "Viewings dated earlier, or with no date, stay private." : canShareBadges() ? "Applies to activity, ratings, reviews and badges." : "Applies to activity, ratings and reviews.",
       '<div class="profile-dates"><select id="share-when" aria-label="Which viewings"><option value="all">All dates</option><option value="from"' + (profile.shared_from ? " selected" : "") + ">From a date</option></select>" +
       (profile.shared_from ? '<input type="date" id="share-from" aria-label="Share viewings from" value="' + esc(profile.shared_from) + '">' : "") + "</div>") +
     '<label class="switch"><span>Let people find me by searching</span><input type="checkbox" id="share-find"' + (profile.findable ? " checked" : "") + "></label>" +
@@ -88,18 +93,19 @@ const back = (label) => '<button type="button" class="hero-back" data-profile="d
 const facesHtml = () => '<div class="pro-faces">' + friends.slice(0, 7).map((p) => '<button type="button" class="face-link" data-face="' + esc(p.id) + '" title="' + esc(p.name) + '" aria-label="' + esc("Open " + p.name + "’s profile") + '">' + avatar(p) + "</button>").join("") + "</div>";
 function page() {
   if (sharing) return hero({ back: back("Your profile"), title: "Who can see what" }) + '<div class="setpage pro-sharing">' + sharingHtml() + '<section class="panel setsec">' + row("See what others see", "Your page exactly as a friend, or anyone else on Stubs, gets it.", button("view", "Preview")) + row("Remove profile", "Removes your profile, friends and every choice on this page. Your library isn’t touched.", button("remove", "Remove", " dng")) + "</section></div>";
-  if (badges) return hero({ back: back("Your profile"), title: "Badges" }) + badgesPage(ownPage().badges);
+  if (badges) return hero({ back: back("Your profile"), title: "Badges" }) + badgesPage(ownPage().badges, canShareBadges() && earnedBadges(ownPage().badges).length ? button("badges-pick", "Choose the six on your profile") : "");
   if (preview) return hero({ back: back("Your profile"), title: "How others see you" }) +
     '<div class="frow" role="group" aria-label="View as"><button type="button" class="chip" data-as="friend" aria-pressed="' + (preview === "friend") + '">A friend</button><button type="button" class="chip" data-as="member" aria-pressed="' + (preview === "member") + '">Anyone else on Stubs</button></div><div id="view-as" aria-live="polite">' + previewed + "</div>";
   const { v, s, written, missing } = ownPage(), tabs = personTabs(v, s, false), locked = (k) => (levelOf(profile.sharing, k) === "me" ? LOCK : "");
   if (!tabs.some(([k]) => k === tab)) tab = "profile";
   const opts = { open: "own", own: true, reviews: written, under: (a) => reviewActs(null, a.id), listHref: (id) => routeHash("lists", { id, ...(v.lists.find((l) => l.id === id)?.franchise ? { franchise: true } : { custom: true }) }) };
-  const own = ownPage().badges, count = earnedBadges(own).length;
+  const own = earnedBadges(ownPage().badges), count = own.length;
+  const offer = canShareBadges() && count && levelOf(profile.sharing, "badges") === "me" && !readPreference(OFFERED, false);
   const body = {
     profile: () => profileOverview(v, s, { ...opts, tags: { favourites: locked("favourites"), activity: locked("activity"), reviews: locked("activity") || locked("reviews"), watchlist: locked("watchlist") },
       change: '<button type="button" class="part-link" data-profile="favourites" aria-label="' + (v.favourites.length ? "Change favourites" : "Choose favourites") + '">' + (v.favourites.length ? "Change" : "Choose") + "</button>",
       hint: v.favourites.length || missing ? (missing ? '<p class="note">' + plural(missing, "favourite isn’t", "favourites aren’t") + " shown, because the title is private or no longer in your library.</p>" : "") : '<p class="hint">Pick up to four films and four shows.</p>',
-      badges: section("badges", "Badges", badgePart(own), LOCK + '<button type="button" class="part-link" data-profile="badges" aria-label="All badges">All' + (count ? " " + count : "") + "</button>"),
+      badges: section("badges", "Badges", badgePart(own, profile.badge_picks) + (offer ? badgeOffer() : ""), (canShareBadges() ? locked("badges") : LOCK) + '<button type="button" class="part-link" data-profile="badges" aria-label="All badges">All' + (count ? " " + count : "") + "</button>"),
       people: friends?.length ? facesHtml() : "", peopleSide: friends?.length ? '<button type="button" class="part-link" data-profile="friends" aria-label="All your friends">' + friends.length + "</button>" : "" }),
     reviews: () => reviewsTab(written.slice(0, shown), { ...opts, more: written.length > shown }),
     watchlist: () => watchlistTab({ watchlist: v.watchlist.slice(0, shown), saved: v.saved }, { open: "own", more: true }),
@@ -185,7 +191,12 @@ function save(changes) {
 }
 async function choose(changes) {
   unsaved++;
-  try { await save(changes); toast("Saved."); }
+  try {
+    await save(changes);
+    toast("Saved.");
+    if (changes.sharing?.badges) writePreference(OFFERED, true);
+    if (changes.sharing || changes.lists || "shared_from" in changes) void shareBadges(true);
+  }
   catch (e) { toast(e.message); }
   // Put the page back to what the account really has, once every choice is in.
   if (--unsaved) return;
@@ -205,7 +216,7 @@ function editPanel() {
     field("pf-user", "Username", '<input type="text" id="pf-user" required maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="pf-user-n" value="' + esc(p.username) + '">', "3 to 20 letters, numbers or underscores." + (creating ? "" : " Your old username becomes free for someone else.")) +
     field("pf-bio", "Bio", '<textarea id="pf-bio" rows="3" maxlength="' + BIO + '">' + esc(p.bio) + "</textarea>") +
     '<p class="note">Everyone on Stubs can see these.</p>' +
-    (creating ? "<h3>Who can see the rest</h3>" + PARTS.map(([key, title, note]) => row(title, note, levels("pf-" + key, STARTING[key], title))).join("") +
+    (creating ? "<h3>Who can see the rest</h3>" + parts().map(([key, title, note]) => row(title, note, levels("pf-" + key, STARTING[key], title))).join("") +
       '<fieldset class="profile-when"><legend>Which viewings</legend><label><input type="radio" name="pf-when" value="all" checked> <span>All of them, including ' + plural(ratings, "rating", "ratings") + " and " + plural(reviews, "review", "reviews") + ' you’ve already written</span></label><label><input type="radio" name="pf-when" value="from"> <span>Only viewings dated from today</span></label></fieldset>' +
       '<p class="note">Lists start as Only me. You can change all of this later, and mark any single viewing as private.</p>' : "") +
     '<p class="note err" id="pf-note" role="alert"></p><div class="act-row"><button type="button" class="btn" id="pf-cancel">Cancel</button><button type="submit" class="btn pri">' + (creating ? "Create profile" : "Save") + '</button></div></form>');
@@ -232,7 +243,7 @@ function editPanel() {
     }
     const changes = { username, name: at("pf-name").value.trim(), bio: at("pf-bio").value.trim(), photo };
     if (creating) {
-      changes.sharing = Object.fromEntries(PARTS.map(([key]) => [key, at("pf-" + key).value]));
+      changes.sharing = Object.fromEntries(parts().map(([key]) => [key, at("pf-" + key).value]));
       changes.shared_from = form.querySelector('[name="pf-when"]:checked').value === "from" ? today() : null;
     }
     const submit = form.querySelector("[type=submit]");
@@ -244,6 +255,7 @@ function editPanel() {
       note.textContent = e.message;
       return;
     }
+    if (creating) void shareBadges(true);
     if (form.isConnected) tool.close();
     toast(creating ? "Profile created." : "Profile saved.");
     paint();
@@ -288,17 +300,46 @@ function favouritesPanel() {
     paint();
   };
 }
+function badgesPanel() {
+  const top = topBadges(earnedBadges(ownPage().badges));
+  let chosen = (profile.badge_picks || []).filter((k) => top.some((b) => pickKey(b) === k));
+  popup("Choose six badges", '<p class="hint" id="pick-now" role="status"></p><div id="pick-list">' + badgeChoices(top, chosen) + '</div><p class="note err" id="pick-note" role="alert"></p><div class="act-row"><button type="button" class="btn" id="pick-cancel">Cancel</button><button type="button" class="btn pri" id="pick-save">Save badges</button></div>');
+  const at = (id) => tool.querySelector("#" + id), list = at("pick-list"), note = at("pick-note");
+  const count = () => { at("pick-now").textContent = chosen.length ? chosen.length + " of " + PICKS + " chosen. They appear in the order you choose them." : "None chosen, so your newest six are shown."; };
+  count();
+  list.onclick = (ev) => {
+    const b = ev.target.closest("[data-pick]"), key = b?.dataset.pick;
+    if (!key) return;
+    note.textContent = "";
+    if (chosen.includes(key)) chosen = chosen.filter((k) => k !== key);
+    else if (chosen.length >= PICKS) { note.textContent = "Remove one first. There’s room for six."; return; }
+    else chosen.push(key);
+    b.setAttribute("aria-pressed", chosen.includes(key));
+    count();
+  };
+  at("pick-cancel").onclick = () => tool.close();
+  at("pick-save").onclick = async (ev) => {
+    ev.target.disabled = true;
+    try { await save({ badge_picks: chosen }); }
+    catch (e) { ev.target.disabled = false; note.textContent = e.message; return; }
+    if (list.isConnected) tool.close();
+    toast("Badges saved.");
+    paint();
+  };
+}
 async function look(as) {
   preview = as;
   previewed = statNote("Loading…");
   paint();
   // Changes made a moment ago should be in what is shown.
   await Promise.race([syncNow().catch(() => {}), new Promise((done) => setTimeout(done, 4000))]);
+  await Promise.race([shareBadges(true), new Promise((done) => setTimeout(done, 4000))]);
   if (preview !== as) return;
   let next;
   try {
     // Without the PRO-1 SQL the charts are missing and the rest still shows.
     const [v, s] = await Promise.all([previewProfile(as === "friend"), personStats(profile.public_id, as !== "friend").catch(() => null)]);
+    if (v?.badges) v.badges = plainBadges(v.badges);
     next = v ? '<div class="pro-preview">' + personHead({ name: v.name, face: avatar(v, "huge"), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + profileOverview(v, s, { fixed: true }) : statNote("You don’t have a profile.");
   }
   catch (e) { next = statNote(esc(e.message)); }
@@ -348,7 +389,7 @@ export function initProfile() {
     }
     const leave = (work) => () => { sharing = badges = false; preview = previewed = ""; work(); paint(); scrollPage(0); el.querySelector("h1")?.focus({ preventScroll: true }); };
     if (action === "link") return void copyLink(b.dataset.list || "");
-    ({ create: editPanel, edit: editPanel, favourites: favouritesPanel, sharing: leave(() => { sharing = true; }), badges: openBadges, view: () => { sharing = badges = false; scrollPage(0); return look("friend"); }, done: leave(() => {}), friends: () => goFriends({ kind: "tab", id: "people" }), remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
+    ({ create: editPanel, edit: editPanel, favourites: favouritesPanel, sharing: leave(() => { sharing = true; }), badges: openBadges, "badges-pick": badgesPanel, "badges-share": () => choose({ sharing: { badges: "friends" } }), "badges-keep": () => { writePreference(OFFERED, true); paint(); }, view: () => { sharing = badges = false; scrollPage(0); return look("friend"); }, done: leave(() => {}), friends: () => goFriends({ kind: "tab", id: "people" }), remove: removePanel, retry: () => { profile = undefined; void load(); } })[action]?.();
   });
   el.addEventListener("change", (ev) => {
     const { id, value, dataset } = ev.target;

@@ -14,8 +14,10 @@ import { accountStatus, activeProvider } from "./storage-providers.js";
 import { accountBaselineKey, forgetBase, loadBase, readConflicts, syncAccount, waiting } from "./account-sync.js";
 
 // Bind UI callbacks once at startup. Network and merge code know nothing about pages.
-let render, paintFoot;
-function connectSync(onMerge, onStatus) {
+let render, paintFoot, onSynced = () => {};
+// `synced` runs when an account has everything this device has.
+function connectSync(onMerge, onStatus, synced = () => {}) {
+  onSynced = synced;
   render = onMerge;
   paintFoot = onStatus;
 }
@@ -152,6 +154,7 @@ async function syncLibrary(provider) {
       retry = 0;
     }
     if (dirty) next = result === "done" ? 1800 : 3000;
+    else onSynced();
   } catch (e) {
     dirty = waiting() !== 0;
     syncState.message = e?.message || "Sync failed.";

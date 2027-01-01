@@ -12,7 +12,7 @@
 .bdg > span { display: -webkit-box; margin: auto; padding: 0 6px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 700 clamp(12px, 11cqi, 15px)/1.15 var(--body); overflow-wrap: anywhere; text-wrap: balance; }
 .bdg-off { background: #ffffff12; color: var(--mute); }
 .bdg-off::after { border-color: #ffffff3d; }
-.bdg-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 12px; margin: 0; padding: 0; list-style: none; }
+.bdg-row { max-width: 920px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 12px; margin: 0; padding: 0; list-style: none; }
 .bdg-row li { min-width: 0; margin: 0; }
 .bdg-row small { display: block; margin-top: 7px; color: var(--mute); font-size: 13px; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
 
@@ -21,6 +21,7 @@
 .bdg-page section { margin-top: 32px; }
 .bdg-page h2 { margin: 0 0 14px; font: var(--section-head); }
 .bdg-page .bdg-row { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 22px 16px; max-width: 1240px; }
+.bdg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; max-width: 1240px; }
 .bdg-count { margin: 0; color: var(--soft); font-size: 18px; }
 .bdg-count b { color: var(--ink); font: 800 28px/1 var(--display); }
 .bdg-strips { margin: 0; padding: 0; list-style: none; }
@@ -34,6 +35,14 @@
 .bdg-step:first-child { border-radius: var(--r-md) 0 0 var(--r-md); }
 .bdg-step:last-child { border-right: 0; border-radius: 0 var(--r-md) var(--r-md) 0; }
 .bdg-step b { font: 800 24px/1 var(--display); letter-spacing: -0.02em; }
+
+/* Choosing, and the offer to share */
+.bdg-choose { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); margin-top: 14px; }
+.bdg-choose button { display: block; width: 100%; padding: 5px; border: 2px solid transparent; border-radius: var(--r-lg); background: none; opacity: 0.62; }
+.bdg-choose button[aria-pressed="true"] { border-color: var(--ink); opacity: 1; }
+.bdg-choose button:hover { opacity: 1; }
+.bdg-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 14px; }
+.bdg-offer p { flex: 1 1 200px; margin: 0; color: var(--soft); font-size: 14px; }
 
 /* "New badge", after logging something */
 .bdg-won { position: fixed; z-index: 61; right: 28px; bottom: calc(28px + var(--stubs-safe-bottom)); max-width: min(420px, calc(100vw - 24px)); opacity: 0; visibility: hidden; transform: translateY(16px);

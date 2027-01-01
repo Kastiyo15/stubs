@@ -2,10 +2,11 @@
 // so nothing here is kept in the browser.
 import { accountAccess } from "./cloud-account.js";
 
-const COLUMNS = "public_id,username,display_name,bio,photo,favourites,sharing,lists,shared_from,findable";
+const COLUMNS = "public_id,username,display_name,bio,photo,favourites,sharing,lists,shared_from,findable", BADGES = ",badges,badge_picks";
 const PROBLEMS = {
   stubs_username_taken: "That username is taken. Try another.",
   stubs_username_invalid: "Usernames use 3 to 20 letters, numbers or underscores.",
+  stubs_badges_invalid: "Those badges couldn’t be saved. Try again.",
   stubs_name_invalid: "Enter a name of up to 50 characters.",
   stubs_bio_invalid: "Keep the bio to 300 characters.",
   stubs_photo_invalid: "That photo couldn’t be used. Try another.",
@@ -55,11 +56,29 @@ export async function askAccount(work, batch) {
   if (reply.error) throw new Error(profileProblem(reply.error, reply.status, batch));
   return reply.data;
 }
+// Whether this project has the BADGE-2 SQL. Without it everything else still works.
+let badgesReady = true;
+export const canShareBadges = () => badgesReady;
 // null when this account has no profile.
 export async function readProfile() {
-  const row = await askAccount((client, id) => client.from("stubs_profiles").select(COLUMNS).eq("user_id", id).maybeSingle());
+  const row = await askAccount(async (client, id) => {
+    const read = (columns) => client.from("stubs_profiles").select(columns).eq("user_id", id).maybeSingle();
+    const reply = await read(COLUMNS + BADGES);
+    badgesReady = reply.error?.code !== "42703";
+    return badgesReady ? reply : read(COLUMNS);
+  });
   return row?.username ? row : null;
 }
+// Only what sharing badges depends on, without the photo. null without a profile or the SQL.
+export async function readBadgeChoices() {
+  const row = await askAccount(async (client, id) => {
+    const reply = await client.from("stubs_profiles").select("username,sharing,lists,shared_from,badges").eq("user_id", id).maybeSingle();
+    return reply.error?.code === "42703" ? { data: null } : reply;
+  });
+  return row?.username ? row : null;
+}
+// False when the choices changed since they were read.
+export const saveBadges = (earned, { sharing, shared_from, lists }) => askAccount((client) => client.rpc("stubs_save_badges", { earned, choices: { level: sharing.badges, from: shared_from, lists } }));
 export const saveProfile = (changes) => askAccount((client) => client.rpc("stubs_save_profile", { changes }));
 export const deleteProfile = () => askAccount((client) => client.rpc("stubs_delete_profile"));
 export const previewProfile = (friend) => askAccount((client) => client.rpc("stubs_preview_profile", { friend }));
