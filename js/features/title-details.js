@@ -260,7 +260,7 @@ function openDetail(id, opts) {
           : "") +
         '<button class="btn" data-act="d-again" data-id="' +
         id2 +
-        '" type="button">' + (e.watched ? "Rewatch" : "Log") + '</button><button class="btn pri" data-act="d-edit" data-id="' +
+        '" type="button">' + (e.kind === "tv" && e.status === "watching" ? "Log episode" : e.watched ? "Rewatch" : "Log") + '</button><button class="btn pri" data-act="d-edit" data-id="' +
         id2 +
         '" type="button">Edit</button>') +
     "</div></div>";
@@ -535,7 +535,7 @@ function handleDetails(t, a) {
   if (a === "d-again") {
     const src = entryById(t.dataset.id, false);
     if (!src) return;
-    return openEntryWithCollectionReturn(() => src.watched ? openSheet(null, { again: src }) : openSheet(src.id, { logHistory: true }));
+    return openEntryWithCollectionReturn(() => src.kind === "tv" && src.status === "watching" ? openSheet(src.id, { logEpisode: true }) : src.watched ? openSheet(null, { again: src }) : openSheet(src.id, { logHistory: true }));
   }
   if (a === "d-log") {
     const src = entryById(t.dataset.id, true);

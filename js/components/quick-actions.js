@@ -146,7 +146,7 @@ function qBody() {
     qItem("edit", QIC.edit, e.watched ? "Edit viewing" : "Edit watched title") +
     qItem("fav", QIC.crown, fv ? "Remove from favourites" : "Add to favourites", fv ? " on" : "") +
     qItem("like", QIC.heart, (e.liked ? "Unlike viewing" : "Like viewing") + (qm.context && e.watched ? " · " + esc(fmtDate(e.watched)) : ""), e.liked ? " on" : "") +
-    qItem("again", QIC.again, e.watched ? "Log another viewing" : "Log") +
+    qItem("again", QIC.again, e.kind === "tv" && e.status === "watching" ? "Log episode" : e.watched ? "Log another viewing" : "Log") +
     qItem("lists", QIC.list, "Add to list…") +
     destructive
   );
@@ -340,7 +340,7 @@ function qAction(a, t) {
   }
   if (a === "again" && e && !e.wl) {
     closeQM(true);
-    return e.watched ? openSheet(null, { again: e }) : openSheet(id, { logHistory: true });
+    return e.kind === "tv" && e.status === "watching" ? openSheet(id, { logEpisode: true }) : e.watched ? openSheet(null, { again: e }) : openSheet(id, { logHistory: true });
   }
   if (a === "fav" && e && !e.wl) {
     const on = !isFav(e);

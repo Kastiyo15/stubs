@@ -166,3 +166,21 @@
     padding-bottom: 14px;
   }
 }
+
+/* TV starts use a compact episode form, separate from the overall rating. */
+.tv-episode-log {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.tv-log-choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tv-log-choice input[type="checkbox"] { width: auto; margin: 0; flex: none; accent-color: var(--accent); }
+#tv-episode-fields { margin-top: 12px; }
+#tv-episode-fields .f:last-child { margin-bottom: 0; }
+#tv-load-episodes { margin: 2px 0 12px; }

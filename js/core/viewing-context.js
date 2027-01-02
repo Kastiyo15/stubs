@@ -1,5 +1,6 @@
 // Where and with whom something was watched, and how a watchlist title is planned.
 // All optional, and none of it is in what friends can be shown (stubs_shared_title).
+import { freshTvProgress } from "./tv-log.js";
 import { completedSeasonProgress } from "../features/progress.js";
 import { today } from "./format.js";
 import { all } from "./library.js";
@@ -43,7 +44,8 @@ export function reorderQueue(rows, ids) {
 }
 // A watchlist entry turned into a viewing. It keeps its ID, as the full form does.
 export function loggedFrom(e, { watched = today(), rating = 0, status = "", again = false, ...context } = {}, episodeData = null) {
-  const { prio, upnext, ...rest } = e, st = e.kind === "tv" ? status || "completed" : "";
-  const logged = { ...rest, wl: false, watched, rating, status: st, ongoing: st === "watching", rewatch: again, ...contextOf(context) };
+  const { prio, upnext, ...rest } = e, st = e.kind === "tv" ? status || "watching" : "";
+  const starting = st === "watching";
+  const logged = { ...rest, ...(starting ? freshTvProgress() : {}), wl: false, watched: starting ? "" : watched, rating: starting ? 0 : rating, status: st, ongoing: starting, rewatch: again, ...contextOf(context) };
   return { ...logged, ...completedSeasonProgress(logged, episodeData) };
 }

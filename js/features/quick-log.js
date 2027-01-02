@@ -20,8 +20,9 @@ import { offerUndo } from "./undo.js";
 export function openQuickLog(id) {
   const e = entryById(id, true);
   if (!e) return toast("That title isn’t on your watchlist any more.");
+  if (e.kind === "tv") return openSheet(null, { fromWl: e });
   const seen = all(), key = keyer([...seen, e]), again = seen.some((x) => key(x) === key(e)), now = today();
-  const q = { watched: now, rating: 0, status: e.kind === "tv" ? "completed" : "", place: "", via: "", company: [] };
+  const q = { watched: now, rating: 0, status: "", place: "", via: "", company: [] };
   let other = false;
   const chip = (name, value, label, on) => '<button type="button" class="tg" data-q-' + name + '="' + value + '" aria-pressed="' + on + '">' + label + "</button>";
   popup("Log " + e.title, '<div class="quick-log"><div class="f"><span class="lab">' + (e.kind === "tv" ? "Date" : "Watched") + '</span><div class="toggles" id="q-when"></div><input type="date" id="q-date" aria-label="Date watched" min="1930-01-01" max="' + now + '" value="' + now + '" hidden></div>' +

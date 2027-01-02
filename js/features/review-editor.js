@@ -1,8 +1,9 @@
+import { freshTvProgress, logTvEpisode, nextLogEpisode } from "../core/tv-log.js";
 import { seasonTogglePatch } from "../components/season-controls.js";
 import { ask } from "../components/confirm-panel.js";
 import { clearSeasonDates, datedInSeason } from "../core/episode-dates.js";
 import { fieldVisible, accent, saving, markCard } from "../components/review-motion.js";
-import { stars } from "../components/ratings.js";
+import { stars, ratingOpts } from "../components/ratings.js";
 import { closeEntryOrReturn, openEntryWithCollectionReturn, showNotice, showSheet } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { GENRES, IMG, PROMPTS, TAGS } from "../core/constants.js";
@@ -25,7 +26,7 @@ import { reviewFields, wireTags } from "./review-fields.js";
 import { completeDraftSeasons, paintSeasons, refreshSeasons } from "./seasons.js";
 import { doSearch, pickResult } from "./title-search.js";
 import { offerUndo } from "./undo.js";
-import { episodesOf } from "../services/episodes.js";
+import { episodesOf, loadEpisodes, episodeHelp } from "../services/episodes.js";
 import { removeEntry, saveEntry } from "../services/writes.js";
 
 function paintHero() {
@@ -87,6 +88,11 @@ const starRow = (
 
 function openSheet(id, opts) {
   opts = opts || {};
+  if (opts.fromWl?.kind === "tv" && !opts.fromWl.wl) {
+    const existing = entryById(opts.fromWl.id, false);
+    if (existing) return existing.status === "watching" ?
+      openSheet(existing.id, { logEpisode: true }) : openSheet(null, { again: existing });
+  }
   const found = id ? entryById(id) : null;
   const wl = opts.restore ? !!opts.restore.wl : !!opts.wl || !!(found && found.wl);
   const blank = {
@@ -146,12 +152,25 @@ function openSheet(id, opts) {
   if (opts.again) editor.draft.scores = {};
   if (opts.logHistory && found && !found.watched && !found.wl) editor.draft.watched = today();
   editor.draft._watchedOnly = !!(opts.watchedOnly || (opts.restore && opts.restore._watchedOnly));
-  editor.draft._new = !found;
+  editor.draft._new = opts.restore ? !!opts.restore._new : !found;
   editor.draft.sel = parseSeasons(editor.draft.seasons);
   editor.draft.gp = editor.draft.gp || {};
   editor.draft.sn = editor.draft.sn || {};
-  editor.draft.status = editor.draft.status || "completed";
-  editor.draft._completeSeasons = opts.restore ? !!editor.draft._completeSeasons : !found && !wl;
+  if (!found && !wl && !opts.restore && !opts.again) {
+    if (editor.draft.kind === "tv") Object.assign(editor.draft, freshTvProgress());
+    else editor.draft.status = "watching";
+    editor.draft._tvStart = true;
+    if (editor.draft.kind === "tv" && !opts.date && !opts.quick) editor.draft.watched = "";
+  }
+  editor.draft.status = editor.draft.status || (found ? "completed" : "watching");
+  editor.draft._logEpisode = opts.restore ? !!editor.draft._logEpisode : !!opts.logEpisode || (!!editor.draft._tvStart && !opts.watchedOnly);
+  if (!opts.restore || !editor.draft._episode) {
+    const next = nextLogEpisode(editor.draft, episodesOf(editor.draft));
+    if (!next && opts.logEpisode) editor.draft._logEpisode = false;
+    editor.draft._episode = { season: next?.season || 1, episode: next?.episode || 1, date: okDate(opts.date) || today(), rating: 0 };
+  }
+  editor.draft.sel = parseSeasons(editor.draft.seasons);
+  editor.draft._completeSeasons = opts.restore ? !!editor.draft._completeSeasons : !found && !wl && editor.draft.status === "completed";
   editor.draft.eps = editor.draft.eps || {};
   editor.draft.epr = editor.draft.epr || {};
   editor.draft.epd = editor.draft.epd || {};
@@ -214,22 +233,7 @@ function openSheet(id, opts) {
     esc(editor.draft.title) +
     '"><button class="btn" data-act="search" type="button">Find</button></div><p class="note" id="fill-note">Find a title to fill in the details and artwork. Adding the year first helps.</p><div id="results"></div></div>' +
     '<div class="f"><span class="lab">Type</span><div class="toggles"><button class="tg" data-kind-set="film" type="button">Film</button><button class="tg" data-kind-set="tv" type="button">TV show</button></div></div>' +
-    (wl
-      ? '<div class="f"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
-        (editor.draft.year || "") +
-        '"></div>'
-      : '<div class="two f"><div><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
-        (editor.draft.year || "") +
-        '"></div><div><label for="f-date">Date watched</label><input type="date" id="f-date" value="' +
-        esc(editor.draft.watched) +
-        '"></div></div><div class="f"><label for="f-log-mode">Save to</label><select id="f-log-mode"><option value="diary"' +
-        (editor.draft.watched ? " selected" : "") + '>Diary + Watched</option><option value="watched"' +
-        (!editor.draft.watched ? " selected" : "") + '>Watched only (no date)</option></select><p class="hint" id="f-log-hint"></p></div>' +
-        (activeLibrary || editor.draft.priv ? hideSwitch(!!editor.draft.priv) : "") +
-        '<div class="f"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5">' +
-        starRow +
-        '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
-        flagButtons() +
+    (wl ? "" :
         '<div class="f" id="f-status-w"><span class="lab">Status</span><div class="toggles">' +
         Object.keys(STATUS)
           .map(
@@ -241,8 +245,31 @@ function openSheet(id, opts) {
               "</button>",
           )
           .join("") +
-        "</div></div>" + seasonFields) +
-    '<div class="f"><label for="f-rev">' +
+        "</div></div>" +
+      '<div class="f tv-episode-log" id="tv-episode-log" hidden><label class="tv-log-choice"><input type="checkbox" id="tv-log-now"> Log an episode now (optional)</label>' +
+      '<div id="tv-episode-fields"><div class="two f"><div><label for="tv-season">Season</label><input id="tv-season" type="number" inputmode="numeric" min="1" max="60" step="1"></div>' +
+      '<div><label for="tv-episode">Episode</label><input id="tv-episode" type="number" inputmode="numeric" min="1" max="500" step="1"></div></div>' +
+      '<p class="note" id="tv-episode-name" aria-live="polite"></p><button type="button" class="btn sm" id="tv-load-episodes">Load episode details</button>' +
+      '<div class="two f"><div><label for="tv-episode-date">Date watched</label><input id="tv-episode-date" type="date" max="' + today() + '"></div>' +
+      '<div><label for="tv-episode-rating">Episode rating (optional)</label><select id="tv-episode-rating">' + ratingOpts(editor.draft._episode.rating) + '</select></div></div></div></div>') +
+    (wl
+      ? '<div class="f"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
+        (editor.draft.year || "") +
+        '"></div>'
+      : '<div class="two f"><div><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
+        (editor.draft.year || "") +
+        '"></div><div id="f-date-wrap"><label for="f-date">Date watched</label><input type="date" id="f-date" value="' +
+        esc(editor.draft.watched) +
+        '"></div></div><div class="f" id="f-log-wrap"><label for="f-log-mode">Save to</label><select id="f-log-mode"><option value="diary"' +
+        (editor.draft.watched ? " selected" : "") + '>Diary + Watched</option><option value="watched"' +
+        (!editor.draft.watched ? " selected" : "") + '>Watched only (no date)</option></select><p class="hint" id="f-log-hint"></p></div>' +
+        (activeLibrary || editor.draft.priv ? hideSwitch(!!editor.draft.priv) : "") +
+        '<div class="f" id="f-show-rating"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5">' +
+        starRow +
+        '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
+        flagButtons() +
+        seasonFields) +
+    '<div class="f" id="f-review-wrap"><label for="f-rev">' +
     (wl ? "Note" : "Review") +
     '</label><textarea id="f-rev" rows="3" placeholder="' +
     (wl ? "Why you want to watch it…" : "Add a review…") +
@@ -300,8 +327,10 @@ function openSheet(id, opts) {
     mode.addEventListener("change", () => {
       if (mode.value === "diary" && !date.value) date.value = today();
       update();
+      paintTvLog();
     });
     update();
+    wireTvLog();
   }
   const hide = $("#f-priv");
   if (hide) hide.onchange = () => { editor.draft.priv = hide.checked; };
@@ -334,8 +363,10 @@ function readForm() {
     ...personal(editor.draft),
     title: cleanName(v("#f-title")),
     year: v("#f-year"),
-    watched: $("#f-log-mode")?.value === "watched" ? "" : v("#f-date"),
+    watched: isTvStart() || $("#f-log-mode")?.value === "watched" ? "" : v("#f-date"),
     logMode: v("#f-log-mode"),
+    episodeLog: editor.draft._logEpisode,
+    episodeRequest: editor.draft._episode,
     runtime: v("#f-run"),
     review: v("#f-rev"),
     gp: PROMPTS.reduce((o, q) => {
@@ -389,11 +420,68 @@ function paintKind() {
 }
 
 function paintStatus() {
+  paintTvLog();
   document
     .querySelectorAll("[data-status]")
     .forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.status === editor.draft.status)),
     );
+}
+
+function isTvStart(d = editor.draft) {
+  return d?.kind === "tv" && !d.wl && d._tvStart && d.status === "watching";
+}
+
+function paintTvLog() {
+  const d = editor.draft, panel = $("#tv-episode-log");
+  if (!d || !panel) return;
+  const watching = d.kind === "tv" && !d.wl && d.status === "watching", start = isTvStart(d);
+  panel.hidden = !watching;
+  $("#tv-log-now").checked = !!d._logEpisode;
+  $("#tv-episode-fields").hidden = !d._logEpisode;
+  $("#f-log-wrap").hidden = start;
+  $("#f-date-wrap").hidden = start || $("#f-log-mode").value === "watched";
+  $("#f-show-rating").hidden = start;
+  const seasonRatings = $("#editor-season-ratings");
+  if (seasonRatings) seasonRatings.hidden = start;
+  $("#f-review-wrap").hidden = start;
+  $("#rate-l").textContent = d.kind === "tv" ? "Overall show rating (optional)" : "Rating";
+  const save = $("#sheet [data-act=save]");
+  save.textContent = start ? (d._logEpisode ? "Log episode & start watching" : "Start watching") :
+    watching && d._logEpisode ? "Save & log episode" : $("#f-log-mode").value === "watched" ? "Save to Watched" : "Save to Diary";
+  if (watching) {
+    const req = d._episode, data = episodesOf(d);
+    const ep = data?.seasons?.find(s => s.n === Number(req.season))?.eps.find(e => e.e === Number(req.episode));
+    $("#tv-episode-name").textContent = ep ? (ep.t || "Episode " + ep.e) : data?.seasons?.length ? "Choose an episode from the loaded list." : episodeHelp(d) ? "Enter the season and episode you watched." : "Enter the episode number, or load its details.";
+    $("#tv-load-episodes").hidden = !!episodeHelp(d);
+  }
+}
+
+function wireTvLog() {
+  const d = editor.draft, req = d._episode;
+  $("#tv-log-now").onchange = e => { d._logEpisode = e.target.checked; paintTvLog(); };
+  for (const [id, key] of [["tv-season", "season"], ["tv-episode", "episode"], ["tv-episode-date", "date"], ["tv-episode-rating", "rating"]]) {
+    const input = $("#" + id);
+    input.value = req[key];
+    input.oninput = () => { req[key] = input.value; paintTvLog(); };
+  }
+  $("#tv-load-episodes").onclick = async () => {
+    const button = $("#tv-load-episodes"), id = d.tmdb, imdb = d.imdb;
+    button.disabled = true;
+    try {
+      await loadEpisodes(d, false, msg => { if (editor.draft === d && d.tmdb === id && d.imdb === imdb) $("#tv-episode-name").textContent = msg; });
+      if (editor.draft !== d || d.tmdb !== id || d.imdb !== imdb) return;
+      const next = nextLogEpisode(d, episodesOf(d));
+      if (next && Number(req.season) === 1 && Number(req.episode) === 1 && !req.rating) {
+        req.season = next.season; req.episode = next.episode;
+        $("#tv-season").value = req.season; $("#tv-episode").value = req.episode;
+      }
+      paintTvLog();
+      paintSeasons();
+    } catch (error) {
+      if (editor.draft === d) $("#tv-episode-name").textContent = error.message + " You can still enter the episode manually.";
+    } finally { button.disabled = false; }
+  };
 }
 
 function paintFlags() {
@@ -518,8 +606,9 @@ function buildOut(forceWl) {
     wl = !!(forceWl || editor.draft.wl),
     y = parseInt(f.year, 10),
     rt = parseInt(f.runtime, 10);
+  const starting = !wl && isTvStart();
   const tvp = !wl && f.kind === "tv",
-    tvst = tvp ? editor.draft.status || "completed" : "";
+    tvst = tvp ? editor.draft.status || "watching" : "";
   return {
     ...personal(editor.draft),
     ...(editor.draft.lbTitle && editor.draft.lbYear ? { lbTitle: editor.draft.lbTitle, lbYear: editor.draft.lbYear } : {}),
@@ -527,9 +616,9 @@ function buildOut(forceWl) {
     title: f.title,
     kind: f.kind,
     year: y >= 1888 && y <= 2100 ? y : 0,
-    watched: wl ? "" : okDate(f.watched),
-    rating: wl ? 0 : f.rating,
-    review: wl ? "" : f.review,
+    watched: wl || starting ? "" : okDate(f.watched),
+    rating: wl || starting ? 0 : f.rating,
+    review: wl || starting ? "" : f.review,
     gp: wl ? {} : f.gp,
     note: wl ? f.review : editor.draft.note || "",
     genres: editor.draft.genres,
@@ -568,16 +657,31 @@ function buildOut(forceWl) {
 
 async function doSave(asWl) {
   if ($("#tag-entry")?.value.trim()) $("#tag-add").click();
-  const out = buildOut(asWl === true);
+  let out = buildOut(asWl === true);
   if (!out.title) {
     toast("Add a title first.");
     $("#f-title").focus();
     return;
   }
-  if (!out.wl && $("#f-log-mode")?.value === "diary" && !out.watched) {
+  if (!out.wl && !isTvStart() && $("#f-log-mode")?.value === "diary" && !out.watched) {
     toast("Choose a viewing date, or save to Watched only.");
     $("#f-date").focus();
     return;
+  }
+  if (!out.wl && out.kind === "tv" && out.status === "watching" && editor.draft._new && !editor.draft.rewatch) {
+    const pool = all(), key = keyer([...pool, out]);
+    const active = pool.find(e => e.status === "watching" && e.id !== out.id && key(e) === key(out));
+    if (active) {
+      showNotice('<p>You are already watching this show. Log your episode on the existing entry instead.</p><button class="btn pri" data-act="tv-existing" data-id="' + esc(active.id) + '">Continue watching</button>');
+      return;
+    }
+    const saved = wlAll().find(e => key(e) === key(out));
+    if (saved) out.id = saved.id;
+  }
+  if (!out.wl && out.kind === "tv" && out.status === "watching" && editor.draft._logEpisode) {
+    const result = logTvEpisode(out, editor.draft._episode, episodesOf(out));
+    if (result.error) { toast(result.error); return; }
+    out = result.entry;
   }
   if (!out.wl && editor.draft._new && (!out.watched || !out.rewatch && !editor.draft.dupOk)) {
     const pool = all(),
@@ -624,10 +728,11 @@ async function doSave(asWl) {
     complete(true);
     if (!out.wl && !!out.fav !== !!editor.draft._fav0) setFav(out, !!out.fav);
     offerUndo(before, "Entry saved");
+    const starting = isTvStart(), episodeLogged = out.kind === "tv" && out.status === "watching" && editor.draft._logEpisode;
     closeEntryOrReturn();
     render();
     markCard(out.id);
-    toast(out.wl ? "Added to your watchlist." : out.watched ? "Saved to Diary." : "Saved to Watched.");
+    toast(out.wl ? "Added to your watchlist." : starting ? (episodeLogged ? "Episode logged · added to Continue Watching." : "Added to Continue Watching.") : episodeLogged ? "Episode logged." : out.watched ? "Saved to Diary." : "Saved to Watched.");
   } else {
     render();
     complete(false);
@@ -662,6 +767,13 @@ function doDelete() {
 function handleEditor(t, a) {
   if (!editor.draft) return;
   if (t.dataset.status) {
+    if (editor.draft._tvStart && editor.draft.status !== "completed" && t.dataset.status === "completed") {
+      editor.draft._beforeComplete = { seasons: fmtSeasons(editor.draft.sel), eps: structuredClone(editor.draft.eps), sn: { ...editor.draft.sn } };
+    } else if (editor.draft._tvStart && editor.draft.status === "completed" && t.dataset.status !== "completed" && editor.draft._beforeComplete) {
+      Object.assign(editor.draft, editor.draft._beforeComplete);
+      editor.draft.sel = parseSeasons(editor.draft.seasons);
+      delete editor.draft._beforeComplete;
+    }
     editor.draft.status = t.dataset.status;
     editor.draft.ongoing = editor.draft.status === "watching";
     editor.draft._completeSeasons = editor.draft.status === "completed";
@@ -670,6 +782,7 @@ function handleEditor(t, a) {
     paintSeasons();
     return bump(t);
   }
+  if (a === "tv-existing") return openSheet(t.dataset.id, { logEpisode: true });
   if (a === "save-wl") return doSave(true);
   if (a === "save") return doSave();
   if (a === "delete") return askDelete();
@@ -689,7 +802,7 @@ function handleEditor(t, a) {
       return showNotice("<p>Save or discard your changes first, then choose Watched again.</p>");
     const src = entryById(editor.draft.id, false);
     if (!src) return;
-    return openEntryWithCollectionReturn(() => openSheet(null, { again: src }));
+    return openEntryWithCollectionReturn(() => src.kind === "tv" && src.status === "watching" ? openSheet(src.id, { logEpisode: true }) : openSheet(null, { again: src }));
   }
   if (a === "login-sheet") {
     if (JSON.stringify(readForm()) !== editor.draft._snap)
@@ -718,7 +831,10 @@ function handleEditor(t, a) {
       if (!draft.wl) {
         const was = draft.sel.has(n), patch = seasonTogglePatch(draft, n, episodesOf(draft));
         if (!patch) return;
-        if (was) resumeIncomplete(draft);
+        if (was) {
+          if (draft.status === "completed") { draft._logEpisode = false; delete draft._beforeComplete; }
+          resumeIncomplete(draft);
+        }
         Object.assign(draft, patch);
         draft.sel = parseSeasons(patch.seasons);
         paintStatus();

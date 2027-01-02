@@ -44,7 +44,7 @@ test("Logging takes a title off the queue and keeps its ID, note and details", (
   assert.deepEqual([out.id, out.wl, out.watched, out.rating, out.rewatch, out.note, out.tmdb, out.place, out.company, "prio" in out, "upnext" in out], ["a", false, "2026-12-28", 3.5, true, "From Jo", 7, "cinema", ["Sam"], false, false]);
   assert.equal(loggedFrom(e).watched, today());
   const show = loggedFrom(wl("s", { kind: "tv" }), { status: "watching" });
-  assert.deepEqual([show.status, show.ongoing, loggedFrom(wl("s", { kind: "tv" })).status], ["watching", true, "completed"]);
+  assert.deepEqual([show.status, show.ongoing, loggedFrom(wl("s", { kind: "tv" })).status], ["watching", true, "watching"]);
   // An older version of the app keeps details it doesn't know. This one owns them, so clearing works.
   assert.deepEqual(splitEntryDomains({ prio: "high", upnext: 1, place: "home", company: [] }).extra, {});
   assert.equal(joinEntryDomains(splitEntryDomains({ place: "home" })).place, "home");
