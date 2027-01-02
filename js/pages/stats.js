@@ -137,7 +137,7 @@ function renderStats(entering = false) {
     (!list.length && !(episodes.length && ["Activity", "TV"].includes(statSection))
       ? '<div class="empty"><h3>No entries for this selection</h3><p>Try a different year or title type.</p></div>'
       : statSection === "Overview"
-        ? statOverview(ctx)
+        ? statOverview(ctx, () => { if (ui.view === "stats" && statSection === "Overview") renderStats(); })
         : statSection === "Activity"
           ? statActivity(ctx)
           : statSection === "Ratings"

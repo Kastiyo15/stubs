@@ -1,4 +1,4 @@
-import { diaryRows, episodeLabel } from "../core/episode-diary.js";
+import { diaryRows, episodeLabel, groupDays, viewingsIn } from "../core/episode-diary.js";
 import { reflow } from "../core/reflow.js";
 import { libraryCard } from "../components/title-card.js";
 import {
@@ -118,6 +118,8 @@ function drawBody() {
     observeScores();
     return;
   }
+  // "Every episode" in Filters shows them one by one.
+  if (ui.diaryLog === "all" && !ui.facet) items = groupDays(items);
   const dateOrder = compareDiaryDates(ui.sort === "first" ? "first" : "recent");
   const order = ["recent", "first"].includes(ui.sort) ? dateOrder : compareTitles(ui.sort, titleScore);
   items.sort((a, b) => order(a, b) || dateOrder(a, b));
@@ -144,12 +146,12 @@ function drawBody() {
     mcount = {};
   items.forEach((e) => {
     const k = mk(e);
-    mcount[k] = (mcount[k] || 0) + 1;
+    mcount[k] = (mcount[k] || 0) + viewingsIn([e]);
   });
   const monthShown = {};
   for (const e of visible) {
     const k = mk(e);
-    monthShown[k] = (monthShown[k] || 0) + 1;
+    monthShown[k] = (monthShown[k] || 0) + viewingsIn([e]);
   }
   let html = "",
     last = "";
@@ -174,7 +176,7 @@ function drawBody() {
     html += libraryCard(e,{
       mode:"diary",layout:ui.layout,lazyBackground:!!diaryArt,
       dateBadge:'<span class="cdate"><b>'+day+'</b> '+mon+'</span>',
-      statusHtml:!e.episode && e.kind === "tv" && e.status && e.status !== "completed" && latestTv.has(e.id)
+      statusHtml:!e.episode && !e.episodes && e.kind === "tv" && e.status && e.status !== "completed" && latestTv.has(e.id)
         ? '<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+'</span>' : "",
       favourite:fvi.set.has(fvi.kf(e)),summary:!!ui.facet&&!byView
     });

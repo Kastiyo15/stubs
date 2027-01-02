@@ -6,7 +6,6 @@ import { tool } from "../components/dialog.js";
 import { bothHtml, faceStrip, feedHtml, feedRows, feedTools, friendRows, lovedHtml, mineHtml } from "../components/friend-feed.js";
 import { actionButton, backLink, failed, hero, initMenus, moreMenu, pageTabs, section, settle, showHero, showTab, startPage, waitCard } from "../components/page-hero.js";
 import { theirLevel } from "../components/their-level.js";
-import { statsPage } from "../components/friend-stats.js";
 import { settleStrips } from "../stats/kit.js";
 import { theirBadges } from "../components/badges.js";
 import { plainBadges } from "../core/badges.js";
@@ -500,7 +499,7 @@ async function showPerson(id, name = "Profile", tab = "profile") {
     watchlist: () => { const mine = mineCheck(); return watchlistTab(v, { open: true, more: true, under: self ? null : (t) => { const m = mine(t); return '<p class="pro-under">' + (m.seen ? "Seen by you" : m.saved ? "On yours too" : "") + "</p>"; } }); },
     badges: () => theirBadges(v.badges),
     challenges: () => shared().html,
-    stats: () => { const x = told.get(year); return !x ? '<p class="hint" role="status">Loading stats…</p>' : x.error ? statNote(esc(x.error)) + '<button type="button" class="btn sm" data-again>Try again</button>' : statsPage(x, { name: firstName(v), year }); },
+    stats: () => { const x = told.get(year); return !x ? '<p class="hint" role="status">Loading stats…</p>' : x.error ? statNote(esc(x.error)) + '<button type="button" class="btn sm" data-again>Try again</button>' : levelPages(() => redraw?.())?.statsPage(x, { name: firstName(v), year }) ?? '<p class="hint" role="status">Loading stats…</p>'; },
     together: () => togetherTab(v, c, me, cNote),
   };
   const browsing = () => tab === "diary" || tab === "titles";

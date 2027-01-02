@@ -43,6 +43,6 @@ test("Finished challenges are kept apart", () => {
 
 test("Windows that save have Cancel, and Privacy says what sharing badges, stats and levels shows", async () => {
   for (const file of ["pages/challenges", "pages/goals", "pages/shared-lists", "pages/home", "pages/tags", "features/up-next", "features/artwork-editor", "features/list-editor", "features/smart-lists", "services/streaming"]) assert.match(await read("js/" + file + ".js"), /' \+ CANCEL \+ '/, file);
-  const privacy = await read("js/features/privacy.js");
+  const privacy = await read("js/components/privacy-text.js");
   for (const words of ["Sharing badges", "Sharing stats", "Sharing your level"]) assert.ok(privacy.includes(words), words);
 });

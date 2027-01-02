@@ -8,9 +8,7 @@ import { allEpisodeTime } from "../core/viewing-log.js";
 import { episodesOf } from "../services/episodes.js";
 import { ui } from "../core/state.js";
 import { statMean, statRank } from "./charts.js";
-import {
-  changePart, fact, favouritesSection, genrePart, leadSection, lengthPart, monthPart, smallPrint, startPart, storySection, titleFact, worldsSection,
-} from "./overview-parts.js";
+import { levelPages } from "../features/badges.js";
 
 // The title whose rating moved most between its first and latest rated viewing.
 export function biggestChange(dated, list) {
@@ -42,7 +40,11 @@ export function genreFacts(u) {
 }
 const byRating = (a, b) => b.rating - a.rating || Number(b.liked) - Number(a.liked) || b.last.localeCompare(a.last);
 
-function statOverview(ctx) {
+// again() runs once the part that draws it is here.
+function statOverview(ctx, again) {
+  const draw = levelPages(again);
+  if (!draw) return '<p class="hint" role="status">Loading your stats…</p>';
+  const { changePart, fact, favouritesSection, genrePart, leadSection, lengthPart, monthPart, smallPrint, startPart, storySection, titleFact, worldsSection } = draw;
   const { u, list, rated, films, tv, mins, dated, streak, episodes, events } = ctx, kind = ui.skind, year = ui.year;
   const tvTime = kind === "film" ? { minutes: 0, unknown: 0 } : year === "all" ? allEpisodeTime(list, episodes, episodesOf)
     : { minutes: episodes.reduce((n, x) => n + x.m, 0), unknown: episodes.filter((x) => !x.m).length };

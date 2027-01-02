@@ -13,20 +13,12 @@ import { tvCompletion } from "../core/tv-log.js";
 import { statNote } from "../stats/charts.js";
 
 const checkIcon = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
-const starIcon = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg>';
-
+// One button for each show. It marks the next episode and opens the panel to rate it.
 function nextAction(e, pr, data = episodesOf(e)) {
-  const id = esc(e.id), next = pr?.next;
-  const attr = ' data-entry="' + id + '"';
-  const log = '<button type="button" class="btn sm tv-resume-log" data-new="log-episode"' + attr +
-    ' aria-label="Log and rate episode for ' + esc(e.title) + '">' + starIcon + '<span>Log &amp; rate</span></button>';
-  let primary = "";
-  if (next) primary = '<button type="button" class="btn sm tv-resume-mark" data-new="next"' + attr +
-    ' data-season="' + next.s + '" data-episode="' + next.e + '" data-revision="' + e.u +
-    '" aria-label="Mark ' + esc(e.title) + ' S' + next.s + ' E' + next.e + ' watched">' + checkIcon + '<span>Mark watched</span></button>';
-  else if (tvCompletion(e, data)) primary = '<button type="button" class="btn sm tv-resume-mark" data-new="tv-finish"' + attr +
-    '>' + checkIcon + '<span>Choose status</span></button>';
-  return '<div class="tv-resume-actions">' + primary + log + '</div>';
+  const next = pr?.next, name = next && "S" + next.s + " E" + next.e, finished = !next && tvCompletion(e, data);
+  const button = (act, text, label, more = "") => '<div class="tv-resume-actions"><button type="button" class="btn sm tv-resume-mark" data-new="' + act + '" data-entry="' + esc(e.id) + '"' + more + ' aria-label="' + esc(label) + '">' + checkIcon + "<span>" + text + "</span></button></div>";
+  return next ? button("next", "Mark " + name + " watched", "Mark " + e.title + " " + name + " watched", ' data-season="' + next.s + '" data-episode="' + next.e + '" data-revision="' + e.u + '"')
+    : finished ? button("tv-finish", "Choose status", "Choose a status for " + e.title) : button("log-episode", "Log an episode", "Log an episode of " + e.title);
 }
 
 function nextEpisode(b) {
@@ -71,32 +63,24 @@ function caughtUpShows() {
 // timestamps prevent repeated lookups. No diary records are modified by refresh.
 let checking = false, lastAuto = 0;
 const attempted = new Map();
-export async function refreshTrackedEpisodes({ force = false, button } = {}) {
-  if (checking || (!force && Date.now() - lastAuto < 15 * 60 * 1000)) return;
+export async function refreshTrackedEpisodes() {
   const now = Date.now();
-  const due = following().filter(e => !episodeHelp(e) &&
-    (force || (episodeCatalogDue(e, now) && now - (attempted.get(e.id) || 0) >= 24 * 60 * 60 * 1000)))
+  if (checking || now - lastAuto < 15 * 60 * 1000) return;
+  const due = following().filter(e => !episodeHelp(e) && episodeCatalogDue(e, now) && now - (attempted.get(e.id) || 0) >= 24 * 60 * 60 * 1000)
     .sort((a,b) => (attempted.get(a.id) || 0) - (attempted.get(b.id) || 0) ||
       Number(b.status === "caught") - Number(a.status === "caught"));
-  if (!due.length) { if (force) toast("No linked shows to refresh."); return; }
-  if (!force) lastAuto = now;
-  const batch = due.slice(0, force ? 6 : 2);
-  checking = true; let changed = false, failures = 0, checked = 0;
-  if (button) { button.disabled = true; button.textContent = "Checking…"; }
+  if (!due.length) return;
+  lastAuto = now;
+  checking = true; let changed = false, failures = 0;
   try {
-    for (const e of batch) {
-      if (libraryChanged() || (!force && ui.view !== "home")) break;
+    for (const e of due.slice(0, 2)) {
+      if (libraryChanged() || ui.view !== "home") break;
       attempted.set(e.id, Date.now());
-      try { await loadEpisodes(e, force); changed = true; checked++; }
+      try { await loadEpisodes(e); changed = true; }
       catch (error) { failures++; if (error.status === 429 || failures >= 2) break; }
     }
     if (changed && !libraryChanged() && ui.view === "home") render();
-    if (force && !libraryChanged()) toast("Checked " + checked + " show" + (checked === 1 ? "" : "s") +
-      (failures ? " · " + failures + " failed" : "") + (due.length > batch.length ? " · check again for more" : "."));
-  } finally {
-    checking = false;
-    if (button?.isConnected) { button.disabled = false; button.textContent = "Check episodes"; }
-  }
+  } finally { checking = false; }
 }
 
 export { caughtUpShows, nextAction, nextEpisode, openEpisodeLog, openCompletionChoice };

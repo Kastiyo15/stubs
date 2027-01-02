@@ -1,3 +1,5 @@
+import { openEpisodeDay } from "../features/episode-log.js";
+import { recentTitles } from "../core/episode-diary.js";
 import { repairCompletedSeasons } from "../features/completed-season-repair-panel.js";
 import { openLibrary, showAccount } from "../pages/cloud-account.js";
 import { showPrivacy } from "../features/privacy.js";
@@ -34,7 +36,7 @@ import { remember } from "../core/preferences.js";
 import { editor, ui, viewState } from "../core/state.js";
 import { artwork } from "../features/artwork-editor.js";
 import { backupPanel } from "../features/backup-panel.js";
-import { caughtUpShows, nextEpisode, openEpisodeLog, openCompletionChoice, refreshTrackedEpisodes, resumeRows } from "../features/continue-watching.js";
+import { caughtUpShows, nextEpisode, openEpisodeLog, openCompletionChoice, resumeRows } from "../features/continue-watching.js";
 import { showConflicts } from "../features/sync-conflicts.js";
 import { draftPanel } from "../features/drafts.js";
 import { handleEpisodes } from "../features/episodes.js";
@@ -100,8 +102,6 @@ function newAction(b) {
       return openEpisodeLog(b.dataset.entry);
     case "tv-finish":
       return openCompletionChoice(b.dataset.entry) || openEpisodeLog(b.dataset.entry);
-    case "tv-check":
-      return refreshTrackedEpisodes({ force: true, button: b });
     case "caught":
       return caughtUpShows();
     case "calendar":
@@ -131,6 +131,7 @@ function initClicks() {
     if (a === "report") return showReport();
     if (a === "recent-all") return openTimeline();
 
+    if (t.dataset.episodeDay) return openEpisodeDay(t.dataset.episodeDay);
     if (t.dataset.episodeDate) return openEpisodeLog(t.dataset.id || t.dataset.detail, { season: +t.dataset.episodeSeason, episode: +t.dataset.episodeNumber, viewingDate: t.dataset.episodeDate });
     if (t.dataset.new) return newAction(t);
     if (t.dataset.qa !== undefined) return openQM(t);
@@ -325,8 +326,7 @@ function initClicks() {
       if (d.all === "goals") return showStatSection("Goals"), $("#v-stats").click();
       const a = all().sort((x, y) => y.watched.localeCompare(x.watched));
       const k = d.all;
-      let rows = k === "timeline" ? diaryEntries(a) : uniq(a, k === "recent" ? "latest" : "rated").sort((x, y) => y.last.localeCompare(x.last));
-      if (k === "recent") rows = rows.filter(e => e.last);
+      let rows = k === "timeline" ? diaryEntries(a) : k === "recent" ? recentTitles() : uniq(a, "rated").sort((x, y) => y.last.localeCompare(x.last));
       if (k === "favourites") rows = rows.filter((x) => x.fav);
       // Dated by the last episode, so the dates shown match the order.
       if (k === "resume") rows = resumeRows().map(({ row, last }) => ({ ...row, watched: last }));

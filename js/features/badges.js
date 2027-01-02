@@ -1,6 +1,7 @@
 // The badges and XP of the open library, and the one message after logging something: a
 // new level comes first, then a new badge, then plain XP.
 import { badgeArt } from "../components/badge-art.js";
+import { onBackground } from "../components/dialog.js";
 import { wonMessage, wonTitle } from "../components/badges.js";
 import { newBadges, workOutBadges } from "../core/badges.js";
 import { $, esc } from "../core/dom.js";
@@ -32,7 +33,7 @@ let pages = null;
 function addPictures() {
   return picturesPart().then((part) => { pages = part; $("#bdg-art defs").insertAdjacentHTML("beforeend", part.pictures()); }, () => addEventListener("online", addPictures, { once: true }));
 }
-// The pages about levels, or null and a call to again() once they are here.
+// The parts that wait (js/components/picture-part.js), or null and a call to again() once they are here.
 export function levelPages(again) {
   if (!pages) picturesPart().then(again, () => {});
   return pages;
@@ -55,6 +56,7 @@ export function initBadges(goTo, canOpen) {
   const box = $("#badge-won");
   box.onclick = (ev) => { const b = ev.target.closest("button"); if (b) { close(); goTo[b.dataset.to || "badges"](); } };
   $("#level-up").onclick = (ev) => { if (ev.target.closest("button")) $("#level-up").close(); };
+  onBackground($("#level-up"), () => $("#level-up").close());
 }
 function close() {
   clearTimeout(hide);

@@ -54,9 +54,9 @@ test("All seasons are accessible, watched ratings visible, and reviews remain es
   assert.ok(html.indexOf('data-season-rate="4"') < html.indexOf("Rate other seasons"));
   assert.ok(html.indexOf("Rate other seasons") < html.indexOf('data-season-rate="5"'));
 });
-test("The review editor places TV status and episode logging before season controls, and the detail panel shows the same season controls", async () => {
+test("The review editor keeps TV status, seasons and the episode together, in that order, and the detail panel shows the same season controls", async () => {
   const source = await readFile(new URL("../js/features/review-editor.js", import.meta.url), "utf8");
-  assert.ok(source.indexOf('id="f-status-w"') < source.indexOf('id="tv-episode-log"') && source.indexOf('id="tv-episode-log"') < source.indexOf("seasonFields)"));
+  assert.ok(source.indexOf('id="f-status-w"') < source.indexOf("seasonFields +") && source.indexOf("seasonFields +") < source.indexOf('id="tv-episode-log"'));
   const { tvBlock } = await import("../js/features/title-details.js");
   const html = tvBlock(tv());
   assert.ok(html.indexOf("Status") < html.indexOf("Seasons watched") && html.indexOf("Seasons watched") < html.indexOf("Season ratings"));

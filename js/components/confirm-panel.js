@@ -3,7 +3,7 @@
 import { $, esc } from "../core/dom.js";
 import { origin } from "../core/motion.js";
 import { lastTrigger } from "../events/motion.js";
-import { tool } from "./dialog.js";
+import { onBackground, tool } from "./dialog.js";
 import { XSVG } from "./sheets.js";
 
 export const asking = () => !!$("#ask[open]");
@@ -21,6 +21,7 @@ function show(title, note, label, { cancel = "Cancel", tone = "dng" }, yes, clos
     closed?.();
     Promise.allSettled(box.getAnimations().map((a) => a.finished)).then(() => box.remove());
   }, { once: true });
+  onBackground(box, () => box.close());
   box.showModal();
   origin(box, lastTrigger);
   box.querySelector('.act-row [data-ask="no"]').focus({ preventScroll: true });

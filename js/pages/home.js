@@ -22,6 +22,7 @@ import { scopedKey } from "../core/library-scope.js";
 import { paintRecsCached } from "../features/recommendations.js";
 import { homeGoals } from "./goals.js";
 import { homeLevel } from "../features/badges.js";
+import { diaryRows, episodeLabel, recentTitles } from "../core/episode-diary.js";
 import { hasNewEpisodes } from "../core/watching.js";
 import { hideEpisodes } from "../core/spoilers.js";
 import { episodesOf } from "../services/episodes.js";
@@ -144,8 +145,8 @@ function miniCard(e, showDate = true) {
     '</div><div class="cbody"><div class="t"><span class="title">' +
     esc(e.title) +
     "</span></div>" +
-    '<div class="meta"><span class="kind ' + e.kind + '">' + (e.kind === "tv" ? "TV" : "Film") +
-    "</span>" + personalStars(e.rating) + "</div>" +
+    '<div class="meta"><span class="kind ' + e.kind + '">' + (episodeLabel(e) || (e.kind === "tv" ? "TV" : "Film")) +
+    "</span>" + (e.episodes ? "" : personalStars(e.rating)) + "</div>" +
     "</div></button>" + qaBtn(e, { scope: "summary" }) + "</div>"
   );
 }
@@ -178,7 +179,7 @@ function renderHome(returning = false) {
     avg = rated.length
       ? (rated.reduce((a, e) => a + e.rating, 0) / rated.length).toFixed(2).replace(/0$/, "")
       : "–";
-  const monthLogs = list.filter((e) => e.watched.startsWith(ym)).length;
+  const monthLogs = diaryRows().filter((e) => e.watched.startsWith(ym)).length;
   $("#count").textContent =
     plural(u.length, "title watched", "titles watched") +
     " · " +
@@ -227,16 +228,15 @@ function renderHome(returning = false) {
       "</div>"
     );
   });
+  const waiting = tracked.filter((e) => e.status === "caught" && !hasNewEpisodes(e, episodesOf(e))).length;
   if (tracked.length)
     h +=
       '<div id="home-watching" hidden><div class="hscroll resume" id="shelf-resume" data-home-row="resume">' +
       resume.join("") +
       "</div>" +
       (cont.length ? "" : '<p class="hint">Nothing in progress right now.</p>') +
-      '<div class="home-tools"><button class="chip" data-new="calendar">Release calendar</button><button class="chip" data-new="caught">Caught up · ' +
-      tracked.filter((e) => e.status === "caught" && !hasNewEpisodes(e, episodesOf(e))).length +
-      '</button><button type="button" class="chip" data-new="tv-check">Check episodes</button></div></div>';
-  const recent = latest.filter(e => e.last).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
+      '<div class="home-tools"><button class="chip" data-new="calendar">Release calendar</button>' + (waiting ? '<button class="chip" data-new="caught">Caught up · ' + waiting + "</button>" : "") + "</div></div>";
+  const recent = recentTitles().slice(0, 6);
   if (recent.length) h += homeShelf(
     "recent",
     "Recently logged",

@@ -1,0 +1,53 @@
+/* Marking, logging and editing episodes: Home's button, the one episode panel, and
+   Diary cards that hold a day of episodes. */
+/* The button to mark the next episode sits under the title, clear of the artwork. */
+#home .continue .resume .tv-resume-card { display: flex; flex-direction: column; }
+#home .continue .resume .tv-resume-card .cmain { width: 100%; padding: 8px 42px 8px 8px; flex: 1 1 auto; min-height: 84px; }
+#home .tv-resume-episode { display: block; color: var(--mute); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+#home .tv-resume-actions { padding: 0 8px 8px; }
+#home .tv-resume-actions .btn { width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 38px; font-size: 14px; }
+#home .tv-resume-actions .i { width: 16px; height: 16px; flex: none; }
+#home .tv-resume-mark { color: var(--tv); }
+@media (pointer: coarse) { #home .tv-resume-actions .btn { min-height: 44px; } }
+
+/* The panel. Its title bar is only the Close button, over the artwork. */
+#tools[data-look="episode"]:modal { width: min(480px, calc(100vw - 24px)); }
+#tools[data-look="episode"] > header { height: 0; padding: 0; border: 0; background: none; align-items: flex-start; }
+#tools[data-look="episode"] > header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#tools[data-look="episode"] > header .x { margin: 12px 12px 0 auto; }
+.ep-art { height: 150px; margin: calc(-1 * var(--window-y)) calc(-1 * var(--window-x)) 0; background: linear-gradient(to top, var(--surf) 4%, transparent 90%), var(--img, none) 50% 30% / cover no-repeat var(--surf-2); }
+#tools .ep-panel h3 { position: relative; margin: -30px 0 5px; font: 800 24px/1.15 var(--display); overflow-wrap: anywhere; }
+.ep-which { margin: 0; color: var(--mute); font-size: 15px; overflow-wrap: anywhere; }
+.ep-which b { color: var(--tv); }
+#tv-q-choose:not(:empty) { margin-top: 14px; }
+#tools #tv-q-choose .two { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); margin-bottom: 0; }
+.ep-rate { display: grid; justify-items: center; gap: 2px; margin: 14px 0 12px; }
+.ep-rate .star-input { width: min(100%, 270px); min-height: 54px; }
+.ep-rate .season-star { width: 42px; }
+.ep-panel textarea { width: 100%; min-height: 74px; resize: vertical; }
+.ep-panel .note.err:empty { display: none; }
+#tv-q-end:not(:empty) { margin-top: 12px; }
+.ep-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; padding: 4px 0; background: none; border: 0; border-top: 1px solid var(--line); color: var(--mute); font-size: 15px; text-align: left; }
+.ep-line b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ep-line input { width: auto; }
+.ep-done { color: var(--tv); font-weight: 600; }
+.ep-panel .act-row { margin-top: 0; }
+.ep-panel .act-row > .btn:not(.away) { flex: 1 1 0; }
+#tv-q-when { margin-top: 12px; }
+.ep-day-date { margin: 0 0 8px; color: var(--mute); }
+
+.tv-log-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.tv-log-heading .tiny { width: 45px; height: 65px; object-fit: cover; flex: none; border-radius: var(--r-sm); }
+.tv-log-heading > div { min-width: 0; }
+.tv-log-heading b, .tv-log-heading small { display: block; overflow-wrap: anywhere; }
+.tv-log-heading small { color: var(--mute); margin-top: 4px; font-size: 13px; }
+.tv-completion-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tv-completion-actions .btn { flex: 1 1 auto; }
+.tv-follow-row { display: flex; align-items: center; gap: 8px; }
+.tv-follow-row .tool-row { flex: 1; min-width: 0; }
+.ep-review-note p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+
+.episode-card .row-kind { min-width: 0; }
+.episode-card .kind { white-space: normal; }
+.ep-ratings { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--mute); }
+.ep-ratings li { display: inline-flex; align-items: center; gap: 5px; }

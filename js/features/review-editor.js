@@ -5,7 +5,9 @@ import { seasonTogglePatch } from "../components/season-controls.js";
 import { ask } from "../components/confirm-panel.js";
 import { clearSeasonDates, datedInSeason } from "../core/episode-dates.js";
 import { fieldVisible, accent, saving, markCard } from "../components/review-motion.js";
-import { stars, ratingOpts } from "../components/ratings.js";
+import { stars } from "../components/ratings.js";
+import { opts } from "../components/dialog.js";
+import { starInput, wireStars } from "../components/star-input.js";
 import { closeEntryOrReturn, openEntryWithCollectionReturn, showNotice, showSheet } from "../components/sheets.js";
 import { toast } from "../components/toast.js";
 import { GENRES, IMG, PROMPTS, TAGS } from "../core/constants.js";
@@ -20,7 +22,7 @@ import { appState, editor } from "../core/state.js";
 import { STATUS, okDate } from "../core/validation.js";
 import { isFav, setFav } from "./favourites.js";
 import { autoFill } from "./metadata.js";
-import { fmtSeasons, parseSeasons, resumeIncomplete } from "./progress.js";
+import { airedEp, fmtSeasons, parseSeasons, resumeIncomplete } from "./progress.js";
 import { flagButtons, hideSwitch } from "../components/viewing-marks.js";
 import { contextFields, planFields, wireContext, wirePlan } from "../components/context-fields.js";
 import { contextOf, planOf } from "../core/viewing-context.js";
@@ -235,7 +237,7 @@ function openSheet(id, opts) {
     '</span><button class="x" data-act="close" aria-label="Close">×</button></h2><div id="notice"></div>' +
     '<div class="hero" id="hero" hidden></div><div class="f"><label for="f-title">Title</label><div class="titlerow"><input type="text" id="f-title" autocomplete="off" value="' +
     esc(editor.draft.title) +
-    '"><button class="btn" data-act="search" type="button">Find</button></div><p class="note" id="fill-note">Find a title to fill in the details and artwork. Adding the year first helps.</p><div id="results"></div></div>' +
+    '"><button class="btn" data-act="search" type="button">Find</button></div><p class="note" id="fill-note">Find a title to fill in the details and artwork.</p><div id="results"></div></div>' +
     '<div class="f"><span class="lab">Type</span><div class="toggles"><button class="tg" data-kind-set="film" type="button">Film</button><button class="tg" data-kind-set="tv" type="button">TV show</button></div></div>' +
     (wl ? "" :
         '<div class="f" id="f-status-w"><span class="lab">Status</span><div class="toggles">' +
@@ -250,17 +252,17 @@ function openSheet(id, opts) {
           )
           .join("") +
         "</div></div>" +
-      '<div class="f tv-episode-log" id="tv-episode-log" hidden><label class="tv-log-choice"><input type="checkbox" id="tv-log-now"> Log an episode now (optional)</label>' +
-      '<div id="tv-episode-fields"><div class="two f"><div><label for="tv-season">Season</label><input id="tv-season" type="number" inputmode="numeric" min="1" max="60" step="1"></div>' +
-      '<div><label for="tv-episode">Episode</label><input id="tv-episode" type="number" inputmode="numeric" min="1" max="500" step="1"></div></div>' +
-      '<p class="note" id="tv-episode-name" aria-live="polite"></p><button type="button" class="btn sm" id="tv-load-episodes">Load episode details</button>' +
+      seasonFields +
+      '<div class="f tv-episode-log" id="tv-episode-log" hidden><label class="switch"><span>Log an episode</span><input type="checkbox" id="tv-log-now"></label>' +
+      '<div id="tv-episode-fields"><div class="two f" id="tv-episode-pick"></div><p class="note" id="tv-episode-name" aria-live="polite"></p>' +
       '<div class="two f"><div><label for="tv-episode-date">Date watched</label><input id="tv-episode-date" type="date" max="' + today() + '"></div>' +
-      '<div><label for="tv-episode-rating">Episode rating (optional)</label><select id="tv-episode-rating">' + ratingOpts(editor.draft._episode.rating) + '</select></div></div><details class="tv-review"><summary>Episode review (optional)</summary><textarea id="tv-episode-review" aria-label="Episode review" maxlength="2000" rows="3" placeholder="What did you think of this episode?"></textarea></details></div></div>') +
+      '<div><span class="lab">Episode rating</span>' + starInput("tv-episode-rating", "Episode rating") + '</div></div>' +
+      '<textarea id="tv-episode-review" aria-label="Episode review" maxlength="2000" rows="2" placeholder="What did you think of this episode?"></textarea></div></div>') +
     (wl
       ? '<div class="f"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
         (editor.draft.year || "") +
         '"></div>'
-      : '<div class="two f"><div><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
+      : '<div class="two f"><div id="f-year-w"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
         (editor.draft.year || "") +
         '"></div><div id="f-date-wrap"><label for="f-date">Date watched</label><input type="date" id="f-date" value="' +
         esc(editor.draft.watched) +
@@ -271,8 +273,7 @@ function openSheet(id, opts) {
         '<div class="f" id="f-show-rating"><span class="lab" id="rate-l">Rating</span><div class="rate-row"><div class="rate" id="rate" role="slider" tabindex="0" aria-labelledby="rate-l" aria-valuemin="0" aria-valuemax="5">' +
         starRow +
         '</div><span class="rv" id="rv"></span><button class="btn sm" data-act="clear-rate" type="button">Clear</button></div></div>' +
-        flagButtons() +
-        seasonFields) +
+        flagButtons()) +
     '<div class="f" id="f-review-wrap"><label for="f-rev">' +
     (wl ? "Note" : "Review") +
     '</label><textarea id="f-rev" rows="3" placeholder="' +
@@ -419,6 +420,13 @@ function paintKind() {
     );
   fieldVisible($("#f-seasons-w"), editor.draft.kind === "tv");
   fieldVisible($("#f-run-w"), editor.draft.kind === "film");
+  // A show's year is filled in with its details, so it waits in More details.
+  const year = $("#f-year-w"), date = $("#f-date-wrap"), tv = editor.draft.kind === "tv";
+  if (year && tv === (year.parentElement === date.parentElement)) {
+    if (tv) $("#more > summary").after(year);
+    else date.before(year);
+    year.classList.toggle("f", tv);
+  }
   const sw = $("#f-status-w");
   if (sw) fieldVisible(sw, editor.draft.kind === "tv");
   paintStatus();
@@ -446,47 +454,71 @@ function paintTvLog() {
   $("#tv-episode-fields").hidden = !d._logEpisode;
   $("#f-log-wrap").hidden = start;
   $("#f-date-wrap").hidden = start || $("#f-log-mode").value === "watched";
+  $("#f-date-wrap").parentElement.hidden = start && d.kind === "tv";
   $("#f-show-rating").hidden = start;
   const seasonRatings = $("#editor-season-ratings");
   if (seasonRatings) seasonRatings.hidden = start;
   $("#f-review-wrap").hidden = start;
-  $("#rate-l").textContent = d.kind === "tv" ? "Overall show rating (optional)" : "Rating";
+  $("#rate-l").textContent = d.kind === "tv" ? "Overall show rating" : "Rating";
   const save = $("#sheet [data-act=save]");
   save.textContent = start ? (d._logEpisode ? "Log episode & start watching" : "Start watching") :
     watching && d._logEpisode ? "Save & log episode" : $("#f-log-mode").value === "watched" ? "Save to Watched" : "Save to Diary";
-  if (watching) {
-    const req = d._episode, data = episodesOf(d);
-    const ep = data?.seasons?.find(s => s.n === Number(req.season))?.eps.find(e => e.e === Number(req.episode));
-    $("#tv-episode-name").textContent = ep ? (!hideEpisodes() && ep.t ? ep.t : "Episode " + ep.e) : data?.seasons?.length ? "Choose an episode from the loaded list." : episodeHelp(d) ? "Enter the season and episode you watched." : "Enter the episode number, or load its details.";
-    $("#tv-load-episodes").hidden = !!episodeHelp(d);
+  if (!watching || !d._logEpisode) return;
+  // Follows the seasons above until someone chooses an episode.
+  if (!d._pickedEpisode) Object.assign(d._episode, nextLogEpisode({ ...d, seasons: fmtSeasons(d.sel) }, episodesOf(d)));
+  paintTvPick();
+  loadTvList(d);
+}
+
+// Menus when the episode list is here, or boxes for the numbers.
+function paintTvPick() {
+  const d = editor.draft, req = d._episode, box = $("#tv-episode-pick"), seasons = (episodesOf(d)?.seasons || []).map(s => ({ n: s.n, eps: s.eps.filter(airedEp) })).filter(s => s.eps.length);
+  const at = seasons.find(s => s.n === Number(req.season)), ep = at?.eps.find(x => x.e === Number(req.episode)), listed = !!ep;
+  const field = (id, label, inner) => '<div><label for="tv-' + id + '">' + label + "</label>" + inner + "</div>";
+  const menu = (id, options) => '<select id="tv-' + id + '">' + opts(options) + "</select>";
+  const number = (id, max) => '<input id="tv-' + id + '" type="number" inputmode="numeric" min="1" max="' + max + '" step="1">';
+  const html = listed ? field("season", "Season", menu("season", seasons.map(s => [s.n, "Season " + s.n]))) + field("episode", "Episode", menu("episode", at.eps.map(x => [x.e, x.e + (x.t && !hideEpisodes() ? " · " + x.t : "")])))
+    : field("season", "Season", number("season", 60)) + field("episode", "Episode", number("episode", 500));
+  // Left alone while it is the same, so a box being typed in keeps its place.
+  if (box.drawn !== html) { box.drawn = html; box.innerHTML = html; }
+  for (const k of ["season", "episode"]) {
+    const input = $("#tv-" + k);
+    if (input.value !== String(req[k])) input.value = req[k];
+    input.oninput = () => {
+      req[k] = input.value;
+      d._pickedEpisode = true;
+      if (listed && k === "season") req.episode = seasons.find(s => s.n === Number(req.season)).eps[0].e;
+      paintTvPick();
+      if (listed) $("#tv-" + k).focus();
+    };
   }
+  $("#tv-episode-name").textContent = seasons.length && !listed ? "That episode isn’t in the list for this show." : "";
+}
+
+// The list loads by itself once the show is known. Without it, the numbers still work.
+const askedFor = new Set();
+function loadTvList(d) {
+  const id = d.tmdb || d.imdb;
+  if (!id || askedFor.has(id) || episodesOf(d) || episodeHelp(d)) return;
+  askedFor.add(id);
+  loadEpisodes(d).then(() => {
+    if (editor.draft !== d || (d.tmdb || d.imdb) !== id) return;
+    const clean = JSON.stringify(readForm()) === d._snap;
+    paintTvLog();
+    paintSeasons();
+    if (clean) d._snap = JSON.stringify(readForm());
+  }, () => askedFor.delete(id)).catch(() => {});
 }
 
 function wireTvLog() {
   const d = editor.draft, req = d._episode;
   $("#tv-log-now").onchange = e => { d._logEpisode = e.target.checked; paintTvLog(); };
-  for (const [id, key] of [["tv-season", "season"], ["tv-episode", "episode"], ["tv-episode-date", "date"], ["tv-episode-rating", "rating"], ["tv-episode-review", "review"]]) {
+  for (const [id, key] of [["tv-episode-date", "date"], ["tv-episode-review", "review"]]) {
     const input = $("#" + id);
     input.value = req[key] ?? "";
-    input.oninput = () => { req[key] = input.value; paintTvLog(); };
+    input.oninput = () => { req[key] = input.value; };
   }
-  $("#tv-load-episodes").onclick = async () => {
-    const button = $("#tv-load-episodes"), id = d.tmdb, imdb = d.imdb;
-    button.disabled = true;
-    try {
-      await loadEpisodes(d, false, msg => { if (editor.draft === d && d.tmdb === id && d.imdb === imdb) $("#tv-episode-name").textContent = msg; });
-      if (editor.draft !== d || d.tmdb !== id || d.imdb !== imdb) return;
-      const next = nextLogEpisode(d, episodesOf(d));
-      if (next && !req.review && Number(req.season) === 1 && Number(req.episode) === 1 && !req.rating) {
-        req.season = next.season; req.episode = next.episode;
-        $("#tv-season").value = req.season; $("#tv-episode").value = req.episode;
-      }
-      paintTvLog();
-      paintSeasons();
-    } catch (error) {
-      if (editor.draft === d) $("#tv-episode-name").textContent = error.message + " You can still enter the episode manually.";
-    } finally { button.disabled = false; }
-  };
+  wireStars($("#tv-episode-rating"), req.rating, v => { req.rating = v; });
 }
 
 function paintFlags() {

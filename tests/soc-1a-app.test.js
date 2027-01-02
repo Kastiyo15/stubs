@@ -70,7 +70,7 @@ test("Text in a profile can't become code", () => {
 });
 
 test("The privacy page describes profiles", async () => {
-  const text = await readFile(new URL("../js/features/privacy.js", import.meta.url), "utf8");
+  const text = await readFile(new URL("../js/components/privacy-text.js", import.meta.url), "utf8");
   assert.match(text, /unless you create a profile/);
   assert.match(text, /never shared/);
 });

@@ -1,7 +1,6 @@
 // Your profile and who can see each part of it. "View as" asks the
 // database for the same answer another person would get.
 import { badgeChoices, badgePart, badgesPage, shareOffer } from "../components/badges.js";
-import { statsPage } from "../components/friend-stats.js";
 import { firstName } from "../components/profile-page.js";
 import { popup, tool } from "../components/dialog.js";
 import { backLink, hero, moreMenu, section, showHero, showTab } from "../components/page-hero.js";
@@ -27,6 +26,7 @@ import { canShareBadges, canShareLevel, deleteProfile, previewProfile, readProfi
 import { personInsights, personStats, readPeople } from "../services/friends.js";
 import { syncNow } from "../services/sync.js";
 import { statNote } from "../stats/charts.js";
+import { picturesPart } from "../core/parts.js";
 import { levelPages, libraryBadges, libraryXp } from "../features/badges.js";
 import { levelHead } from "../components/level-ring.js";
 import { theirLevel } from "../components/their-level.js";
@@ -69,7 +69,9 @@ function ownStatsTab() {
   const x = told.get(year);
   if (!x || x.waiting) return '<p class="hint" role="status">Loading stats…</p>';
   if (x.error) return statNote(esc(x.error)) + button("stats-again", "Try again", " sm");
-  return '<p class="hint ps-own">' + (levelOf(profile.sharing, "stats") === "everyone" ? "This is what everyone on Stubs sees." : "This is what your friends see.") + " Private viewings aren’t counted, so <a class=\"part-link\" href=\"#/stats\">your full Stats</a> can show more.</p>" + statsPage(x, { name: firstName({ name: profile.display_name, username: profile.username }), year });
+  const draw = levelPages(paint);
+  if (!draw) return '<p class="hint" role="status">Loading stats…</p>';
+  return '<p class="hint ps-own">' + (levelOf(profile.sharing, "stats") === "everyone" ? "This is what everyone on Stubs sees." : "This is what your friends see.") + " Private viewings aren’t counted, so <a class=\"part-link\" href=\"#/stats\">your full Stats</a> can show more.</p>" + draw.statsPage(x, { name: firstName({ name: profile.display_name, username: profile.username }), year });
 }
 async function readStats(byHand) {
   const which = year, into = told;
@@ -394,7 +396,9 @@ async function look(as) {
     // Without the PRO-1 SQL the charts are missing and the rest still shows.
     const [v, s, x] = await Promise.all([previewProfile(as === "friend"), personStats(profile.public_id, as !== "friend").catch(() => null), personInsights(profile.public_id, null, as !== "friend").catch(() => null)]);
     if (v?.badges) v.badges = plainBadges(v.badges);
-    next = v ? '<div class="pro-preview">' + personHead({ name: v.name, ...theirLevel(v, avatar(v, "huge")), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + profileOverview(v, s, { fixed: true }) + (x ? '<h2 class="ps-title">Your stats</h2>' + statsPage(x, { name: firstName(v), fixed: true }) : "") : statNote("You don’t have a profile.");
+    const draw = x && (await picturesPart().catch(() => null));
+    if (preview !== as) return;
+    next = v ? '<div class="pro-preview">' + personHead({ name: v.name, ...theirLevel(v, avatar(v, "huge")), sub: "@" + esc(v.username), bio: esc(v.bio || ""), stats: statStrip(v, s) }).replaceAll("header", "div").replace("<h1", "<h2").replace("</h1>", "</h2>") + "</div>" + profileOverview(v, s, { fixed: true }) + (draw ? '<h2 class="ps-title">Your stats</h2>' + draw.statsPage(x, { name: firstName(v), fixed: true }) : "") : statNote("You don’t have a profile.");
   }
   catch (e) { next = statNote(esc(e.message)); }
   if (preview !== as) return;

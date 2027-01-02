@@ -1,59 +1,22 @@
 // The page for one year or month, opened from Stats at #/stats/2026 or #/stats/2026-10.
-import { num, plural } from "../core/format.js";
-import { stars } from "../components/ratings.js";
-import { block, hero, showHero, tiles } from "../components/page-hero.js";
-import { IMG } from "../core/constants.js";
+import { plural } from "../core/format.js";
+import { block, hero, showHero } from "../components/page-hero.js";
 import { esc } from "../core/dom.js";
-import { avgOf, raw } from "../core/library.js";
+import { raw } from "../core/library.js";
 import { summaryHash } from "../core/routes.js";
 import { isYear, periods, summarise, summaryName, viewingLog } from "../core/summary.js";
 import { viewState } from "../core/state.js";
+import { levelPages } from "../features/badges.js";
 import { openShareImage } from "../features/share-image.js";
 import { episodesOf } from "../services/episodes.js";
 import { readGoals } from "../services/goals.js";
-import { tl } from "./charts.js";
 
-const day = (d, weekday = false) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(weekday ? { weekday: "long" } : {}) });
-const length = (m) => (m >= 60 ? Math.floor(m / 60) + "h " : "") + (m % 60 ? (m % 60) + "m" : "");
-const person = (x, field) => '<button type="button" class="plink" data-fx="p:' + field + '" data-fv="' + esc(x.name) + '">' + esc(x.name) + "</button> · " + plural(x.n, "title");
 const link = (of, text, label, on) => '<a class="btn" href="' + summaryHash(of) + '"' + (label ? ' aria-label="' + label + '"' : "") + (on ? ' aria-current="page"' : "") + ">" + text + "</a>";
 
-function change(now, was, before) {
-  const d = now - was;
-  return d ? (d > 0 ? "+" : "−") + num(Math.abs(d)) + " on " + before : "Same as " + before;
-}
-function numbers(s) {
-  const w = s.was, vs = (key, value) => (w ? "<small" + (value < w[key] ? ' class="less"' : "") + ">" + change(value, w[key], w.of) + "</small>" : "");
-  return tiles([[num(s.films), (s.films === 1 ? "Film" : "Films") + vs("films", s.films)], [num(s.shows), (s.shows === 1 ? "Show" : "Shows") + vs("shows", s.shows)],
-    [num(s.episodes.length), (s.episodes.length === 1 ? "Episode" : "Episodes") + vs("episodes", s.episodes.length)], [num(s.hours), (s.hours === 1 ? "Hour" : "Hours") + vs("hours", s.hours)],
-    [s.average ? s.average.toFixed(1) + ' <span class="star">★</span>' : "–", "Average rating"], [num(s.days), s.days === 1 ? "Day watching something" : "Days watching something"]]);
-}
-const poster = (e) => '<li><button type="button" class="sum-poster" data-detail="' + esc(e.id) + '">' + (e.po ? '<img alt="" loading="lazy" src="' + IMG + "w342" + e.po + '">' : '<span class="noposter"></span>') + "<b>" + esc(e.title) + '</b><small class="stars">' + stars(e.rating) + "</small></button></li>";
-function chart(s) {
-  const top = Math.max(1, ...s.bars.map((b) => b.n));
-  return '<ol class="sum-bars">' + s.bars.map((b) => {
-    const inner = "<em>" + (b.n || "") + '</em><i style="height:' + (b.n ? Math.max(4, Math.round((b.n / top) * 120)) : 2) + 'px"></i><span>' + b.label + "</span>";
-    return '<li class="' + (b.n === top ? "hi" : b.n ? "" : "none") + '">' + (b.of && b.n ? '<a href="' + summaryHash(b.of) + '" aria-label="' + b.name + ": " + plural(b.n, "title") + '">' + inner + "</a>" : "<div>" + inner + "</div>") + "</li>";
-  }).join("") + "</ol>";
-}
-function highlights(s) {
-  const facts = [
-    s.year ? s.busiest && ["Busiest month", '<a class="plink" href="' + summaryHash(s.busiest.of) + '">' + s.busiest.name + "</a> · " + plural(s.busiest.n, "title")] : s.busiest?.n > 1 && ["Busiest day", esc(day(s.busiest.date, true)) + " · " + s.busiest.n + " watched"],
-    s.streak > 1 && ["Longest streak", s.streak + " days in a row"],
-    s.genre && ["Favourite genre", esc(s.genre.name) + " · " + plural(s.genre.n, "title")],
-    s.loved && ["Best-rated genre", esc(s.loved.name) + " · " + avgOf(s.loved) + " ★"],
-    s.actor && ["Most watched actor", person(s.actor, "cast")],
-    s.director && ["Most watched director", person(s.director, "directors")],
-    s.again && ["Most rewatched", tl(s.again.e) + " · " + s.again.n + " times"],
-    s.longest && ["Longest film", tl(s.longest) + " · " + length(s.longest.runtime)],
-    s.rewatches && ["Rewatches", plural(s.rewatches, "viewing")],
-    s.places.length && ["Where you watched", s.places.map(([name, n]) => name + " " + num(n)).join(" · ")],
-    s.reached.length && [s.reached.length === 1 ? "Goal reached" : "Goals reached", s.reached.map(esc).join("<br>")],
-  ].filter(Boolean);
-  return facts.length ? block("Highlights", '<ul class="sum-facts">' + facts.map(([label, value]) => "<li><small>" + label + "</small><div>" + value + "</div></li>").join("") + "</ul>") : "";
-}
-
 export function renderSummary(el) {
+  const draw = levelPages(() => { if (viewState.summary) renderSummary(el); });
+  if (!draw) { el.innerHTML = '<p class="hint" role="status">Loading…</p>'; return; }
+  const { day, numbers, poster, chart, highlights } = draw.yearParts;
   const of = viewState.summary, log = viewingLog(raw(), episodesOf), year = isYear(of), all = periods(log, !year), s = summarise(log, of, { goals: readGoals() });
   const earlier = all.filter((x) => x < of).at(-1), later = all.find((x) => x > of), months = periods(log, true).filter((x) => x.startsWith(of.slice(0, 4)));
   const month = year ? months.at(-1) : of, held = el.contains(document.activeElement) && document.activeElement.getAttribute("href");

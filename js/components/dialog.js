@@ -1,5 +1,6 @@
 import { origin } from "../core/motion.js";
 import { lastTrigger } from "../events/motion.js";
+import { ask } from "./confirm-panel.js";
 import { stars } from "./ratings.js";
 import { XSVG } from "./sheets.js";
 import { IMG } from "../core/constants.js";
@@ -13,8 +14,36 @@ const tool = $("#tools"),
 // Goes before the main button of a window that saves something.
 const CANCEL = '<button type="button" class="btn" data-cancel>Cancel</button>';
 
+// Runs leave when someone presses the background, and not when a drag that began inside
+// the window, such as selecting text, ends out there.
+export function onBackground(box, leave) {
+  let outside = false;
+  const out = (ev) => {
+    const r = box.getBoundingClientRect();
+    return ev.target === box && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom);
+  };
+  box.addEventListener("pointerdown", (ev) => { outside = out(ev); });
+  box.addEventListener("click", (ev) => { if (outside && out(ev)) leave(); outside = false; });
+}
+
+// A window can have its own rule for closing: fn returns false to stay open. It covers
+// Close, the background, Escape and Back, and lasts until the window shows something else.
+let rule = null;
+const beforeLeaving = (fn) => { rule = fn; };
+const leave = () => { if (!rule || rule() !== false) tool.close(); };
+// Something typed into a form that has its own Save button.
+const typed = () => tool.querySelector(".act-row .btn.pri") && [...tool.querySelectorAll('textarea, input:not([type="search"], [type="checkbox"], [type="radio"], [type="file"])')].some((x) => x.value !== x.defaultValue);
+function background() {
+  const exit = tool.querySelector("[data-exit]");
+  if (!exit) return;
+  // A window with its own rule, or its own Close button, looks after what is in it.
+  if (rule || exit.onclick !== leave || !typed()) return exit.click();
+  void ask("Close without saving?", "What you typed will be lost.", "Close", { cancel: "Keep editing" }).then((yes) => { if (yes && exit.isConnected) tool.close(); });
+}
+
 // look "side" sits against the right edge, beside the page, where there is room.
 function popup(title, body, look = "") {
+  rule = null;
   tool.dataset.look = look;
   tool.innerHTML =
     '<header><h2 id="tools-title">' +
@@ -29,7 +58,7 @@ function popup(title, body, look = "") {
     origin(tool, lastTrigger);
   }
   tool.scrollTop = 0;
-  tool.querySelector("[data-exit]").onclick = () => tool.close();
+  tool.querySelector("[data-exit]").onclick = leave;
 }
 
 function option(v, t) {
@@ -85,6 +114,12 @@ function browseRows(label, rows, extra = "") {
 
 function initDialog() {
   tool.addEventListener("click", (ev) => { if (ev.target.closest("[data-cancel]")) tool.close(); });
+  onBackground(tool, background);
+  tool.addEventListener("cancel", (ev) => {
+    if (ev.target !== tool || !rule) return;
+    ev.preventDefault();
+    leave();
+  });
   tool.addEventListener("close", () => {
     const clear = () => {
       if (!tool.open) tool.replaceChildren();
@@ -95,4 +130,4 @@ function initDialog() {
   });
 }
 
-export { CANCEL, browseRows, initDialog, option, opts, popup, thumb, titleRows, tool, trail };
+export { CANCEL, beforeLeaving, browseRows, initDialog, option, opts, popup, thumb, titleRows, tool, trail };

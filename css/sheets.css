@@ -173,14 +173,9 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
 }
-.tv-log-choice {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.tv-log-choice input[type="checkbox"] { width: auto; margin: 0; flex: none; accent-color: var(--accent); }
+#sheet #tv-episode-log > .switch { display: flex; align-items: center; justify-content: space-between; margin: 0; font-weight: 600; }
 #tv-episode-fields { margin-top: 12px; }
 #tv-episode-fields .f:last-child { margin-bottom: 0; }
-#tv-load-episodes { margin: 2px 0 12px; }
+#tv-episode-fields .note:empty { display: none; }
+#tv-episode-fields .star-input { max-width: 230px; }
+#sheet .two:has(> #f-date-wrap:only-child) { grid-template-columns: 1fr; }
