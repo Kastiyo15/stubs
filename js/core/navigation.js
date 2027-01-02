@@ -1,6 +1,7 @@
 import { plural } from "./format.js";
 import { friendHash, parseRoute, profileHash, routeHash, summaryHash } from "./routes.js";
-import { closeMore, updateMore } from "../components/mobile-navigation.js";
+import { pageTitle, updateSections } from "../components/mobile-navigation.js";
+import { pressSection, reopen, sectionOf } from "./sections.js";
 import { toast } from "../components/toast.js";
 import { pageScrollY, scrollPage } from "./page-scroll.js";
 import { reflow } from "./reflow.js";
@@ -75,7 +76,6 @@ function paint() {
   if (ui.view !== "stats") viewState.summary = null;
   if (ui.view !== "friends" && ui.view !== "profile" && !viewState.summary) showHero(false);
   const switching = previous !== ui.view;
-  if (switching) closeMore();
   if (switching && previous === "discover") closeDiscoverAutocomplete();
   if (switching && previous === "home") rememberHomeRows($("#home"));
   if (switching) document.documentElement.classList.remove("tb-sheet");
@@ -88,20 +88,7 @@ function paint() {
   const wn = savedRows().length,
     ln = appState.store.lists.length,
     v = ui.view;
-  $("#ptitle").textContent = {
-    home: "Home",
-    diary: "Your diary",
-    watch: "Watchlist",
-    watched: "Watched",
-    discover: "Discover",
-    calendar: "Calendar",
-    lists: "Lists",
-    stats: "Stats",
-    friends: "Friends",
-    profile: "Profile",
-    tags: "Tags",
-    settings: "Settings",
-  }[v];
+  $("#ptitle").textContent = pageTitle(v);
   $("#count").textContent =
     v === "settings"
       ? "Preferences, connections and your data"
@@ -126,19 +113,19 @@ function paint() {
   for (const k of ["home", "diary", "watched", "watch", "discover", "calendar", "lists", "stats", "friends", "profile", "tags", "settings"])
     $("#" + k).hidden = v !== k;
   $("#menu").setAttribute("aria-pressed", String(v === "settings"));
-  for (const b of document.querySelectorAll(".nav button:not(#mobile-more), #nav-overflow button")) {
+  for (const b of document.querySelectorAll(".nav [aria-pressed]")) {
     if (b.getAttribute("aria-pressed") === "true") b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
   }
-  updateMore(v);
+  updateSections(v);
   // Where the library is saved says nothing about these pages.
   $("#foot").hidden = v === "friends" || v === "profile";
   $("#menu2").setAttribute("aria-pressed", String(v === "settings"));
   $("#fab").hidden = v === "settings" || v === "friends" || v === "profile" || v === "calendar" || v === "tags";
   $("#fab").textContent =
     v === "watched" ? "+ Add watched title" : v === "watch" ? "+ Add a title" : v === "lists" ? "+ New list" : "+ Log a title";
-  // Add actions become a floating button on phones; edit actions stay in the header.
-  $("#fab").toggleAttribute("data-add", true);
+  // On phones the + at the bottom does this, except for making a list.
+  $("#fab").toggleAttribute("data-add", v !== "lists");
   document.documentElement.dataset.view = v;
 
   if (v === "settings") {
@@ -168,7 +155,7 @@ function paint() {
   refreshCollectionPanel();
   refreshTitleCollection();
   refreshTitleFranchises();
-  if (originCollection && !editor.lastFocus?.isConnected) editor.lastFocus = $("#" + v + ' [data-open-collection="' + originCollection + '"]') || $("#v-" + v) || $("#menu");
+  if (originCollection && !editor.lastFocus?.isConnected) editor.lastFocus = $("#" + v + ' [data-open-collection="' + originCollection + '"]') || [$("#v-" + v), $("#p-" + sectionOf(v).id)].find((b) => b?.getClientRects().length) || $("#menu");
   if (v !== lastView) {
     lastView = v;
     enterView(v, previous);
@@ -296,8 +283,31 @@ function enterView(id, previous) {
   }
 }
 
+// Opens a page from the menu, the phone's buttons or its tabs. Pressing the page you
+// are on leaves whatever is open inside it.
+function goView(view) {
+  if (ui.view === "settings" && viewState.settingsDirty) return leaveSettings(() => goView(view));
+  if (view === ui.view) {
+    if (view === "lists" && viewState.smartDetail) return closeSmartDetail();
+    if (view === "friends" && viewState.friendPage) return goFriends();
+    if (view === "profile" && viewState.profilePage) return goProfile();
+    if (view === "stats" && viewState.summary) location.hash = summaryHash(null);
+    return;
+  }
+  rememberScroll();
+  ui.view = view;
+  render();
+  restoreScroll();
+}
 function handleNavigation(t, a) {
-  if (t.id === "mobile-more") return;
+  const { phoneSection, phonePage } = t.dataset;
+  if (phoneSection) {
+    const inside = !!(viewState.smartDetail || viewState.friendPage || viewState.profilePage || viewState.summary);
+    const to = pressSection(phoneSection, ui.view, { inside, scrolled: pageScrollY() > 40 });
+    return to === "top" ? scrollPage(0, !RM.matches) : goView(to);
+  }
+  if (phonePage) return goView(phonePage);
+  if (t.id === "settings-back") return goView(reopen("profile"));
   if (t.id === "menu" || t.id === "menu2") return openSettings();
   {
     const NAV = {
@@ -312,21 +322,7 @@ function handleNavigation(t, a) {
       "v-friends": "friends",
       "v-profile": "profile",
     };
-    if (NAV[t.id]) {
-      if (ui.view==="settings" && viewState.settingsDirty) return leaveSettings(() => handleNavigation(t, a));
-      if (NAV[t.id] === ui.view) {
-        if (ui.view === "lists" && viewState.smartDetail) return closeSmartDetail();
-        if (ui.view === "friends" && viewState.friendPage) return goFriends();
-        if (ui.view === "profile" && viewState.profilePage) return goProfile();
-        if (ui.view === "stats" && viewState.summary) location.hash = summaryHash(null);
-        return;
-      }
-      rememberScroll();
-      ui.view = NAV[t.id];
-      render();
-      restoreScroll();
-      return;
-    }
+    if (NAV[t.id]) return goView(NAV[t.id]);
   }
   return false;
 }

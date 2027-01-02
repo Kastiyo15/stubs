@@ -11,7 +11,7 @@ export function pageScrollY() {
   return pageScroller()?.scrollTop || 0;
 }
 
-export function scrollPage(top = 0) {
+export function scrollPage(top = 0, smooth = false) {
   const scroller = pageScroller();
-  if (scroller) scroller.scrollTo(0, top);
+  if (scroller) scroller.scrollTo({ top, left: 0, behavior: smooth ? "smooth" : "auto" });
 }

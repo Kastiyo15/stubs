@@ -1,3 +1,4 @@
+import { pageTitle } from "../components/mobile-navigation.js";
 import { showTab } from "../components/page-hero.js";
 import { franchiseShelf, newFranchise } from "./franchises.js";
 import { filterFranchises } from "../core/franchise-model.js";
@@ -91,7 +92,7 @@ function renderLists(switching = false) {
   }
   $("#lists-overview").hidden = false;
   $("#smart-detail").hidden = true;
-  $("#ptitle").textContent = "Lists";
+  $("#ptitle").textContent = pageTitle("lists");
   $("#ptitle").removeAttribute("title");
   $("#ptitle").removeAttribute("tabindex");
   $("#ptitle").closest(".pagehead").classList.remove("smart-pagehead", "smart-pagehead-long");

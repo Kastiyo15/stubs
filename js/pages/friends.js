@@ -301,7 +301,7 @@ function setWaiting(n) {
     node.title = label;
   }
   if (ui.view === "friends") $("#count").textContent = friendsSummary();
-  $("#v-friends")?.setAttribute("aria-label", "Friends" + (waiting ? ", " + label : ""));
+  for (const id of ["#v-friends", "#p-friends"]) $(id)?.setAttribute("aria-label", "Friends" + (waiting ? ", " + label : ""));
 }
 async function load() {
   if (reading) return;

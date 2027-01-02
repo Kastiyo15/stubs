@@ -145,9 +145,6 @@
   .iconbtn {
     display: grid;
   }
-  .nav #menu {
-    display: none;
-  }
 }
 .hscroll {
   display: flex;

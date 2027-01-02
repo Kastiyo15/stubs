@@ -217,7 +217,7 @@ function globalFind() {
 }
 
 function initSearch() {
-  $("#find-any").onclick = globalFind;
+  $("#find-any").onclick = $("#find-wide").onclick = globalFind;
 }
 
 export { globalFind, initSearch, makeSearch };

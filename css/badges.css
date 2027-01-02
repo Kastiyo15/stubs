@@ -71,5 +71,4 @@ body:has(.sheet.on, dialog:modal) .bdg-won { visibility: hidden; }
   /* Above the bar along the bottom, and above Undo or an ordinary message. */
   body:has(.toast.on, #undo-box:not([hidden]), #change-undo:not([hidden])) .bdg-won { --above: 88px; }
   body:has(.toast.on):has(#change-undo:not([hidden])) .bdg-won { --above: 164px; }
-  body:has(.nav-overflow.is-open) .bdg-won { visibility: hidden; }
 }

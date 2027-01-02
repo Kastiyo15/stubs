@@ -22,7 +22,7 @@ test("Every tab and page of your profile has its own address", () => {
 
 test("Badges is a tab on your own page even before the first one", () => {
   const tabs = (v) => personTabs({ name: "Ann", ...v }, null, false);
-  assert.deepEqual(tabs({ own: true, badges: 0, stats: true }), [["profile", "Profile"], ["stats", "Shared stats"], ["badges", "Badges", 0]]);
+  assert.deepEqual(tabs({ own: true, badges: 0, stats: true }), [["profile", "Overview"], ["stats", "Shared stats"], ["badges", "Badges", 0]]);
   assert.deepEqual(tabs({ badges: [], stats: true }), [["profile", "Profile"], ["stats", "Stats"]]);
 });
 

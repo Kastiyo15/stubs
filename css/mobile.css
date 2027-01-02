@@ -1,4 +1,4 @@
-/* Phone layout: one compact header row, a floating add button, a two-control
+/* Phone layout: one compact header row, a two-control
    toolbar and quieter Home sections. Linked last so it wins over page styles. */
 
 /* ---------- Home: Watch Tonight card and options menu (all sizes) ---------- */
@@ -165,33 +165,8 @@
     height: 40px;
     border-radius: var(--r-sm);
   }
-  /* Keep global TMDB search available even beside a page-specific filter. */
-
-  .logbtn[data-add] {
-    position: fixed;
-    right: max(16px, var(--stubs-safe-right));
-    bottom: calc(var(--mobile-viewport-bottom) + var(--mobile-nav-height) + 14px);
-    z-index: 34;
-    width: 56px;
-    height: 56px;
-    min-height: 0;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 0;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
-  }
-  .logbtn[data-add]::before {
-    content: "+";
-    margin-top: -3px;
-    font: 400 34px/1 var(--body);
-  }
-  html.tb-sheet .logbtn[data-add],
-  html.mobile-keyboard-open .logbtn[data-add],
-  html:is([data-view="discover"], [data-view="stats"]) #fab[data-add] {
-    display: none;
-  }
   .main {
-    padding-bottom: calc(var(--mobile-nav-height) + var(--mobile-fab-clearance) + 24px);
+    padding-bottom: calc(var(--mobile-nav-height) + 24px);
   }
 }
 
@@ -439,12 +414,8 @@
     --mobile-viewport-height: 100dvh;
     --mobile-nav-height: calc(68px + var(--stubs-safe-bottom));
     --mobile-nav-clearance: var(--mobile-nav-height);
-    --mobile-fab-clearance: 72px;
     --mobile-safe-bottom: var(--stubs-safe-bottom);
     scrollbar-gutter: auto;
-  }
-  html:is([data-view="discover"], [data-view="stats"], [data-view="calendar"], [data-view="friends"], [data-view="profile"], [data-view="tags"], [data-view="settings"]) {
-    --mobile-fab-clearance: 0px;
   }
   .mobile-viewport-probe {
     display: block;
@@ -694,7 +665,7 @@
     overflow-x: hidden;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: calc(var(--mobile-fab-clearance) + 24px);
+    padding-bottom: 24px;
     scroll-padding-block: 12px;
   }
   html.mobile-app-shell #app > .side {
@@ -707,10 +678,6 @@
     height: auto;
     translate: none;
     transform: none;
-  }
-  html.mobile-app-shell #app > #fab[data-add] {
-    position: absolute;
-    bottom: calc(var(--mobile-nav-height) + 14px);
   }
   html.mobile-app-shell.sheet-open #app > .main {
     overflow-y: hidden;
@@ -899,38 +866,3 @@
   #seen-grid.grid.poster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
 
-/* Four primary destinations plus one anchored overflow, rather than seven
-   compressed targets. Keep the original desktop sidebar order. */
-.nav #mobile-more { display: none; }
-.nav-overflow { display: contents; }
-@media (max-width:899px) {
-  .nav #mobile-more {display:flex}
-  .nav > button {font-size:clamp(10px,3vw,12px);min-height:50px;min-width:0;white-space:nowrap}
-  .nav #mobile-more[data-current="true"] {background:var(--accent);color:var(--accent-ink)}
-  /* The overflow is portaled to body on phones. Keep it above the chrome,
-     outside iOS's fixed/animated footer and below modal sheets. */
-  .nav #mobile-more, .nav-overflow button {touch-action:manipulation}
-  .nav #mobile-more > *, .nav-overflow button > * {pointer-events:none}
-  .nav-overflow {
-    display:none; position:fixed; z-index:38;
-    width:min(260px,calc(100vw - 24px)); overflow-y:auto;
-    padding:6px; border:1px solid var(--line-hi); border-radius:var(--r-lg);
-    background:var(--surf); box-shadow:0 12px 32px #0008;
-    transform-origin:bottom right; color:var(--ink);
-    overscroll-behavior:contain;
-  }
-  .nav-overflow.is-open {display:grid;gap:3px}
-  .nav-overflow button {
-    display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px;
-    width:100%; min-height:44px; padding:10px 12px; border:0; border-radius:var(--r-md);
-    background:transparent; color:var(--ink); font:600 14px/1 var(--body); text-align:left;
-  }
-  .nav-overflow button[aria-pressed="true"] {background:var(--accent);color:var(--accent-ink)}
-  .nav-overflow button:active {background:var(--surf-2)}
-  .nav-overflow button[aria-pressed="true"]:active {background:var(--accent)}
-  .headact #menu2 {display:none}
-  /* Messages step aside for the open More menu, then come back if there is time left. */
-  body:has(.nav-overflow.is-open) :is(.toast, #undo-box, #change-undo) {
-    visibility: hidden;
-  }
-}

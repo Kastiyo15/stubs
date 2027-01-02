@@ -1,0 +1,50 @@
+/* Phones: five buttons at the bottom, and tabs under the title for the pages each
+   one holds. Larger screens keep the menu down the side. Linked after mobile.css. */
+.phone-nav, .section-tabs, .find-wide, #settings-back { display: none; }
+#find-any > span, .headact #menu2 { display: none; }
+
+@media (max-width: 899px) {
+  .nav:not(.phone-nav) { display: none; }
+  .phone-nav { display: flex; }
+  .phone-nav button { min-width: 0; min-height: 52px; font-size: 12px; white-space: nowrap; touch-action: manipulation; }
+  .phone-nav button > * { pointer-events: none; }
+  .phone-nav [aria-current] { color: var(--accent); }
+  .phone-nav [aria-current] .i { stroke-width: 2.3; }
+  .phone-nav #p-log { padding: 0; }
+  .log-disc { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+  .log-disc .i { width: 26px; height: 26px; stroke-width: 2.5; }
+  .phone-nav .nav-count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; margin: 0; padding: 0 5px; font-size: 12px; }
+
+  /* The + is always within reach, so the one in the header goes. Lists keeps Create. */
+  #fab[data-add] { display: none; }
+
+  .pagehead:not(.smart-pagehead) { flex-wrap: wrap; row-gap: 12px; }
+  .pagehead:not(.smart-pagehead) > div:first-of-type { flex: 1 1 0; }
+  .section-tabs:not([hidden]) { display: flex; flex: 1 0 100%; gap: 2px; padding: 3px; border-radius: var(--r-md); background: #0c0616c0; }
+  .smart-pagehead .section-tabs { display: none; }
+  .section-tabs button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: calc(var(--r-md) - 2px); background: none; color: var(--soft); font: 600 14px/1 var(--body); touch-action: manipulation; }
+  .section-tabs [aria-current] { background: var(--accent); color: var(--accent-ink); }
+
+  /* Search says what it is, and Home has the whole box. */
+  #find-any { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: auto; padding: 0 14px 0 11px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--deep)); color: #fff; font: 600 14px/1 var(--body); }
+  #find-any > span { display: inline; }
+  html[data-view="home"] #find-any { display: none; }
+  html[data-view="home"] .find-wide { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin: 0 0 12px; padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--r-md); background: color-mix(in srgb, var(--accent) 14%, var(--deep)); color: var(--soft); font: 500 16px/1.2 var(--body); text-align: left; }
+  .find-wide .i { flex: none; color: var(--accent); }
+  .find-wide span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  html[data-section="profile"]:not([data-view="settings"], [data-view="tags"]) .headact #menu2 { display: grid; place-items: center; }
+  html[data-view="settings"] #settings-back { display: grid; place-items: center; flex: none; }
+  html:is([data-view="profile"], [data-view="settings"]) .pagehead .count { display: none; }
+  /* Your profile has its own heading. The title and tabs sit above it as one banner. */
+  html[data-hero][data-view="profile"]:has(#profile > .pro-top[data-tab]) .pagehead { display: flex; margin-bottom: 0; border-bottom: 0; }
+}
+@media (max-width: 359px) {
+  #find-any { width: 44px; padding: 0; }
+  #find-any > span { display: none; }
+}
+@media (max-width: 899px) {
+  /* Beside Create or Edit there is only room for the icon. */
+  .headact:has(#fab:not([data-add], [hidden])) #find-any { width: 44px; padding: 0; }
+  .headact:has(#fab:not([data-add], [hidden])) #find-any > span { display: none; }
+}

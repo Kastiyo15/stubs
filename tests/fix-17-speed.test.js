@@ -69,7 +69,3 @@ test("Counts are written in one place", async () => {
     assert.doesNotMatch(await read("js/" + file), /(?:const|,) plural = |([\w.]+) \+\s*\(\1 === 1 \? " /, file);
   }
 });
-
-test("The undo message steps aside while the More menu is open", async () => {
-  assert.match(await read("css/mobile.css"), /\.nav-overflow\.is-open\) :is\(\.toast, #undo-box, #change-undo\) \{\s*visibility: hidden;/);
-});

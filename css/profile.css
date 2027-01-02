@@ -66,8 +66,6 @@
 .person-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .person-acts:empty { display: none; }
 .nav-count { display: grid; place-items: center; min-width: 20px; height: 20px; margin-left: auto; padding: 0 6px; border-radius: 99px; background: var(--heart); color: var(--accent-ink); font: 700 12px/1 var(--body); }
-#mobile-more { position: relative; }
-#mobile-more .nav-count { position: absolute; top: 4px; right: 12px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 12px; }
 
 /* Friends' activity */
 .avatar.small { width: 26px; height: 26px; font-size: 13px; }

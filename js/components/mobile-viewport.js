@@ -58,20 +58,11 @@ export function standaloneKeyboardState(previous, sample, sinceBlur = Infinity) 
 
 export function initMobileViewport() {
   const root = document.documentElement;
-  const app = document.querySelector("#app"), nav = app?.querySelector(":scope > .side"), fab = document.querySelector("#fab");
-  if (!nav || !fab) return;
+  const app = document.querySelector("#app"), nav = app?.querySelector(":scope > .side");
+  if (!nav) return;
   const mobile = matchMedia("(max-width: 899px)");
   const standalone = matchMedia("(display-mode: standalone)");
   const vv = window.visualViewport;
-  const fabHome = document.createComment("fab-home");
-  fab.before(fabHome);
-
-  function syncFab() {
-    // The add button belongs to the frame; edit buttons belong in the header.
-    if (root.classList.contains("mobile-app-shell") && fab.hasAttribute("data-add")) {
-      if (fab.parentElement !== app) app.append(fab);
-    } else if (fab.previousSibling !== fabHome) fabHome.after(fab);
-  }
   function syncShell() {
     const useFrame = mobile.matches && (standalone.matches || navigator.standalone === true);
     if (useFrame !== root.classList.contains("mobile-app-shell")) {
@@ -80,10 +71,8 @@ export function initMobileViewport() {
       if (useFrame) window.scrollTo(0, 0);
       scrollPage(scroll);
     }
-    syncFab();
   }
   syncShell();
-  new MutationObserver(syncFab).observe(fab, { attributes: true, attributeFilter: ["data-add"] });
   const touch = matchMedia("(pointer: coarse)");
   // Measure the browser's actual fixed positioning origin. Some engines
   // already resize it with the visual viewport, so layoutHeight alone can

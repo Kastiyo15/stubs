@@ -157,8 +157,8 @@ function initClicks() {
       $("#lsq").focus();
       return renderLists();
     }
-    if (t.id === "fab") {
-      if (ui.view === "lists") return createList();
+    if (t.id === "fab" || t.id === "p-log") {
+      if (ui.view === "lists" && t.id === "fab") return createList();
       return ui.view === "watch" ? openSheet(null, { wl: true }) : ui.view === "watched" ? openSheet(null, { watchedOnly: true }) : openSheet();
     }
     if (t.dataset.page) return goDiaryPage(+t.dataset.page);
