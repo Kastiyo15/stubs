@@ -15,14 +15,15 @@ import { libraryDomains, savedRows, uniq, watchedRows } from "../core/library.js
 import { ui, viewState } from "../core/state.js";
 import { observeCatalogueArtwork } from "../services/franchise-artwork.js";
 import { readPref, writePref } from "../core/preferences.js";
-import { nextAction } from "../features/continue-watching.js";
+import { nextAction, refreshTrackedEpisodes, resumeRows } from "../features/continue-watching.js";
 import { FAVI } from "../features/favourites.js";
 import { epProgress } from "../features/progress.js";
 import { scopedKey } from "../core/library-scope.js";
 import { paintRecsCached } from "../features/recommendations.js";
 import { homeGoals } from "./goals.js";
 import { homeLevel } from "../features/badges.js";
-import { watchingNow } from "../core/watching.js";
+import { hasNewEpisodes } from "../core/watching.js";
+import { hideEpisodes } from "../core/spoilers.js";
 import { episodesOf } from "../services/episodes.js";
 import { observeScores, tileScore } from "../services/scores.js";
 
@@ -187,19 +188,19 @@ function renderHome(returning = false) {
   const latest = uniq(list, "latest");
   const latestById=new Map(latest.map(e=>[e.id,e]));
   const tracked = [...libraryDomains().tvProgress.values()].map(p=>latestById.get(p.recordId)||p.row).filter(e=>["watching","caught"].includes(e.status));
-  const cont = watchingNow(libraryDomains()).map(({ row }) => latestById.get(row.id) || row);
+  const cont = resumeRows().map(({ row }) => latestById.get(row.id) || row);
   const resume = cont.map((e) => {
     const d = episodesOf(e),
       pr = d ? epProgress(e, d) : null;
     const line =
       pr && pr.t
         ? pr.next
-          ? "Next · S" + pr.next.s + " E" + pr.next.e
-          : "Caught up"
-        : e.seasons || "Track episodes";
+          ? (e.status === "caught" ? "New · S" : "Next · S") + pr.next.s + " E" + pr.next.e
+          : "All aired watched"
+        : e.seasons ? e.seasons + " watched" : "Track episodes";
     const cover = e.po ? IMG + "w185" + e.po : imgOf(e);
     return (
-      '<div class="card"><button type="button" class="cmain" data-detail="' +
+      '<div class="card tv-resume-card"><button type="button" class="cmain" data-detail="' +
       esc(e.id) +
       '">' +
       (cover
@@ -215,13 +216,14 @@ function renderHome(returning = false) {
       esc(line) +
       (pr && pr.t ? "<b>" + pr.w + " / " + pr.t + "</b>" : "") +
       "</small>" +
+      (pr?.next?.t && !hideEpisodes() ? '<span class="tv-resume-episode" title="' + esc(pr.next.t) + '">' + esc(pr.next.t) + '</span>' : "") +
       (pr && pr.t
         ? '<span class="bar mini"><i style="width:' +
           Math.round((pr.w / pr.t) * 100) +
           '%"></i></span>'
         : "") +
       "</span></button>" +
-      nextAction(e, pr) + qaBtn(e, { scope: "summary" }) +
+      nextAction(e, pr, d) + qaBtn(e, { scope: "summary" }) +
       "</div>"
     );
   });
@@ -232,8 +234,8 @@ function renderHome(returning = false) {
       "</div>" +
       (cont.length ? "" : '<p class="hint">Nothing in progress right now.</p>') +
       '<div class="home-tools"><button class="chip" data-new="calendar">Release calendar</button><button class="chip" data-new="caught">Caught up · ' +
-      tracked.filter((e) => e.status === "caught").length +
-      "</button></div></div>";
+      tracked.filter((e) => e.status === "caught" && !hasNewEpisodes(e, episodesOf(e))).length +
+      '</button><button type="button" class="chip" data-new="tv-check">Check episodes</button></div></div>';
   const recent = latest.filter(e => e.last).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
   if (recent.length) h += homeShelf(
     "recent",
@@ -265,6 +267,7 @@ function finishHome(el) {
   restoreHomeRows(el);
   bindShelves(el);
   bindContinue(el);
+  if (el.querySelector("#home-watching")) void refreshTrackedEpisodes();
   observeScores();
   if (diaryArt) {
     diaryArt.disconnect();

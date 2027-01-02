@@ -29,13 +29,12 @@ import { $ } from "../core/dom.js";
 import { today } from "../core/format.js";
 import { handleSuggestions } from "../core/genres.js";
 import { all, diaryEntries, entryById, libraryDomains, raw, uniq } from "../core/library.js";
-import { watchingNow } from "../core/watching.js";
 import { handleNavigation, render } from "../core/navigation.js";
 import { remember } from "../core/preferences.js";
 import { editor, ui, viewState } from "../core/state.js";
 import { artwork } from "../features/artwork-editor.js";
 import { backupPanel } from "../features/backup-panel.js";
-import { caughtUpShows, nextEpisode } from "../features/continue-watching.js";
+import { caughtUpShows, nextEpisode, openEpisodeLog, openCompletionChoice, refreshTrackedEpisodes, resumeRows } from "../features/continue-watching.js";
 import { showConflicts } from "../features/sync-conflicts.js";
 import { draftPanel } from "../features/drafts.js";
 import { handleEpisodes } from "../features/episodes.js";
@@ -97,6 +96,12 @@ function newAction(b) {
       return loadScores();
     case "next":
       return nextEpisode(b);
+    case "log-episode":
+      return openEpisodeLog(b.dataset.entry);
+    case "tv-finish":
+      return openCompletionChoice(b.dataset.entry) || openEpisodeLog(b.dataset.entry);
+    case "tv-check":
+      return refreshTrackedEpisodes({ force: true, button: b });
     case "caught":
       return caughtUpShows();
     case "calendar":
@@ -323,7 +328,7 @@ function initClicks() {
       if (k === "recent") rows = rows.filter(e => e.last);
       if (k === "favourites") rows = rows.filter((x) => x.fav);
       // Dated by the last episode, so the dates shown match the order.
-      if (k === "resume") rows = watchingNow(libraryDomains()).map(({ row, last }) => ({ ...row, watched: last }));
+      if (k === "resume") rows = resumeRows().map(({ row, last }) => ({ ...row, watched: last }));
       if (k === "memories")
         rows = a.filter((e) => e.watched < today() && e.watched.slice(5) === today().slice(5));
       browseRows(k === "resume" ? "Continue watching" : homeNames[k] || "Viewing timeline", rows);

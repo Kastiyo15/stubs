@@ -1,3 +1,5 @@
+import { openEpisodeLog, openCompletionChoice } from "./episode-log.js";
+import { reconcileTvSeasons, tvCompletion } from "../core/tv-log.js";
 import { writePreferenceRaw } from "../core/preference-store.js";
 import { hideEpisodes } from "../core/spoilers.js";
 import { schedule } from "../services/sync.js";
@@ -103,9 +105,10 @@ function epsPanel(data, t) {
         [rated(data) && (x.r ? x.r.toFixed(1) + " on IMDb" : "Not rated on IMDb yet"),
           x.d && x.d !== "N/A" ? (airedEp(x) ? "Aired " : "Airs ") + esc(/^\d{4}-/.test(x.d) ? fmtDate(x.d) : x.d) : x.u ? "Not scheduled yet" : "",
           x.m ? x.m + " min" : ""].filter(Boolean).join(" · ")) +
+    (!editor.draft && airedEp(x) ? '<div class="eprow"><button type="button" class="btn sm" data-act="ep-quick-log" data-season="' + S.n + '" data-episode="' + x.e + '">' + (wd ? "Log again / rate" : "Log &amp; rate") + '</button></div>' : "") +
     '<div class="eprow"><button type="button" class="btn sm' +
     (wd ? "" : " pri") +
-    '" data-act="ep-toggle">' +
+    '" data-act="ep-toggle"' + (!wd && !airedEp(x) ? ' disabled' : '') + '>' +
     (wd ? "Mark unwatched" : "Mark watched") +
     '</button><label>My rating <select data-eprate="' +
     key +
@@ -158,9 +161,12 @@ function epsHtml(data, t, open) {
         pr.next.e +
         (spoil || !pr.next.t ? "" : " “" + esc(pr.next.t) + "”")
       : pr.t
-        ? " · Caught up"
+        ? " · All aired watched"
         : "") +
     "</p>";
+  if (!editor.draft && t.status === "watching" && tvCompletion({ ...t, seasons: fmtSeasons(t.sel) }, data)) 
+    h += '<button type="button" class="btn sm" data-act="ep-finish">Choose status</button>';
+  if (!editor.draft && pr.next) h += '<button type="button" class="btn sm" data-act="ep-quick-log">Log next episode</button>';
   if (pr.t)
     h +=
       '<div class="bar ep-progress" aria-hidden="true"><i style="width:' +
@@ -370,7 +376,8 @@ function markSeason(S, how) {
   const before = new Set(S.eps.filter((x) => epDone(epsT, epsT.sel, S.n, x.e)).map((x) => x.e)), done = seasonDone(epsT, S);
   seasonToggle(epsT, S);
   if (done) { resumeIncomplete(epsT); clearSeasonDates(epsT, S.n); }
-  else if (how === "today") for (const x of S.eps) if (!before.has(x.e) && epDone(epsT, epsT.sel, S.n, x.e)) setDates(epsT, S.n, x.e, [today()]);
+  else if (epsT.status === "caught") { epsT.status = "watching"; epsT.ongoing = true; }
+  if (!done && how === "today") for (const x of S.eps) if (!before.has(x.e) && epDone(epsT, epsT.sel, S.n, x.e)) setDates(epsT, S.n, x.e, [today()]);
   if (epsCommit()===false && !editor.epsOpen) return;
   paintEps('[data-act="ep-season"][data-sn="' + S.n + '"]');
 }
@@ -431,7 +438,11 @@ async function openEps(force) {
     {
       const viaDraft = editor.draft && epsT === editor.draft,
         clean = viaDraft && JSON.stringify(readForm()) === editor.draft._snap;
-      if (freezeSn(epsT, data)) {
+      const priorProgress = JSON.stringify([fmtSeasons(epsT.sel), epsT.sn, epsT.eps]);
+      if (!data.partial) freezeSn(epsT, data);
+      const normalized = reconcileTvSeasons({ ...epsT, seasons: fmtSeasons(epsT.sel) }, data);
+      Object.assign(epsT, { sel: parseSeasons(normalized.seasons), sn: normalized.sn, eps: normalized.eps });
+      if (priorProgress !== JSON.stringify([fmtSeasons(epsT.sel), epsT.sn, epsT.eps])) {
         if (viaDraft) {
           if (clean) editor.draft._snap = JSON.stringify(readForm());
         } else epsCommit();
@@ -468,6 +479,16 @@ function closeEps() {
 }
 
 function handleEpisodes(t, a) {
+  if (a === "ep-quick-log" || a === "ep-finish") {
+    if (!epsT || editor.draft) return;
+    const id = epsT.id;
+    const onSaved = fresh => {
+      if (!fresh || !editor.epsOpen || epsT?.id !== id) return;
+      Object.assign(epsT, fresh, { sel: parseSeasons(fresh.seasons) });
+      editor.detail = fresh; paintEps();
+    };
+    return a === "ep-finish" ? openCompletionChoice(id, { onSaved }) : openEpisodeLog(id, { onSaved, season: Number(t.dataset.season), episode: Number(t.dataset.episode) });
+  }
   if (a === "eps-close") return closeEps();
   if (a === "eps-refresh") return openEps(true);
   if (a === "ep") return showEp(+t.dataset.sn, +t.dataset.en);
@@ -485,8 +506,11 @@ function handleEpisodes(t, a) {
     const S = editor.epsData.seasons.find((x) => x.n === epsSel.s);
     if (S) {
       const wasDone = epDone(epsT, epsT.sel, S.n, epsSel.e);
+      const selected = S.eps.find(x => x.e === epsSel.e);
+      if (!wasDone && (!selected || !airedEp(selected))) return;
       epToggle(epsT, S, epsSel.e);
       if (wasDone) resumeIncomplete(epsT);
+      else if (epsT.status === "caught") { epsT.status = "watching"; epsT.ongoing = true; }
       setDates(epsT, S.n, epsSel.e, epDone(epsT, epsT.sel, S.n, epsSel.e) ? [today()] : []);
       if (epsCommit()===false && !editor.epsOpen) return;
       paintEps('[data-act="ep"][data-sn="' + S.n + '"][data-en="' + epsSel.e + '"]');

@@ -29,7 +29,7 @@ export function seasonTogglePatch(e, n, data) {
     delete patch.sn[n];
     delete patch.eps[n];
     clearSeasonDates(patch, n);
-    if (patch.status === "completed") { patch.status = "watching"; patch.ongoing = true; }
+    if (["completed", "caught"].includes(patch.status)) { patch.status = "watching"; patch.ongoing = true; }
   } else {
     if (futureSeason(data, n)) return null;
     set.add(n);

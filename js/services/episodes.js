@@ -11,13 +11,23 @@ const DAY = 864e5, AT_ONCE = 4;
 const cacheId = (e) => "tv" + e.tmdb;
 export const hasEpisodes = (e) => e.kind === "tv" && !!(e.tmdb || e.imdb);
 const viaOmdb = (e) => !!e.imdb && !!appState.config?.omdb?.trim();
+const tracked = e => ["watching", "caught"].includes(e.status);
+const plainLifetime = (e, cached) => (cached?.ended ? 30 : tracked(e) ? 1 : 3) * DAY;
+const ratedLifetime = e => (tracked(e) ? 3 : 14) * DAY;
+export function episodeCatalogDue(e, now = Date.now()) {
+  const cached = viaOmdb(e) ? epsCached(e.imdb) : e.tmdb ? epsCached(cacheId(e)) : episodesOf(e);
+  const age = now - (cached?.t || 0);
+  return !cached || age < 0 || age >= (viaOmdb(e) ? ratedLifetime(e) : plainLifetime(e, cached));
+}
 
 const joined = new WeakMap();
 function withLengths(list, extra) {
   const known = joined.get(list);
   if (known?.extra === extra) return known.value;
   const seasons = new Map(extra.seasons.map((s) => [s.n, new Map(s.eps.map((x) => [x.e, x]))]));
-  const value = { ...list, seasons: list.seasons.map((s) => ({ ...s, eps: s.eps.map((x) => {
+  const sameCoverage = !extra.partial && list.seasons.length === extra.seasons.length &&
+    list.seasons.every(s => s.eps.length === seasons.get(s.n)?.size && s.eps.every(x => seasons.get(s.n)?.has(x.e)));
+  const value = { ...list, ...(sameCoverage && extra.ended ? { ended: true } : {}), ...(!sameCoverage ? { partial: true } : {}), seasons: list.seasons.map((s) => ({ ...s, eps: s.eps.map((x) => {
     const m = seasons.get(s.n)?.get(x.e)?.m;
     return m ? { ...x, m } : x;
   }) })) };
@@ -50,7 +60,7 @@ const settled = (s, now) => s.eps.length > 0 && s.eps.every((x) => x.d && Date.p
 
 async function loadFromTmdb(e, force, progress = () => {}) {
   const kept = epsCached(cacheId(e)), now = Date.now();
-  if (kept && !force && now - kept.t < (kept.ended ? 30 : 3) * DAY) return kept;
+  if (kept && !force && now - kept.t < plainLifetime(e, kept)) return kept;
   const show = await tmdb("/tv/" + e.tmdb, {});
   const wanted = (show.seasons || []).filter((s) => s.season_number > 0 && s.season_number <= 60 && s.episode_count > 0);
   const last = Math.max(0, ...wanted.map((s) => s.season_number)), seasons = [], ask = [];
@@ -71,7 +81,8 @@ async function loadFromTmdb(e, force, progress = () => {}) {
       }
     }))).filter(Boolean));
   }
-  const out = { t: now, seasons: markUnaired(seasons, now), ...(/^(ended|cancell?ed)$/i.test(show.status || "") ? { ended: true } : {}) };
+  const partial = wanted.some(s => seasons.find(season => season.n === s.season_number)?.eps.length !== s.episode_count);
+  const out = { t: now, seasons: markUnaired(seasons, now), ...(partial ? { partial: true } : {}), ...(/^(ended|cancell?ed)$/i.test(show.status || "") ? { ended: true } : {}) };
   keepEps(cacheId(e), out);
   return out;
 }
@@ -95,7 +106,7 @@ export async function loadEpisodes(e, force = false, progress = () => {}) {
   }
   if (viaOmdb(e)) {
     try {
-      await loadEps(e.imdb, e.ns, force, progress);
+      await loadEps(e.imdb, e.ns, force, progress, ratedLifetime(e));
       // Lengths can arrive afterwards. Nothing on screen waits for them.
       if (plain) void loadFromTmdb(e, false).catch(() => {});
       return episodesOf(e);

@@ -22,9 +22,9 @@ function epsCache(id) {
   }
 }
 
-async function loadEps(imdb, ns, force, progress) {
+async function loadEps(imdb, ns, force, progress, lifetime = 14 * 864e5) {
   const c = epsCache(imdb);
-  if (c && !force && Date.now() - c.t < 14 * 864e5) return c;
+  if (c && !force && Date.now() - c.t < lifetime) return c;
   const seasons = [];
   let total = ns || 0;
   for (let s = 1; s <= (total || 1) && s <= 40; s++) {
@@ -36,7 +36,7 @@ async function loadEps(imdb, ns, force, progress) {
       if (s > 1 && /not found/i.test(e.message)) continue;
       throw e;
     }
-    if (!total) total = Math.min(40, parseInt(j.totalSeasons, 10) || 1);
+    total = Math.min(40, Math.max(total || 1, parseInt(j.totalSeasons, 10) || 1));
     seasons.push({
       n: s,
       eps: (j.Episodes || []).map((x) => ({
@@ -47,7 +47,7 @@ async function loadEps(imdb, ns, force, progress) {
       })),
     });
   }
-  const out = { t: Date.now(), seasons };
+  const out = { t: Date.now(), seasons, ...(seasons.length !== total ? { partial: true } : {}) };
   keepEps(imdb, out);
   return out;
 }

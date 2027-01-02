@@ -1,3 +1,5 @@
+import { openEpisodeLog, openCompletionChoice } from "./episode-log.js";
+import { hideEpisodes } from "../core/spoilers.js";
 import { freshTvProgress, logTvEpisode, nextLogEpisode } from "../core/tv-log.js";
 import { seasonTogglePatch } from "../components/season-controls.js";
 import { ask } from "../components/confirm-panel.js";
@@ -90,8 +92,8 @@ function openSheet(id, opts) {
   opts = opts || {};
   if (opts.fromWl?.kind === "tv" && !opts.fromWl.wl) {
     const existing = entryById(opts.fromWl.id, false);
-    if (existing) return existing.status === "watching" ?
-      openSheet(existing.id, { logEpisode: true }) : openSheet(null, { again: existing });
+    if (existing) return ["watching", "caught"].includes(existing.status) ?
+      openEpisodeLog(existing.id) : openSheet(null, { again: existing });
   }
   const found = id ? entryById(id) : null;
   const wl = opts.restore ? !!opts.restore.wl : !!opts.wl || !!(found && found.wl);
@@ -452,7 +454,7 @@ function paintTvLog() {
   if (watching) {
     const req = d._episode, data = episodesOf(d);
     const ep = data?.seasons?.find(s => s.n === Number(req.season))?.eps.find(e => e.e === Number(req.episode));
-    $("#tv-episode-name").textContent = ep ? (ep.t || "Episode " + ep.e) : data?.seasons?.length ? "Choose an episode from the loaded list." : episodeHelp(d) ? "Enter the season and episode you watched." : "Enter the episode number, or load its details.";
+    $("#tv-episode-name").textContent = ep ? (!hideEpisodes() && ep.t ? ep.t : "Episode " + ep.e) : data?.seasons?.length ? "Choose an episode from the loaded list." : episodeHelp(d) ? "Enter the season and episode you watched." : "Enter the episode number, or load its details.";
     $("#tv-load-episodes").hidden = !!episodeHelp(d);
   }
 }
@@ -670,7 +672,7 @@ async function doSave(asWl) {
   }
   if (!out.wl && out.kind === "tv" && out.status === "watching" && editor.draft._new && !editor.draft.rewatch) {
     const pool = all(), key = keyer([...pool, out]);
-    const active = pool.find(e => e.status === "watching" && e.id !== out.id && key(e) === key(out));
+    const active = pool.find(e => ["watching", "caught"].includes(e.status) && e.id !== out.id && key(e) === key(out));
     if (active) {
       showNotice('<p>You are already watching this show. Log your episode on the existing entry instead.</p><button class="btn pri" data-act="tv-existing" data-id="' + esc(active.id) + '">Continue watching</button>');
       return;
@@ -733,6 +735,7 @@ async function doSave(asWl) {
     render();
     markCard(out.id);
     toast(out.wl ? "Added to your watchlist." : starting ? (episodeLogged ? "Episode logged · added to Continue Watching." : "Added to Continue Watching.") : episodeLogged ? "Episode logged." : out.watched ? "Saved to Diary." : "Saved to Watched.");
+    if (episodeLogged) openCompletionChoice(out.id, { logged: true });
   } else {
     render();
     complete(false);
@@ -782,7 +785,7 @@ function handleEditor(t, a) {
     paintSeasons();
     return bump(t);
   }
-  if (a === "tv-existing") return openSheet(t.dataset.id, { logEpisode: true });
+  if (a === "tv-existing") { closeEntryOrReturn(); return openEpisodeLog(t.dataset.id); }
   if (a === "save-wl") return doSave(true);
   if (a === "save") return doSave();
   if (a === "delete") return askDelete();
@@ -802,7 +805,7 @@ function handleEditor(t, a) {
       return showNotice("<p>Save or discard your changes first, then choose Watched again.</p>");
     const src = entryById(editor.draft.id, false);
     if (!src) return;
-    return openEntryWithCollectionReturn(() => src.kind === "tv" && src.status === "watching" ? openSheet(src.id, { logEpisode: true }) : openSheet(null, { again: src }));
+    return openEntryWithCollectionReturn(() => src.kind === "tv" && ["watching", "caught"].includes(src.status) ? openEpisodeLog(src.id) : openSheet(null, { again: src }));
   }
   if (a === "login-sheet") {
     if (JSON.stringify(readForm()) !== editor.draft._snap)

@@ -1,3 +1,4 @@
+import { openEpisodeLog } from "./episode-log.js";
 import { catalogueParent } from "../core/franchise-catalogue.js";
 // Collection detail uses the same responsive sheet and trail navigation as
 // the rest of Stubs. Progress is always derived from current diary records.
@@ -263,7 +264,7 @@ function openRecord(part) {
 function logFilm(part, metadata = {}) {
   const record = exactRecord(part);
   openEntryWithCollectionReturn(() => {
-    if (record && !record.wl) return record.kind === "tv" && record.status === "watching" ? openSheet(record.id, { logEpisode: true }) : openSheet(null, { again: record });
+    if (record && !record.wl) return record.kind === "tv" && ["watching", "caught"].includes(record.status) ? openEpisodeLog(record.id) : openSheet(null, { again: record });
     const draft = record || collectionTitleRecord(part, { id: uid(), added: Date.now(), metadata });
     return openSheet(null, { fromWl: draft });
   });

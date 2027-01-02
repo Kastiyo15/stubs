@@ -866,3 +866,29 @@
   #seen-grid.grid.poster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
 
+
+/* Two explicit TV actions sit beneath the title rather than covering artwork. */
+#home .continue .resume .tv-resume-card { display: flex; flex-direction: column; }
+#home .continue .resume .tv-resume-card .cmain { width: 100%; padding: 8px 42px 8px 8px; flex: 1 1 auto; min-height: 84px; }
+#home .tv-resume-episode { display: block; color: var(--mute); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+#home .tv-resume-actions { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 8px 8px; }
+#home .tv-resume-actions .btn { flex: 1 1 auto; display: inline-flex; justify-content: center; align-items: center; gap: 5px; min-height: 36px; padding-inline: 6px; font-size: 12px; }
+#home .tv-resume-actions .i { width: 15px; height: 15px; flex: none; }
+#home .tv-resume-mark { color: var(--tv); }
+#home .tv-resume-log { border-color: var(--line-hi); color: var(--ink); }
+@media (pointer: coarse) { #home .tv-resume-actions .btn { min-height: 44px; } }
+.tv-log-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.tv-log-heading .tiny { width: 45px; height: 65px; object-fit: cover; flex: none; border-radius: var(--r-sm); }
+.tv-log-heading > div { min-width: 0; }
+.tv-log-heading b, .tv-log-heading small { display: block; overflow-wrap: anywhere; }
+.tv-log-heading small { color: var(--mute); margin-top: 4px; font-size: 13px; }
+.tv-quick-log .two > div { min-width: 0; }
+.tv-quick-log .tv-q-load { margin-bottom: 12px; }
+.tv-quick-log #tv-q-record-note { margin: 8px 0 12px; }
+.tv-q-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tv-q-rating .season-rate { flex: 1 1 180px; max-width: 250px; min-height: 44px; }
+.tv-q-rating .season-star { width: min(85%, 32px); }
+.tv-completion-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tv-completion-actions .btn { flex: 1 1 auto; }
+.tv-follow-row { display: flex; align-items: center; gap: 8px; }
+.tv-follow-row .tool-row { flex: 1; min-width: 0; }

@@ -1,3 +1,5 @@
+import { openEpisodeLog, openCompletionChoice } from "./episode-log.js";
+import { tvCompletion } from "../core/tv-log.js";
 import { ask } from "../components/confirm-panel.js";
 import { futureSeason, seasonNumbers, seasonRatingPatch, seasonRatingsHtml, seasonTogglePatch, tvStatusPatch, wireSeasonRatings } from "../components/season-controls.js";
 import { datedInSeason } from "../core/episode-dates.js";
@@ -99,11 +101,12 @@ function tvBlock(e, otherOpen = false) {
             " E" +
             pr.next.e +
             (pr.next.t && !hideEpisodes() ? " “" + esc(pr.next.t) + "”" : "")
-          : " · Caught up") +
+          : " · All aired watched") +
         "</p></div>";
   } else if (hasEpisodes(e))
     h += '<p class="dmeta">Open Episodes to load the episode list and track progress.</p>';
-  h += '<div class="season-ratings" id="detail-season-ratings">' + seasonRatingsHtml(e, ids, otherOpen, data) + '</div>';
+  if (e.status === "watching" && tvCompletion(e, data)) h += '<button type="button" class="btn sm" data-act="d-tv-finish" data-id="' + id2 + '">Choose status</button>';
+  h += '<div class="season-ratings" id="detail-season-ratings">'  + seasonRatingsHtml(e, ids, otherOpen, data) + '</div>';
   return h;
 }
 
@@ -260,7 +263,7 @@ function openDetail(id, opts) {
           : "") +
         '<button class="btn" data-act="d-again" data-id="' +
         id2 +
-        '" type="button">' + (e.kind === "tv" && e.status === "watching" ? "Log episode" : e.watched ? "Rewatch" : "Log") + '</button><button class="btn pri" data-act="d-edit" data-id="' +
+        '" type="button">' + (e.kind === "tv" && ["watching", "caught"].includes(e.status) ? "Log episode" : e.watched ? "Rewatch" : "Log") + '</button><button class="btn pri" data-act="d-edit" data-id="' +
         id2 +
         '" type="button">Edit</button>') +
     "</div></div>";
@@ -505,6 +508,7 @@ function handleDetails(t, a) {
     closeSheet();
     return newList(it,{franchise:a === "d-franchise-new"});
   }
+  if (a === "d-tv-finish") return openCompletionChoice(t.dataset.id);
   if (a === "d-status") return changeDetailStatus(t);
   if (a === "d-season") return changeDetailSeason(t);
   if (a === "d-hist") {
@@ -535,7 +539,8 @@ function handleDetails(t, a) {
   if (a === "d-again") {
     const src = entryById(t.dataset.id, false);
     if (!src) return;
-    return openEntryWithCollectionReturn(() => src.kind === "tv" && src.status === "watching" ? openSheet(src.id, { logEpisode: true }) : src.watched ? openSheet(null, { again: src }) : openSheet(src.id, { logHistory: true }));
+    if (src.kind === "tv" && ["watching", "caught"].includes(src.status)) return openEpisodeLog(src.id);
+    return openEntryWithCollectionReturn(() => src.watched ? openSheet(null, { again: src }) : openSheet(src.id, { logHistory: true }));
   }
   if (a === "d-log") {
     const src = entryById(t.dataset.id, true);

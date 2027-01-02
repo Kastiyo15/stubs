@@ -6,6 +6,13 @@ const airedEp = (x) => {
   return isNaN(d) || d <= Date.now();
 };
 
+// Regular seasons are numbered 1..N. A catalogue with a gap must never
+// cause a full-season mark to imply watching missing episodes.
+function contiguousEpisodes(episodes) {
+  const numbers = [...new Set(episodes.map(x => x.e))].sort((a,b) => a-b);
+  return numbers.length === episodes.length && numbers.every((n,i) => n === i + 1);
+}
+
 function epDone(t, set, s, n) {
   const lim = t.sn && t.sn[s];
   return (set.has(s) && (!lim || n <= lim)) || (t.eps[s] || []).includes(n);
@@ -49,10 +56,10 @@ function epToggle(t, S, n) {
     cur.delete(n);
   } else cur.add(n);
   const covered = (x) => cur.has(x.e) || (set.has(s) && (!lim || x.e <= lim));
-  if (S.eps.length && S.eps.every((x) => airedEp(x) && covered(x))) {
+  if (S.eps.length && contiguousEpisodes(S.eps) && S.eps.every((x) => airedEp(x) && covered(x))) {
     set.add(s);
     t.sn[key] = Math.max(...S.eps.map((x) => x.e));
-    cur.clear();
+    for (const n of cur) if (n <= t.sn[key]) cur.delete(n);
   }
   if (cur.size) t.eps[key] = [...cur].sort((a, b) => a - b);
   else delete t.eps[key];
@@ -152,7 +159,7 @@ function completedSeasonProgress(t, data = null) {
 }
 
 function resumeIncomplete(t) {
-  if (t.kind === "tv" && !t.wl && t.status === "completed") {
+  if (t.kind === "tv" && !t.wl && ["completed", "caught"].includes(t.status)) {
     t.status = "watching";
     t.ongoing = true;
     t._completeSeasons = false;
@@ -160,4 +167,4 @@ function resumeIncomplete(t) {
   }
 }
 
-export { completedSeasonProgress, resumeIncomplete, airedEp, epDone, epProgress, epToggle, fmtSeasons, freezeSn, parseSeasons, seasonToggle };
+export { contiguousEpisodes, completedSeasonProgress, resumeIncomplete, airedEp, epDone, epProgress, epToggle, fmtSeasons, freezeSn, parseSeasons, seasonToggle };
