@@ -1,3 +1,4 @@
+import { diaryRows, episodeLabel } from "../core/episode-diary.js";
 import { reflow } from "../core/reflow.js";
 import { libraryCard } from "../components/title-card.js";
 import {
@@ -40,7 +41,7 @@ function cardProg(e) {
 function diaryItems() {
   const lt = ui.watching ? latestTvIds() : null,
     fi = ui.fav ? favInfo() : null;
-  let items = diaryEntries().filter(
+  let items = diaryRows(ui.diaryLog).filter(
     (e) =>
       (ui.kind === "all" || e.kind === ui.kind) &&
       (!ui.liked || e.liked) &&
@@ -53,18 +54,18 @@ function diaryItems() {
   else if (ui.fr === "un") items = items.filter((e) => !e.rating);
   if (ui.fm !== "all") items = items.filter((e) => e.watched.slice(5, 7) === ui.fm);
   const q = ui.q.trim().toLowerCase();
-  if (q) items = items.filter(makeSearch(q));
+  if (q) { const match = makeSearch(q); items = items.filter(e => match(e) || (e.episode && (episodeLabel(e).toLowerCase().includes(q) || ("s"+e.episode.season+"e"+e.episode.number).includes(q)))); }
   if (Object.keys(ui.extra).length) items = items.filter(matchesExtra);
   if (ui.facet && ["month", "day"].includes(ui.facet.f))
     items = items.filter((e) => facetMatch(e, ui.facet));
   else if (ui.facet) {
     const kf = keyer(diaryEntries()),
       ok = new Set(
-        uniq(items, "rated", diaryEntries())
+        uniq(items.filter(e => !e.episode), "rated", diaryEntries())
           .filter((r) => facetMatch(r, ui.facet))
           .map(kf),
       );
-    items = items.filter((e) => ok.has(kf(e)));
+    items = items.filter((e) => !e.episode && ok.has(kf(e)));
   }
   return items;
 }
@@ -75,7 +76,7 @@ function renderDiary(switching = false) {
 }
 
 function drawBody() {
-  const list = diaryEntries(),
+  const list = diaryRows(ui.diaryLog),
     cal = ui.layout === "calendar";
   columns.hidden = ui.layout !== "grid";
   $("#diary-size").hidden = cal;
@@ -88,6 +89,7 @@ function drawBody() {
       ui.fy !== "all",
       ui.fm !== "all",
       ui.fr !== "any",
+      ui.diaryLog !== "all",
     ].filter(Boolean).length;
   $("#df-num").hidden = !count;
   $("#df-num").textContent = count;
@@ -123,9 +125,9 @@ function drawBody() {
   const el = $("#list"),
     latestTv = latestTvIds(),
     fvi = favInfo();
-  if (!list.length) {
+  if (!diaryRows().length) {
     el.innerHTML =
-      '<div class="empty"><h2>Your diary is empty</h2><p>Log a film or show with a viewing date. Undated titles are in Watched.</p><button class="btn pri" data-act="new">Log a title</button></div>';
+      '<div class="empty"><h2>Your diary is empty</h2><p>Log a film, show or episode with a viewing date. Undated titles are in Watched.</p><button class="btn pri" data-act="new">Log a title</button></div>';
     return;
   }
   if (!items.length) {
@@ -172,7 +174,7 @@ function drawBody() {
     html += libraryCard(e,{
       mode:"diary",layout:ui.layout,lazyBackground:!!diaryArt,
       dateBadge:'<span class="cdate"><b>'+day+'</b> '+mon+'</span>',
-      statusHtml:e.kind === "tv" && e.status && e.status !== "completed" && latestTv.has(e.id)
+      statusHtml:!e.episode && e.kind === "tv" && e.status && e.status !== "completed" && latestTv.has(e.id)
         ? '<span class="st-'+e.status+'">'+STATUS[e.status]+cardProg(e)+'</span>' : "",
       favourite:fvi.set.has(fvi.kf(e)),summary:!!ui.facet&&!byView
     });

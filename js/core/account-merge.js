@@ -21,7 +21,7 @@ const GROUPS = {
   entries: { title: ["title", "kind", "year", "tmdb", "imdb"], watched: ["wl", "watched", "rewatch"], progress: ["status", "ongoing", "seasons", "eps", "sn"] },
   lists: {},
 };
-const MAPS = new Set(["epr", "epd", "sr", "srev", "gp", "scores", "tagColors"]);
+const MAPS = new Set(["epr", "epd", "eprev", "sr", "srev", "gp", "scores", "tagColors"]);
 const SETS = new Set(["tags", "company"]);
 // Looked-up facts, and the order things are planned in: not worth a question, so when
 // both sides changed one, keep the account's.

@@ -1,3 +1,4 @@
+import { diaryRows } from "./episode-diary.js";
 import { plural } from "./format.js";
 import { friendHash, parseRoute, profileHash, routeHash, summaryHash } from "./routes.js";
 import { pageTitle, updateSections } from "../components/mobile-navigation.js";
@@ -83,7 +84,7 @@ function paint() {
     pageMoves.forEach((a) => a.cancel());
     pageMoves.length = 0;
   }
-  const library = watchedRows(), diary = diaryEntries(library), n = uniq(diary, "rated", library).length;
+  const library = watchedRows(), diary = diaryEntries(library), displayDiary = ui.view === "diary" ? diaryRows() : diary, n = uniq(displayDiary, "rated", library).length;
   applyLayout();
   const wn = savedRows().length,
     ln = appState.store.lists.length,
@@ -105,7 +106,7 @@ function paint() {
             : v === "home"
               ? ""
               : plural(n, "title logged", "titles logged") +
-                " · " + plural(diary.length, "viewing");
+                " · " + plural(displayDiary.length, "viewing");
   if (v === "stats") $("#count").textContent = watchedTitles(library).length + " titles watched · " + diary.length + " logs";
   for (const k of ["home", "diary", "watched", "watch", "discover", "calendar", "lists", "stats", "friends", "profile"]) {
     $("#v-" + k).setAttribute("aria-pressed", String(v === k));

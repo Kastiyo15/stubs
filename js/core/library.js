@@ -50,7 +50,7 @@ function norm(e) {
         })
       : {},
     epr: tv ? okMap(e.epr, /^\d{1,2}\.\d{1,3}$/, okRating) : {},
-    ...(tv ? { epd: okMap(e.epd, EPISODE_KEY, okDates) } : {}),
+    ...(tv ? { epd: okMap(e.epd, EPISODE_KEY, okDates), eprev: okMap(e.eprev, EPISODE_KEY, v => typeof v === "string" ? v.trim().slice(0, 2000) : "") } : {}),
     sr: tv ? okMap(e.sr, /^\d{1,2}$/, okRating) : {},
     gp: wl
       ? {}

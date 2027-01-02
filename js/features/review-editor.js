@@ -135,6 +135,7 @@ function openSheet(id, opts) {
     editor.draft.eps = {};
     editor.draft.epr = {};
     editor.draft.epd = {};
+    editor.draft.eprev = {};
     editor.draft.sr = {};
     editor.draft.srev = {};
     editor.draft.gp = {};
@@ -176,6 +177,7 @@ function openSheet(id, opts) {
   editor.draft.eps = editor.draft.eps || {};
   editor.draft.epr = editor.draft.epr || {};
   editor.draft.epd = editor.draft.epd || {};
+  editor.draft.eprev = editor.draft.eprev || {};
   editor.draft.sr = editor.draft.sr || {};
   editor.draft.srev = editor.draft.srev || {};
   editor.draft.manualCount = 1;
@@ -253,7 +255,7 @@ function openSheet(id, opts) {
       '<div><label for="tv-episode">Episode</label><input id="tv-episode" type="number" inputmode="numeric" min="1" max="500" step="1"></div></div>' +
       '<p class="note" id="tv-episode-name" aria-live="polite"></p><button type="button" class="btn sm" id="tv-load-episodes">Load episode details</button>' +
       '<div class="two f"><div><label for="tv-episode-date">Date watched</label><input id="tv-episode-date" type="date" max="' + today() + '"></div>' +
-      '<div><label for="tv-episode-rating">Episode rating (optional)</label><select id="tv-episode-rating">' + ratingOpts(editor.draft._episode.rating) + '</select></div></div></div></div>') +
+      '<div><label for="tv-episode-rating">Episode rating (optional)</label><select id="tv-episode-rating">' + ratingOpts(editor.draft._episode.rating) + '</select></div></div><details class="tv-review"><summary>Episode review (optional)</summary><textarea id="tv-episode-review" aria-label="Episode review" maxlength="2000" rows="3" placeholder="What did you think of this episode?"></textarea></details></div></div>') +
     (wl
       ? '<div class="f"><label for="f-year">Release year</label><input type="number" id="f-year" inputmode="numeric" min="1888" max="2100" value="' +
         (editor.draft.year || "") +
@@ -390,6 +392,7 @@ function readForm() {
       editor.draft.eps,
       editor.draft.epr,
       editor.draft.epd,
+      editor.draft.eprev,
       editor.draft.sr,
       editor.draft.srev,
       editor.draft.sn,
@@ -462,9 +465,9 @@ function paintTvLog() {
 function wireTvLog() {
   const d = editor.draft, req = d._episode;
   $("#tv-log-now").onchange = e => { d._logEpisode = e.target.checked; paintTvLog(); };
-  for (const [id, key] of [["tv-season", "season"], ["tv-episode", "episode"], ["tv-episode-date", "date"], ["tv-episode-rating", "rating"]]) {
+  for (const [id, key] of [["tv-season", "season"], ["tv-episode", "episode"], ["tv-episode-date", "date"], ["tv-episode-rating", "rating"], ["tv-episode-review", "review"]]) {
     const input = $("#" + id);
-    input.value = req[key];
+    input.value = req[key] ?? "";
     input.oninput = () => { req[key] = input.value; paintTvLog(); };
   }
   $("#tv-load-episodes").onclick = async () => {
@@ -474,7 +477,7 @@ function wireTvLog() {
       await loadEpisodes(d, false, msg => { if (editor.draft === d && d.tmdb === id && d.imdb === imdb) $("#tv-episode-name").textContent = msg; });
       if (editor.draft !== d || d.tmdb !== id || d.imdb !== imdb) return;
       const next = nextLogEpisode(d, episodesOf(d));
-      if (next && Number(req.season) === 1 && Number(req.episode) === 1 && !req.rating) {
+      if (next && !req.review && Number(req.season) === 1 && Number(req.episode) === 1 && !req.rating) {
         req.season = next.season; req.episode = next.episode;
         $("#tv-season").value = req.season; $("#tv-episode").value = req.episode;
       }
@@ -640,7 +643,7 @@ function buildOut(forceWl) {
     eps: tvp ? editor.draft.eps : {},
     sn: tvp ? editor.draft.sn : {},
     epr: tvp ? editor.draft.epr : {},
-    ...(f.kind === "tv" ? { epd: tvp ? editor.draft.epd : {} } : {}),
+    ...(f.kind === "tv" ? { epd: tvp ? editor.draft.epd : {}, eprev: tvp ? editor.draft.eprev : {} } : {}),
     sr: tvp ? editor.draft.sr : {},
     srev: tvp ? editor.draft.srev : {},
     runtime: f.kind === "film" && rt > 0 ? rt : 0,

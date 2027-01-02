@@ -1,3 +1,4 @@
+import { renderFilters } from "../components/filters.js";
 import { whenTypingStops } from "../components/typing.js";
 import { writePreferenceRaw } from "../core/preference-store.js";
 import { schedule } from "../services/sync.js";
@@ -103,10 +104,11 @@ function initInputs() {
   $("#q").addEventListener("input", (ev) => { ui.q = ev.target.value; });
   whenTypingStops($("#q"), () => { if (ui.view === "diary") renderDiary(); });
 
-  for (const id of ["fy", "fm"])
+  for (const id of ["fy", "fm", "diaryLog"])
     $("#" + id).addEventListener("change", (ev) => {
       if (["month", "day"].includes(ui.facet?.f)) ui.facet = null;
       ui[id] = ev.target.value;
+      if (id === "diaryLog") renderFilters();
       ui.cm = ui.cd = "";
       renderDiary();
     });

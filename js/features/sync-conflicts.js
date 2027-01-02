@@ -20,7 +20,7 @@ import { transaction, saveEntry, saveList } from "../services/writes.js";
 import { statNote } from "../stats/charts.js";
 
 const NAMES = { title: "Title", watched: "Viewing", progress: "Progress", rating: "Rating", review: "Review", note: "Note", fav: "Favourite", liked: "Liked", priv: "Hidden from friends",
-  place: "Where", via: "Watched on", company: "With", tags: "Tags", scores: "Scores", epr: "Episode ratings", epd: "Episode dates", sr: "Season ratings", srev: "Season reviews", gp: "Guided reflection",
+  place: "Where", via: "Watched on", company: "With", tags: "Tags", scores: "Scores", epr: "Episode ratings", epd: "Episode dates", eprev: "Episode reviews", sr: "Season ratings", srev: "Season reviews", gp: "Guided reflection",
   name: "Name", desc: "Description", ranked: "Ranked", items: "Titles and order", rule: "Smart list rules", pinned: "Pinned" };
 const NONE = "Nothing";
 function value(name, v) {

@@ -68,7 +68,7 @@ function compareDiaryDates(key) {
   const order = dated(e => e.watched, key === "first" ? 1 : -1);
   return (a, b) => order(a, b) ||
     (key === "first" ? 1 : -1) * ((a.added || 0) - (b.added || 0)) ||
-    text(a.id).localeCompare(text(b.id));
+    text(a.id).localeCompare(text(b.id)) || (key === "first" ? 1 : -1) * ((a.episode?.season || 0) - (b.episode?.season || 0) || (a.episode?.number || 0) - (b.episode?.number || 0));
 }
 
 // Saved choices from before the sort lists were unified.

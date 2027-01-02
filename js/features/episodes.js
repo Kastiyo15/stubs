@@ -114,7 +114,7 @@ function epsPanel(data, t) {
     key +
     '">' +
     ratingOpts(t.epr[key] || 0) +
-    "</select></label></div>" + (wd ? datesHtml(t, epsSel.s, epsSel.e) : "")
+    "</select></label></div>" + (wd ? datesHtml(t, epsSel.s, epsSel.e) : "") + (wd && t.eprev?.[key] ? '<div class="ep-review-note"><b>My episode review</b><p>' + esc(t.eprev[key]) + '</p></div>' : "")
   );
 }
 

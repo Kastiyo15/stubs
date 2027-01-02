@@ -1,3 +1,4 @@
+import { episodeLabel } from "../core/episode-diary.js";
 import { renderFilters } from "../components/filters.js";
 import { stars } from "../components/ratings.js";
 import { IMG, MONTHS } from "../core/constants.js";
@@ -101,6 +102,7 @@ function renderCal(items) {
               (e) =>
                 '<button type="button" class="hrow" data-detail="' +
                 esc(e.id) +
+                (e.episode ? '" data-episode-season="'+e.episode.season+'" data-episode-number="'+e.episode.number+'" data-episode-date="'+esc(e.episode.date) : "") +
                 '"><b>' +
                 esc(e.title) +
                 "</b>" +
@@ -109,10 +111,10 @@ function renderCal(items) {
                 '<span class="kind ' +
                 e.kind +
                 '">' +
-                (e.kind === "tv" ? "TV" : "Film") +
+                (e.episode ? episodeLabel(e) : e.kind === "tv" ? "TV" : "Film") +
                 "</span>" +
                 (e.rewatch ? "<span>↻</span>" : "") +
-                tileScore(e) +
+                (e.episode ? "" : tileScore(e)) +
                 "</button>",
             )
             .join("")

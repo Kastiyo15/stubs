@@ -36,6 +36,7 @@ const ui = {
   fy: "all",
   fm: "all",
   fr: "any",
+  diaryLog: "all",
   sort: "recent",
   year: "all",
   skind: "all",

@@ -8,7 +8,7 @@ import { diaryNav } from "./pagination.js";
 import { stars } from "./ratings.js";
 import { MONTHS } from "../core/constants.js";
 import { $ } from "../core/dom.js";
-import { diaryEntries } from "../core/library.js";
+import { diaryRows } from "../core/episode-diary.js";
 import { render } from "../core/navigation.js";
 import { ui } from "../core/state.js";
 import { renderDiary } from "../pages/diary.js";
@@ -17,13 +17,14 @@ const columns = $("#diary-cols");
 
 const diaryPanel = createFilterPanel({
   ids:{toggle:"#df-toggle",panel:"#df-panel",box:"#extra-filters",chips:"#active-filters",clear:"#df-clear",badge:"#df-num"},
-  own:[["fy","Year"],["fm","Month"],["fr","Rating"]].map(([key,label])=>({section:"Watched",key,label,node:"#"+key})),
+  own:[["diaryLog","Log type"],["fy","Year"],["fm","Month"],["fr","Rating"]].map(([key,label])=>({section:"Watched",key,label,node:"#"+key})),
   keys:Object.keys(FILTERS_ALL).filter(k=>!["rating","liked","fav"].includes(k)),
-  rows:diaryEntries, searchableKeys:["cast","directors"], values:()=>ui.extra,
+  rows:()=>diaryRows(ui.diaryLog), searchableKeys:["cast","directors"], values:()=>ui.extra,
   apply:next=>{ui.extra=next;renderDiary();},
-  reset:()=>{Object.assign(ui,{extra:{},facet:null,kind:"all",liked:false,watching:false,fav:false,fy:"all",fm:"all",fr:"any",cm:"",cd:""});renderFilters();renderDiary();},
+  reset:()=>{Object.assign(ui,{extra:{},facet:null,kind:"all",liked:false,watching:false,fav:false,fy:"all",fm:"all",fr:"any",diaryLog:"all",cm:"",cd:""});renderFilters();renderDiary();},
   extra:()=>{
     const active=[];
+    if(ui.diaryLog!=="all")active.push(["diaryLog",ui.diaryLog==="episodes"?"Episodes only":"Films & whole shows"]);
     if(ui.fy!=="all")active.push(["fy",ui.fy]);
     if(ui.fm!=="all")active.push(["fm",MONTHS[+ui.fm-1]]);
     if(ui.fr!=="any")active.push(["fr",$("#fr").selectedOptions[0]?.textContent || ui.fr]);
@@ -34,7 +35,7 @@ const diaryPanel = createFilterPanel({
 function renderFilters() {
   const years = [
     ...new Set(
-      diaryEntries()
+      diaryRows(ui.diaryLog)
         .map((e) => e.watched.slice(0, 4))
         .filter(Boolean),
     ),
@@ -45,6 +46,7 @@ function renderFilters() {
   $("#fy").innerHTML =
     '<option value="all">All years</option>' +
     years.map((y) => '<option value="' + y + '">' + y + "</option>").join("");
+  $("#diaryLog").value = ui.diaryLog;
   $("#fm").value = ui.fm;
   $("#fy").value = ui.fy;
   $("#fr").value = ui.fr;
@@ -110,6 +112,7 @@ function gotoFacet(f, v, fromStats) {
   ui.fav = false;
   ui.watching = false;
   ui.fr = "any";
+  ui.diaryLog = "all";
   ui.fm = "all";
   ui.cm = ui.cd = "";
   diaryNav.page = 1;

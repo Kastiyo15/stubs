@@ -4,7 +4,7 @@ import { okDate, okRating } from "./validation.js";
 import { contiguousEpisodes, airedEp, epDone, epProgress, epToggle, fmtSeasons, parseSeasons } from "../features/progress.js";
 
 export function freshTvProgress() {
-  return { status: "watching", ongoing: true, seasons: "", eps: {}, sn: {}, epr: {}, epd: {}, sr: {}, srev: {} };
+  return { status: "watching", ongoing: true, seasons: "", eps: {}, sn: {}, epr: {}, epd: {}, eprev: {}, sr: {}, srev: {} };
 }
 
 export function nextLogEpisode(entry, catalog) {
@@ -25,26 +25,32 @@ export function logTvEpisode(entry, request, catalog = null) {
       !Number.isInteger(episode) || episode < 1 || episode > 500)
     return { error: "Choose a valid season and episode number." };
   const alreadyWatched = epDone({ ...entry, eps: entry.eps || {} }, parseSeasons(entry.seasons), season, episode);
-  const dated = request.recordDate !== false;
+  const dated = request.recordDate !== false, previous = request.previousDate;
+  if (previous && (!alreadyWatched || !datesOf(entry, season, episode).includes(previous))) return { error: "This viewing date no longer exists." };
   if (!dated && !alreadyWatched) return { error: "A new episode needs a viewing date." };
+  if (previous && dated && previous !== date && datesOf(entry, season, episode).includes(date)) return { error: "This episode already has a viewing on that date." };
   if (dated && !canBeWatchedOn(date)) return { error: "Choose a viewing date that isn't in the future." };
   const known = catalog?.seasons?.find(s => s.n === season), item = known?.eps.find(x => x.e === episode);
-  if ((known && !item) || (catalog?.seasons?.length && !known))
+  if (!alreadyWatched && ((known && !item) || (catalog?.seasons?.length && !known)))
     return { error: "That episode isn't in the loaded episode list." };
-  if (item && (!airedEp(item) || (dated && okDate(item.d) && item.d > date)))
+  if (item && (!alreadyWatched || (dated && date !== previous)) && (!airedEp(item) || (dated && okDate(item.d) && item.d > date)))
     return { error: "That episode had not aired on this date." };
   const out = {
     ...entry, eps: structuredClone(entry.eps || {}), sn: { ...entry.sn },
-    epr: { ...entry.epr }, epd: { ...entry.epd }, sel: parseSeasons(entry.seasons),
+    epr: { ...entry.epr }, epd: { ...entry.epd }, eprev: { ...entry.eprev }, sel: parseSeasons(entry.seasons),
   };
   if (!epDone(out, out.sel, season, episode)) {
     if (known && !catalog?.partial) epToggle(out, known, episode);
     else out.eps[season] = [...new Set([...(out.eps[season] || []), episode])].sort((a,b) => a-b);
   }
-  if (dated) setDates(out, season, episode, [...datesOf(out, season, episode), date]);
+  if (dated) setDates(out, season, episode, [...datesOf(out, season, episode).filter(d => d !== previous), date]);
   const rating = okRating(request.rating);
   if (rating) out.epr[season + "." + episode] = rating;
   else if (request.replaceRating) delete out.epr[season + "." + episode];
+  if (typeof request.review === "string") {
+    const review = request.review.trim().slice(0, 2000).toWellFormed(), key = season + "." + episode;
+    if (review) out.eprev[key] = review; else delete out.eprev[key];
+  }
   if (!alreadyWatched && out.status === "caught") { out.status = "watching"; out.ongoing = true; }
   out.seasons = fmtSeasons(out.sel);
   delete out.sel;
@@ -83,5 +89,14 @@ export function reconcileTvSeasons(entry, catalog) {
     if (extra.length) out.eps[season.n] = extra; else delete out.eps[season.n];
   }
   out.seasons = fmtSeasons(sel);
+  return out;
+}
+
+// Removing a viewing date is not the same as marking an episode unwatched.
+export function removeEpisodeViewing(entry, season, episode, date) {
+  const dates = datesOf(entry, season, episode);
+  if (!dates.includes(date)) return null;
+  const out = { ...entry };
+  setDates(out, season, episode, dates.filter(d => d !== date));
   return out;
 }

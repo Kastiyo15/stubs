@@ -55,6 +55,7 @@ function cardPage(items, watch = false) {
           ui.fy,
           ui.fm,
           ui.fr,
+          ui.diaryLog,
           ui.sort,
           ui.facet,
           ui.extra,

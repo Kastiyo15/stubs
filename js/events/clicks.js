@@ -131,6 +131,7 @@ function initClicks() {
     if (a === "report") return showReport();
     if (a === "recent-all") return openTimeline();
 
+    if (t.dataset.episodeDate) return openEpisodeLog(t.dataset.id || t.dataset.detail, { season: +t.dataset.episodeSeason, episode: +t.dataset.episodeNumber, viewingDate: t.dataset.episodeDate });
     if (t.dataset.new) return newAction(t);
     if (t.dataset.qa !== undefined) return openQM(t);
     if (t.dataset.qact !== undefined) return qAction(t.dataset.qact, t);

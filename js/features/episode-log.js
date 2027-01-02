@@ -2,6 +2,7 @@
 import { popup, tool, opts, CANCEL, thumb } from "../components/dialog.js";
 import { ratingAt, ratingKey, tvStatusPatch } from "../components/season-controls.js";
 import { toast } from "../components/toast.js";
+import { datesOf } from "../core/episode-dates.js";
 import { esc } from "../core/dom.js";
 import { today } from "../core/format.js";
 import { entryById } from "../core/library.js";
@@ -9,7 +10,7 @@ import { libraryChanged } from "../core/library-scope.js";
 import { render } from "../core/navigation.js";
 import { appState, editor } from "../core/state.js";
 import { hideEpisodes } from "../core/spoilers.js";
-import { logTvEpisode, nextLogEpisode, reconcileTvSeasons, tvCompletion } from "../core/tv-log.js";
+import { logTvEpisode, nextLogEpisode, reconcileTvSeasons, removeEpisodeViewing, tvCompletion } from "../core/tv-log.js";
 import { airedEp, epDone, epProgress, parseSeasons } from "./progress.js";
 import { episodesOf, episodeHelp, loadEpisodes } from "../services/episodes.js";
 import { saveProgress } from "../services/writes.js";
@@ -70,19 +71,24 @@ function defaultEpisode(e, data) {
 
 // If catalogue lookup is unavailable, number entry still works, without
 // claiming how many episodes are in the season or guessing a completion.
-export function openEpisodeLog(id, { onSaved, season, episode } = {}) {
+export function openEpisodeLog(id, { onSaved, season, episode, viewingDate } = {}) {
   const e = entryById(id);
   if (!validEntry(e)) return toast("This show is no longer in your library.");
+  const editing = !!viewingDate;
+  if (editing && !datesOf(e, season, episode).includes(viewingDate)) return toast("This viewing date no longer exists.");
   let data = episodesOf(e), selected = season && episode ? { season, episode } : defaultEpisode(e, data);
   let rating = Number(e.epr?.[selected.season + "." + selected.episode]) || 0;
-  let recordDate = !watched(e, selected.season, selected.episode), date = today(), loading = false;
-  const label = "Log episode";
+  let review = e.eprev?.[selected.season + "." + selected.episode] || "";
+  let recordDate = editing || !watched(e, selected.season, selected.episode), date = viewingDate || today(), loading = false;
+  const label = editing ? "Edit episode viewing" : "Log episode";
   popup(label, '<div class="tv-quick-log"><div class="tv-log-heading">' + thumb(e) +
     '<div><b>' + esc(e.title) + '</b><small id="tv-q-progress"></small></div></div>' +
     '<div id="tv-q-fields"></div><div class="f"><span class="lab">Episode rating <span class="note">Optional</span></span>' +
     '<div class="tv-q-rating"><div id="tv-q-stars" class="season-rate" role="slider" tabindex="0" aria-label="Episode rating" aria-valuemin="0" aria-valuemax="5">' +
     Array.from({ length: 5 }, () => '<span class="season-star" aria-hidden="true"></span>').join("") +
     '</div><span id="tv-q-value" class="note"></span><button type="button" class="btn sm" id="tv-q-clear">Clear</button></div></div>' +
+    '<details id="tv-q-review-wrap" class="tv-review"><summary>Episode review <span class="note">Optional</span></summary><label for="tv-q-review" class="sr-only">Episode review</label><textarea id="tv-q-review" rows="3" maxlength="2000" placeholder="What did you think of this episode?"></textarea><p class="note">Saved for this episode, not the whole show. Episode reviews are not included in your public title review.</p></details>' +
+    (editing ? '<div class="tv-viewing-actions"><button type="button" class="btn sm" id="tv-q-remove">Remove viewing date</button><button type="button" class="btn sm" id="tv-q-show">Open show</button></div>' : "") +
     '<p class="note err" id="tv-q-error" role="alert"></p><div class="act-row">' + CANCEL +
     '<button type="button" class="btn pri" id="tv-q-save">Log episode</button></div></div>');
   const root = tool.querySelector(".tv-quick-log"), q = name => root.querySelector("#tv-q-" + name);
@@ -99,17 +105,17 @@ export function openEpisodeLog(id, { onSaved, season, episode } = {}) {
     const done = watched(e, selected.season, selected.episode);
     const choice = q("record"), field = q("date");
     choice.checked = recordDate;
-    choice.closest("label").hidden = !done;
+    choice.closest("label").hidden = editing || !done;
     field.closest("div").hidden = !recordDate;
-    q("save").textContent = recordDate ? "Log episode" : "Save rating";
+    q("save").textContent = editing ? "Save changes" : recordDate ? "Log episode" : "Save rating / review";
     q("save").disabled = loading;
-    q("record-note").textContent = done ?
+    q("record-note").textContent = editing ? "Change this viewing date without changing which episode you watched." : done ?
       "Already watched. Add another viewing date only if you watched it again." :
       "This marks only the selected episode as watched.";
   }
   function paintFields() {
     const seasons = airedSeasons(data);
-    const known = !!seasons.length, list = seasons.find(s => s.n === Number(selected.season));
+    const known = !editing && !!seasons.length && (!watched(e, selected.season, selected.episode) || seasons.some(s => s.n === Number(selected.season) && s.eps.some(x => x.e === Number(selected.episode)))), list = seasons.find(s => s.n === Number(selected.season));
     if (known && !list) selected = { season: seasons[0].n, episode: seasons[0].eps[0].e };
     const episodes = seasons.find(s => s.n === Number(selected.season))?.eps || [];
     if (known && !episodes.some(x => x.e === Number(selected.episode))) selected.episode = episodes[0].e;
@@ -123,12 +129,13 @@ export function openEpisodeLog(id, { onSaved, season, episode } = {}) {
       '</div><div><label for="tv-q-episode">Episode</label>' +
       (known ? select("episode", episodes.map(x => [x.e, "Episode " + x.e])) : num("episode", selected.episode, 500)) +
       '</div></div><p class="note" id="tv-q-name"></p>' +
-      (!episodeHelp(e) ? '<button type="button" class="btn sm tv-q-load" id="tv-q-load">' + (data ? "Refresh episodes" : "Load episode list") + '</button>' : "") +
+      (!editing && !episodeHelp(e) ? '<button type="button" class="btn sm tv-q-load" id="tv-q-load">' + (data ? "Refresh episodes" : "Load episode list") + '</button>' : "") +
       '<label class="tv-log-choice"><input type="checkbox" id="tv-q-record"> Record another viewing</label>' +
       '<p class="note" id="tv-q-record-note"></p><div class="f"><label for="tv-q-date">Date watched</label>' +
       '<input id="tv-q-date" type="date" min="1930-01-01" max="' + today() + '" value="' + esc(date) + '"></div>';
     q("season").value = selected.season;
     q("episode").value = selected.episode;
+    q("season").disabled = q("episode").disabled = editing;
     const name = () => {
       const item = data?.seasons?.find(s => s.n === Number(selected.season))?.eps.find(x => x.e === Number(selected.episode));
       q("name").textContent = item ? (!hideEpisodes() && item.t ? item.t : episodeName(selected.season, selected.episode)) :
@@ -136,6 +143,9 @@ export function openEpisodeLog(id, { onSaved, season, episode } = {}) {
     };
     function selectionChanged() {
       rating = Number(e.epr?.[selected.season + "." + selected.episode]) || 0;
+      review = e.eprev?.[selected.season + "." + selected.episode] || "";
+      q("review").value = review;
+      q("review-wrap").open = !!review;
       recordDate = !watched(e, selected.season, selected.episode);
       q("error").textContent = "";
       paintRating(); paintDate(); name();
@@ -158,7 +168,10 @@ export function openEpisodeLog(id, { onSaved, season, episode } = {}) {
         await loadEpisodes(e, !!data, msg => { if (live()) q("name").textContent = msg; });
         if (!live()) return;
         data = episodesOf(e);
-        paintFields(); selectionChanged();
+        const previous = selected.season + "." + selected.episode;
+        paintFields();
+        if (previous !== selected.season + "." + selected.episode) selectionChanged();
+        else { paintRating(); paintDate(); }
       } catch (error) { if (live()) q("error").textContent = error.message || "Couldn’t load episode details."; }
       finally { loading = false; if (live()) { if (q("load")) q("load").disabled = false; paintDate(); } }
     };
@@ -177,16 +190,34 @@ export function openEpisodeLog(id, { onSaved, season, episode } = {}) {
     const latest = entryById(id);
     if (!latest || latest.u !== e.u) { q("error").textContent = "This TV entry changed. Close and reopen to protect your viewing history."; return; }
     const selection = { season: q("season").value, episode: q("episode").value };
-    const result = logTvEpisode(latest, { ...selection, date: q("date").value, rating, recordDate, replaceRating: true }, episodesOf(latest));
+    const result = logTvEpisode(latest, { ...selection, date: q("date").value, rating, recordDate, replaceRating: true, review: q("review").value, previousDate: viewingDate }, episodesOf(latest));
     if (result.error) { q("error").textContent = result.error; return; }
     const before = structuredClone(appState.store);
     q("save").disabled = true;
     if (!saveProgress(id, result.entry, e.u)) { q("save").disabled = false; return; }
     tool.close(); const fresh = refresh(id, onSaved);
     offerUndo(before, episodeName(selection.season, selection.episode) + (recordDate ? " logged" : " rating saved"));
-    toast(recordDate ? "Episode logged." : "Episode rating saved.");
-    if (recordDate && active(fresh) && fresh.status === "watching") openCompletionChoice(id, { onSaved, logged: true });
+    toast(editing ? "Episode viewing updated." : recordDate ? "Episode logged." : "Episode rating and review saved.");
+    if (!editing && recordDate && active(fresh) && fresh.status === "watching") openCompletionChoice(id, { onSaved, logged: true });
   };
+  if (editing) q("show").onclick = () => { tool.close(); openDetail(id); };
+  if (editing) q("remove").onclick = () => {
+    if (!live()) return;
+    const button = q("remove");
+    if (button.dataset.confirm !== "yes") {
+      button.dataset.confirm = "yes"; button.textContent = "Confirm remove date";
+      q("error").textContent = "Only this date will be removed. Episode progress, rating and review will stay.";
+      return;
+    }
+    const latest = entryById(id);
+    if (!latest || latest.u !== e.u) { q("error").textContent = "This viewing changed. Reopen it."; return; }
+    const patch = removeEpisodeViewing(latest, season, episode, viewingDate);
+    if (!patch) return toast("This viewing no longer exists.");
+    const before = structuredClone(appState.store);
+    if (!saveProgress(id, patch, e.u)) return;
+    tool.close(); refresh(id, onSaved); offerUndo(before, "Episode viewing removed"); toast("Viewing date removed.");
+  };
+  q("review").value = review; q("review-wrap").open = !!review;
   paintFields(); paintRating();
 }
 

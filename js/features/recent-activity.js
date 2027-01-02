@@ -18,7 +18,7 @@ function items() {
 }
 // It follows All, Films and TV. A search or any other filter is a question about
 // the diary itself, so the strip steps aside for the answer.
-const narrowed = () => !!(ui.q.trim() || ui.facet || ui.liked || ui.fav || ui.watching || ui.fy !== "all" || ui.fm !== "all" || ui.fr !== "any" || Object.keys(ui.extra).length);
+const narrowed = () => !!(ui.q.trim() || ui.facet || ui.liked || ui.fav || ui.watching || ui.fy !== "all" || ui.fm !== "all" || ui.fr !== "any" || ui.diaryLog !== "all" || Object.keys(ui.extra).length);
 
 export function drawRecent() {
   const box = $("#diary-recent"), html = narrowed() ? "" : stripHtml(items(), readPreferenceRaw(OPEN) === "1");

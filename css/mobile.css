@@ -892,3 +892,14 @@
 .tv-completion-actions .btn { flex: 1 1 auto; }
 .tv-follow-row { display: flex; align-items: center; gap: 8px; }
 .tv-follow-row .tool-row { flex: 1; min-width: 0; }
+
+/* Episode logging and Diary entries use the existing Stubs form vocabulary. */
+.tv-review { margin-block: 10px; }
+.tv-review summary { cursor:pointer; padding-block: 9px; font-weight:600; }
+.tv-review textarea { width:100%; resize:vertical; min-height:84px; }
+.tv-review .note { font-weight:400; }
+.tv-viewing-actions { display:flex; flex-wrap:wrap; gap:8px; margin-block:8px; }
+.tv-viewing-actions .btn { min-height:44px; }
+.ep-review-note p { white-space:pre-wrap; overflow-wrap:anywhere; margin:4px 0; }
+.episode-card .row-kind { min-width:0; }
+.episode-card .kind { white-space:normal; }

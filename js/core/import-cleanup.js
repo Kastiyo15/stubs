@@ -7,7 +7,7 @@ const validBefore = e => e && validId(e.id) && typeof e.title === "string" && e.
 const noPersonalData = e => !e.wl && !e.rating && !e.review && !e.note && !e.liked && !e.fav &&
   !e.rewatch && !e.place && !e.company?.length && !e.tags?.length && !Object.keys(e.scores || {}).length &&
   !e.seasons && !Object.keys(e.gp || {}).length && !Object.keys(e.eps || {}).length &&
-  !Object.keys(e.epr || {}).length && !Object.keys(e.epd || {}).length && !Object.keys(e.sr || {}).length && !Object.keys(e.srev || {}).length;
+  !Object.keys(e.eprev || {}).length && !Object.keys(e.epr || {}).length && !Object.keys(e.epd || {}).length && !Object.keys(e.sr || {}).length && !Object.keys(e.srev || {}).length;
 const same = (a,b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 
 export function validateCleanup(plan) {
